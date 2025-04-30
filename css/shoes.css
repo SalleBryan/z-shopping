@@ -51,32 +51,32 @@
     --transition-speed-md: 0.5s;
 }
 
+/**********************************************************
+* CONTENT CARD
+ **********************************************************/
 .content .card_4x4 {
     display: flex;
-    width: 50%;
-    padding: var(--spacing-md);
     justify-content: center;
     align-items: center;
     text-align: center;
+    margin-top: 5px;
+    padding: var(--spacing-md) var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+    width: 50%;
 }
-
 
 .card_4x4 a img {
     height: 230px;
     width: 250px;
     border-radius: var(--radius-lg);
     border: 10px solid #8F7456;
+    background-color: #8F7456;
 }
 
-.card_8x4 {
-    display: inline-block;
-    padding: var(--spacing-sm) var(--spacing-lg);
-    border-bottom: 1px solid var(--color-border);
-    background-color: rgba(146, 113, 83, 0.7);
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
+/**********************************************************
+* SHOPPING ROW
+ **********************************************************/
 
 div.gallery {
     float: left;
@@ -87,9 +87,12 @@ div.gallery {
     background-color: white;
   }
   
-  /* div.gallery:hover {
-    border: 1px solid #777;
-  } */
+  div.gallery:hover {
+    border: 10px solid rgba(225, 205, 103, 0.1);
+    box-shadow: 1px 1px 20px;
+    transition: var(--transition-speed-md);
+    background-color: rgba(225, 205, 103, 0.1);
+  }
   
   div.gallery img {
     width: 250px;
@@ -105,3 +108,20 @@ div.gallery {
     font-family: sans-serif;
     color: #555555;
   }
+
+/**********************************************************
+* RESPONSIVENESS
+ **********************************************************/
+
+@media (max-width: 1180px) {
+    .content .card_4x4 {
+        width: max-content;
+    }
+}
+/* 4K Display */
+@media (min-width: 1858px) {
+    .card_4x4 .pic img {
+        height: 500px;
+        width: 500px;
+    }
+}
