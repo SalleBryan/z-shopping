@@ -5,26 +5,28 @@ import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 
 interface Props {
-  images: { src: ImageMetadata; alt: string }[];
-  tag?: string;
+  productId: string;
+  images: { src: ImageMetadata; alt: string; color?: string | undefined }[];
+  tag?: string | undefined;
 }
-const { images, tag } = Astro.props;
+const { productId, images, tag } = Astro.props;
 const VISIBLE = 4;
 const hiddenCount = Math.max(0, images.length - VISIBLE);
 ---
 
-<div data-gallery class="flex flex-col-reverse gap-3 lg:flex-row">
+<div data-gallery={productId} class="flex flex-col-reverse gap-3 lg:flex-row">
   {
     images.length > 1 && (
-      <ul class="scroll-row flex shrink-0 gap-2 overflow-x-auto lg:w-20 lg:flex-col lg:overflow-visible" aria-label="Choose a photo">
+      <ul class="scroll-row -m-1 flex shrink-0 gap-2 overflow-x-auto p-1 lg:w-22 lg:flex-col lg:overflow-visible" aria-label="Choose a photo">
         {images.map((img, i) => (
           <li class="w-20 shrink-0" data-gallery-extra={i >= VISIBLE ? '' : undefined} hidden={i >= VISIBLE}>
             <button
               type="button"
               data-gallery-thumb={i}
+              data-color={img.color}
               aria-label={`Show photo ${i + 1}: ${img.alt}`}
               aria-current={i === 0 ? 'true' : undefined}
-              class="block w-full overflow-hidden rounded-lg opacity-70 ring-offset-2 ring-offset-surface transition-[opacity,box-shadow] duration-(--duration-effects) hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
+              class="block w-full overflow-hidden rounded-lg opacity-65 outline-2 outline-offset-2 outline-transparent transition-[opacity,outline-color] duration-(--duration-effects) hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:outline-primary"
             >
               <Image src={img.src} alt="" widths={[160]} sizes="80px" class="aspect-square w-full object-cover" />
             </button>
@@ -48,10 +50,10 @@ const hiddenCount = Math.max(0, images.length - VISIBLE);
   }
 
   <!-- Inside the 32px stage with 12px padding, so a 20px corner keeps it concentric -->
-  <div class="vt-hero relative aspect-square flex-1 overflow-hidden rounded-lg-inc bg-surface-container-lowest lg:aspect-auto lg:h-[min(calc(100dvh-10rem),44rem)]">
+  <div class="vt-hero relative aspect-square flex-1 overflow-hidden rounded-2xl bg-surface-container-lowest lg:rounded-lg-inc lg:aspect-auto lg:h-[min(calc(100dvh-10rem),44rem)]">
     {
       images.map((img, i) => (
-        <div data-gallery-slide={i} hidden={i !== 0} class="absolute inset-0">
+        <div data-gallery-slide={i} data-color={img.color} hidden={i !== 0} class="absolute inset-0">
           <Image
             src={img.src}
             alt={img.alt}
@@ -69,14 +71,29 @@ const hiddenCount = Math.max(0, images.length - VISIBLE);
 </div>
 
 <script>
+  // Colour sync with the purchase panel: it dispatches "z:color" when a colour
+  // is picked; picking a colour's photo here dispatches "z:gallery-color" back.
   document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
-    const slides = root.querySelectorAll<HTMLElement>('[data-gallery-slide]');
-    const thumbs = root.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]');
+    const productId = root.dataset.gallery;
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-gallery-slide]')];
+    const thumbs = [...root.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]')];
     const show = (index: number) => {
       slides.forEach((s, i) => (s.hidden = i !== index));
       thumbs.forEach((t, i) => (i === index ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+      thumbs[index]?.closest('li')?.removeAttribute('hidden');
     };
-    thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    thumbs.forEach((t, i) =>
+      t.addEventListener('click', () => {
+        show(i);
+        if (t.dataset.color) window.dispatchEvent(new CustomEvent('z:gallery-color', { detail: { productId, color: t.dataset.color } }));
+      }),
+    );
+    window.addEventListener('z:color', (e) => {
+      const { productId: id, color } = (e as CustomEvent<{ productId: string; color: string }>).detail;
+      if (id !== productId) return;
+      const index = slides.findIndex((s) => s.dataset.color === color);
+      if (index >= 0) show(index);
+    });
     root.querySelector('[data-gallery-more]')?.addEventListener('click', (e) => {
       root.querySelectorAll<HTMLElement>('[data-gallery-extra]').forEach((li) => (li.hidden = false));
       (e.currentTarget as HTMLElement).closest('li')?.remove();

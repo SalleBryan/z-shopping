@@ -4,6 +4,7 @@
     "name": "MA-1 Low Top",
     "brand": "Amiri",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 690,
     "description": "A chunky low-top in white and black leather with a padded tongue and a cushioned rubber sole.",
     "colors": [
@@ -51,6 +52,7 @@
     "name": "Air Jordan 1 Low",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 120,
     "description": "The classic low-cut silhouette in a crisp black and white colourway.",
     "colors": [
@@ -81,6 +83,7 @@
     "name": "Air Force 1 '07",
     "brand": "Nike",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 115,
     "description": "All-white leather and an Air-cushioned sole: the everyday icon.",
     "colors": [
@@ -111,6 +114,7 @@
     "name": "Air Force 1 Low",
     "brand": "Nike",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 120,
     "description": "White leather upper with black overlays and a bold black swoosh.",
     "colors": [
@@ -141,6 +145,7 @@
     "name": "Air Jordan 1 High Patent",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 180,
     "description": "Glossy black patent leather with metallic gold accents.",
     "colors": [
@@ -171,6 +176,7 @@
     "name": "Air Jordan 1 Mid",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 130,
     "description": "A mid-cut Jordan 1 in black and white leather.",
     "colors": [
@@ -201,6 +207,7 @@
     "name": "Air Jordan 4 Retro",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 210,
     "description": "White leather with blue and red details and a visible Air unit.",
     "colors": [
@@ -231,6 +238,7 @@
     "name": "Air Jordan 4 Sail",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 210,
     "description": "Soft sail and cream tones on the Jordan 4 shape.",
     "colors": [
@@ -261,6 +269,7 @@
     "name": "Air Jordan 11 Cool Grey",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 230,
     "description": "Grey suede and patent leather on an icy translucent sole.",
     "colors": [
@@ -295,6 +304,7 @@
     "name": "Jordan Courtside 23",
     "brand": "Jordan",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 110,
     "description": "A military green high-top with an orange heel pull.",
     "colors": [
@@ -325,6 +335,7 @@
     "name": "Speed Trainer",
     "brand": "Balenciaga",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 790,
     "description": "A black knit sock trainer on a sculpted sole.",
     "colors": [
@@ -359,6 +370,7 @@
     "name": "Oblique Low Sneaker",
     "brand": "Dior",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 950,
     "description": "Low-top canvas sneaker with the Oblique jacquard and a white platform sole.",
     "colors": [
@@ -389,6 +401,7 @@
     "name": "Buckle Sandal",
     "brand": "Dior",
     "category": "shoes",
+    "subcategory": "sandals-slides",
     "price": 890,
     "description": "Black leather slide sandal with a buckled strap and moulded footbed.",
     "colors": [
@@ -419,6 +432,7 @@
     "name": "Tassel Loafer",
     "brand": "Gucci",
     "category": "shoes",
+    "subcategory": "loafers",
     "price": 820,
     "description": "Black patent loafer finished with a gold tassel.",
     "colors": [
@@ -449,6 +463,7 @@
     "name": "Patent Derby",
     "brand": "Givenchy",
     "category": "shoes",
+    "subcategory": "formal",
     "price": 850,
     "description": "A glossy patent derby on a chunky lug sole.",
     "colors": [
@@ -483,6 +498,7 @@
     "name": "Lug Sole Loafer",
     "brand": "Prada",
     "category": "shoes",
+    "subcategory": "loafers",
     "price": 980,
     "description": "Brushed leather loafer with the triangle logo on a lug sole.",
     "colors": [
@@ -513,6 +529,7 @@
     "name": "Canvas High-Top",
     "brand": "Z-Shopping",
     "category": "shoes",
+    "subcategory": "sneakers",
     "price": 65,
     "description": "Navy canvas high-top with a white toe cap and red stripe.",
     "colors": [
@@ -543,6 +560,7 @@
     "name": "6-Inch Premium Boot",
     "brand": "Timberland",
     "category": "shoes",
+    "subcategory": "boots",
     "price": 200,
     "description": "Waterproof grey nubuck boot with a rubber lug sole.",
     "colors": [
@@ -573,6 +591,7 @@
     "name": "Tipped Johnny Collar Polo",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "t-shirts-polos",
     "price": 55,
     "description": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
     "colors": [
@@ -599,15 +618,18 @@
     "images": [
       {
         "src": "../assets/products/tipped-johnny-collar-polo-cream.png",
-        "alt": "Cream ribbed knit polo with black tipping"
+        "alt": "Cream ribbed knit polo with black tipping",
+        "color": "Cream"
       },
       {
         "src": "../assets/products/tipped-johnny-collar-polo-black.png",
-        "alt": "Black ribbed knit polo with white tipping"
+        "alt": "Black ribbed knit polo with white tipping",
+        "color": "Black"
       },
       {
         "src": "../assets/products/tipped-johnny-collar-polo-white.png",
-        "alt": "White knit polo with an open collar"
+        "alt": "White knit polo with an open collar",
+        "color": "White"
       }
     ],
     "featured": true,
@@ -618,6 +640,7 @@
     "name": "Textured Knit Polo",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "t-shirts-polos",
     "price": 60,
     "description": "A diamond-texture knit polo in white with a black collar.",
     "colors": [
@@ -646,6 +669,7 @@
     "name": "Plaid Overshirt",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "shirts",
     "price": 75,
     "description": "A brushed black and white plaid overshirt to layer over anything.",
     "colors": [
@@ -682,6 +706,7 @@
     "name": "Printed Hooded Puffer",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "jackets-coats",
     "price": 140,
     "description": "A dark printed puffer jacket with a faux-fur trimmed hood.",
     "colors": [
@@ -710,6 +735,7 @@
     "name": "Contrast Collar Cardigan",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "knitwear",
     "price": 70,
     "description": "Navy knit cardigan with a cream collar and placket.",
     "colors": [
@@ -738,6 +764,7 @@
     "name": "Striped Knit Sweater",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "knitwear",
     "price": 65,
     "description": "A chunky knit with soft pastel stripes.",
     "colors": [
@@ -766,6 +793,7 @@
     "name": "Printed Shirt and Shorts Set",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "sets",
     "price": 85,
     "description": "A matching short-sleeve shirt and shorts in a monochrome print.",
     "colors": [
@@ -794,6 +822,7 @@
     "name": "Square Neck Crop Top",
     "brand": "Z-Shopping",
     "category": "clothing",
+    "subcategory": "tops",
     "price": 35,
     "description": "Fitted black long-sleeve top with a square neckline.",
     "colors": [
@@ -822,6 +851,7 @@
     "name": "Woven Rope Tote",
     "brand": "Z-Shopping",
     "category": "bags",
+    "subcategory": "totes",
     "price": 45,
     "description": "A roomy woven tote with thick rope handles.",
     "colors": [
@@ -851,6 +881,7 @@
     "name": "Woven Rope Tote, Tan Trim",
     "brand": "Z-Shopping",
     "category": "bags",
+    "subcategory": "totes",
     "price": 49,
     "description": "The woven rope tote with tan leather-look trim.",
     "colors": [
@@ -875,6 +906,7 @@
     "name": "Woven Crossbody",
     "brand": "Z-Shopping",
     "category": "bags",
+    "subcategory": "crossbody",
     "price": 39,
     "description": "A compact woven crossbody with black trim and rope handles.",
     "colors": [

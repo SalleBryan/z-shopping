@@ -1,33 +1,34 @@
 ---
 import { Image } from 'astro:assets';
-import { getCollection } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BrandPromo from '@/components/BrandPromo.astro';
 import Carousel from '@/components/Carousel.astro';
 import LinkButton from '@/components/LinkButton.astro';
 import ProductCard from '@/components/ProductCard.astro';
-import heroImage from '@/assets/editorial/hero-sneakers.jpg';
-import bagsImage from '@/assets/editorial/bags-feature.jpg';
-import clothingImage from '@/assets/products/plaid-overshirt-2.jpg';
-import { CATEGORIES, formatPrice } from '@/config';
+import { formatPrice, SITE } from '@/config';
+import { getCategories, getHomeMerchandising, getProducts } from '@/lib/catalog';
 
-const all = await getCollection('products');
+// Every pick on this page comes from src/data/merchandising.json.
+const home = await getHomeMerchandising();
+const categories = await getCategories();
+const all = await getProducts();
+const byId = (id: string) => all.find((p) => p.id === id)!;
+const categoryOf = (id: string) => categories.find((c) => c.id === id)!;
 const featured = all.filter((p) => p.data.featured);
-const spotlight = all.find((p) => p.id === 'jordan-1-low-black-white')!.data;
-const editorial = ['plaid-overshirt', 'contrast-collar-cardigan', 'striped-knit-sweater'].map((id) => all.find((p) => p.id === id)!);
-const bagProducts = all.filter((p) => p.data.category === 'bags').slice(0, 3);
+const spotlight = byId(home.spotlight).data;
+const editorial = home.editorial.map(byId);
+const hero = categoryOf(home.heroCategory);
+const editorialCategory = categoryOf(home.editorialCategory);
+const showcase = categoryOf(home.showcaseCategory);
+const showcaseProducts = all.filter((p) => p.data.category === showcase.id).slice(0, 3);
 const count = (id: string) => all.filter((p) => p.data.category === id).length;
 const brands = Object.entries(
-  all.filter((p) => p.data.brand !== 'Z-Shopping').reduce<Record<string, number>>((acc, p) => ((acc[p.data.brand] = (acc[p.data.brand] ?? 0) + 1), acc), {}),
+  all.filter((p) => p.data.brand !== SITE.name).reduce<Record<string, number>>((acc, p) => ((acc[p.data.brand] = (acc[p.data.brand] ?? 0) + 1), acc), {}),
 )
   .map(([name, n]) => ({ name, count: n }))
   .sort((a, b) => b.count - a.count);
-const [shoes, bags, clothing] = CATEGORIES;
-const tiles = [
-  { category: bags, image: bagsImage, alt: 'Cream woven tote bag with rope handles' },
-  { category: clothing, image: clothingImage, alt: 'Plaid overshirt worn open over a white tee' },
-];
+const tiles = home.tiles.map((t) => ({ ...t, category: categoryOf(t.category) }));
 ---
 
 <BaseLayout>
@@ -35,8 +36,8 @@ const tiles = [
   <section class="grid gap-3 lg:h-[min(78vh,46rem)] lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[1.1fr_1fr]">
     <div class="relative min-h-[34rem] overflow-hidden rounded-2xl bg-surface-container lg:row-span-2 lg:min-h-0">
       <Image
-        src={heroImage}
-        alt="Olive and white low-top sneakers being worn"
+        src={home.heroImage}
+        alt={home.heroAlt}
         widths={[640, 960, 1400]}
         sizes="(min-width: 1024px) 57vw, 100vw"
         loading="eager"
@@ -45,11 +46,11 @@ const tiles = [
       />
       <!-- Frosted panel (Idea/2); 32px corner minus 12px inset = 20px -->
       <div class="glass absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-lg-inc p-6 sm:right-auto sm:max-w-lg sm:p-7">
-        <p class="text-label-l tracking-[0.25em] text-on-surface-variant uppercase">New season</p>
-        <h1 class="font-display text-headline-l text-brand sm:text-display-m">{shoes.title}</h1>
-        <p class="hidden text-body-l text-on-surface-variant sm:block">{shoes.blurb}</p>
+        <p class="text-label-l tracking-[0.25em] text-on-surface-variant uppercase">{home.heroEyebrow}</p>
+        <h1 class="font-display text-headline-l text-brand sm:text-display-m">{hero.title}</h1>
+        <p class="hidden text-body-l text-on-surface-variant sm:block">{hero.blurb}</p>
         <div class="flex flex-wrap gap-2 pt-1">
-          <LinkButton href={`/shop/${shoes.id}/`}>Explore shoes</LinkButton>
+          <LinkButton href={`/shop/${hero.id}/`}>Explore {hero.label.toLowerCase()}</LinkButton>
           <LinkButton href="/search/?tag=New" variant="outlined" icon="material-symbols:sell-outline-rounded">New arrivals</LinkButton>
         </div>
       </div>
@@ -112,7 +113,7 @@ const tiles = [
   </section>
 
   <!-- Featured carousel on the original brown band, with arrows (Idea/3) -->
-  <Carousel title="Featured" id="featured-title" tone="brand" note="Picked from every category">
+  <Carousel title={home.featuredTitle} id="featured-title" tone="brand" note={home.featuredNote}>
     {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
   </Carousel>
 
@@ -122,24 +123,24 @@ const tiles = [
   <!-- Editorial cards: big photo, serif title, description (Idea/1) -->
   <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-4 pt-2">
     <div class="flex flex-wrap items-end justify-between gap-3">
-      <h2 id="editorial-title" class="font-display text-display-s">More of what you need</h2>
-      <LinkButton href={`/shop/${clothing.id}/`} variant="tonal">All clothing</LinkButton>
+      <h2 id="editorial-title" class="font-display text-display-s">{home.editorialTitle}</h2>
+      <LinkButton href={`/shop/${editorialCategory.id}/`} variant="tonal">All {editorialCategory.label.toLowerCase()}</LinkButton>
     </div>
     <div class="grid gap-3 md:grid-cols-3">
       {editorial.map((p) => <ProductCard product={p} editorial />)}
     </div>
   </section>
 
-  <!-- Bags: the original sand card, now holding the products themselves -->
+  <!-- Showcase category: the original sand card, holding the products themselves -->
   <section class="reveal rounded-2xl bg-sand p-2.5 text-on-sand">
     <div class="inset-frame grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)]">
       <div class="flex flex-col gap-4">
-        <h2 class="font-display text-display-s text-brand">{bags.title}</h2>
-        <p class="text-body-l">{bags.blurb}</p>
-        <LinkButton href={`/shop/${bags.id}/`}>Explore bags</LinkButton>
+        <h2 class="font-display text-display-s text-brand">{showcase.title}</h2>
+        <p class="text-body-l">{showcase.blurb}</p>
+        <LinkButton href={`/shop/${showcase.id}/`}>Explore {showcase.label.toLowerCase()}</LinkButton>
       </div>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {bagProducts.map((p) => <ProductCard product={p} />)}
+        {showcaseProducts.map((p) => <ProductCard product={p} />)}
       </div>
     </div>
   </section>

@@ -1,11 +1,14 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { CATEGORIES, SITE } from '@/config';
+import { SITE } from '@/config';
+import { getCategories, getHomeMerchandising } from '@/lib/catalog';
 const year = new Date().getFullYear();
+const categories = await getCategories();
+const { footerBrands } = await getHomeMerchandising();
 const columns = [
-  { title: 'Shop', links: [...CATEGORIES.map((c) => ({ href: `/shop/${c.id}/`, label: c.label })), { href: '/search/?tag=New', label: 'New arrivals' }] },
+  { title: 'Shop', links: [...categories.map((c) => ({ href: `/shop/${c.id}/`, label: c.label })), { href: '/search/?tag=New', label: 'New arrivals' }] },
   { title: 'Your account', links: [{ href: '/account/', label: 'Account' }, { href: '/favorites/', label: 'Favourites' }, { href: '/cart/', label: 'Cart' }] },
-  { title: 'Find', links: [{ href: '/search/', label: 'Search' }, ...['Jordan', 'Nike', 'Amiri'].map((b) => ({ href: `/search/?brand=${b}`, label: b }))] },
+  { title: 'Find', links: [{ href: '/search/', label: 'Search' }, ...footerBrands.map((b) => ({ href: `/search/?brand=${encodeURIComponent(b)}`, label: b }))] },
 ];
 ---
 

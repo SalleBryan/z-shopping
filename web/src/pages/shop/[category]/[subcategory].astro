@@ -1,0 +1,32 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CatalogListing from '@/components/CatalogListing.astro';
+import { getCategories, getProducts, stockedSubcategories } from '@/lib/catalog';
+
+// One page per subcategory that has products. Empty ones stay in the taxonomy
+// (ready for stock) but get no page until something is listed in them.
+export const getStaticPaths = (async () => {
+  const paths = [];
+  for (const category of await getCategories()) {
+    const inCategory = await getProducts((p) => p.data.category === category.id);
+    for (const subcategory of stockedSubcategories(category, inCategory)) {
+      paths.push({ params: { category: category.id, subcategory: subcategory.id }, props: { category, subcategory, inCategory } });
+    }
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+const { category, subcategory, inCategory } = Astro.props;
+const products = inCategory.filter((p) => p.data.subcategory === subcategory.id);
+---
+
+<BaseLayout title={`${subcategory.label} | ${category.label}`} description={category.blurb}>
+  <CatalogListing
+    category={category}
+    subcategory={subcategory}
+    products={products}
+    subcategories={stockedSubcategories(category, inCategory)}
+    categoryTotal={inCategory.length}
+  />
+</BaseLayout>
