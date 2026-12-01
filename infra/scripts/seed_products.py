@@ -4,6 +4,8 @@ Usage (from the repo root):
     pnpm seed -- --table <ProductsTableName output> [--region eu-west-1]
 
 Prices in the catalogue are whole currency units; the table stores cents.
+Names and descriptions keep every language (a map per field); brand is the
+id from brands.json.
 """
 
 from __future__ import annotations
@@ -15,10 +17,11 @@ from pathlib import Path
 import boto3
 
 CATALOGUE = Path(__file__).resolve().parents[2] / "web" / "src" / "data" / "products.json"
-CURRENCY = "EUR"  # Keep in step with SITE.currency in web/src/config.ts.
+SETTINGS = CATALOGUE.with_name("settings.json")
 
 
-def to_item(product: dict) -> dict:
+def to_item(product: dict, currency: str | None = None) -> dict:
+    currency = currency or json.loads(SETTINGS.read_text(encoding="utf-8"))["currency"]
     return {
         "id": product["id"],
         "name": product["name"],
@@ -27,7 +30,8 @@ def to_item(product: dict) -> dict:
         "subcategory": product["subcategory"],
         "description": product["description"],
         "price_cents": int(product["price"]) * 100,
-        "currency": CURRENCY,
+        "currency": currency,
+        **({"tag": product["tag"]} if product.get("tag") else {}),
         "colors": product["colors"],
         "sizes": product["sizes"],
     }

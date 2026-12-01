@@ -30,7 +30,7 @@ def test_functions_are_python_on_arm(template):
 
 
 def test_order_routes_require_a_signed_in_user(template):
-    for route in ("GET /orders", "POST /orders"):
+    for route in ("GET /orders", "POST /orders", "GET /orders/{orderId}"):
         template.has_resource_properties(
             "AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"}
         )
@@ -75,3 +75,18 @@ def test_no_function_can_delete_update_or_wildcard_dynamodb(template):
             actions.update(listed if isinstance(listed, list) else [listed])
     assert actions & {"dynamodb:DeleteItem", "dynamodb:UpdateItem", "dynamodb:*"} == set()
     assert "dynamodb:PutItem" in actions
+
+
+def test_orders_function_prices_delivery_from_the_storefront_data(template):
+    template.has_resource_properties(
+        "AWS::Lambda::Function",
+        {
+            "Handler": "orders.handler",
+            "Environment": {
+                "Variables": Match.object_like({
+                    "SHIPPING_METHODS": Match.string_like_regexp('"id":"standard"'),
+                    "SHIP_TO_COUNTRIES": Match.string_like_regexp('"FR"'),
+                })
+            },
+        },
+    )

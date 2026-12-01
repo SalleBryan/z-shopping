@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import jsii
@@ -17,6 +18,19 @@ from aws_cdk import aws_logs as logs
 from constructs import Construct
 
 FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
+# The storefront's data files are the single source for delivery prices and countries.
+WEB_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
+
+
+def delivery_environment() -> dict[str, str]:
+    methods = json.loads((WEB_DATA / "shipping.json").read_text(encoding="utf-8"))
+    settings = json.loads((WEB_DATA / "settings.json").read_text(encoding="utf-8"))
+    # Only what pricing needs; labels stay in the web app.
+    slim = [{k: m[k] for k in ("id", "price", "freeOver") if k in m} for m in methods]
+    return {
+        "SHIPPING_METHODS": json.dumps(slim, separators=(",", ":")),
+        "SHIP_TO_COUNTRIES": json.dumps(settings["shipToCountries"], separators=(",", ":")),
+    }
 
 
 @jsii.implements(apigw.IAccessLogSettings)
@@ -119,11 +133,11 @@ class BackendStack(Stack):
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
         orders_fn = python_function(
             "OrdersFunction", "orders.handler",
-            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name},
+            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, **delivery_environment()},
         )
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
-        orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query")
+        orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query", "dynamodb:GetItem")
 
         # API. CORS only for the site's own origins; throttled against abuse.
         api = apigw.HttpApi(
@@ -159,8 +173,16 @@ class BackendStack(Stack):
             integration=orders_integration,
             authorizer=signed_in,
         )
+        api.add_routes(
+            path="/orders/{orderId}",
+            methods=[apigw.HttpMethod.GET],
+            integration=orders_integration,
+            authorizer=signed_in,
+        )
 
+        # These four become the web app's PUBLIC_* settings (see README).
         CfnOutput(self, "ApiUrl", value=stage.url)
+        CfnOutput(self, "Region", value=self.region)
         CfnOutput(self, "UserPoolId", value=user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
         CfnOutput(self, "ProductsTableName", value=products.table_name)
