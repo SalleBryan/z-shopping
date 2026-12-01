@@ -3,11 +3,13 @@
 interface Props {
   id: string;
   labels: string[];
+  /** glass: frosted, for use inside the product stage. */
+  variant?: "surface" | "glass";
 }
-const { id, labels } = Astro.props;
+const { id, labels, variant = "surface" } = Astro.props;
 ---
 
-<section data-tabs class="reveal flex flex-col gap-4 rounded-2xl bg-surface-container-low p-4 sm:p-6">
+<section data-tabs class:list={["flex flex-col gap-4 p-4 sm:p-5", variant === "glass" ? "glass rounded-lg-inc" : "reveal rounded-2xl bg-surface-container-low"]}>
   <div role="tablist" aria-label="Product information" class="flex gap-6 border-b border-outline-variant">
     {
       labels.map((label, i) => (

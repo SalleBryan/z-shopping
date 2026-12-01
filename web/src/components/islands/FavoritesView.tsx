@@ -29,7 +29,7 @@ export default function FavoritesView({ currency, locale }: { currency: string; 
       {items.map((f) => (
         <li key={f.id} class="relative">
           <a href={f.href} class="lift flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-2">
-            <img src={f.image} alt={f.alt} width={480} height={480} class="aspect-square w-full rounded-lg object-cover" />
+            <img src={f.image} alt={f.alt} width={480} height={480} class="aspect-square w-full rounded-lg-inc object-cover" />
             <span class="flex items-start justify-between gap-2 px-2 pb-2">
               <span class="flex flex-col">
                 <span class="text-label-m tracking-wide text-on-surface-variant uppercase">{f.brand}</span>

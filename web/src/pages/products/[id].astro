@@ -48,15 +48,16 @@ const details = [
   </nav>
 
   <!-- Glass stage: frosted panels over a blurred copy of the product photo (Idea/2) -->
-  <div class="relative isolate overflow-hidden rounded-[2rem] p-3 sm:p-5">
+  <div class="relative isolate overflow-clip rounded-2xl p-3">
     <Image src={main.src} alt="" widths={[640]} sizes="50vw" class="absolute inset-0 -z-20 size-full scale-125 object-cover opacity-70 blur-3xl saturate-150" />
     <div class="absolute inset-0 -z-10 bg-surface/35"></div>
 
-    <div class="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-      <Gallery images={p.images} tag={p.tag} />
+    <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <!-- The gallery stays in view while the right column scrolls -->
+      <div class="lg:sticky lg:top-32"><Gallery images={p.images} tag={p.tag} /></div>
 
-      <div class="flex flex-col gap-4">
-        <section class="glass flex flex-col gap-6 rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-col gap-3">
+        <section class="glass flex flex-col gap-6 rounded-lg-inc p-5 sm:p-6">
           <div class="flex items-start justify-between gap-4">
             <div class="flex flex-col gap-1">
               <span class="text-label-l tracking-[0.2em] text-on-surface-variant uppercase">{p.brand}</span>
@@ -79,36 +80,36 @@ const details = [
           />
         </section>
         <HowToGetIt />
+      <!-- Details / Shipping / Reviews (Idea/3) -->
+      <Tabs variant="glass" id="product-info" labels={['Details', 'Shipping', 'Reviews']}>
+        <div slot="tab-0" class="flex flex-col gap-4">
+          <p class="text-body-l text-on-surface-variant">{p.description}</p>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-body-m">
+            {details.map(([k, v]) => (<><dt class="text-on-surface-variant">{k}</dt><dd>{v}</dd></>))}
+          </dl>
+        </div>
+        <div slot="tab-1" class="flex flex-col gap-2">
+          <div class="flex items-center gap-3 rounded-md bg-surface-container-lowest/70 p-3">
+            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
+            <span class="text-body-m">Packed and checked before it ships</span>
+          </div>
+          <div class="flex items-center gap-3 rounded-md bg-surface-container-lowest/70 p-3">
+            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
+            <span class="text-body-m">Delivery options and times confirmed at checkout</span>
+          </div>
+        </div>
+        <div slot="tab-2" class="flex items-center gap-4 rounded-md bg-surface-container-lowest/70 p-4">
+          <span class="grid size-12 place-items-center rounded-full bg-secondary-container text-on-secondary-container"><Icon name="material-symbols:reviews-outline-rounded" class="size-6" /></span>
+          <span class="flex flex-col">
+            <span class="text-title-m font-medium">No reviews yet</span>
+            <span class="text-body-m text-on-surface-variant">Reviews open to customers once orders start shipping.</span>
+          </span>
+        </div>
+      </Tabs>
       </div>
     </div>
   </div>
 
-  <!-- Details / Shipping / Reviews (Idea/3) -->
-  <Tabs id="product-info" labels={['Details', 'Shipping', 'Reviews']}>
-    <div slot="tab-0" class="grid gap-6 md:grid-cols-[1.4fr_1fr]">
-      <p class="text-body-l text-on-surface-variant">{p.description}</p>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-body-m">
-        {details.map(([k, v]) => (<><dt class="text-on-surface-variant">{k}</dt><dd>{v}</dd></>))}
-      </dl>
-    </div>
-    <div slot="tab-1" class="grid gap-3 sm:grid-cols-2">
-      <div class="flex items-center gap-3 rounded-xl bg-surface-container p-4">
-        <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
-        <span class="text-body-m">Packed and checked before it ships</span>
-      </div>
-      <div class="flex items-center gap-3 rounded-xl bg-surface-container p-4">
-        <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
-        <span class="text-body-m">Delivery options and times confirmed at checkout</span>
-      </div>
-    </div>
-    <div slot="tab-2" class="flex items-center gap-4 rounded-xl bg-surface-container p-5">
-      <span class="grid size-12 place-items-center rounded-full bg-secondary-container text-on-secondary-container"><Icon name="material-symbols:reviews-outline-rounded" class="size-6" /></span>
-      <span class="flex flex-col">
-        <span class="text-title-m font-medium">No reviews yet</span>
-        <span class="text-body-m text-on-surface-variant">Reviews open to customers once orders start shipping.</span>
-      </span>
-    </div>
-  </Tabs>
 
   {
     related.length > 0 && (

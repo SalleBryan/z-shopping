@@ -43,7 +43,7 @@ const onBrand = tone === 'brand';
       </button>
     </div>
   </div>
-  <div data-carousel-track class:list={['scroll-row flex gap-3 overflow-x-auto scroll-smooth pb-2 text-on-surface', onBrand ? 'px-6' : 'px-1']}>
+  <div data-carousel-track class:list={['scroll-row flex gap-3 overflow-x-auto scroll-smooth pb-2 text-on-surface', onBrand ? 'px-6 scroll-px-6' : 'px-1 scroll-px-1']}>
     <slot />
   </div>
 </section>

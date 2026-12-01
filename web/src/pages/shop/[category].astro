@@ -3,7 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import InsetCard from '@/components/InsetCard.astro';
+import { Image } from 'astro:assets';
 import ProductCard from '@/components/ProductCard.astro';
 import { CATEGORIES } from '@/config';
 
@@ -15,25 +15,39 @@ const products = (await getCollection('products', (p) => p.data.category === cat
   (a, b) => Number(b.data.featured) - Number(a.data.featured),
 );
 const brands = [...new Set(products.map((p) => p.data.brand))].sort();
+const peek = products.slice(0, 4);
 const chip =
   'state-layer press-morph inline-flex h-9 shrink-0 items-center px-4 text-label-l font-medium border border-outline-variant text-on-surface-variant aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container';
 ---
 
 <BaseLayout title={category.title} description={category.blurb}>
-  <InsetCard>
-    <div class="flex items-center gap-4">
-      <span class="grid size-14 place-items-center rounded-2xl bg-white/50 text-brand"><Icon name={category.icon} class="size-8" /></span>
-      <h1 class="font-display text-display-s text-brand sm:text-display-m">{category.title}</h1>
+  <!-- Compact banner: the original sand inset card, with a peek at the products -->
+  <section class="rounded-2xl bg-sand p-2.5 text-on-sand">
+    <div class="inset-frame grid items-center gap-5 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div class="flex items-center gap-5">
+        <span class="hidden size-16 shrink-0 place-items-center rounded-lg-inc bg-white/55 text-brand sm:grid"><Icon name={category.icon} class="size-9" /></span>
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-display-s text-brand">{category.title}</h1>
+          <p class="max-w-xl text-body-l">{category.blurb}</p>
+        </div>
+      </div>
+      <div class="flex -space-x-4">
+          {peek.map((p) => (
+            <Image src={p.data.images[0]!.src} alt="" widths={[128]} sizes="64px" class="size-16 rounded-full object-cover ring-4 ring-sand sm:size-20" />
+          ))}
+      </div>
     </div>
-    <p class="max-w-xl text-body-l">{category.blurb}</p>
-  </InsetCard>
+  </section>
 
   <!-- Filter chips and sort (Idea/1 chip row) -->
   <div data-catalog-controls class="flex flex-wrap items-center justify-between gap-3">
-    <div class="scroll-row flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="Filter by brand">
-      <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={chip}>All</button>
-      {brands.map((b) => <button type="button" data-ripple data-brand-filter={b} aria-pressed="false" class={chip}>{b}</button>)}
-    </div>
+    {/* Brand chips only help when there is more than one brand. */}
+    {brands.length > 1 ? (
+      <div class="scroll-row flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="Filter by brand">
+        <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={chip}>All</button>
+        {brands.map((b) => <button type="button" data-ripple data-brand-filter={b} aria-pressed="false" class={chip}>{b}</button>)}
+      </div>
+    ) : <span />}
     <div class="flex items-center gap-3">
       <span class="text-label-l text-on-surface-variant" data-result-count aria-live="polite">{products.length} products</span>
       <label class="relative">

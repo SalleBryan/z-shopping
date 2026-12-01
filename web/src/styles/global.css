@@ -151,7 +151,12 @@
   --text-label-m: 0.75rem;
   --text-label-m--line-height: 1rem;
 
-  /* M3 Expressive shape scale */
+  /*
+   * M3 Expressive shape scale. Nested corners stay concentric:
+   * inner radius = outer radius - padding. Sections use 2xl (32px); a card
+   * inside a section with 12px padding uses lg-inc (20px); an image inside a
+   * 28px card with 8px padding also uses lg-inc (20px).
+   */
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -159,7 +164,7 @@
   --radius-lg-inc: 20px;
   --radius-xl: 28px;
   --radius-xl-inc: 32px;
-  --radius-2xl: 48px;
+  --radius-2xl: 32px;
 
   /* M3 Expressive motion */
   --ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
@@ -235,7 +240,7 @@
   /* The original site's signature: a white border inset inside the card. */
   .inset-frame {
     border: 2px solid var(--brand-inset);
-    border-radius: calc(var(--radius-xl) - 10px);
+    border-radius: calc(var(--radius-2xl) - 10px);
   }
 
   .scroll-row {
@@ -251,13 +256,13 @@
 
   /* Frosted glass panel, after the translucent cards in Idea/2. */
   .glass {
-    background: color-mix(in oklab, var(--md-surface-container-lowest) 58%, transparent);
+    background: color-mix(in oklab, var(--md-surface-container-lowest) 74%, transparent);
     border: 1px solid color-mix(in oklab, var(--brand-inset) 55%, transparent);
     backdrop-filter: blur(22px) saturate(1.5);
     -webkit-backdrop-filter: blur(22px) saturate(1.5);
   }
   .glass-dark {
-    background: color-mix(in oklab, var(--md-inverse-surface) 62%, transparent);
+    background: color-mix(in oklab, var(--md-inverse-surface) 74%, transparent);
     color: var(--md-inverse-on-surface);
     border: 1px solid rgb(255 255 255 / 0.18);
     backdrop-filter: blur(22px) saturate(1.4);

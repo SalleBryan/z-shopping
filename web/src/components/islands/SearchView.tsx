@@ -145,7 +145,7 @@ export default function SearchView({ currency, locale, categories }: Props) {
         {results.map((e) => (
           <li key={e.id} class="relative">
             <a href={e.href} class="lift flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-2">
-              <img src={e.image} alt={e.alt} width={480} height={480} loading="lazy" data-vt-product={e.id} class="aspect-square w-full rounded-lg object-cover" />
+              <img src={e.image} alt={e.alt} width={480} height={480} loading="lazy" data-vt-product={e.id} class="aspect-square w-full rounded-lg-inc object-cover" />
               <span class="flex items-start justify-between gap-2 px-2 pb-2">
                 <span class="flex flex-col">
                   <span class="text-label-m tracking-wide text-on-surface-variant uppercase">{e.brand}</span>
