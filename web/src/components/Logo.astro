@@ -1,0 +1,19 @@
+---
+// The Z-Shopping logo: emblem plus the serif wordmark (text, so it uses the site's display face).
+import { emblemSvg } from '@/lib/logo';
+
+interface Props {
+  id: string;
+  /** Hide the wordmark below this breakpoint (header on phones). */
+  compact?: boolean;
+  class?: string;
+  /** Colour of the wordmark; the brand brown by default. */
+  wordmarkClass?: string;
+}
+const { id, compact = false, class: className, wordmarkClass = 'text-brand' } = Astro.props;
+---
+
+<span class:list={['inline-flex items-center gap-2.5', className]}>
+  <Fragment set:html={emblemSvg(id, 'size-11 shrink-0')} />
+  <span class:list={['font-display text-title-l tracking-[0.22em]', wordmarkClass, compact && 'hidden md:inline']}>SHOPPING</span>
+</span>
