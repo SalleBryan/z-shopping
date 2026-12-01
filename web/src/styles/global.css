@@ -44,6 +44,9 @@
   --brand-sand: #e1d1b7;
   --brand-on-sand: #4a3a28;
   --brand-inset: #ffffff;
+  /* Icon tiles sitting on sand: a lifted tone and an icon colour with 3:1+ contrast in both themes. */
+  --brand-sand-raised: rgb(255 255 255 / 0.6);
+  --brand-on-sand-raised: #7a5f42;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -80,6 +83,8 @@
     --brand-sand: #3b3024;
     --brand-on-sand: #f1e2cc;
     --brand-inset: rgb(255 255 255 / 0.55);
+    --brand-sand-raised: #54442f;
+    --brand-on-sand-raised: #ecd0a6;
   }
 }
 
@@ -116,6 +121,8 @@
   --color-sand: var(--brand-sand);
   --color-on-sand: var(--brand-on-sand);
   --color-inset: var(--brand-inset);
+  --color-sand-raised: var(--brand-sand-raised);
+  --color-on-sand-raised: var(--brand-on-sand-raised);
 }
 
 @theme {

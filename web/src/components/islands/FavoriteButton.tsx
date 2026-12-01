@@ -1,9 +1,17 @@
 import { useStore } from '@nanostores/preact';
+import { createI18n } from '@/lib/i18n';
 import { $favoriteIds, toggleFavorite, type FavoriteItem } from '@/stores/favorites';
 import { SvgIcon } from './SvgIcon';
 
-export default function FavoriteButton({ item, size = 'md' }: { item: FavoriteItem; size?: 'sm' | 'md' }) {
+interface Props {
+  item: FavoriteItem;
+  locale: string;
+  size?: 'sm' | 'md';
+}
+
+export default function FavoriteButton({ item, locale, size = 'md' }: Props) {
   const saved = useStore($favoriteIds).has(item.id);
+  const { t, l } = createI18n(locale);
   const box = size === 'sm' ? 'size-10' : 'size-12';
 
   return (
@@ -11,7 +19,7 @@ export default function FavoriteButton({ item, size = 'md' }: { item: FavoriteIt
       type="button"
       data-ripple
       aria-pressed={saved}
-      aria-label={saved ? `Remove ${item.name} from favourites` : `Save ${item.name} to favourites`}
+      aria-label={t(saved ? 'product.unsave' : 'product.save', { name: l(item.name) })}
       onClick={() => {
         const now = toggleFavorite(item);
         if ('vibrate' in navigator) navigator.vibrate(now ? [8, 30, 8] : 8);

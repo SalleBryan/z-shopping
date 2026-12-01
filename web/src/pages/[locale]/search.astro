@@ -1,12 +1,17 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import SearchView from '@/components/islands/SearchView';
-import { SITE } from '@/config';
-import { getCategories } from '@/lib/catalog';
-const categories = await getCategories();
+import { brandMarkSvg } from '@/lib/brand-marks';
+import { getBrands, getCategories } from '@/lib/catalog';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, l, locale } = useI18n(Astro);
+const categories = (await getCategories()).map((c) => ({ id: c.id, label: l(c.label) }));
+const brands = (await getBrands()).map((b) => ({ id: b.id, name: b.name, svg: brandMarkSvg(b, 'size-6') }));
 ---
 
-<BaseLayout title="Search">
-  <h1 class="pt-2 font-display text-display-s">Search</h1>
-  <SearchView client:load currency={SITE.currency} locale={SITE.locale} categories={categories.map((c) => ({ id: c.id, label: c.label }))} />
+<BaseLayout title={t('search.title')}>
+  <h1 class="pt-2 font-display text-display-s">{t('search.title')}</h1>
+  <SearchView client:load locale={locale} categories={categories} brands={brands} />
 </BaseLayout>

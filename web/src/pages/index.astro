@@ -1,0 +1,42 @@
+---
+// The bare domain: open the shop in the language chosen before, else the
+// browser's language, else the default. Plain links for anyone without scripts.
+import '@/styles/global.css';
+import { SITE } from '@/config';
+import { DEFAULT_LOCALE, LOCALES, createI18n } from '@/lib/i18n';
+
+const { t } = createI18n(DEFAULT_LOCALE);
+---
+
+<!doctype html>
+<html lang={DEFAULT_LOCALE}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {LOCALES.map((l) => <link rel="alternate" hreflang={l.id} href={new URL(`/${l.id}/`, Astro.site)} />)}
+    <title>{SITE.name}</title>
+    <script>
+      import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, LOCALES, isLocale } from '@/lib/i18n';
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+      } catch {}
+      const browser = navigator.languages.map((l) => l.slice(0, 2).toLowerCase()).find((l) => LOCALES.some((x) => x.id === l));
+      const locale = isLocale(saved) ? saved : (browser ?? DEFAULT_LOCALE);
+      location.replace(`/${locale}/${location.search}${location.hash}`);
+    </script>
+  </head>
+  <body class="grid min-h-dvh place-items-center bg-surface text-on-surface">
+    <nav aria-label={t('language.choose')} class="flex gap-2">
+      {
+        LOCALES.map((l) => (
+          <a href={`/${l.id}/`} lang={l.id} class="rounded-full bg-secondary-container px-5 py-3 text-label-l font-medium text-on-secondary-container">
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+  </body>
+</html>

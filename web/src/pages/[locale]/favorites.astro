@@ -1,10 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import FavoritesView from '@/components/islands/FavoritesView';
-import { SITE } from '@/config';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
 ---
 
-<BaseLayout title="Favourites">
-  <h1 class="pt-2 font-display text-display-s">Favourites</h1>
-  <FavoritesView client:load currency={SITE.currency} locale={SITE.locale} />
+<BaseLayout title={t('favorites.title')}>
+  <h1 class="pt-2 font-display text-display-s">{t('favorites.title')}</h1>
+  <FavoritesView client:only="preact" locale={locale} />
 </BaseLayout>

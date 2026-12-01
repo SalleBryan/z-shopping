@@ -5,8 +5,11 @@ import { Icon } from 'astro-icon/components';
 
 interface Props {
   options: { value: string; label: string }[];
+  /** Accessible names: the list, and the button with "{label}" for the current choice. */
+  label: string;
+  currentLabel: string;
 }
-const { options } = Astro.props;
+const { options, label, currentLabel } = Astro.props;
 const first = options[0]!;
 ---
 
@@ -17,7 +20,8 @@ const first = options[0]!;
     data-ripple
     aria-haspopup="listbox"
     aria-expanded="false"
-    aria-label={`Sort products, currently ${first.label}`}
+    aria-label={currentLabel.replace('{label}', first.label)}
+    data-current-label={currentLabel}
     class="state-layer press-morph inline-flex h-10 items-center gap-2 bg-surface-container-high pr-2.5 pl-3 text-label-l font-medium"
   >
     <Icon name="material-symbols:sort-rounded" class="size-5" />
@@ -29,7 +33,7 @@ const first = options[0]!;
     role="listbox"
     tabindex="-1"
     data-sort-list
-    aria-label="Sort products"
+    aria-label={label}
     class="invisible absolute top-12 right-0 z-30 min-w-56 origin-top-right scale-90 rounded-lg bg-surface-container p-1.5 opacity-0 shadow-[0_4px_8px_3px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.18)] transition-[opacity,scale,visibility] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) data-[open]:visible data-[open]:scale-100 data-[open]:opacity-100"
   >
     {
@@ -70,7 +74,7 @@ const first = options[0]!;
     const choose = (option: HTMLElement) => {
       options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
       label.textContent = option.textContent!.trim();
-      button.setAttribute('aria-label', `Sort products, currently ${label.textContent}`);
+      button.setAttribute('aria-label', button.dataset.currentLabel!.replace('{label}', label.textContent));
       root.dispatchEvent(new CustomEvent('sortchange', { detail: option.dataset.value, bubbles: true }));
       close();
     };

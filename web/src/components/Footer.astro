@@ -1,14 +1,29 @@
 ---
 import { Icon } from 'astro-icon/components';
+import BrandMark from '@/components/BrandMark.astro';
 import { SITE } from '@/config';
-import { getCategories, getHomeMerchandising } from '@/lib/catalog';
+import { getBrandMap, getCategories, getHomeMerchandising } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+const { t, l, href } = useI18n(Astro);
 const year = new Date().getFullYear();
 const categories = await getCategories();
-const { footerBrands } = await getHomeMerchandising();
+const brandMap = await getBrandMap();
+const footerBrands = (await getHomeMerchandising()).footerBrands.map((id) => brandMap.get(id)!);
 const columns = [
-  { title: 'Shop', links: [...categories.map((c) => ({ href: `/shop/${c.id}/`, label: c.label })), { href: '/search/?tag=New', label: 'New arrivals' }] },
-  { title: 'Your account', links: [{ href: '/account/', label: 'Account' }, { href: '/favorites/', label: 'Favourites' }, { href: '/cart/', label: 'Cart' }] },
-  { title: 'Find', links: [{ href: '/search/', label: 'Search' }, ...footerBrands.map((b) => ({ href: `/search/?brand=${encodeURIComponent(b)}`, label: b }))] },
+  {
+    title: t('nav.shop'),
+    links: [...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label) })), { href: href('/search/?tag=new'), label: t('nav.new') }],
+  },
+  {
+    title: t('footer.account'),
+    links: [
+      { href: href('/account/'), label: t('nav.account') },
+      { href: href('/account/'), label: t('footer.orders') },
+      { href: href('/favorites/'), label: t('nav.favorites') },
+      { href: href('/cart/'), label: t('nav.cart') },
+    ],
+  },
 ];
 ---
 
@@ -17,10 +32,10 @@ const columns = [
   <div class="mx-auto grid max-w-[96rem] gap-10 px-6 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
     <div class="flex max-w-xs flex-col gap-3">
       <span class="font-display text-headline-s tracking-[0.2em]">Z-SHOPPING</span>
-      <p class="text-body-m opacity-80">{SITE.description}</p>
-      <a href="/search/" data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
+      <p class="text-body-m opacity-80">{t('site.description')}</p>
+      <a href={href('/search/')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
         <Icon name="material-symbols:search-rounded" class="size-5" />
-        Find something
+        {t('footer.findSomething')}
       </a>
     </div>
     {
@@ -28,10 +43,10 @@ const columns = [
         <nav aria-label={col.title} class="flex flex-col gap-3">
           <h2 class="text-title-s font-medium opacity-70">{col.title}</h2>
           <ul class="flex flex-col gap-2 text-body-m">
-            {col.links.map((l) => (
+            {col.links.map((link) => (
               <li>
-                <a class="hover:underline" href={l.href}>
-                  {l.label}
+                <a class="hover:underline" href={link.href}>
+                  {link.label}
                 </a>
               </li>
             ))}
@@ -39,6 +54,21 @@ const columns = [
         </nav>
       ))
     }
+    <nav aria-label={t('nav.brands')} class="flex flex-col gap-3">
+      <h2 class="text-title-s font-medium opacity-70">{t('nav.brands')}</h2>
+      <ul class="flex flex-col gap-2 text-body-m">
+        {
+          footerBrands.map((b) => (
+            <li>
+              <a class="hover:underline" href={href(`/search/?brand=${b.id}`)}>
+                <BrandMark brand={b} size="size-6" />
+              </a>
+            </li>
+          ))
+        }
+        <li><a class="hover:underline" href={href('/brands/')}>{t('common.viewAll')}</a></li>
+      </ul>
+    </nav>
   </div>
-  <p class="border-t border-white/10 py-4 text-center text-label-m opacity-70">&copy; {year} Z-Shopping</p>
+  <p class="border-t border-white/10 py-4 text-center text-label-m opacity-70">&copy; {year} {SITE.name}</p>
 </footer>

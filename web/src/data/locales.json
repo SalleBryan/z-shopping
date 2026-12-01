@@ -1,0 +1,4 @@
+[
+  { "id": "en", "label": "English", "intl": "en-GB", "default": true },
+  { "id": "fr", "label": "Français", "intl": "fr-FR" }
+]

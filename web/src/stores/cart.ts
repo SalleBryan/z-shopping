@@ -1,20 +1,26 @@
 import { persistentAtom } from '@nanostores/persistent';
 import { computed } from 'nanostores';
+import type { Localized } from '@/lib/i18n';
+import { settings } from '@/lib/site-data';
 
 export interface CartLine {
   id: string; // product id
-  name: string;
+  name: Localized;
   brand: string;
+  /** Colour id; colorLabel is what customers read. */
   color: string;
+  colorLabel: Localized;
+  /** Size id, as the order API expects it. */
   size: string;
   quantity: number;
   /** Display price only. The order API recalculates every price on the server. */
   unitPrice: number;
   image: string;
-  href: string;
+  /** Path without the language, e.g. /products/x/. */
+  path: string;
 }
 
-export const MAX_QUANTITY = 10;
+export const MAX_QUANTITY = settings.maxQuantityPerLine;
 
 const lineKey = (l: Pick<CartLine, 'id' | 'color' | 'size'>) => `${l.id}|${l.color}|${l.size}`;
 
@@ -23,15 +29,17 @@ function isCartLine(value: unknown): value is CartLine {
   const l = value as Record<string, unknown>;
   return (
     typeof l.id === 'string' &&
-    typeof l.name === 'string' &&
+    l.name !== undefined &&
     typeof l.size === 'string' &&
     typeof l.color === 'string' &&
+    typeof l.path === 'string' &&
     Number.isInteger(l.quantity) &&
     typeof l.unitPrice === 'number'
   );
 }
 
-export const $cart = persistentAtom<CartLine[]>('z-shopping:cart', [], {
+// v2: colour and size are ids, names are per language.
+export const $cart = persistentAtom<CartLine[]>('z-shopping:cart:v2', [], {
   encode: JSON.stringify,
   // Ignore anything in localStorage that is not a well-formed cart line.
   decode: (raw) => {
@@ -45,9 +53,7 @@ export const $cart = persistentAtom<CartLine[]>('z-shopping:cart', [], {
 });
 
 export const $cartCount = computed($cart, (lines) => lines.reduce((n, l) => n + l.quantity, 0));
-export const $cartSubtotal = computed($cart, (lines) =>
-  lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0),
-);
+export const $cartSubtotal = computed($cart, (lines) => lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
 
 export function addToCart(line: Omit<CartLine, 'quantity'>, quantity = 1) {
   const lines = $cart.get();
@@ -71,5 +77,7 @@ export function setQuantity(key: string, quantity: number) {
 export function removeLine(key: string) {
   $cart.set($cart.get().filter((l) => lineKey(l) !== key));
 }
+
+export const clearCart = () => $cart.set([]);
 
 export { lineKey };

@@ -1,0 +1,8 @@
+[
+  { "id": "PENDING_PAYMENT", "step": 0, "icon": "schedule-outline-rounded", "label": { "en": "Awaiting payment", "fr": "En attente de paiement" }, "note": { "en": "We hold your items while payment is confirmed.", "fr": "Nous réservons vos articles pendant la confirmation du paiement." } },
+  { "id": "PAID", "step": 1, "icon": "check-circle-outline-rounded", "label": { "en": "Confirmed", "fr": "Confirmée" }, "note": { "en": "Payment received. Your order is in the queue.", "fr": "Paiement reçu. Votre commande est en file d'attente." } },
+  { "id": "PACKED", "step": 2, "icon": "package-2-outline-rounded", "label": { "en": "Packed", "fr": "Emballée" }, "note": { "en": "Checked and packed at the warehouse.", "fr": "Vérifiée et emballée à l'entrepôt." } },
+  { "id": "SHIPPED", "step": 3, "icon": "local-shipping-outline-rounded", "label": { "en": "On its way", "fr": "En route" }, "note": { "en": "Handed to the carrier.", "fr": "Remise au transporteur." } },
+  { "id": "DELIVERED", "step": 4, "icon": "home-outline-rounded", "label": { "en": "Delivered", "fr": "Livrée" }, "note": { "en": "Enjoy your order.", "fr": "Profitez de votre commande." } },
+  { "id": "CANCELLED", "step": -1, "icon": "cancel-outline-rounded", "label": { "en": "Cancelled", "fr": "Annulée" }, "note": { "en": "This order was cancelled. Nothing was charged.", "fr": "Cette commande a été annulée. Aucun montant n'a été débité." } }
+]

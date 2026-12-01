@@ -1,30 +1,35 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { CartLabel, FavoritesBadge } from '@/components/islands/HeaderCounts';
+import { AccountAvatar, CartLabel, FavoritesBadge } from '@/components/islands/HeaderCounts';
+import LanguageMenu from '@/components/LanguageMenu.astro';
 import { getCategories } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
 
+const i18n = useI18n(Astro);
+const { t, l, href, locale } = i18n;
 const path = Astro.url.pathname;
 const chips = [
   ...(await getCategories()).map((c) => ({
-    href: `/shop/${c.id}/`,
-    label: c.label,
+    href: href(`/shop/${c.id}/`),
+    label: l(c.label),
     icon: c.icon,
-    active: path.startsWith(`/shop/${c.id}`),
+    active: path.startsWith(href(`/shop/${c.id}`)),
   })),
-  { href: '/search/?tag=New', label: 'New arrivals', icon: 'material-symbols:sell-outline-rounded', active: false },
+  { href: href('/search/?tag=new'), label: t('nav.new'), icon: 'material-symbols:sell-outline-rounded', active: false },
+  { href: href('/brands/'), label: t('nav.brands'), icon: 'material-symbols:storefront-outline-rounded', active: path.startsWith(href('/brands')) },
 ];
 ---
 
 <!-- One row on wide screens; the chips wrap to a second row below that. -->
 <header class="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl">
   <div class="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-6">
-    <a href="/" class="flex shrink-0 items-center gap-2" aria-label="Z-Shopping home">
+    <a href={href('/')} class="flex shrink-0 items-center gap-2" aria-label={t('site.home')}>
       <span class="grid size-11 place-items-center rounded-[14px] bg-brand font-display text-title-l font-bold text-white">Z</span>
       <span class="hidden font-display text-title-l tracking-[0.2em] md:inline">SHOPPING</span>
     </a>
 
     <!-- Category chips with icons (Idea/1 filter row, Idea/2 icon tabs) -->
-    <nav aria-label="Shop" class="order-last w-full xl:order-none xl:ml-4 xl:w-auto">
+    <nav aria-label={t('nav.shop')} class="order-last w-full xl:order-none xl:ml-4 xl:w-auto">
       <ul class="scroll-row flex gap-1.5 overflow-x-auto">
         {
           chips.map((c) => (
@@ -48,41 +53,44 @@ const chips = [
     </nav>
 
     <!-- Search field (Idea/1 and Idea/3) -->
-    <form action="/search/" method="get" role="search" class="relative hidden min-w-48 flex-1 sm:block xl:ml-2">
-      <label for="header-search" class="sr-only">Search products</label>
+    <form action={href('/search/')} method="get" role="search" class="relative hidden min-w-48 flex-1 sm:block xl:ml-2">
+      <label for="header-search" class="sr-only">{t('search.label')}</label>
       <Icon name="material-symbols:search-rounded" class="pointer-events-none absolute top-1/2 left-4 size-6 -translate-y-1/2 text-on-surface-variant" />
       <input
         id="header-search"
         name="q"
         type="search"
         maxlength="80"
-        placeholder="Search shoes, bags, brands..."
+        placeholder={t('nav.searchPlaceholder')}
         class="h-11 w-full rounded-full bg-surface-container-high pr-4 pl-12 text-body-l outline-none placeholder:text-on-surface-variant focus-visible:outline-3 focus-visible:outline-secondary"
       />
     </form>
 
     <div class="ml-auto flex items-center gap-1 sm:ml-0">
-      <a href="/search/" data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant sm:hidden" aria-label="Search">
+      <a href={href('/search/')} data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant sm:hidden" aria-label={t('nav.search')}>
         <Icon name="material-symbols:search-rounded" class="size-6" />
       </a>
+      <LanguageMenu />
       <span class="relative">
-        <a href="/favorites/" data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant" aria-label="Favourites">
+        <a href={href('/favorites/')} data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant" aria-label={t('nav.favorites')}>
           <Icon name="material-symbols:favorite-outline-rounded" class="size-6" />
         </a>
-        <span class="pointer-events-none absolute top-0.5 right-0.5"><FavoritesBadge client:idle /></span>
+        <span class="pointer-events-none absolute top-0.5 right-0.5"><FavoritesBadge client:idle locale={locale} /></span>
       </span>
       <!-- Cart pill showing the item count (Idea/2) -->
       <a
-        href="/cart/"
+        href={href('/cart/')}
         data-ripple
         class="state-layer press-morph inline-flex h-11 items-center gap-2 bg-inverse-surface pr-3 pl-4 text-label-l font-medium text-inverse-on-surface"
-        aria-label="Cart"
+        aria-label={t('nav.cart')}
       >
-        <span class="hidden sm:inline"><CartLabel client:idle /></span>
+        <span class="hidden sm:inline"><CartLabel client:idle locale={locale} /></span>
         <Icon name="material-symbols:local-mall-outline-rounded" class="size-6" />
       </a>
-      <a href="/account/" data-ripple class="state-layer press-morph ml-1 grid size-11 place-items-center bg-secondary-container text-on-secondary-container" aria-label="Account">
-        <Icon name="material-symbols:person-outline-rounded" class="size-6" />
+      <a href={href('/account/')} data-ripple class="state-layer press-morph ml-1 grid size-11 place-items-center bg-secondary-container text-on-secondary-container" aria-label={t('nav.account')}>
+        <AccountAvatar client:only="preact">
+          <Icon slot="fallback" name="material-symbols:person-outline-rounded" class="size-6" />
+        </AccountAvatar>
       </a>
     </div>
   </div>

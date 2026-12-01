@@ -1,0 +1,99 @@
+// Order summaries and the status timeline, driven by src/data/order-statuses.json.
+import type { Order } from '@/lib/account';
+import type { I18n } from '@/lib/i18n';
+import { orderStatuses, statusById } from '@/lib/site-data';
+import { SvgIcon } from './SvgIcon';
+
+/** Paths for the icons named in order-statuses.json, passed in by the page. */
+export type StatusIcons = Record<string, string>;
+
+/** Short, readable order number: the random suffix of the id. */
+export const orderNumber = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
+
+export function StatusBadge({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
+  const status = statusById(order.status);
+  const cancelled = status && status.step < 0;
+  return (
+    <span
+      class={`inline-flex h-8 items-center gap-1.5 rounded-full pr-3 pl-2 text-label-l font-medium ${
+        cancelled ? 'bg-error-container text-on-error-container' : 'bg-secondary-container text-on-secondary-container'
+      }`}
+    >
+      {status && <SvgIcon body={icons[status.icon]} class="size-5" />}
+      {status ? i18n.l(status.label) : order.status}
+    </span>
+  );
+}
+
+export function OrderRow({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
+  const { t, l, href, cents, date } = i18n;
+  const count = order.items.reduce((n, item) => n + item.quantity, 0);
+  return (
+    <a
+      href={href(`/account/order/?id=${encodeURIComponent(order.orderId)}`)}
+      data-ripple
+      class="state-layer flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg-inc bg-surface-container-lowest p-4"
+    >
+      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high text-on-surface-variant">
+        <SvgIcon name="receipt-long-outline-rounded" />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-title-m font-medium">{t('order.title', { id: orderNumber(order.orderId) })}</span>
+        <span class="truncate text-body-m text-on-surface-variant">
+          {date(order.createdAt)} · {t('common.items', { count })} · {order.items.map((item) => l(item.name)).join(', ')}
+        </span>
+      </span>
+      <StatusBadge order={order} i18n={i18n} icons={icons} />
+      <span class="text-title-m">{cents(order.totalCents)}</span>
+      <SvgIcon name="chevron-right-rounded" class="size-5 text-on-surface-variant" />
+    </a>
+  );
+}
+
+/** The steps from order-statuses.json in order, with the reached ones filled. */
+export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
+  const { l, date } = i18n;
+  const current = statusById(order.status);
+  const when = (id: string) => order.history?.find((h) => h.status === id)?.at;
+  if (current && current.step < 0) {
+    return (
+      <div class="flex items-start gap-4 rounded-lg-inc bg-error-container p-4 text-on-error-container">
+        <SvgIcon body={icons[current.icon]} class="size-6 shrink-0" />
+        <span class="flex flex-col">
+          <span class="text-title-m font-medium">{l(current.label)}</span>
+          <span class="text-body-m">{l(current.note)}</span>
+        </span>
+      </div>
+    );
+  }
+  const steps = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
+  const reached = current?.step ?? 0;
+  return (
+    <ol class="flex flex-col">
+      {steps.map((s, i) => {
+        const done = s.step <= reached;
+        const active = s.step === reached;
+        const at = when(s.id);
+        return (
+          <li key={s.id} class="relative flex gap-4 pb-6 last:pb-0" aria-current={active ? 'step' : undefined}>
+            {i < steps.length - 1 && (
+              <span class={`absolute top-12 bottom-0 left-[1.4rem] w-0.5 rounded-full ${s.step < reached ? 'bg-primary' : 'bg-outline-variant'}`} aria-hidden="true" />
+            )}
+            <span
+              class={`relative grid size-12 shrink-0 place-items-center transition-[border-radius] ${
+                active ? 'rounded-[16px] bg-primary text-on-primary' : done ? 'rounded-full bg-primary-container text-on-primary-container' : 'rounded-full border border-outline-variant text-on-surface-variant'
+              }`}
+            >
+              <SvgIcon body={icons[s.icon]} class="size-6" />
+            </span>
+            <span class={`flex flex-col pt-1.5 ${done ? '' : 'opacity-60'}`}>
+              <span class="text-title-m font-medium">{l(s.label)}</span>
+              {active && <span class="text-body-m text-on-surface-variant">{l(s.note)}</span>}
+              {at && <span class="text-label-m text-on-surface-variant">{date(at, true)}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

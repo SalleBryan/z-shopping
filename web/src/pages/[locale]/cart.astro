@@ -1,10 +1,15 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CartView from '@/components/islands/CartView';
-import { SITE } from '@/config';
+import { getAvailability } from '@/lib/catalog';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const availability = await getAvailability();
 ---
 
-<BaseLayout title="Cart">
-  <h1 class="pt-4 font-display text-display-s">Your cart</h1>
-  <CartView client:load currency={SITE.currency} locale={SITE.locale} />
+<BaseLayout title={t('cart.title')}>
+  <h1 class="pt-4 font-display text-display-s">{t('cart.title')}</h1>
+  <CartView client:only="preact" locale={locale} availability={availability} />
 </BaseLayout>
