@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
+import Logo from '@/components/Logo.astro';
 import { SITE } from '@/config';
 import { getBrandMap, getCategories, getHomeMerchandising } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
@@ -31,7 +32,7 @@ const columns = [
 <footer class="mt-6 bg-inverse-surface text-inverse-on-surface">
   <div class="mx-auto grid max-w-[96rem] gap-10 px-6 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
     <div class="flex max-w-xs flex-col gap-3">
-      <span class="font-display text-headline-s tracking-[0.2em]">Z-SHOPPING</span>
+      <Logo id="logo-footer" wordmarkClass="text-inverse-on-surface" />
       <p class="text-body-m opacity-80">{t('site.description')}</p>
       <a href={href('/search/')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
         <Icon name="material-symbols:search-rounded" class="size-5" />
