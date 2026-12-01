@@ -1,0 +1,15 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InsetCard from '@/components/InsetCard.astro';
+import LinkButton from '@/components/LinkButton.astro';
+---
+
+<BaseLayout title="Account">
+  <InsetCard class="mt-4 max-w-2xl">
+    <h1 class="font-display text-display-s text-brand">Your account</h1>
+    <p class="text-body-l">
+      Sign-in arrives with the Cognito backend. Passwords will be handled by Amazon Cognito, never by this site.
+    </p>
+    <LinkButton href="/shop/shoes/" variant="inverse">Keep shopping</LinkButton>
+  </InsetCard>
+</BaseLayout>

@@ -1,0 +1,264 @@
+@import "tailwindcss";
+@import "@fontsource-variable/roboto-flex";
+
+/*
+ * Z-Shopping design tokens: Material 3 Expressive, seeded from the original
+ * brand brown (#8F7456). Colour roles were generated with Google's
+ * material-color-utilities (tonal spot scheme). The two brand colours keep the
+ * original site's identity: the brown accent and the sand card behind the
+ * white inset border.
+ */
+:root {
+  color-scheme: light dark;
+
+  --md-primary: #835414;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #ffddb9;
+  --md-on-primary-container: #663e00;
+  --md-secondary: #715a41;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #fdddbd;
+  --md-on-secondary-container: #58432b;
+  --md-tertiary: #55633d;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #d8e9b8;
+  --md-on-tertiary-container: #3d4b27;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-surface: #fff8f4;
+  --md-on-surface: #211a13;
+  --md-on-surface-variant: #504539;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #fff1e6;
+  --md-surface-container: #f9ebe0;
+  --md-surface-container-high: #f4e6da;
+  --md-surface-container-highest: #eee0d4;
+  --md-inverse-surface: #372f27;
+  --md-inverse-on-surface: #fceee2;
+  --md-inverse-primary: #f8bb71;
+  --md-outline: #827568;
+  --md-outline-variant: #d4c4b5;
+  --md-scrim: #000000;
+
+  --brand: #8f7456;
+  --brand-sand: #e1d1b7;
+  --brand-on-sand: #4a3a28;
+  --brand-inset: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-primary: #f8bb71;
+    --md-on-primary: #472a00;
+    --md-primary-container: #663e00;
+    --md-on-primary-container: #ffddb9;
+    --md-secondary: #dfc1a2;
+    --md-on-secondary: #3f2d17;
+    --md-secondary-container: #58432b;
+    --md-on-secondary-container: #fdddbd;
+    --md-tertiary: #bccd9d;
+    --md-on-tertiary: #273513;
+    --md-tertiary-container: #3d4b27;
+    --md-on-tertiary-container: #d8e9b8;
+    --md-error: #ffb4ab;
+    --md-on-error: #690005;
+    --md-surface: #18120c;
+    --md-on-surface: #eee0d4;
+    --md-on-surface-variant: #d4c4b5;
+    --md-surface-container-lowest: #130d07;
+    --md-surface-container-low: #211a13;
+    --md-surface-container: #251e17;
+    --md-surface-container-high: #302921;
+    --md-surface-container-highest: #3b332c;
+    --md-inverse-surface: #eee0d4;
+    --md-inverse-on-surface: #372f27;
+    --md-inverse-primary: #835414;
+    --md-outline: #9d8e81;
+    --md-outline-variant: #504539;
+
+    --brand: #c9a982;
+    --brand-sand: #3b3024;
+    --brand-on-sand: #f1e2cc;
+    --brand-inset: rgb(255 255 255 / 0.55);
+  }
+}
+
+@theme inline {
+  --color-primary: var(--md-primary);
+  --color-on-primary: var(--md-on-primary);
+  --color-primary-container: var(--md-primary-container);
+  --color-on-primary-container: var(--md-on-primary-container);
+  --color-secondary: var(--md-secondary);
+  --color-on-secondary: var(--md-on-secondary);
+  --color-secondary-container: var(--md-secondary-container);
+  --color-on-secondary-container: var(--md-on-secondary-container);
+  --color-tertiary: var(--md-tertiary);
+  --color-on-tertiary: var(--md-on-tertiary);
+  --color-tertiary-container: var(--md-tertiary-container);
+  --color-on-tertiary-container: var(--md-on-tertiary-container);
+  --color-error: var(--md-error);
+  --color-on-error: var(--md-on-error);
+  --color-surface: var(--md-surface);
+  --color-on-surface: var(--md-on-surface);
+  --color-on-surface-variant: var(--md-on-surface-variant);
+  --color-surface-container-lowest: var(--md-surface-container-lowest);
+  --color-surface-container-low: var(--md-surface-container-low);
+  --color-surface-container: var(--md-surface-container);
+  --color-surface-container-high: var(--md-surface-container-high);
+  --color-surface-container-highest: var(--md-surface-container-highest);
+  --color-inverse-surface: var(--md-inverse-surface);
+  --color-inverse-on-surface: var(--md-inverse-on-surface);
+  --color-inverse-primary: var(--md-inverse-primary);
+  --color-outline: var(--md-outline);
+  --color-outline-variant: var(--md-outline-variant);
+  --color-scrim: var(--md-scrim);
+  --color-brand: var(--brand);
+  --color-sand: var(--brand-sand);
+  --color-on-sand: var(--brand-on-sand);
+  --color-inset: var(--brand-inset);
+}
+
+@theme {
+  /* Roboto Flex for UI text; the original site's serif stays for display type. */
+  --font-sans: "Roboto Flex Variable", "Roboto Flex", system-ui, sans-serif;
+  --font-display: Cambria, Cochin, Georgia, "Times New Roman", serif;
+
+  /* M3 type scale */
+  --text-display-l: 3.5625rem;
+  --text-display-l--line-height: 4rem;
+  --text-display-m: 2.8125rem;
+  --text-display-m--line-height: 3.25rem;
+  --text-display-s: 2.25rem;
+  --text-display-s--line-height: 2.75rem;
+  --text-headline-l: 2rem;
+  --text-headline-l--line-height: 2.5rem;
+  --text-headline-m: 1.75rem;
+  --text-headline-m--line-height: 2.25rem;
+  --text-headline-s: 1.5rem;
+  --text-headline-s--line-height: 2rem;
+  --text-title-l: 1.375rem;
+  --text-title-l--line-height: 1.75rem;
+  --text-title-m: 1rem;
+  --text-title-m--line-height: 1.5rem;
+  --text-title-s: 0.875rem;
+  --text-title-s--line-height: 1.25rem;
+  --text-body-l: 1rem;
+  --text-body-l--line-height: 1.5rem;
+  --text-body-m: 0.875rem;
+  --text-body-m--line-height: 1.25rem;
+  --text-label-l: 0.875rem;
+  --text-label-l--line-height: 1.25rem;
+  --text-label-m: 0.75rem;
+  --text-label-m--line-height: 1rem;
+
+  /* M3 Expressive shape scale */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-lg-inc: 20px;
+  --radius-xl: 28px;
+  --radius-xl-inc: 32px;
+  --radius-2xl: 48px;
+
+  /* M3 Expressive motion */
+  --ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --ease-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --ease-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --duration-spatial-fast: 350ms;
+  --duration-spatial: 500ms;
+  --duration-effects: 200ms;
+}
+
+@layer base {
+  html {
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--md-secondary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* State layer: hover, focus and press tints using the content colour. */
+  .state-layer {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .state-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--duration-effects) var(--ease-effects);
+    pointer-events: none;
+  }
+  .state-layer:hover::before {
+    opacity: 0.08;
+  }
+  .state-layer:focus-visible::before,
+  .state-layer:active::before {
+    opacity: 0.1;
+  }
+
+  /* Press shape morph: round buttons square off slightly while pressed. */
+  .press-morph {
+    border-radius: 9999px;
+    transition:
+      border-radius var(--duration-spatial-fast) var(--ease-spatial-fast),
+      transform var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .press-morph:active {
+    border-radius: var(--radius-md);
+    transform: scale(0.97);
+  }
+
+  /* Touch-point ripple, added by src/scripts/ripple.ts. */
+  .ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.16;
+    transform: scale(0);
+    pointer-events: none;
+    animation: ripple 550ms var(--ease-effects) forwards;
+  }
+
+  /* The original site's signature: a white border inset inside the card. */
+  .inset-frame {
+    border: 2px solid var(--brand-inset);
+    border-radius: calc(var(--radius-xl) - 10px);
+  }
+
+  .scroll-row {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .scroll-row > * {
+    scroll-snap-align: start;
+  }
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,66 @@
+---
+import { Icon } from 'astro-icon/components';
+import CartBadge from '@/components/islands/CartBadge';
+import { CATEGORIES } from '@/config';
+
+const path = Astro.url.pathname;
+---
+
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md">
+  <div class="mx-auto flex max-w-[96rem] items-center gap-4 px-3 py-3 sm:px-6">
+    <a href="/" class="flex items-center gap-2" aria-label="Z-Shopping home">
+      <span class="grid size-10 place-items-center rounded-[14px] bg-brand font-display text-title-l font-bold text-white">Z</span>
+      <span class="hidden font-display text-title-l tracking-[0.2em] sm:inline">SHOPPING</span>
+    </a>
+
+    <nav aria-label="Categories" class="mx-auto">
+      <ul class="flex items-center gap-1 rounded-full bg-surface-container p-1">
+        {
+          CATEGORIES.map((c) => {
+            const active = path.startsWith(`/shop/${c.id}`);
+            return (
+              <li>
+                <a
+                  href={`/shop/${c.id}/`}
+                  data-ripple
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'state-layer press-morph inline-flex h-10 items-center px-4 text-label-l font-medium',
+                    active ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant',
+                  ]}
+                >
+                  {c.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-1">
+      <!-- The badge sits outside the link: the state layer clips overflow. -->
+      <span class="relative">
+        <a
+          href="/cart/"
+          data-ripple
+          class="state-layer press-morph grid size-12 place-items-center text-on-surface-variant"
+          aria-label="Cart"
+        >
+          <Icon name="material-symbols:local-mall-outline-rounded" class="size-6" />
+        </a>
+        <span class="pointer-events-none absolute top-1 right-1">
+          <CartBadge client:idle />
+        </span>
+      </span>
+      <a
+        href="/account/"
+        data-ripple
+        class="state-layer press-morph grid size-12 place-items-center text-on-surface-variant"
+        aria-label="Account"
+      >
+        <Icon name="material-symbols:person-outline-rounded" class="size-6" />
+      </a>
+    </div>
+  </div>
+</header>

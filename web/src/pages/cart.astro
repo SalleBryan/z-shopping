@@ -1,0 +1,10 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CartView from '@/components/islands/CartView';
+import { SITE } from '@/config';
+---
+
+<BaseLayout title="Cart">
+  <h1 class="pt-4 font-display text-display-s">Your cart</h1>
+  <CartView client:load currency={SITE.currency} locale={SITE.locale} />
+</BaseLayout>

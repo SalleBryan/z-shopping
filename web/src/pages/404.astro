@@ -1,0 +1,13 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InsetCard from '@/components/InsetCard.astro';
+import LinkButton from '@/components/LinkButton.astro';
+---
+
+<BaseLayout title="Page not found">
+  <InsetCard class="mt-4 max-w-2xl">
+    <h1 class="font-display text-display-s text-brand">Page not found</h1>
+    <p class="text-body-l">That page has moved or never existed.</p>
+    <LinkButton href="/">Back to the shop</LinkButton>
+  </InsetCard>
+</BaseLayout>

@@ -1,0 +1,122 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image, getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import ProductPurchase from '@/components/islands/ProductPurchase';
+import { CATEGORIES, SITE, formatPrice } from '@/config';
+
+export const getStaticPaths = (async () => {
+  const products = await getCollection('products');
+  return products.map((product) => ({ params: { id: product.id }, props: { product } }));
+}) satisfies GetStaticPaths;
+
+const { product } = Astro.props;
+const p = product.data;
+const category = CATEGORIES.find((c) => c.id === p.category)!;
+const [main, ...rest] = p.images;
+const thumbs = rest.slice(0, 3);
+const cartThumb = await getImage({ src: main!.src, width: 192, height: 192, fit: 'cover' });
+const related = (await getCollection('products', (o) => o.data.category === p.category && o.id !== p.id)).slice(0, 8);
+const href = `/products/${p.id}/`;
+---
+
+<BaseLayout title={p.brand === SITE.name ? p.name : `${p.brand} ${p.name}`} description={p.description}>
+  <nav aria-label="Breadcrumb" class="pt-2">
+    <ol class="flex items-center gap-1 text-label-l text-on-surface-variant">
+      <li><a href="/" class="hover:underline">Home</a></li>
+      <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
+      <li><a href={`/shop/${category.id}/`} class="hover:underline">{category.label}</a></li>
+      <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
+      <li aria-current="page" class="text-on-surface">{p.name}</li>
+    </ol>
+  </nav>
+
+  <div class="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+    <!-- Gallery: one large photo, smaller ones beside it (layout from Idea/1) -->
+    <section aria-label="Photos" class:list={['grid gap-3', thumbs.length > 0 && 'sm:grid-cols-[2fr_1fr]']}>
+      <div class="relative overflow-hidden rounded-2xl bg-surface-container">
+        <Image
+          src={main!.src}
+          alt={main!.alt}
+          widths={[480, 800, 1200]}
+          sizes="(min-width: 1024px) 45vw, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          class="aspect-square size-full object-cover"
+        />
+        {p.tag && <span class="absolute top-4 right-4 rounded-full bg-surface-container-lowest px-4 py-1.5 text-label-l font-medium">{p.tag}</span>}
+      </div>
+      {
+        thumbs.length > 0 && (
+          <div class="grid grid-cols-3 gap-3 sm:grid-cols-1">
+            {thumbs.map((img) => (
+              <div class="overflow-hidden rounded-xl bg-surface-container">
+                <Image src={img.src} alt={img.alt} widths={[240, 480]} sizes="(min-width: 640px) 20vw, 33vw" class="aspect-square size-full object-cover" />
+              </div>
+            ))}
+          </div>
+        )
+      }
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <div class="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6">
+        <div class="flex flex-col gap-1">
+          <span class="text-label-l tracking-[0.2em] text-on-surface-variant uppercase">{p.brand}</span>
+          <h1 class="font-display text-display-s">{p.name}</h1>
+        </div>
+        <ProductPurchase
+          client:visible
+          id={p.id}
+          name={p.name}
+          brand={p.brand}
+          price={p.price}
+          priceLabel={formatPrice(p.price)}
+          colors={p.colors}
+          sizes={p.sizes}
+          image={cartThumb.src}
+          href={href}
+        />
+      </div>
+
+      <details open class="group rounded-2xl bg-surface-container-low p-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between text-title-l">
+          Description
+          <Icon name="material-symbols:expand-more-rounded" class="size-6 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-180" />
+        </summary>
+        <p class="pt-4 text-body-l text-on-surface-variant">{p.description}</p>
+      </details>
+
+      <details class="group rounded-2xl bg-surface-container-low p-6">
+        <summary class="flex cursor-pointer list-none items-center justify-between text-title-l">
+          Shipping
+          <Icon name="material-symbols:expand-more-rounded" class="size-6 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-180" />
+        </summary>
+        <ul class="grid gap-4 pt-4 sm:grid-cols-2">
+          <li class="flex items-center gap-3">
+            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
+            <span class="text-body-m">Delivery times are confirmed at checkout</span>
+          </li>
+          <li class="flex items-center gap-3">
+            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:verified-outline-rounded" class="size-5" /></span>
+            <span class="text-body-m">Checked before it ships</span>
+          </li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  {
+    related.length > 0 && (
+      <section aria-labelledby="related-title" class="flex flex-col gap-4 pt-6">
+        <h2 id="related-title" class="font-display text-headline-l">More {category.label.toLowerCase()}</h2>
+        <div class="scroll-row flex gap-3 overflow-x-auto pb-2">
+          {related.map((o) => <ProductCard product={o} compact />)}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
