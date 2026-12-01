@@ -1,4 +1,8 @@
-"""Public, read-only product catalogue: GET /products and GET /products/{id}."""
+"""Public, read-only product catalogue: GET /products and GET /products/{id}.
+
+Categories are data (web/src/data/taxonomy.json, later staff-managed), so
+this code only checks that filters are well-formed ids, never a fixed list.
+"""
 
 from __future__ import annotations
 
@@ -10,9 +14,8 @@ import boto3
 
 from common import error, logger, response
 
-PRODUCT_ID = re.compile(r"^[a-z0-9-]{1,80}$")
-CATEGORIES = {"shoes", "bags", "clothing"}
-PUBLIC_FIELDS = ("id", "name", "brand", "category", "price_cents", "currency", "colors", "sizes", "description")
+SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
+PUBLIC_FIELDS = ("id", "name", "brand", "category", "subcategory", "price_cents", "currency", "colors", "sizes", "description")
 
 _table = None
 
@@ -32,14 +35,16 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     try:
         product_id = (event.get("pathParameters") or {}).get("id")
         if product_id is not None:
-            if not PRODUCT_ID.match(product_id):
+            if not SLUG.match(product_id):
                 return error(404, "Product not found.")
             item = table().get_item(Key={"id": product_id}).get("Item")
             return response(200, public(item)) if item else error(404, "Product not found.")
 
-        category = (event.get("queryStringParameters") or {}).get("category")
-        if category is not None and category not in CATEGORIES:
-            return error(400, "Unknown category.")
+        query = event.get("queryStringParameters") or {}
+        category, subcategory = query.get("category"), query.get("subcategory")
+        for value in (category, subcategory):
+            if value is not None and not SLUG.match(value):
+                return error(400, "Filters must be lowercase ids like 'shoes' or 't-shirts-polos'.")
 
         items: list[dict[str, Any]] = []
         kwargs: dict[str, Any] = {}
@@ -51,6 +56,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
         if category:
             items = [i for i in items if i.get("category") == category]
+        if subcategory:
+            items = [i for i in items if i.get("subcategory") == subcategory]
         items.sort(key=lambda i: i["id"])
         return response(200, {"products": [public(i) for i in items]})
     except Exception:
