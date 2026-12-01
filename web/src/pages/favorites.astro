@@ -1,0 +1,10 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FavoritesView from '@/components/islands/FavoritesView';
+import { SITE } from '@/config';
+---
+
+<BaseLayout title="Favourites">
+  <h1 class="pt-2 font-display text-display-s">Favourites</h1>
+  <FavoritesView client:load currency={SITE.currency} locale={SITE.locale} />
+</BaseLayout>

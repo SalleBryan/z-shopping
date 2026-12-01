@@ -1,0 +1,82 @@
+---
+// Product photos: one large view with thumbnails below and a "+N more" tile (Idea/3).
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  images: { src: ImageMetadata; alt: string }[];
+  tag?: string;
+}
+const { images, tag } = Astro.props;
+const VISIBLE = 4;
+const hiddenCount = Math.max(0, images.length - VISIBLE);
+---
+
+<div data-gallery class="flex flex-col gap-3">
+  <div class="vt-hero relative overflow-hidden rounded-2xl bg-surface-container">
+    {
+      images.map((img, i) => (
+        <div data-gallery-slide={i} hidden={i !== 0}>
+          <Image
+            src={img.src}
+            alt={img.alt}
+            widths={[480, 800, 1200]}
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : 'auto'}
+            class="aspect-square w-full object-cover"
+          />
+        </div>
+      ))
+    }
+    {tag && <span class="glass absolute top-4 left-4 rounded-full px-4 py-1.5 text-label-l font-medium">{tag}</span>}
+  </div>
+
+  {
+    images.length > 1 && (
+      <ul class="grid grid-cols-5 gap-2" aria-label="Choose a photo">
+        {images.map((img, i) => (
+          <li data-gallery-extra={i >= VISIBLE ? '' : undefined} hidden={i >= VISIBLE}>
+            <button
+              type="button"
+              data-gallery-thumb={i}
+              aria-label={`Show photo ${i + 1}: ${img.alt}`}
+              aria-current={i === 0 ? 'true' : undefined}
+              class="press-morph block w-full overflow-hidden rounded-lg! ring-offset-2 ring-offset-surface transition-shadow aria-[current=true]:ring-2 aria-[current=true]:ring-primary"
+            >
+              <Image src={img.src} alt="" widths={[160, 240]} sizes="10vw" class="aspect-square w-full object-cover" />
+            </button>
+          </li>
+        ))}
+        {hiddenCount > 0 && (
+          <li>
+            <button
+              type="button"
+              data-gallery-more
+              data-ripple
+              class="state-layer grid aspect-square w-full place-items-center rounded-lg border border-outline-variant text-label-l font-medium"
+            >
+              +{hiddenCount} more
+            </button>
+          </li>
+        )}
+      </ul>
+    )
+  }
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
+    const slides = root.querySelectorAll<HTMLElement>('[data-gallery-slide]');
+    const thumbs = root.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]');
+    const show = (index: number) => {
+      slides.forEach((s, i) => (s.hidden = i !== index));
+      thumbs.forEach((t, i) => (i === index ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
+    };
+    thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    root.querySelector('[data-gallery-more]')?.addEventListener('click', (e) => {
+      root.querySelectorAll<HTMLElement>('[data-gallery-extra]').forEach((li) => (li.hidden = false));
+      (e.currentTarget as HTMLElement).closest('li')?.remove();
+    });
+  });
+</script>

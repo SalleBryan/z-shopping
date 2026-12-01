@@ -1,23 +1,35 @@
 ---
 import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import BrandPromo from '@/components/BrandPromo.astro';
+import Carousel from '@/components/Carousel.astro';
 import InsetCard from '@/components/InsetCard.astro';
 import LinkButton from '@/components/LinkButton.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import heroImage from '@/assets/editorial/hero-sneakers.jpg';
 import bagsImage from '@/assets/editorial/bags-feature.jpg';
 import clothesImage from '@/assets/products/textured-knit-polo.jpg';
-import { CATEGORIES } from '@/config';
+import { CATEGORIES, formatPrice } from '@/config';
 
-const featured = (await getCollection('products')).filter((p) => p.data.featured);
+const all = await getCollection('products');
+const featured = all.filter((p) => p.data.featured);
+const spotlight = all.find((p) => p.id === 'jordan-1-low-black-white')!.data;
+const editorial = ['plaid-overshirt', 'contrast-collar-cardigan', 'striped-knit-sweater'].map((id) => all.find((p) => p.id === id)!);
+const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, all.filter((p) => p.data.category === c.id).length]));
+const brands = Object.entries(
+  all.filter((p) => p.data.brand !== 'Z-Shopping').reduce<Record<string, number>>((acc, p) => ((acc[p.data.brand] = (acc[p.data.brand] ?? 0) + 1), acc), {}),
+)
+  .map(([name, count]) => ({ name, count }))
+  .sort((a, b) => b.count - a.count);
 const [shoes, bags, clothing] = CATEGORIES;
 ---
 
 <BaseLayout>
-  <!-- Hero: photo beside the inset sand card, as on the original home page -->
-  <section class="grid gap-3 pt-2 lg:grid-cols-2">
-    <div class="overflow-hidden rounded-2xl bg-surface-container">
+  <!-- Hero: the original photo-beside-card layout, with a frosted spotlight chip (Idea/2) -->
+  <section class="grid gap-3 pt-1 lg:grid-cols-2">
+    <div class="relative overflow-hidden rounded-2xl bg-surface-container">
       <Image
         src={heroImage}
         alt="Olive and white low-top sneakers being worn"
@@ -25,8 +37,22 @@ const [shoes, bags, clothing] = CATEGORIES;
         sizes="(min-width: 1024px) 50vw, 100vw"
         loading="eager"
         fetchpriority="high"
-        class="aspect-[4/3] size-full object-cover lg:aspect-auto lg:max-h-[75vh]"
+        class="aspect-[4/3] size-full object-cover lg:aspect-auto lg:max-h-[72vh]"
       />
+      <a
+        href={`/products/${spotlight.id}/`}
+        data-ripple
+        class="glass state-layer absolute bottom-4 left-4 flex items-center gap-4 rounded-2xl py-3 pr-3 pl-5 transition-[border-radius] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:rounded-3xl"
+      >
+        <span class="flex flex-col">
+          <span class="text-label-m tracking-wide text-on-surface-variant uppercase">Spotlight</span>
+          <span class="text-title-m font-medium">{spotlight.name}</span>
+        </span>
+        <span class="font-display text-headline-s text-primary">{formatPrice(spotlight.price)}</span>
+        <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface">
+          <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+        </span>
+      </a>
     </div>
     <InsetCard class="min-h-80">
       <p class="text-label-l tracking-[0.25em] uppercase opacity-80">New season</p>
@@ -36,49 +62,63 @@ const [shoes, bags, clothing] = CATEGORIES;
     </InsetCard>
   </section>
 
-  <!-- Featured row on the brown band from the original design -->
-  <section aria-labelledby="featured-title" class="rounded-2xl bg-brand/85 py-6 text-white">
-    <div class="flex items-end justify-between px-6 pb-4">
-      <h2 id="featured-title" class="font-display text-headline-m">Featured</h2>
-      <span class="text-label-l opacity-80">Scroll for more</span>
-    </div>
-    <div class="scroll-row flex gap-3 overflow-x-auto px-6 pb-2">
-      {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
+  <!-- Category tabs with icons and counts (Idea/2) -->
+  <nav aria-label="Categories" class="reveal grid gap-3 sm:grid-cols-3">
+    {
+      CATEGORIES.map((c) => (
+        <a
+          href={`/shop/${c.id}/`}
+          data-ripple
+          class="lift state-layer flex items-center gap-4 rounded-2xl bg-surface-container-low p-4 hover:rounded-3xl"
+        >
+          <span class="grid size-14 place-items-center rounded-2xl bg-secondary-container text-on-secondary-container">
+            <Icon name={c.icon} class="size-7" />
+          </span>
+          <span class="flex flex-1 flex-col">
+            <span class="text-title-l">{c.label}</span>
+            <span class="text-body-m text-on-surface-variant">{counts[c.id]} products</span>
+          </span>
+          <Icon name="material-symbols:arrow-forward-rounded" class="size-6 text-on-surface-variant" />
+        </a>
+      ))
+    }
+  </nav>
+
+  <!-- Featured carousel on the original brown band, with arrows (Idea/3) -->
+  <Carousel title="Featured" id="featured-title" tone="brand" note="Picked from every category">
+    {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
+  </Carousel>
+
+  <!-- Brand promo (Idea/3) beside a frosted clothing banner (Idea/2) -->
+  <section class="grid gap-3 lg:grid-cols-[1fr_1.6fr]">
+    <BrandPromo brands={brands} />
+    <div class="reveal relative isolate grid min-h-[26rem] place-items-end overflow-hidden rounded-2xl p-4 sm:p-6">
+      <Image src={clothesImage} alt="" widths={[640, 1200, 1800]} sizes="(min-width: 1024px) 60vw, 100vw" class="absolute inset-0 -z-10 size-full object-cover" />
+      <div class="glass-dark flex w-full max-w-lg flex-col gap-3 rounded-2xl p-6">
+        <h2 class="font-display text-display-s">{clothing.title}</h2>
+        <p class="text-body-l opacity-90">{clothing.blurb}</p>
+        <LinkButton href={`/shop/${clothing.id}/`} variant="tonal">Explore clothing</LinkButton>
+      </div>
     </div>
   </section>
 
-  <!-- Clothing banner -->
-  <section class="relative isolate grid min-h-[28rem] place-items-center overflow-hidden rounded-2xl p-6 text-center">
-    <Image
-      src={clothesImage}
-      alt=""
-      widths={[640, 1200, 1800]}
-      sizes="100vw"
-      class="absolute inset-0 -z-10 size-full object-cover"
-    />
-    <div class="absolute inset-0 -z-10 bg-scrim/45"></div>
-    <div class="flex flex-col items-center gap-4 text-white">
-      <h2 class="font-display text-display-m">{clothing.title}</h2>
-      <p class="max-w-md text-body-l opacity-90">{clothing.blurb}</p>
-      <LinkButton href={`/shop/${clothing.id}/`} variant="tonal">Explore clothing</LinkButton>
+  <!-- Editorial cards: big photo, serif title, description (Idea/1) -->
+  <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-4 pt-4">
+    <h2 id="editorial-title" class="font-display text-display-s">More of what you need</h2>
+    <div class="grid gap-3 md:grid-cols-3">
+      {editorial.map((p) => <ProductCard product={p} editorial />)}
     </div>
   </section>
 
   <!-- Bags: the hero layout mirrored -->
-  <section class="grid gap-3 lg:grid-cols-2">
+  <section class="reveal grid gap-3 lg:grid-cols-2">
     <InsetCard class="min-h-80 lg:order-first">
       <h2 class="font-display text-display-s text-brand">{bags.title}</h2>
       <p class="max-w-md text-body-l">{bags.blurb}</p>
       <LinkButton href={`/shop/${bags.id}/`}>Explore bags</LinkButton>
     </InsetCard>
     <div class="overflow-hidden rounded-2xl bg-surface-container">
-      <Image
-        src={bagsImage}
-        alt="Cream woven tote bag with rope handles"
-        widths={[480, 800, 1200]}
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        class="aspect-[4/3] size-full object-cover"
-      />
+      <Image src={bagsImage} alt="Cream woven tote bag with rope handles" widths={[480, 800, 1200]} sizes="(min-width: 1024px) 50vw, 100vw" class="aspect-[4/3] size-full object-cover" />
     </div>
   </section>
 </BaseLayout>

@@ -1,0 +1,27 @@
+---
+// "How to get it" card with arrow rows (Idea/2), frosted when placed over a photo.
+import { Icon } from 'astro-icon/components';
+
+const rows = [
+  { icon: 'material-symbols:local-shipping-outline-rounded', title: 'Delivery', text: 'Options and times shown at checkout', href: '/cart/' },
+  { icon: 'material-symbols:assignment-return-outline-rounded', title: 'Returns', text: 'Ask us before you send anything back', href: '/account/' },
+];
+---
+
+<div class="glass flex flex-col gap-2 rounded-2xl p-5">
+  <h2 class="pb-1 text-title-m text-on-surface-variant">How to get it</h2>
+  {
+    rows.map((r) => (
+      <a href={r.href} data-ripple class="state-layer flex items-center gap-4 rounded-xl px-2 py-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface">
+          <Icon name={r.icon} class="size-5" />
+        </span>
+        <span class="flex flex-1 flex-col">
+          <span class="text-title-m font-medium">{r.title}</span>
+          <span class="text-body-m text-on-surface-variant">{r.text}</span>
+        </span>
+        <Icon name="material-symbols:arrow-forward-rounded" class="size-5 text-on-surface-variant" />
+      </a>
+    ))
+  }
+</div>
