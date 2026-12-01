@@ -1,0 +1,16 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CatalogListing from '@/components/CatalogListing.astro';
+import { getCategories, getProducts, stockedSubcategories } from '@/lib/catalog';
+
+export const getStaticPaths = (async () =>
+  (await getCategories()).map((category) => ({ params: { category: category.id }, props: { category } }))) satisfies GetStaticPaths;
+
+const { category } = Astro.props;
+const products = await getProducts((p) => p.data.category === category.id);
+---
+
+<BaseLayout title={category.title} description={category.blurb}>
+  <CatalogListing category={category} products={products} subcategories={stockedSubcategories(category, products)} categoryTotal={products.length} />
+</BaseLayout>

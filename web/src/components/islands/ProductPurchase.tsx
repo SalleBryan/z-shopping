@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { SvgIcon } from './SvgIcon';
 
@@ -11,6 +11,8 @@ interface Props {
   colors: { name: string; hex: string }[];
   sizes: string[];
   image: string;
+  /** Photo per colour, for colours that have their own photo. */
+  colorImages?: Record<string, string>;
   href: string;
 }
 
@@ -20,6 +22,22 @@ export default function ProductPurchase(props: Props) {
   const [added, setAdded] = useState(false);
   const [needSize, setNeedSize] = useState(false);
   const [quantity, setQuantity] = useState(1);
+
+  // Picking a photo of a colour in the gallery selects that colour here.
+  useEffect(() => {
+    const onGallery = (e: Event) => {
+      const { productId, color: picked } = (e as CustomEvent<{ productId: string; color: string }>).detail;
+      if (productId === props.id && props.colors.some((c) => c.name === picked)) setColor(picked);
+    };
+    window.addEventListener('z:gallery-color', onGallery);
+    return () => window.removeEventListener('z:gallery-color', onGallery);
+  }, [props.id]);
+
+  function pickColor(name: string) {
+    setColor(name);
+    // The gallery switches to this colour's photo, if it has one.
+    window.dispatchEvent(new CustomEvent('z:color', { detail: { productId: props.id, color: name } }));
+  }
 
   function add() {
     if (!size) {
@@ -33,7 +51,7 @@ export default function ProductPurchase(props: Props) {
       color,
       size,
       unitPrice: props.price,
-      image: props.image,
+      image: props.colorImages?.[color] ?? props.image,
       href: props.href,
     }, quantity);
     setAdded(true);
@@ -54,16 +72,16 @@ export default function ProductPurchase(props: Props) {
                   name="color"
                   value={c.name}
                   checked={color === c.name}
-                  onChange={() => setColor(c.name)}
+                  onChange={() => pickColor(c.name)}
                   class="peer sr-only"
                 />
                 {/* An SVG fill, not a style attribute, so the strict CSP allows it. */}
                 <svg
-                  viewBox="0 0 36 36"
+                  viewBox="0 0 40 40"
                   aria-hidden="true"
-                  class="size-9 overflow-hidden rounded-full border border-outline-variant ring-offset-2 ring-offset-surface-container-low transition-[box-shadow,border-radius] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) peer-checked:rounded-md peer-checked:ring-2 peer-checked:ring-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary"
+                  class="size-10 overflow-hidden rounded-full border border-outline-variant outline-2 outline-offset-3 outline-transparent transition-[outline-color,border-radius] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) peer-checked:rounded-[14px] peer-checked:outline-primary peer-focus-visible:outline-secondary"
                 >
-                  <rect width="36" height="36" fill={c.hex} />
+                  <rect width="40" height="40" fill={c.hex} />
                 </svg>
                 {c.name}
               </label>
@@ -102,10 +120,10 @@ export default function ProductPurchase(props: Props) {
       </div>
 
       {/* Price bar (Idea/1) with the quantity stepper and cart button (Idea/2). */}
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-inverse-surface p-3 pl-6 text-inverse-on-surface">
-        <span class="font-display text-headline-l">{props.priceLabel}</span>
+      <div class="flex flex-col gap-3 rounded-xl bg-inverse-surface p-3 text-inverse-on-surface sm:flex-row sm:items-center sm:justify-between sm:pl-6">
+        <span class="px-3 pt-1 font-display text-headline-l sm:p-0">{props.priceLabel}</span>
         <div class="flex items-center gap-2">
-          <div class="flex h-14 items-center rounded-full bg-white/10" role="group" aria-label="Quantity">
+          <div class="flex h-14 shrink-0 items-center rounded-full bg-inverse-on-surface/12" role="group" aria-label="Quantity">
             <button
               type="button"
               data-ripple
@@ -134,7 +152,7 @@ export default function ProductPurchase(props: Props) {
             type="button"
             data-ripple
             onClick={add}
-            class="state-layer press-morph inline-flex h-14 items-center gap-2 bg-inverse-primary px-6 text-title-m font-medium text-on-primary-container"
+            class="state-layer press-morph inline-flex h-14 flex-1 items-center justify-center gap-2 bg-inverse-primary px-6 text-title-m font-medium whitespace-nowrap text-on-primary-container sm:flex-none"
           >
             <SvgIcon name={added ? 'check-rounded' : 'local-mall-outline-rounded'} />
             {added ? 'Added' : 'Add to cart'}

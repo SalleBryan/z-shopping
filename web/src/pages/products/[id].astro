@@ -1,7 +1,6 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { Image, getImage } from 'astro:assets';
-import { getCollection } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Carousel from '@/components/Carousel.astro';
@@ -11,23 +10,34 @@ import ProductCard from '@/components/ProductCard.astro';
 import Tabs from '@/components/Tabs.astro';
 import FavoriteButton from '@/components/islands/FavoriteButton';
 import ProductPurchase from '@/components/islands/ProductPurchase';
-import { CATEGORIES, SITE, formatPrice } from '@/config';
+import { SITE, formatPrice } from '@/config';
+import { getCategory, getProducts } from '@/lib/catalog';
 
 export const getStaticPaths = (async () => {
-  const products = await getCollection('products');
+  const products = await getProducts();
   return products.map((product) => ({ params: { id: product.id }, props: { product } }));
 }) satisfies GetStaticPaths;
 
 const { product } = Astro.props;
 const p = product.data;
-const category = CATEGORIES.find((c) => c.id === p.category)!;
+const category = await getCategory(p.category);
+const subcategory = category.subcategories.find((s) => s.id === p.subcategory)!;
 const main = p.images[0]!;
 const thumb = await getImage({ src: main.src, width: 480, height: 480, fit: 'cover' });
-const related = (await getCollection('products', (o) => o.data.category === p.category && o.id !== p.id)).slice(0, 10);
+// Same subcategory first, then the rest of the category.
+const related = (await getProducts((o) => o.data.category === p.category && o.id !== p.id))
+  .sort((a, b) => Number(b.data.subcategory === p.subcategory) - Number(a.data.subcategory === p.subcategory))
+  .slice(0, 10);
+// The cart thumbnail follows the chosen colour when that colour has its own photo.
+const colorImages: Record<string, string> = {};
+for (const c of p.colors) {
+  const photo = p.images.find((i) => i.color === c.name);
+  if (photo) colorImages[c.name] = (await getImage({ src: photo.src, width: 480, height: 480, fit: 'cover' })).src;
+}
 const href = `/products/${p.id}/`;
 const details = [
   ['Brand', p.brand],
-  ['Category', category.label],
+  ['Category', `${category.label}, ${subcategory.label}`],
   ['Colours', p.colors.map((c) => c.name).join(', ')],
   ['Sizes', p.sizes.join(', ')],
 ];
@@ -43,21 +53,23 @@ const details = [
         </a>
       </li>
       <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
+      <li><a href={`/shop/${category.id}/${subcategory.id}/`} class="hover:text-on-surface hover:underline">{subcategory.label}</a></li>
+      <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
       <li aria-current="page" class="text-on-surface">{p.name}</li>
     </ol>
   </nav>
 
   <!-- Glass stage: frosted panels over a blurred copy of the product photo (Idea/2) -->
-  <div class="relative isolate overflow-clip rounded-2xl p-3">
-    <Image src={main.src} alt="" widths={[640]} sizes="50vw" class="absolute inset-0 -z-20 size-full scale-125 object-cover opacity-70 blur-3xl saturate-150" />
-    <div class="absolute inset-0 -z-10 bg-surface/35"></div>
+  <div class="relative isolate lg:overflow-clip lg:rounded-2xl lg:p-3">
+    <Image src={main.src} alt="" widths={[640]} sizes="50vw" class="absolute inset-0 -z-20 hidden size-full scale-125 object-cover opacity-70 blur-3xl saturate-150 lg:block" />
+    <div class="absolute inset-0 -z-10 hidden bg-surface/35 lg:block"></div>
 
     <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <!-- The gallery stays in view while the right column scrolls -->
-      <div class="lg:sticky lg:top-32"><Gallery images={p.images} tag={p.tag} /></div>
+      <div class="lg:sticky lg:top-32"><Gallery productId={p.id} images={p.images} tag={p.tag} /></div>
 
       <div class="flex flex-col gap-3">
-        <section class="glass flex flex-col gap-6 rounded-lg-inc p-5 sm:p-6">
+        <section class="glass flex flex-col gap-5 rounded-2xl p-4 sm:p-6 lg:rounded-lg-inc">
           <div class="flex items-start justify-between gap-4">
             <div class="flex flex-col gap-1">
               <span class="text-label-l tracking-[0.2em] text-on-surface-variant uppercase">{p.brand}</span>
@@ -76,6 +88,7 @@ const details = [
             colors={p.colors}
             sizes={p.sizes}
             image={thumb.src}
+            colorImages={colorImages}
             href={href}
           />
         </section>

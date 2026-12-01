@@ -1,0 +1,37 @@
+[
+  {
+    "id": "home",
+    "heroCategory": "shoes",
+    "heroEyebrow": "New season",
+    "tiles": [
+      {
+        "category": "bags",
+        "image": "../assets/editorial/bags-feature.jpg",
+        "alt": "Cream woven tote bag with rope handles"
+      },
+      {
+        "category": "clothing",
+        "image": "../assets/products/plaid-overshirt-2.jpg",
+        "alt": "Plaid overshirt worn open over a white tee"
+      }
+    ],
+    "heroImage": "../assets/editorial/hero-sneakers.jpg",
+    "heroAlt": "Olive and white low-top sneakers being worn",
+    "spotlight": "jordan-1-low-black-white",
+    "featuredTitle": "Featured",
+    "featuredNote": "Picked from every category",
+    "editorialTitle": "More of what you need",
+    "editorialCategory": "clothing",
+    "editorial": [
+      "plaid-overshirt",
+      "contrast-collar-cardigan",
+      "striped-knit-sweater"
+    ],
+    "showcaseCategory": "bags",
+    "footerBrands": [
+      "Jordan",
+      "Nike",
+      "Amiri"
+    ]
+  }
+]

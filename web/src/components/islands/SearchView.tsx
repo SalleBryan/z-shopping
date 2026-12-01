@@ -7,6 +7,7 @@ export interface SearchEntry {
   name: string;
   brand: string;
   category: string;
+  subcategory: string;
   price: number;
   tag?: string;
   image: string;
@@ -50,7 +51,7 @@ export default function SearchView({ currency, locale, categories }: Props) {
   const results = useMemo(() => {
     const words = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
     return (entries ?? []).filter((e) => {
-      const hay = `${e.name} ${e.brand} ${e.category}`.toLowerCase();
+      const hay = `${e.name} ${e.brand} ${e.category} ${e.subcategory}`.toLowerCase();
       return (
         words.every((w) => hay.includes(w)) &&
         (!filters.brand || e.brand === filters.brand) &&

@@ -1,0 +1,137 @@
+---
+// Category and subcategory listing: compact banner, subcategory chips (Idea/1),
+// brand filter, sort menu and the product grid.
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import ProductCard from '@/components/ProductCard.astro';
+import SortMenu from '@/components/SortMenu.astro';
+import type { Category, Product } from '@/lib/catalog';
+
+interface Props {
+  category: Category;
+  /** Set on a subcategory page. */
+  subcategory?: { id: string; label: string };
+  products: Product[];
+  subcategories: { id: string; label: string; count: number }[];
+  categoryTotal: number;
+}
+
+const { category, subcategory, products, subcategories, categoryTotal } = Astro.props;
+const sorted = [...products].sort((a, b) => Number(b.data.featured) - Number(a.data.featured));
+const brands = [...new Set(sorted.map((p) => p.data.brand))].sort();
+const peek = sorted.slice(0, 4);
+const chip =
+  'state-layer press-morph inline-flex h-10 shrink-0 items-center gap-2 px-4 text-label-l font-medium whitespace-nowrap bg-surface-container text-on-surface-variant aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container aria-[current=page]:bg-secondary-container aria-[current=page]:text-on-secondary-container';
+const count = (n: number) => `<span class="text-label-m opacity-70">${n}</span>`;
+---
+
+<!-- Compact banner: the original sand inset card, with a peek at the products -->
+<section class="rounded-2xl bg-sand p-2.5 text-on-sand">
+  <div class="inset-frame grid items-center gap-5 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_auto]">
+    <div class="flex items-center gap-5">
+      <span class="hidden size-16 shrink-0 place-items-center rounded-lg-inc bg-white/55 text-brand sm:grid"><Icon name={category.icon} class="size-9" /></span>
+      <div class="flex flex-col gap-1">
+        {subcategory && <a href={`/shop/${category.id}/`} class="text-label-l tracking-[0.2em] uppercase opacity-75 hover:underline">{category.label}</a>}
+        <h1 class="font-display text-headline-l text-brand sm:text-display-s">{subcategory ? subcategory.label : category.title}</h1>
+        <p class="max-w-xl text-body-l">{category.blurb}</p>
+      </div>
+    </div>
+    <div class="hidden -space-x-4 md:flex">
+      {peek.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[160]} sizes="80px" class="size-20 rounded-full object-cover ring-4 ring-sand" />)}
+    </div>
+  </div>
+</section>
+
+<!-- Subcategory chips: only the ones that currently have products -->
+<nav aria-label={`${category.label} subcategories`}>
+  <ul class="scroll-row flex gap-2 overflow-x-auto">
+    <li>
+      <a href={`/shop/${category.id}/`} data-ripple aria-current={subcategory ? undefined : 'page'} class={chip}>
+        All {category.label.toLowerCase()} <Fragment set:html={count(categoryTotal)} />
+      </a>
+    </li>
+    {
+      subcategories.map((s) => (
+        <li>
+          <a href={`/shop/${category.id}/${s.id}/`} data-ripple aria-current={subcategory?.id === s.id ? 'page' : undefined} class={chip}>
+            {s.label} <Fragment set:html={count(s.count)} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<div data-catalog-controls class="flex flex-wrap items-center justify-between gap-3">
+  {
+    brands.length > 1 ? (
+      <div class="scroll-row flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="Filter by brand">
+        <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={chip}>All brands</button>
+        {brands.map((b) => <button type="button" data-ripple data-brand-filter={b} aria-pressed="false" class={chip}>{b}</button>)}
+      </div>
+    ) : (
+      <span />
+    )
+  }
+  <div class="ml-auto flex items-center gap-3">
+    <span class="text-label-l text-on-surface-variant" data-result-count aria-live="polite">{sorted.length} products</span>
+    <SortMenu
+      options={[
+        { value: 'featured', label: 'Featured' },
+        { value: 'price-asc', label: 'Price: low to high' },
+        { value: 'price-desc', label: 'Price: high to low' },
+        { value: 'name', label: 'Name' },
+      ]}
+    />
+  </div>
+</div>
+
+<ul data-catalog class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+  {
+    sorted.map((p, i) => (
+      <li class="reveal" data-brand={p.data.brand} data-price={p.data.price} data-name={p.data.name} data-order={i}>
+        <ProductCard product={p} eager={i < 4} />
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  const controls = document.querySelector<HTMLElement>('[data-catalog-controls]');
+  const list = document.querySelector<HTMLElement>('[data-catalog]');
+  if (controls && list) {
+    const items = [...list.querySelectorAll<HTMLElement>(':scope > li')];
+    const chips = [...controls.querySelectorAll<HTMLButtonElement>('[data-brand-filter]')];
+    const count = controls.querySelector<HTMLElement>('[data-result-count]')!;
+    let brand = '';
+    let sort = 'featured';
+    const by: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      featured: (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
+      'price-asc': (a, b) => Number(a.dataset.price) - Number(b.dataset.price),
+      'price-desc': (a, b) => Number(b.dataset.price) - Number(a.dataset.price),
+      name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!),
+    };
+
+    const render = () => {
+      let shown = 0;
+      for (const li of items) {
+        li.hidden = brand !== '' && li.dataset.brand !== brand;
+        if (!li.hidden) shown++;
+      }
+      list.append(...[...items].sort(by[sort]));
+      count.textContent = `${shown} product${shown === 1 ? '' : 's'}`;
+    };
+
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        brand = chip.dataset.brandFilter ?? '';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        render();
+      }),
+    );
+    controls.addEventListener('sortchange', (e) => {
+      sort = (e as CustomEvent<string>).detail;
+      render();
+    });
+  }
+</script>

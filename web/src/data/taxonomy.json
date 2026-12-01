@@ -1,0 +1,112 @@
+[
+  {
+    "id": "shoes",
+    "label": "Shoes",
+    "title": "Shoes and Sneakers",
+    "order": 1,
+    "icon": "material-symbols:steps-outline-rounded",
+    "blurb": "Discover our collection of footwear, which brings new definitions to comfort and reliability.",
+    "subcategories": [
+      {
+        "id": "sneakers",
+        "label": "Sneakers"
+      },
+      {
+        "id": "boots",
+        "label": "Boots"
+      },
+      {
+        "id": "loafers",
+        "label": "Loafers"
+      },
+      {
+        "id": "formal",
+        "label": "Formal shoes"
+      },
+      {
+        "id": "sandals-slides",
+        "label": "Sandals and slides"
+      },
+      {
+        "id": "heels",
+        "label": "Heels"
+      }
+    ]
+  },
+  {
+    "id": "bags",
+    "label": "Bags",
+    "title": "Bags",
+    "order": 2,
+    "icon": "material-symbols:shopping-bag-outline-rounded",
+    "blurb": "Woven totes and crossbody bags made for everyday carry.",
+    "subcategories": [
+      {
+        "id": "totes",
+        "label": "Totes"
+      },
+      {
+        "id": "crossbody",
+        "label": "Crossbody bags"
+      },
+      {
+        "id": "shoulder",
+        "label": "Shoulder bags"
+      },
+      {
+        "id": "backpacks",
+        "label": "Backpacks"
+      },
+      {
+        "id": "clutches",
+        "label": "Clutches"
+      },
+      {
+        "id": "travel",
+        "label": "Travel bags"
+      }
+    ]
+  },
+  {
+    "id": "clothing",
+    "label": "Clothing",
+    "title": "Clothing",
+    "order": 3,
+    "icon": "material-symbols:apparel-outline-rounded",
+    "blurb": "Knitwear, overshirts and polos with a relaxed, tailored feel.",
+    "subcategories": [
+      {
+        "id": "t-shirts-polos",
+        "label": "T-shirts and polos"
+      },
+      {
+        "id": "shirts",
+        "label": "Shirts"
+      },
+      {
+        "id": "knitwear",
+        "label": "Knitwear"
+      },
+      {
+        "id": "tops",
+        "label": "Tops"
+      },
+      {
+        "id": "jackets-coats",
+        "label": "Jackets and coats"
+      },
+      {
+        "id": "sets",
+        "label": "Matching sets"
+      },
+      {
+        "id": "trousers-shorts",
+        "label": "Trousers and shorts"
+      },
+      {
+        "id": "dresses",
+        "label": "Dresses"
+      }
+    ]
+  }
+]
