@@ -6,8 +6,8 @@ import pytest
 import products
 
 ITEMS = [
-    {"id": "polo", "name": "Polo", "category": "clothing", "price_cents": Decimal(5500), "internal_note": "x"},
-    {"id": "af1", "name": "AF1", "category": "shoes", "price_cents": Decimal(11500)},
+    {"id": "polo", "name": "Polo", "category": "clothing", "subcategory": "t-shirts-polos", "price_cents": Decimal(5500), "internal_note": "x"},
+    {"id": "af1", "name": "AF1", "category": "shoes", "subcategory": "sneakers", "price_cents": Decimal(11500)},
 ]
 
 
@@ -43,8 +43,22 @@ def test_filters_by_category():
     assert [p["id"] for p in body(result)["products"]] == ["af1"]
 
 
-def test_unknown_category_is_a_400():
-    assert products.handler({"queryStringParameters": {"category": "cars"}}, None)["statusCode"] == 400
+def test_filters_by_subcategory():
+    result = products.handler({"queryStringParameters": {"subcategory": "t-shirts-polos"}}, None)
+    assert [p["id"] for p in body(result)["products"]] == ["polo"]
+    assert body(result)["products"][0]["subcategory"] == "t-shirts-polos"
+
+
+def test_a_category_with_no_products_is_an_empty_list_not_an_error():
+    # New categories come from data, so an unknown-but-valid id is not a client error.
+    result = products.handler({"queryStringParameters": {"category": "watches"}}, None)
+    assert result["statusCode"] == 200 and body(result)["products"] == []
+
+
+@pytest.mark.parametrize("bad", ["Shoes", "../x", "a b", "x" * 100])
+def test_malformed_filters_are_a_400(bad):
+    assert products.handler({"queryStringParameters": {"category": bad}}, None)["statusCode"] == 400
+    assert products.handler({"queryStringParameters": {"subcategory": bad}}, None)["statusCode"] == 400
 
 
 def test_gets_one_product():

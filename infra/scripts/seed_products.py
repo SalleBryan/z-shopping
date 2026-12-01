@@ -24,6 +24,7 @@ def to_item(product: dict) -> dict:
         "name": product["name"],
         "brand": product["brand"],
         "category": product["category"],
+        "subcategory": product["subcategory"],
         "description": product["description"],
         "price_cents": int(product["price"]) * 100,
         "currency": CURRENCY,
