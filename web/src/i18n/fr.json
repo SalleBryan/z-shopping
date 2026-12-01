@@ -104,10 +104,12 @@
   "product.unsave": "Retirer {name} des favoris",
 
   "favorites.title": "Favoris",
+  "favorites.lead": "Tout ce que vous avez enregistré, au même endroit.",
   "favorites.empty": "Rien d'enregistré pour l'instant. Touchez le cœur d'un produit pour le garder ici.",
   "favorites.browse": "Parcourir la boutique",
 
   "search.title": "Recherche",
+  "search.lead": "Trouvez chaussures, sacs et vêtements par nom, marque ou catégorie.",
   "search.label": "Rechercher des produits",
   "search.placeholder": "Rechercher par nom ou marque",
   "search.clear": "Effacer la recherche",
@@ -195,7 +197,7 @@
 
   "checkout.title": "Paiement",
   "checkout.signInFirst": "Connectez-vous pour commander",
-  "checkout.signInLead": "Votre commande, son suivi et vos reçus sont conservés dans votre compte.",
+  "checkout.signInLead": "Votre commande et son suivi sont conservés dans votre compte.",
   "checkout.contact": "Contact",
   "checkout.delivery": "Adresse de livraison",
   "checkout.saveAddress": "Enregistrer comme adresse par défaut",

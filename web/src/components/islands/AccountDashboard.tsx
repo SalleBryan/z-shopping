@@ -3,9 +3,9 @@ import { accountBackend, AccountError, type Account, type AccountBackend, type A
 import { createI18n } from '@/lib/i18n';
 import { OrderRow, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, Button, Field, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
+import { AddressFields, Button, Field, IconCircle, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
 
-export default function AccountDashboard({ locale, statusIcons, localCode }: { locale: string; statusIcons: StatusIcons; localCode: string }) {
+export default function AccountDashboard({ locale, statusIcons, thumbs, localCode }: { locale: string; statusIcons: StatusIcons; thumbs: Record<string, string>; localCode: string }) {
   const i18n = createI18n(locale);
   const { t, href, country } = i18n;
   const [api, setApi] = useState<AccountBackend | null>();
@@ -55,8 +55,8 @@ export default function AccountDashboard({ locale, statusIcons, localCode }: { l
 
   return (
     <div class="flex flex-col gap-6">
-      <div class="flex flex-wrap items-end justify-between gap-4 pt-2">
-        <h1 class="font-display text-display-s">{account.name ? t('account.hello', { name: account.name.split(' ')[0]! }) : t('account.helloNoName')}</h1>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 class="font-display text-headline-l">{account.name ? t('account.hello', { name: account.name.split(' ')[0]! }) : t('account.helloNoName')}</h2>
         <Button variant="tonal" onClick={() => api.signOut().then(() => location.assign(href('/')))}>
           <SvgIcon name="logout-rounded" class="size-5" />
           {t('auth.signOut')}
@@ -68,10 +68,10 @@ export default function AccountDashboard({ locale, statusIcons, localCode }: { l
       <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div class="flex flex-col gap-3">
           {/* Profile */}
-          <section class="flex flex-col gap-4 rounded-2xl bg-surface-container-low p-5 sm:p-6" aria-labelledby="profile-title">
+          <section class="glass flex flex-col gap-4 rounded-2xl p-5 sm:p-6" aria-labelledby="profile-title">
             <div class="flex items-center justify-between gap-3">
               <h2 id="profile-title" class="flex items-center gap-3 text-title-l font-medium">
-                <SvgIcon name="person-outline-rounded" class="text-on-surface-variant" />
+                <IconCircle name="person-outline-rounded" />
                 {t('account.profile')}
               </h2>
               {editing !== 'name' && (
@@ -106,10 +106,10 @@ export default function AccountDashboard({ locale, statusIcons, localCode }: { l
           </section>
 
           {/* Default address, used to fill in checkout */}
-          <section class="flex flex-col gap-4 rounded-2xl bg-surface-container-low p-5 sm:p-6" aria-labelledby="address-title">
+          <section class="glass flex flex-col gap-4 rounded-2xl p-5 sm:p-6" aria-labelledby="address-title">
             <div class="flex items-center justify-between gap-3">
               <h2 id="address-title" class="flex items-center gap-3 text-title-l font-medium">
-                <SvgIcon name="location-on-outline-rounded" class="text-on-surface-variant" />
+                <IconCircle name="location-on-outline-rounded" />
                 {t('account.address')}
               </h2>
               {editing !== 'address' && a && (
@@ -165,7 +165,7 @@ export default function AccountDashboard({ locale, statusIcons, localCode }: { l
         {/* Orders */}
         <section class="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-3 sm:p-4" aria-labelledby="orders-title">
           <h2 id="orders-title" class="flex items-center gap-3 px-2 pt-2 text-title-l font-medium">
-            <SvgIcon name="receipt-long-outline-rounded" class="text-on-surface-variant" />
+            <IconCircle name="receipt-long-outline-rounded" />
             {t('account.orders')}
           </h2>
           {ordersFailed ? (
@@ -183,7 +183,7 @@ export default function AccountDashboard({ locale, statusIcons, localCode }: { l
             <ul class="flex flex-col gap-2">
               {orders.map((o) => (
                 <li key={o.orderId}>
-                  <OrderRow order={o} i18n={i18n} icons={statusIcons} />
+                  <OrderRow order={o} i18n={i18n} icons={statusIcons} thumbs={thumbs} />
                 </li>
               ))}
             </ul>

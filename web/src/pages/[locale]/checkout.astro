@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import Checkout from '@/components/islands/Checkout';
 import { getAvailability } from '@/lib/catalog';
 import { iconBodies } from '@/lib/icon-body';
@@ -14,6 +15,6 @@ const methodIcons = iconBodies(shippingMethods.map((m) => m.icon));
 ---
 
 <BaseLayout title={t('checkout.title')} noindex>
-  <h1 class="pt-4 font-display text-display-s">{t('checkout.title')}</h1>
+  <PageBanner icon="material-symbols:lock-outline-rounded" title={t('checkout.title')} lead={t('checkout.signInLead')} />
   <Checkout client:only="preact" locale={locale} availability={availability} methodIcons={methodIcons} localCode={LOCAL_CODE} />
 </BaseLayout>

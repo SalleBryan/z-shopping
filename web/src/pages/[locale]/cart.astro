@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import CartView from '@/components/islands/CartView';
 import { getAvailability } from '@/lib/catalog';
 import { localeParams, useI18n } from '@/lib/page';
@@ -10,6 +11,6 @@ const availability = await getAvailability();
 ---
 
 <BaseLayout title={t('cart.title')}>
-  <h1 class="pt-4 font-display text-display-s">{t('cart.title')}</h1>
+  <PageBanner icon="material-symbols:local-mall-outline-rounded" title={t('cart.title')} lead={t('cart.note')} />
   <CartView client:only="preact" locale={locale} availability={availability} />
 </BaseLayout>

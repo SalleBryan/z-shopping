@@ -25,17 +25,21 @@ export function StatusBadge({ order, i18n, icons }: { order: Order; i18n: I18n; 
   );
 }
 
-export function OrderRow({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
+export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I18n; icons: StatusIcons; thumbs: Record<string, string> }) {
   const { t, l, href, cents, date } = i18n;
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <a
       href={href(`/account/order/?id=${encodeURIComponent(order.orderId)}`)}
       data-ripple
-      class="state-layer flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg-inc bg-surface-container-lowest p-4"
+      class="state-layer flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg-inc bg-surface-container-lowest p-2.5 pr-4"
     >
-      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-surface-container-high text-on-surface-variant">
-        <SvgIcon name="receipt-long-outline-rounded" />
+      <span class="flex shrink-0 -space-x-5">
+        {order.items.slice(0, 3).map((item) =>
+          thumbs[item.productId] ? (
+            <img key={item.productId} src={thumbs[item.productId]} alt="" width={64} height={64} class="size-16 rounded-md object-cover ring-2 ring-surface-container-lowest" />
+          ) : null,
+        )}
       </span>
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="text-title-m font-medium">{t('order.title', { id: orderNumber(order.orderId) })}</span>

@@ -1,0 +1,28 @@
+---
+// Sign-in, sign-up and reset: the hero photo with a frosted caption beside
+// the form in the original sand card (Idea/2 glass over a photo).
+import { Image } from 'astro:assets';
+import Logo from '@/components/Logo.astro';
+import { getCategory, getHomeMerchandising } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+const { l } = useI18n(Astro);
+const home = await getHomeMerchandising();
+const hero = await getCategory(home.heroCategory);
+---
+
+<div class="mt-2 grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
+  <div class="relative hidden min-h-[36rem] overflow-hidden rounded-2xl bg-surface-container lg:block">
+    <Image src={home.heroImage} alt={l(home.heroAlt)} widths={[640, 960]} sizes="50vw" class="absolute inset-0 size-full object-cover" />
+    <div class="glass absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-lg-inc p-6">
+      <Logo id="logo-auth" />
+      <p class="text-label-l tracking-[0.25em] text-on-surface-variant uppercase">{l(home.heroEyebrow)}</p>
+      <p class="font-display text-headline-m text-brand">{l(hero.title)}</p>
+    </div>
+  </div>
+  <div class="rounded-2xl bg-sand p-2.5 text-on-sand">
+    <div class="inset-frame h-full p-6 sm:p-8">
+      <slot />
+    </div>
+  </div>
+</div>

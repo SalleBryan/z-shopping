@@ -192,3 +192,30 @@ export function nextPath(fallback: string) {
   const next = new URLSearchParams(location.search).get('next');
   return next && next.startsWith('/') && !next.startsWith('//') ? next : fallback;
 }
+
+/** The dark price bar from the product page (Idea/1): a label and amount, with an action beside it. */
+export function PriceBar({ label, amount, children }: { label: string; amount: string; children?: ComponentChildren }) {
+  return (
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-inverse-surface p-3 pl-5 text-inverse-on-surface">
+      <span class="flex flex-col">
+        <span class="text-label-m opacity-75">{label}</span>
+        <span class="font-display text-headline-m">{amount}</span>
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** Primary action inside a PriceBar: the light pill with an arrow. */
+export const priceBarAction =
+  'state-layer press-morph inline-flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap bg-inverse-primary px-5 text-label-l font-medium text-on-primary-container disabled:opacity-60 sm:flex-none';
+
+/** Round icon badge used in "How to get it" rows and section headings (Idea/2). */
+export function IconCircle({ name, body, tone = 'inverse' }: { name?: Parameters<typeof SvgIcon>[0]['name']; body?: string; tone?: 'inverse' | 'sand' }) {
+  const styles = tone === 'inverse' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-sand-raised text-on-sand-raised';
+  return (
+    <span class={`grid size-10 shrink-0 place-items-center rounded-full ${styles}`}>
+      <SvgIcon name={name} body={body} class="size-5" />
+    </span>
+  );
+}

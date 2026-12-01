@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import SearchView from '@/components/islands/SearchView';
 import { brandMarkSvg } from '@/lib/brand-marks';
 import { getBrands, getCategories } from '@/lib/catalog';
@@ -12,6 +13,6 @@ const brands = (await getBrands()).map((b) => ({ id: b.id, name: b.name, svg: br
 ---
 
 <BaseLayout title={t('search.title')}>
-  <h1 class="pt-2 font-display text-display-s">{t('search.title')}</h1>
+  <PageBanner icon="material-symbols:search-rounded" title={t('search.title')} lead={t('search.lead')} />
   <SearchView client:load locale={locale} categories={categories} brands={brands} />
 </BaseLayout>

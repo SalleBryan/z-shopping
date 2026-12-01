@@ -2,6 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import { AccountAvatar, CartLabel, FavoritesBadge } from '@/components/islands/HeaderCounts';
 import LanguageMenu from '@/components/LanguageMenu.astro';
+import Logo from '@/components/Logo.astro';
 import { getCategories } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
@@ -20,16 +21,15 @@ const chips = [
 ];
 ---
 
-<!-- One row on wide screens; the chips wrap to a second row below that. -->
+<!-- One row on very wide screens; below that the chips get their own row. -->
 <header class="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl">
   <div class="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-6">
-    <a href={href('/')} class="flex shrink-0 items-center gap-2" aria-label={t('site.home')}>
-      <span class="grid size-11 place-items-center rounded-[14px] bg-brand font-display text-title-l font-bold text-white">Z</span>
-      <span class="hidden font-display text-title-l tracking-[0.2em] md:inline">SHOPPING</span>
+    <a href={href('/')} class="flex shrink-0 items-center" aria-label={t('site.home')}>
+      <Logo id="logo-header" compact />
     </a>
 
     <!-- Category chips with icons (Idea/1 filter row, Idea/2 icon tabs) -->
-    <nav aria-label={t('nav.shop')} class="order-last w-full xl:order-none xl:ml-4 xl:w-auto">
+    <nav aria-label={t('nav.shop')} class="order-last w-full 2xl:order-none 2xl:ml-4 2xl:w-auto">
       <ul class="scroll-row flex gap-1.5 overflow-x-auto">
         {
           chips.map((c) => (
@@ -53,7 +53,7 @@ const chips = [
     </nav>
 
     <!-- Search field (Idea/1 and Idea/3) -->
-    <form action={href('/search/')} method="get" role="search" class="relative hidden min-w-48 flex-1 sm:block xl:ml-2">
+    <form action={href('/search/')} method="get" role="search" class="relative hidden min-w-48 flex-1 sm:block 2xl:ml-2">
       <label for="header-search" class="sr-only">{t('search.label')}</label>
       <Icon name="material-symbols:search-rounded" class="pointer-events-none absolute top-1/2 left-4 size-6 -translate-y-1/2 text-on-surface-variant" />
       <input

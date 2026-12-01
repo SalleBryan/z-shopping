@@ -2,6 +2,7 @@
 // Every brand in src/data/brands.json, grouped by the categories it is popular in.
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import { brandMarkSvg } from '@/lib/brand-marks';
 import { getBrands, getCategories, getProducts } from '@/lib/catalog';
 import { localeParams, useI18n } from '@/lib/page';
@@ -11,6 +12,7 @@ const { t, l, href } = useI18n(Astro);
 const [brands, categories, products] = await Promise.all([getBrands(), getCategories(), getProducts()]);
 const stocked = (brandId: string, categoryId: string) =>
   products.filter((p) => p.data.brand === brandId && p.data.category === categoryId).length;
+const stockedBrands = brands.filter((b) => !b.house && products.some((p) => p.data.brand === b.id));
 const groups = categories.map((c) => ({
   category: c,
   brands: brands
@@ -22,10 +24,12 @@ const groups = categories.map((c) => ({
 ---
 
 <BaseLayout title={t('brands.title')} description={t('brands.lead')}>
-  <section class="flex flex-col gap-2 pt-2">
-    <h1 class="font-display text-display-s">{t('brands.title')}</h1>
-    <p class="max-w-2xl text-body-l text-on-surface-variant">{t('brands.lead')}</p>
-  </section>
+  <!-- Overlapping brand marks, after the "Popular brands" card in Idea/3 -->
+  <PageBanner icon="material-symbols:storefront-outline-rounded" title={t('brands.title')} lead={t('brands.lead')}>
+    <div slot="aside" class="flex -space-x-3">
+      {stockedBrands.slice(0, 6).map((b) => <span class="rounded-full ring-4 ring-sand"><Fragment set:html={brandMarkSvg(b, 'size-16')} /></span>)}
+    </div>
+  </PageBanner>
 
   {
     groups.map(({ category, brands: list }) => (

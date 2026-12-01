@@ -1,0 +1,36 @@
+---
+// Page opener: the original sand inset card with an icon tile, title and lead,
+// and an optional right-hand slot (product peeks, brand marks, a count).
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  icon: string;
+  title: string;
+  lead?: string;
+  eyebrow?: string;
+  eyebrowHref?: string;
+}
+const { icon, title, lead, eyebrow, eyebrowHref } = Astro.props;
+const hasAside = Astro.slots.has('aside');
+---
+
+<section class="rounded-2xl bg-sand p-2.5 text-on-sand">
+  <div class:list={['inset-frame grid items-center gap-5 p-5 sm:p-7', hasAside && 'md:grid-cols-[minmax(0,1fr)_auto]']}>
+    <div class="flex items-center gap-5">
+      <span class="hidden size-16 shrink-0 place-items-center rounded-lg-inc bg-sand-raised text-on-sand-raised sm:grid"><Icon name={icon} class="size-9" /></span>
+      <div class="flex flex-col gap-1">
+        {
+          eyebrow &&
+            (eyebrowHref ? (
+              <a href={eyebrowHref} class="w-fit text-label-l tracking-[0.2em] uppercase opacity-75 hover:underline">{eyebrow}</a>
+            ) : (
+              <span class="text-label-l tracking-[0.2em] uppercase opacity-75">{eyebrow}</span>
+            ))
+        }
+        <h1 class="font-display text-headline-l text-brand sm:text-display-s">{title}</h1>
+        {lead && <p class="max-w-xl text-body-l">{lead}</p>}
+      </div>
+    </div>
+    {hasAside && <div class="hidden md:block"><slot name="aside" /></div>}
+  </div>
+</section>
