@@ -1,0 +1,58 @@
+"""Helpers shared by the Lambda handlers."""
+
+from __future__ import annotations
+
+import json
+import logging
+from decimal import Decimal
+from typing import Any
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+MAX_BODY_BYTES = 10_000
+
+
+class BadRequest(Exception):
+    """A client error whose message is safe to return to the caller."""
+
+
+def _default(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError(f"Cannot serialise {type(value).__name__}")
+
+
+def response(status: int, body: Any) -> dict[str, Any]:
+    return {
+        "statusCode": status,
+        "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+        },
+        "body": json.dumps(body, default=_default),
+    }
+
+
+def error(status: int, message: str) -> dict[str, Any]:
+    return response(status, {"error": message})
+
+
+def parse_json_body(event: dict[str, Any]) -> Any:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        raise BadRequest("Send the body as plain JSON.")
+    if len(raw.encode()) > MAX_BODY_BYTES:
+        raise BadRequest("Request body is too large.")
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise BadRequest("Request body is not valid JSON.") from exc
+
+
+def user_id(event: dict[str, Any]) -> str | None:
+    """The Cognito user id (`sub`) that API Gateway's JWT authorizer verified."""
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+    sub = claims.get("sub")
+    return sub if isinstance(sub, str) and sub else None
