@@ -5,25 +5,50 @@ import { CATEGORIES } from '@/config';
 
 const path = Astro.url.pathname;
 const chips = [
-  { href: '/search/?tag=New', label: 'New arrivals', icon: 'material-symbols:sell-outline-rounded', active: false },
   ...CATEGORIES.map((c) => ({
     href: `/shop/${c.id}/`,
     label: c.label,
     icon: c.icon,
     active: path.startsWith(`/shop/${c.id}`),
   })),
+  { href: '/search/?tag=New', label: 'New arrivals', icon: 'material-symbols:sell-outline-rounded', active: false },
 ];
 ---
 
+<!-- One row on wide screens; the chips wrap to a second row below that. -->
 <header class="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl">
-  <div class="mx-auto flex max-w-[96rem] items-center gap-3 px-3 pt-3 pb-2 sm:px-6">
+  <div class="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-6">
     <a href="/" class="flex shrink-0 items-center gap-2" aria-label="Z-Shopping home">
-      <span class="grid size-10 place-items-center rounded-[14px] bg-brand font-display text-title-l font-bold text-white">Z</span>
+      <span class="grid size-11 place-items-center rounded-[14px] bg-brand font-display text-title-l font-bold text-white">Z</span>
       <span class="hidden font-display text-title-l tracking-[0.2em] md:inline">SHOPPING</span>
     </a>
 
+    <!-- Category chips with icons (Idea/1 filter row, Idea/2 icon tabs) -->
+    <nav aria-label="Shop" class="order-last w-full xl:order-none xl:ml-4 xl:w-auto">
+      <ul class="scroll-row flex gap-1.5 overflow-x-auto">
+        {
+          chips.map((c) => (
+            <li class="shrink-0">
+              <a
+                href={c.href}
+                data-ripple
+                aria-current={c.active ? 'page' : undefined}
+                class:list={[
+                  'state-layer press-morph inline-flex h-11 items-center gap-2 pr-4 pl-3 text-label-l font-medium',
+                  c.active ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container text-on-surface-variant',
+                ]}
+              >
+                <Icon name={c.icon} class="size-5" />
+                {c.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
     <!-- Search field (Idea/1 and Idea/3) -->
-    <form action="/search/" method="get" role="search" class="relative mx-auto hidden w-full max-w-xl sm:block">
+    <form action="/search/" method="get" role="search" class="relative hidden min-w-48 flex-1 sm:block xl:ml-2">
       <label for="header-search" class="sr-only">Search products</label>
       <Icon name="material-symbols:search-rounded" class="pointer-events-none absolute top-1/2 left-4 size-6 -translate-y-1/2 text-on-surface-variant" />
       <input
@@ -32,57 +57,33 @@ const chips = [
         type="search"
         maxlength="80"
         placeholder="Search shoes, bags, brands..."
-        class="h-12 w-full rounded-full bg-surface-container-high pr-4 pl-12 text-body-l outline-none placeholder:text-on-surface-variant focus-visible:outline-3 focus-visible:outline-secondary"
+        class="h-11 w-full rounded-full bg-surface-container-high pr-4 pl-12 text-body-l outline-none placeholder:text-on-surface-variant focus-visible:outline-3 focus-visible:outline-secondary"
       />
     </form>
 
     <div class="ml-auto flex items-center gap-1 sm:ml-0">
-      <a href="/search/" data-ripple class="state-layer press-morph grid size-12 place-items-center text-on-surface-variant sm:hidden" aria-label="Search">
+      <a href="/search/" data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant sm:hidden" aria-label="Search">
         <Icon name="material-symbols:search-rounded" class="size-6" />
       </a>
       <span class="relative">
-        <a href="/favorites/" data-ripple class="state-layer press-morph grid size-12 place-items-center text-on-surface-variant" aria-label="Favourites">
+        <a href="/favorites/" data-ripple class="state-layer press-morph grid size-11 place-items-center text-on-surface-variant" aria-label="Favourites">
           <Icon name="material-symbols:favorite-outline-rounded" class="size-6" />
         </a>
-        <span class="pointer-events-none absolute top-1 right-1"><FavoritesBadge client:idle /></span>
+        <span class="pointer-events-none absolute top-0.5 right-0.5"><FavoritesBadge client:idle /></span>
       </span>
       <!-- Cart pill showing the item count (Idea/2) -->
       <a
         href="/cart/"
         data-ripple
-        class="state-layer press-morph inline-flex h-12 items-center gap-2 bg-inverse-surface pr-3 pl-4 text-label-l font-medium text-inverse-on-surface"
+        class="state-layer press-morph inline-flex h-11 items-center gap-2 bg-inverse-surface pr-3 pl-4 text-label-l font-medium text-inverse-on-surface"
         aria-label="Cart"
       >
         <span class="hidden sm:inline"><CartLabel client:idle /></span>
         <Icon name="material-symbols:local-mall-outline-rounded" class="size-6" />
       </a>
-      <a href="/account/" data-ripple class="state-layer press-morph ml-1 grid size-12 place-items-center bg-secondary-container text-on-secondary-container" aria-label="Account">
+      <a href="/account/" data-ripple class="state-layer press-morph ml-1 grid size-11 place-items-center bg-secondary-container text-on-secondary-container" aria-label="Account">
         <Icon name="material-symbols:person-outline-rounded" class="size-6" />
       </a>
     </div>
   </div>
-
-  <!-- Category chips with icons (Idea/1 filter row, Idea/2 icon tabs) -->
-  <nav aria-label="Shop" class="mx-auto max-w-[96rem] px-3 pb-3 sm:px-6">
-    <ul class="scroll-row flex gap-2 overflow-x-auto">
-      {
-        chips.map((c) => (
-          <li class="shrink-0">
-            <a
-              href={c.href}
-              data-ripple
-              aria-current={c.active ? 'page' : undefined}
-              class:list={[
-                'state-layer press-morph inline-flex h-10 items-center gap-2 pr-4 pl-3 text-label-l font-medium',
-                c.active ? 'bg-secondary-container text-on-secondary-container' : 'border border-outline-variant text-on-surface-variant',
-              ]}
-            >
-              <Icon name={c.icon} class="size-5" />
-              {c.label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
 </header>

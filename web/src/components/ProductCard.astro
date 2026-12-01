@@ -29,7 +29,7 @@ const thumb = await getImage({ src: cover.src, width: 480, height: 480, fit: 'co
       editorial && 'h-full',
     ]}
   >
-    <div class="relative overflow-hidden rounded-lg bg-surface-container" data-vt-product={p.id}>
+    <div class="relative overflow-hidden rounded-lg-inc bg-surface-container" data-vt-product={p.id}>
       <Image
         src={cover.src}
         alt={cover.alt}
@@ -38,7 +38,7 @@ const thumb = await getImage({ src: cover.src, width: 480, height: 480, fit: 'co
         loading={eager ? 'eager' : 'lazy'}
         class:list={[
           'w-full object-cover transition-transform duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-105',
-          editorial ? 'aspect-[4/5]' : 'aspect-square',
+          editorial ? 'aspect-square md:aspect-[4/5]' : 'aspect-square',
         ]}
       />
       {p.tag && <span class="absolute top-3 left-3 rounded-full bg-surface-container-lowest px-3 py-1 text-label-m font-medium text-on-surface">{p.tag}</span>}

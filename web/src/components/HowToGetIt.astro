@@ -8,11 +8,11 @@ const rows = [
 ];
 ---
 
-<div class="glass flex flex-col gap-2 rounded-2xl p-5">
-  <h2 class="pb-1 text-title-m text-on-surface-variant">How to get it</h2>
+<div class="glass flex flex-col gap-0.5 rounded-lg-inc p-2">
+  <h2 class="px-3 pt-3 pb-1 text-title-m text-on-surface-variant">How to get it</h2>
   {
     rows.map((r) => (
-      <a href={r.href} data-ripple class="state-layer flex items-center gap-4 rounded-xl px-2 py-3">
+      <a href={r.href} data-ripple class="state-layer flex items-center gap-4 rounded-md px-3 py-3">
         <span class="grid size-10 shrink-0 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface">
           <Icon name={r.icon} class="size-5" />
         </span>
