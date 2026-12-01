@@ -2,8 +2,8 @@
 // Category and subcategory listing: compact banner, subcategory chips (Idea/1),
 // brand filter, sort menu and the product grid.
 import { Image } from 'astro:assets';
-import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import SortMenu from '@/components/SortMenu.astro';
 import { getBrandMap, type Category, type Product } from '@/lib/catalog';
@@ -32,22 +32,18 @@ const count = (n: number) => `<span class="text-label-m opacity-70">${n}</span>`
 const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) => ({ value, label: t(`catalog.sort.${value}`) }));
 ---
 
-<!-- Compact banner: the original sand inset card, with a peek at the products -->
-<section class="rounded-2xl bg-sand p-2.5 text-on-sand">
-  <div class="inset-frame grid items-center gap-5 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_auto]">
-    <div class="flex items-center gap-5">
-      <span class="hidden size-16 shrink-0 place-items-center rounded-lg-inc bg-sand-raised text-on-sand-raised sm:grid"><Icon name={category.icon} class="size-9" /></span>
-      <div class="flex flex-col gap-1">
-        {subcategory && <a href={href(`/shop/${category.id}/`)} class="text-label-l tracking-[0.2em] uppercase opacity-75 hover:underline">{categoryLabel}</a>}
-        <h1 class="font-display text-headline-l text-brand sm:text-display-s">{subcategory ? l(subcategory.label) : l(category.title)}</h1>
-        <p class="max-w-xl text-body-l">{l(category.blurb)}</p>
-      </div>
-    </div>
-    <div class="hidden -space-x-4 md:flex">
-      {peek.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[160]} sizes="80px" class="size-20 rounded-full object-cover ring-4 ring-sand" />)}
-    </div>
+<!-- Compact banner with a peek at the products -->
+<PageBanner
+  icon={category.icon}
+  title={subcategory ? l(subcategory.label) : l(category.title)}
+  lead={l(category.blurb)}
+  eyebrow={subcategory ? categoryLabel : undefined}
+  eyebrowHref={subcategory ? href(`/shop/${category.id}/`) : undefined}
+>
+  <div slot="aside" class="flex -space-x-4">
+    {peek.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[160]} sizes="80px" class="size-20 rounded-full object-cover ring-4 ring-sand" />)}
   </div>
-</section>
+</PageBanner>
 
 <!-- Subcategory chips: only the ones that currently have products -->
 <nav aria-label={t('catalog.subcategories', { category: categoryLabel })}>

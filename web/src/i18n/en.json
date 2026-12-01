@@ -104,10 +104,12 @@
   "product.unsave": "Remove {name} from favourites",
 
   "favorites.title": "Favourites",
+  "favorites.lead": "Everything you saved, in one place.",
   "favorites.empty": "Nothing saved yet. Tap the heart on any product to keep it here.",
   "favorites.browse": "Browse the shop",
 
   "search.title": "Search",
+  "search.lead": "Find shoes, bags and clothing by name, brand or category.",
   "search.label": "Search products",
   "search.placeholder": "Search by name or brand",
   "search.clear": "Clear search",
@@ -195,7 +197,7 @@
 
   "checkout.title": "Checkout",
   "checkout.signInFirst": "Sign in to check out",
-  "checkout.signInLead": "Your order, its tracking and your receipts are kept in your account.",
+  "checkout.signInLead": "Your order and its tracking are kept in your account.",
   "checkout.contact": "Contact",
   "checkout.delivery": "Delivery address",
   "checkout.saveAddress": "Save as my default address",

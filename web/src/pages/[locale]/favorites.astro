@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import FavoritesView from '@/components/islands/FavoritesView';
 import { localeParams, useI18n } from '@/lib/page';
 
@@ -8,6 +9,6 @@ const { t, locale } = useI18n(Astro);
 ---
 
 <BaseLayout title={t('favorites.title')}>
-  <h1 class="pt-2 font-display text-display-s">{t('favorites.title')}</h1>
+  <PageBanner icon="material-symbols:favorite-outline-rounded" title={t('favorites.title')} lead={t('favorites.lead')} />
   <FavoritesView client:only="preact" locale={locale} />
 </BaseLayout>

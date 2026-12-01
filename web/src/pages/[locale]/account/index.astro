@@ -1,16 +1,20 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
 import AccountDashboard from '@/components/islands/AccountDashboard';
 import { iconBodies } from '@/lib/icon-body';
 import { LOCAL_CODE } from '@/lib/local-backend';
 import { localeParams, useI18n } from '@/lib/page';
 import { orderStatuses } from '@/lib/site-data';
+import { getProductThumbs } from '@/lib/thumbs';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
+const thumbs = await getProductThumbs();
 ---
 
 <BaseLayout title={t('account.title')} noindex>
-  <AccountDashboard client:only="preact" locale={locale} statusIcons={statusIcons} localCode={LOCAL_CODE} />
+  <PageBanner icon="material-symbols:person-outline-rounded" title={t('account.title')} lead={t('auth.signUpLead')} />
+  <AccountDashboard client:only="preact" locale={locale} statusIcons={statusIcons} thumbs={thumbs} localCode={LOCAL_CODE} />
 </BaseLayout>

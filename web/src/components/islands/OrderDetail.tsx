@@ -4,9 +4,9 @@ import { createI18n } from '@/lib/i18n';
 import { shippingMethods } from '@/lib/site-data';
 import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { LocalPreviewNotice, Notice, Spinner } from './ui';
+import { IconCircle, LocalPreviewNotice, Notice, PriceBar, Spinner } from './ui';
 
-export default function OrderDetail({ locale, statusIcons, localCode }: { locale: string; statusIcons: StatusIcons; localCode: string }) {
+export default function OrderDetail({ locale, statusIcons, thumbs, localCode }: { locale: string; statusIcons: StatusIcons; thumbs: Record<string, string>; localCode: string }) {
   const i18n = createI18n(locale);
   const { t, l, href, cents, date, size, country } = i18n;
   const [order, setOrder] = useState<Order | null>();
@@ -77,8 +77,11 @@ export default function OrderDetail({ locale, statusIcons, localCode }: { locale
       <LocalPreviewNotice i18n={i18n} code={localCode} />
 
       <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <section class="flex flex-col gap-5 rounded-2xl bg-surface-container-low p-5 sm:p-6" aria-labelledby="status-title">
-          <h2 id="status-title" class="text-title-l font-medium">{t('order.status')}</h2>
+        <section class="glass flex flex-col gap-5 rounded-2xl p-5 sm:p-6" aria-labelledby="status-title">
+          <h2 id="status-title" class="flex items-center gap-3 text-title-l font-medium">
+            <IconCircle name="package-2-outline-rounded" />
+            {t('order.status')}
+          </h2>
           <StatusTimeline order={order} i18n={i18n} icons={statusIcons} />
           {/* Only https links: the URL comes from the carrier integration. */}
           {order.tracking?.url?.startsWith('https://') && (
@@ -100,8 +103,9 @@ export default function OrderDetail({ locale, statusIcons, localCode }: { locale
             <h2 id="items-title" class="px-2 pt-2 text-title-l font-medium">{t('order.items')}</h2>
             <ul class="flex flex-col gap-2">
               {order.items.map((item) => (
-                <li key={`${item.productId}|${item.color}|${item.size}`} class="flex items-center justify-between gap-3 rounded-lg-inc bg-surface-container-lowest p-4">
-                  <span class="flex flex-col">
+                <li key={`${item.productId}|${item.color}|${item.size}`} class="flex items-center gap-3 rounded-lg-inc bg-surface-container-lowest p-2.5 pr-4">
+                  {thumbs[item.productId] && <img src={thumbs[item.productId]} alt="" width={64} height={64} class="size-16 shrink-0 rounded-md object-cover" />}
+                  <span class="flex flex-1 flex-col">
                     <a href={href(`/products/${item.productId}/`)} class="text-title-m font-medium hover:underline">
                       {l(item.name)}
                     </a>
@@ -122,9 +126,8 @@ export default function OrderDetail({ locale, statusIcons, localCode }: { locale
                   <dd class="text-right">{order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)}</dd>
                 </>
               )}
-              <dt class="text-title-l font-medium">{t('checkout.total')}</dt>
-              <dd class="text-right text-title-l font-medium">{cents(order.totalCents)}</dd>
             </dl>
+            <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
           </section>
 
           {a && (

@@ -7,7 +7,7 @@ import { shippingMethods, shippingPrice } from '@/lib/site-data';
 import { $cart, $cartSubtotal, clearCart } from '@/stores/cart';
 import { lineProblem, useStock } from './CartView';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, Button, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
+import { AddressFields, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors, IconCircle, PriceBar, priceBarAction } from './ui';
 
 interface Props {
   locale: string;
@@ -150,8 +150,8 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
               return (
                 <label key={m.id} class="cursor-pointer">
                   <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => setMethod(m.id)} class="peer sr-only" />
-                  <span class="state-layer flex h-full items-start gap-3 rounded-lg-inc border border-outline-variant p-4 transition-colors peer-checked:border-primary peer-checked:bg-secondary-container peer-checked:text-on-secondary-container peer-focus-visible:outline-3 peer-focus-visible:outline-secondary">
-                    <SvgIcon body={methodIcons[m.icon]} class="mt-0.5 size-6 shrink-0" />
+                  <span class="state-layer flex h-full items-center gap-3 rounded-lg-inc border border-outline-variant p-4 transition-colors peer-checked:border-primary peer-checked:bg-secondary-container peer-checked:text-on-secondary-container peer-focus-visible:outline-3 peer-focus-visible:outline-secondary">
+                    <IconCircle body={methodIcons[m.icon]} />
                     <span class="flex flex-1 flex-col">
                       <span class="text-title-m font-medium">{l(m.label)}</span>
                       <span class="text-body-m opacity-80">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
@@ -173,9 +173,9 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
 
       {/* Summary: the original sand card, sticky beside the form on wide screens */}
       <aside class="rounded-2xl bg-sand p-2.5 text-on-sand lg:sticky lg:top-32">
-        <div class="inset-frame flex flex-col gap-4 p-5">
-          <h2 class="font-display text-headline-s">{t('checkout.review')}</h2>
-          <ul class="flex flex-col gap-3">
+        <div class="inset-frame flex flex-col gap-4 p-3 pt-5">
+          <h2 class="px-2 font-display text-headline-s">{t('checkout.review')}</h2>
+          <ul class="flex flex-col gap-3 px-2">
             {lines.map((line) => {
               const problem = lineProblem(line, stock);
               return (
@@ -193,21 +193,23 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
               );
             })}
           </ul>
-          <dl class="grid grid-cols-[1fr_auto] gap-y-2 border-t border-on-sand/15 pt-4 text-body-l">
+          <dl class="mx-2 grid grid-cols-[1fr_auto] gap-y-2 border-t border-on-sand/15 pt-4 text-body-l">
             <dt>{t('cart.subtotal')}</dt>
             <dd class="text-right">{price(subtotal)}</dd>
             <dt>{t('checkout.shippingCost')}</dt>
             <dd class="text-right">{delivery === 0 ? t('checkout.free') : price(delivery)}</dd>
-            <dt class="text-title-l font-medium">{t('checkout.total')}</dt>
-            <dd class="text-right text-title-l font-medium">{price(subtotal + delivery)}</dd>
           </dl>
           {error && <Notice tone="error">{error}</Notice>}
           {blocked && !error && <Notice tone="error">{t('checkout.error.blocked')}</Notice>}
-          <Button type="submit" variant="inverse" busy={busy} disabled={blocked} class="h-14 w-full text-title-m">
-            {busy ? t('checkout.placing') : t('checkout.place')}
-          </Button>
+          <PriceBar label={t('checkout.total')} amount={price(subtotal + delivery)}>
+            <button type="submit" data-ripple disabled={busy || blocked} aria-busy={busy || undefined} class={priceBarAction}>
+              {busy && <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
+              {busy ? t('checkout.placing') : t('checkout.place')}
+              {!busy && <SvgIcon name="arrow-forward-rounded" class="size-5" />}
+            </button>
+          </PriceBar>
           {blocked && (
-            <a href={href('/cart/')} class="text-center text-label-l font-medium underline">
+            <a href={href('/cart/')} class="pb-1 text-center text-label-l font-medium underline">
               {t('cart.title')}
             </a>
           )}

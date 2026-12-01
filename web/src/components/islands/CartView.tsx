@@ -4,6 +4,7 @@ import { createI18n } from '@/lib/i18n';
 import { fetchAvailability, variantStock, type Availability } from '@/lib/inventory';
 import { $cart, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, setQuantity, type CartLine } from '@/stores/cart';
 import { SvgIcon } from './SvgIcon';
+import { PriceBar, priceBarAction } from './ui';
 
 /** Why a line cannot be ordered as it stands, if it cannot. */
 export function lineProblem(line: CartLine, stock: Record<string, Availability>) {
@@ -46,16 +47,16 @@ export default function CartView({ locale, availability }: Props) {
   }
 
   return (
-    <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
-      <ul class="flex flex-col gap-3">
+    <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <ul class="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-2">
         {lines.map((line) => {
           const key = lineKey(line);
           const name = l(line.name);
           const problem = lineProblem(line, stock);
           const left = variantStock(stock[line.id], line.color, line.size).left;
           return (
-            <li key={key} class="flex gap-4 rounded-xl bg-surface-container-low p-3">
-              <img src={line.image} alt="" width={96} height={96} class={`size-24 rounded-lg object-cover ${problem?.key === 'cart.soldOut' ? 'opacity-50 grayscale' : ''}`} />
+            <li key={key} class="flex gap-4 rounded-lg-inc bg-surface-container-lowest p-2.5">
+              <img src={line.image} alt="" width={96} height={96} class={`size-24 rounded-md object-cover ${problem?.key === 'cart.soldOut' ? 'opacity-50 grayscale' : ''}`} />
               <div class="flex flex-1 flex-col gap-1">
                 <a href={href(line.path)} class="text-title-m font-medium hover:underline">
                   {name}
@@ -111,28 +112,22 @@ export default function CartView({ locale, availability }: Props) {
         })}
       </ul>
 
-      <aside class="flex h-fit flex-col gap-4 rounded-xl bg-sand p-2 text-on-sand">
-        <div class="inset-frame flex flex-col gap-4 p-6">
-          <h2 class="font-display text-headline-s">{t('cart.summary')}</h2>
-          <div class="flex justify-between text-body-l">
-            <span>{t('cart.subtotal')}</span>
-            <span>{price(subtotal)}</span>
-          </div>
-          <p class="text-body-m opacity-80">{blocked ? t('cart.blocked') : t('cart.note')}</p>
-          {blocked ? (
-            <span class="grid h-14 place-items-center rounded-full bg-on-sand/12 text-title-m font-medium opacity-70" aria-disabled="true">
-              {t('cart.checkout')}
-            </span>
-          ) : (
-            <a
-              href={href('/checkout/')}
-              data-ripple
-              class="state-layer press-morph inline-flex h-14 items-center justify-center gap-2 bg-inverse-surface text-title-m font-medium text-inverse-on-surface"
-            >
-              {t('cart.checkout')}
-              <SvgIcon name="arrow-forward-rounded" />
-            </a>
-          )}
+      <aside class="rounded-2xl bg-sand p-2.5 text-on-sand lg:sticky lg:top-32">
+        <div class="inset-frame flex flex-col gap-4 p-3 pt-5">
+          <h2 class="px-2 font-display text-headline-s">{t('cart.summary')}</h2>
+          <p class="px-2 text-body-m opacity-80">{blocked ? t('cart.blocked') : t('cart.note')}</p>
+          <PriceBar label={t('cart.subtotal')} amount={price(subtotal)}>
+            {blocked ? (
+              <span class={`${priceBarAction} opacity-60`} aria-disabled="true">
+                {t('cart.checkout')}
+              </span>
+            ) : (
+              <a href={href('/checkout/')} data-ripple class={priceBarAction}>
+                {t('cart.checkout')}
+                <SvgIcon name="arrow-forward-rounded" class="size-5" />
+              </a>
+            )}
+          </PriceBar>
         </div>
       </aside>
     </div>
