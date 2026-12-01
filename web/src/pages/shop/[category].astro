@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InsetCard from '@/components/InsetCard.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import { CATEGORIES } from '@/config';
+
+export const getStaticPaths = (() =>
+  CATEGORIES.map((category) => ({ params: { category: category.id }, props: { category } }))) satisfies GetStaticPaths;
+
+const { category } = Astro.props;
+const products = (await getCollection('products', (p) => p.data.category === category.id)).sort(
+  (a, b) => Number(b.data.featured) - Number(a.data.featured),
+);
+---
+
+<BaseLayout title={category.title} description={category.blurb}>
+  <InsetCard class="mt-2">
+    <h1 class="font-display text-display-s text-brand sm:text-display-m">{category.title}</h1>
+    <p class="max-w-xl text-body-l">{category.blurb}</p>
+    <p class="text-label-l opacity-80">{products.length} products</p>
+  </InsetCard>
+
+  <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    {products.map((p, i) => <li><ProductCard product={p} eager={i < 4} /></li>)}
+  </ul>
+</BaseLayout>

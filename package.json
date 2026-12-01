@@ -1,0 +1,22 @@
+{
+  "name": "z-shopping",
+  "private": true,
+  "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "preview": "pnpm --filter web preview",
+    "check": "pnpm --filter web check",
+    "infra:test": "uv run --project infra pytest infra/tests",
+    "infra:synth": "cd infra && cdk synth --quiet",
+    "infra:diff": "cd infra && cdk diff",
+    "infra:deploy": "cd infra && cdk deploy",
+    "seed": "uv run --project infra python infra/scripts/seed_products.py"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1149.0"
+  }
+}

@@ -1,0 +1,84 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InsetCard from '@/components/InsetCard.astro';
+import LinkButton from '@/components/LinkButton.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import heroImage from '@/assets/editorial/hero-sneakers.jpg';
+import bagsImage from '@/assets/editorial/bags-feature.jpg';
+import clothesImage from '@/assets/products/textured-knit-polo.jpg';
+import { CATEGORIES } from '@/config';
+
+const featured = (await getCollection('products')).filter((p) => p.data.featured);
+const [shoes, bags, clothing] = CATEGORIES;
+---
+
+<BaseLayout>
+  <!-- Hero: photo beside the inset sand card, as on the original home page -->
+  <section class="grid gap-3 pt-2 lg:grid-cols-2">
+    <div class="overflow-hidden rounded-2xl bg-surface-container">
+      <Image
+        src={heroImage}
+        alt="Olive and white low-top sneakers being worn"
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        loading="eager"
+        fetchpriority="high"
+        class="aspect-[4/3] size-full object-cover lg:aspect-auto lg:max-h-[75vh]"
+      />
+    </div>
+    <InsetCard class="min-h-80">
+      <p class="text-label-l tracking-[0.25em] uppercase opacity-80">New season</p>
+      <h1 class="font-display text-display-s text-brand sm:text-display-m">{shoes.title}</h1>
+      <p class="max-w-md text-body-l">{shoes.blurb}</p>
+      <LinkButton href={`/shop/${shoes.id}/`}>Explore shoes</LinkButton>
+    </InsetCard>
+  </section>
+
+  <!-- Featured row on the brown band from the original design -->
+  <section aria-labelledby="featured-title" class="rounded-2xl bg-brand/85 py-6 text-white">
+    <div class="flex items-end justify-between px-6 pb-4">
+      <h2 id="featured-title" class="font-display text-headline-m">Featured</h2>
+      <span class="text-label-l opacity-80">Scroll for more</span>
+    </div>
+    <div class="scroll-row flex gap-3 overflow-x-auto px-6 pb-2">
+      {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
+    </div>
+  </section>
+
+  <!-- Clothing banner -->
+  <section class="relative isolate grid min-h-[28rem] place-items-center overflow-hidden rounded-2xl p-6 text-center">
+    <Image
+      src={clothesImage}
+      alt=""
+      widths={[640, 1200, 1800]}
+      sizes="100vw"
+      class="absolute inset-0 -z-10 size-full object-cover"
+    />
+    <div class="absolute inset-0 -z-10 bg-scrim/45"></div>
+    <div class="flex flex-col items-center gap-4 text-white">
+      <h2 class="font-display text-display-m">{clothing.title}</h2>
+      <p class="max-w-md text-body-l opacity-90">{clothing.blurb}</p>
+      <LinkButton href={`/shop/${clothing.id}/`} variant="tonal">Explore clothing</LinkButton>
+    </div>
+  </section>
+
+  <!-- Bags: the hero layout mirrored -->
+  <section class="grid gap-3 lg:grid-cols-2">
+    <InsetCard class="min-h-80 lg:order-first">
+      <h2 class="font-display text-display-s text-brand">{bags.title}</h2>
+      <p class="max-w-md text-body-l">{bags.blurb}</p>
+      <LinkButton href={`/shop/${bags.id}/`}>Explore bags</LinkButton>
+    </InsetCard>
+    <div class="overflow-hidden rounded-2xl bg-surface-container">
+      <Image
+        src={bagsImage}
+        alt="Cream woven tote bag with rope handles"
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        class="aspect-[4/3] size-full object-cover"
+      />
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,897 @@
+[
+  {
+    "id": "amiri-ma-1-low",
+    "name": "MA-1 Low Top",
+    "brand": "Amiri",
+    "category": "shoes",
+    "price": 690,
+    "description": "A chunky low-top in white and black leather with a padded tongue and a cushioned rubber sole.",
+    "colors": [
+      {
+        "name": "White / Black",
+        "hex": "#f2f0ea"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/amiri-ma-1-low-1.webp",
+        "alt": "White and black Amiri MA-1 low-top sneaker on a grey sofa"
+      },
+      {
+        "src": "../assets/products/amiri-ma-1-low-2.webp",
+        "alt": "Pair of Amiri MA-1 sneakers on their box"
+      },
+      {
+        "src": "../assets/products/amiri-ma-1-low-3.webp",
+        "alt": "Amiri MA-1 sneakers from the side on a white background"
+      },
+      {
+        "src": "../assets/products/amiri-ma-1-low-4.webp",
+        "alt": "Close-up of an Amiri MA-1 sneaker with a cream sole"
+      },
+      {
+        "src": "../assets/products/amiri-ma-1-low-5.jpg",
+        "alt": "Pair of Amiri MA-1 sneakers, front and side"
+      }
+    ],
+    "featured": true,
+    "tag": "New"
+  },
+  {
+    "id": "jordan-1-low-black-white",
+    "name": "Air Jordan 1 Low",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 120,
+    "description": "The classic low-cut silhouette in a crisp black and white colourway.",
+    "colors": [
+      {
+        "name": "Black / White",
+        "hex": "#1d1d1d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-1-low-black-white.avif",
+        "alt": "Black and white Air Jordan 1 Low sneaker"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "air-force-1-07-white",
+    "name": "Air Force 1 '07",
+    "brand": "Nike",
+    "category": "shoes",
+    "price": 115,
+    "description": "All-white leather and an Air-cushioned sole: the everyday icon.",
+    "colors": [
+      {
+        "name": "White",
+        "hex": "#ffffff"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/air-force-1-07-white.avif",
+        "alt": "All-white Nike Air Force 1 '07 sneaker"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "air-force-1-black-white",
+    "name": "Air Force 1 Low",
+    "brand": "Nike",
+    "category": "shoes",
+    "price": 120,
+    "description": "White leather upper with black overlays and a bold black swoosh.",
+    "colors": [
+      {
+        "name": "White / Black",
+        "hex": "#f5f5f5"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/air-force-1-black-white.avif",
+        "alt": "White Nike Air Force 1 with black swoosh and overlays"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-1-high-black-gold",
+    "name": "Air Jordan 1 High Patent",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 180,
+    "description": "Glossy black patent leather with metallic gold accents.",
+    "colors": [
+      {
+        "name": "Black / Gold",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-1-high-black-gold.jpg",
+        "alt": "Black patent Air Jordan 1 High with gold swoosh"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-1-mid-black-white",
+    "name": "Air Jordan 1 Mid",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 130,
+    "description": "A mid-cut Jordan 1 in black and white leather.",
+    "colors": [
+      {
+        "name": "Black / White",
+        "hex": "#1d1d1d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-1-mid-black-white.jpg",
+        "alt": "Black and white Air Jordan 1 Mid sneaker"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-4-white-blue",
+    "name": "Air Jordan 4 Retro",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 210,
+    "description": "White leather with blue and red details and a visible Air unit.",
+    "colors": [
+      {
+        "name": "White / Blue",
+        "hex": "#3d6fb4"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-4-white-blue.avif",
+        "alt": "White Air Jordan 4 with blue and red accents"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "jordan-4-sail",
+    "name": "Air Jordan 4 Sail",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 210,
+    "description": "Soft sail and cream tones on the Jordan 4 shape.",
+    "colors": [
+      {
+        "name": "Sail",
+        "hex": "#e9e4d6"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-4-sail.webp",
+        "alt": "Cream and sail Air Jordan 4 sneaker"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-11-cool-grey",
+    "name": "Air Jordan 11 Cool Grey",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 230,
+    "description": "Grey suede and patent leather on an icy translucent sole.",
+    "colors": [
+      {
+        "name": "Cool Grey",
+        "hex": "#8a8d93"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-11-cool-grey-1.webp",
+        "alt": "Pair of grey Air Jordan 11 sneakers with icy soles"
+      },
+      {
+        "src": "../assets/products/jordan-11-cool-grey-2.jpg",
+        "alt": "Air Jordan 11 Cool Grey from the side"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-courtside-23-green",
+    "name": "Jordan Courtside 23",
+    "brand": "Jordan",
+    "category": "shoes",
+    "price": 110,
+    "description": "A military green high-top with an orange heel pull.",
+    "colors": [
+      {
+        "name": "Military Green",
+        "hex": "#4b4a2c"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jordan-courtside-23-green.jpg",
+        "alt": "Military green Jordan Courtside 23 high-top"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "balenciaga-speed",
+    "name": "Speed Trainer",
+    "brand": "Balenciaga",
+    "category": "shoes",
+    "price": 790,
+    "description": "A black knit sock trainer on a sculpted sole.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/balenciaga-speed-1.webp",
+        "alt": "Black Balenciaga Speed sock trainer"
+      },
+      {
+        "src": "../assets/products/balenciaga-speed-2.avif",
+        "alt": "Pair of black Balenciaga Speed trainers"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "dior-oblique-sneaker",
+    "name": "Oblique Low Sneaker",
+    "brand": "Dior",
+    "category": "shoes",
+    "price": 950,
+    "description": "Low-top canvas sneaker with the Oblique jacquard and a white platform sole.",
+    "colors": [
+      {
+        "name": "Navy Oblique",
+        "hex": "#2b3245"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/dior-oblique-sneaker.webp",
+        "alt": "Dior Oblique canvas low-top sneaker"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "dior-buckle-sandal",
+    "name": "Buckle Sandal",
+    "brand": "Dior",
+    "category": "shoes",
+    "price": 890,
+    "description": "Black leather slide sandal with a buckled strap and moulded footbed.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/dior-buckle-sandal.jpg",
+        "alt": "Black Dior buckle sandals with their box"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "gucci-tassel-loafer",
+    "name": "Tassel Loafer",
+    "brand": "Gucci",
+    "category": "shoes",
+    "price": 820,
+    "description": "Black patent loafer finished with a gold tassel.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/gucci-tassel-loafer.webp",
+        "alt": "Black patent Gucci loafers with gold tassels"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "givenchy-patent-derby",
+    "name": "Patent Derby",
+    "brand": "Givenchy",
+    "category": "shoes",
+    "price": 850,
+    "description": "A glossy patent derby on a chunky lug sole.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/givenchy-patent-derby-1.jpg",
+        "alt": "Black patent Givenchy derby shoes beside their box"
+      },
+      {
+        "src": "../assets/products/givenchy-patent-derby-2.png",
+        "alt": "Pair of Givenchy patent derbies on a lug sole"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "prada-lug-loafer",
+    "name": "Lug Sole Loafer",
+    "brand": "Prada",
+    "category": "shoes",
+    "price": 980,
+    "description": "Brushed leather loafer with the triangle logo on a lug sole.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/prada-lug-loafer.jpeg",
+        "alt": "Black Prada loafers with the triangle logo"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "navy-canvas-high-top",
+    "name": "Canvas High-Top",
+    "brand": "Z-Shopping",
+    "category": "shoes",
+    "price": 65,
+    "description": "Navy canvas high-top with a white toe cap and red stripe.",
+    "colors": [
+      {
+        "name": "Navy",
+        "hex": "#22304a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/navy-canvas-high-top.jpg",
+        "alt": "Navy canvas high-top sneakers on their box"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "timberland-6-inch-grey",
+    "name": "6-Inch Premium Boot",
+    "brand": "Timberland",
+    "category": "shoes",
+    "price": 200,
+    "description": "Waterproof grey nubuck boot with a rubber lug sole.",
+    "colors": [
+      {
+        "name": "Grey",
+        "hex": "#9a9a9a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/timberland-6-inch-grey.webp",
+        "alt": "Grey Timberland 6-inch nubuck boot"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "tipped-johnny-collar-polo",
+    "name": "Tipped Johnny Collar Polo",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 55,
+    "description": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
+    "colors": [
+      {
+        "name": "Cream",
+        "hex": "#efe7d6"
+      },
+      {
+        "name": "Black",
+        "hex": "#151515"
+      },
+      {
+        "name": "White",
+        "hex": "#fafafa"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/tipped-johnny-collar-polo-cream.png",
+        "alt": "Cream ribbed knit polo with black tipping"
+      },
+      {
+        "src": "../assets/products/tipped-johnny-collar-polo-black.png",
+        "alt": "Black ribbed knit polo with white tipping"
+      },
+      {
+        "src": "../assets/products/tipped-johnny-collar-polo-white.png",
+        "alt": "White knit polo with an open collar"
+      }
+    ],
+    "featured": true,
+    "tag": "New"
+  },
+  {
+    "id": "textured-knit-polo",
+    "name": "Textured Knit Polo",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 60,
+    "description": "A diamond-texture knit polo in white with a black collar.",
+    "colors": [
+      {
+        "name": "White",
+        "hex": "#fafafa"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/textured-knit-polo.jpg",
+        "alt": "White diamond-texture knit polo with a black collar"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "plaid-overshirt",
+    "name": "Plaid Overshirt",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 75,
+    "description": "A brushed black and white plaid overshirt to layer over anything.",
+    "colors": [
+      {
+        "name": "Black / White",
+        "hex": "#2a2a2a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/plaid-overshirt-1.jpg",
+        "alt": "Black and white plaid overshirt on a hanger"
+      },
+      {
+        "src": "../assets/products/plaid-overshirt-2.jpg",
+        "alt": "Plaid overshirt worn open over a white tee"
+      },
+      {
+        "src": "../assets/products/plaid-overshirt-3.jpg",
+        "alt": "Plaid overshirt laid flat"
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "printed-hooded-puffer",
+    "name": "Printed Hooded Puffer",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 140,
+    "description": "A dark printed puffer jacket with a faux-fur trimmed hood.",
+    "colors": [
+      {
+        "name": "Navy Print",
+        "hex": "#1f2a33"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/printed-hooded-puffer.jpg",
+        "alt": "Dark printed puffer jacket with a fur-trimmed hood"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "contrast-collar-cardigan",
+    "name": "Contrast Collar Cardigan",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 70,
+    "description": "Navy knit cardigan with a cream collar and placket.",
+    "colors": [
+      {
+        "name": "Navy",
+        "hex": "#1c2233"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/contrast-collar-cardigan.jpg",
+        "alt": "Navy knit cardigan with a cream collar"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "striped-knit-sweater",
+    "name": "Striped Knit Sweater",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 65,
+    "description": "A chunky knit with soft pastel stripes.",
+    "colors": [
+      {
+        "name": "Multi",
+        "hex": "#f3a9b6"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/striped-knit-sweater.jpg",
+        "alt": "Chunky knit sweater with pastel stripes"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "printed-shirt-set",
+    "name": "Printed Shirt and Shorts Set",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 85,
+    "description": "A matching short-sleeve shirt and shorts in a monochrome print.",
+    "colors": [
+      {
+        "name": "Black / White",
+        "hex": "#e8e8e8"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/printed-shirt-set.jpg",
+        "alt": "Monochrome printed shirt and shorts set"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "square-neck-crop-top",
+    "name": "Square Neck Crop Top",
+    "brand": "Z-Shopping",
+    "category": "clothing",
+    "price": 35,
+    "description": "Fitted black long-sleeve top with a square neckline.",
+    "colors": [
+      {
+        "name": "Black",
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/square-neck-crop-top.jpg",
+        "alt": "Black long-sleeve square neck crop top"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "woven-rope-tote",
+    "name": "Woven Rope Tote",
+    "brand": "Z-Shopping",
+    "category": "bags",
+    "price": 45,
+    "description": "A roomy woven tote with thick rope handles.",
+    "colors": [
+      {
+        "name": "Cream",
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "One size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/woven-rope-tote-1.jpg",
+        "alt": "Cream woven tote bag with rope handles"
+      },
+      {
+        "src": "../assets/products/woven-rope-tote-2.jpg",
+        "alt": "Woven rope tote carried by hand"
+      }
+    ],
+    "featured": true,
+    "tag": "New"
+  },
+  {
+    "id": "woven-rope-tote-tan",
+    "name": "Woven Rope Tote, Tan Trim",
+    "brand": "Z-Shopping",
+    "category": "bags",
+    "price": 49,
+    "description": "The woven rope tote with tan leather-look trim.",
+    "colors": [
+      {
+        "name": "Cream / Tan",
+        "hex": "#c58e5b"
+      }
+    ],
+    "sizes": [
+      "One size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/woven-rope-tote-tan.jpg",
+        "alt": "Woven tote with tan trim and rope handles"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "woven-crossbody",
+    "name": "Woven Crossbody",
+    "brand": "Z-Shopping",
+    "category": "bags",
+    "price": 39,
+    "description": "A compact woven crossbody with black trim and rope handles.",
+    "colors": [
+      {
+        "name": "Cream / Black",
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "One size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/woven-crossbody.webp",
+        "alt": "Cream and black woven crossbody bag"
+      }
+    ],
+    "featured": true
+  }
+]
