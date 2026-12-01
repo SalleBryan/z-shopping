@@ -2,25 +2,46 @@
   {
     "id": "home",
     "heroCategory": "shoes",
-    "heroEyebrow": "New season",
+    "heroEyebrow": {
+      "en": "New season",
+      "fr": "Nouvelle saison"
+    },
     "tiles": [
       {
         "category": "bags",
         "image": "../assets/editorial/bags-feature.jpg",
-        "alt": "Cream woven tote bag with rope handles"
+        "alt": {
+          "en": "Cream woven tote bag with rope handles",
+          "fr": "Cabas tressé crème à anses en corde"
+        }
       },
       {
         "category": "clothing",
         "image": "../assets/products/plaid-overshirt-2.jpg",
-        "alt": "Plaid overshirt worn open over a white tee"
+        "alt": {
+          "en": "Plaid overshirt worn open over a white tee",
+          "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
+        }
       }
     ],
     "heroImage": "../assets/editorial/hero-sneakers.jpg",
-    "heroAlt": "Olive and white low-top sneakers being worn",
+    "heroAlt": {
+      "en": "Olive and white low-top sneakers being worn",
+      "fr": "Baskets basses olive et blanches portées"
+    },
     "spotlight": "jordan-1-low-black-white",
-    "featuredTitle": "Featured",
-    "featuredNote": "Picked from every category",
-    "editorialTitle": "More of what you need",
+    "featuredTitle": {
+      "en": "Featured",
+      "fr": "À la une"
+    },
+    "featuredNote": {
+      "en": "Picked from every category",
+      "fr": "Choisis dans chaque catégorie"
+    },
+    "editorialTitle": {
+      "en": "More of what you need",
+      "fr": "Encore plus de ce qu'il vous faut"
+    },
     "editorialCategory": "clothing",
     "editorial": [
       "plaid-overshirt",
@@ -29,9 +50,9 @@
     ],
     "showcaseCategory": "bags",
     "footerBrands": [
-      "Jordan",
-      "Nike",
-      "Amiri"
+      "jordan",
+      "nike",
+      "amiri"
     ]
   }
 ]

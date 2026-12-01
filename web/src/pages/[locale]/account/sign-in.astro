@@ -1,0 +1,18 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthForms from '@/components/islands/AuthForms';
+import { LOCAL_CODE } from '@/lib/local-backend';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+---
+
+<BaseLayout title={t('auth.signIn')} noindex>
+  <!-- The original sand card, narrowed to a form -->
+  <div class="mx-auto mt-4 w-full max-w-lg rounded-2xl bg-sand p-2.5 text-on-sand">
+    <div class="inset-frame p-6 sm:p-8">
+      <AuthForms client:only="preact" locale={locale} mode="sign-in" localCode={LOCAL_CODE} />
+    </div>
+  </div>
+</BaseLayout>

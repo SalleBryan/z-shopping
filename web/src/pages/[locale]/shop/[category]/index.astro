@@ -3,14 +3,19 @@ import type { GetStaticPaths } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import CatalogListing from '@/components/CatalogListing.astro';
 import { getCategories, getProducts, stockedSubcategories } from '@/lib/catalog';
+import { LOCALES } from '@/lib/i18n';
+import { useI18n } from '@/lib/page';
 
-export const getStaticPaths = (async () =>
-  (await getCategories()).map((category) => ({ params: { category: category.id }, props: { category } }))) satisfies GetStaticPaths;
+export const getStaticPaths = (async () => {
+  const categories = await getCategories();
+  return LOCALES.flatMap((l) => categories.map((category) => ({ params: { locale: l.id, category: category.id }, props: { category } })));
+}) satisfies GetStaticPaths;
 
 const { category } = Astro.props;
+const { l } = useI18n(Astro);
 const products = await getProducts((p) => p.data.category === category.id);
 ---
 
-<BaseLayout title={category.title} description={category.blurb}>
+<BaseLayout title={l(category.title)} description={l(category.blurb)}>
   <CatalogListing category={category} products={products} subcategories={stockedSubcategories(category, products)} categoryTotal={products.length} />
 </BaseLayout>

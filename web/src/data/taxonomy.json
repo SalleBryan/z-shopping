@@ -1,111 +1,198 @@
 [
   {
     "id": "shoes",
-    "label": "Shoes",
-    "title": "Shoes and Sneakers",
+    "label": {
+      "en": "Shoes",
+      "fr": "Chaussures"
+    },
+    "title": {
+      "en": "Shoes and Sneakers",
+      "fr": "Chaussures et baskets"
+    },
     "order": 1,
     "icon": "material-symbols:steps-outline-rounded",
-    "blurb": "Discover our collection of footwear, which brings new definitions to comfort and reliability.",
+    "blurb": {
+      "en": "Discover our collection of footwear, which brings new definitions to comfort and reliability.",
+      "fr": "Découvrez notre collection de chaussures, qui redéfinit le confort et la fiabilité."
+    },
     "subcategories": [
       {
         "id": "sneakers",
-        "label": "Sneakers"
+        "label": {
+          "en": "Sneakers",
+          "fr": "Baskets"
+        }
       },
       {
         "id": "boots",
-        "label": "Boots"
+        "label": {
+          "en": "Boots",
+          "fr": "Bottes"
+        }
       },
       {
         "id": "loafers",
-        "label": "Loafers"
+        "label": {
+          "en": "Loafers",
+          "fr": "Mocassins"
+        }
       },
       {
         "id": "formal",
-        "label": "Formal shoes"
+        "label": {
+          "en": "Formal shoes",
+          "fr": "Chaussures habillées"
+        }
       },
       {
         "id": "sandals-slides",
-        "label": "Sandals and slides"
+        "label": {
+          "en": "Sandals and slides",
+          "fr": "Sandales et claquettes"
+        }
       },
       {
         "id": "heels",
-        "label": "Heels"
+        "label": {
+          "en": "Heels",
+          "fr": "Talons"
+        }
       }
     ]
   },
   {
     "id": "bags",
-    "label": "Bags",
-    "title": "Bags",
+    "label": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
+    "title": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
     "order": 2,
     "icon": "material-symbols:shopping-bag-outline-rounded",
-    "blurb": "Woven totes and crossbody bags made for everyday carry.",
+    "blurb": {
+      "en": "Woven totes and crossbody bags made for everyday carry.",
+      "fr": "Cabas tressés et sacs bandoulière pensés pour le quotidien."
+    },
     "subcategories": [
       {
         "id": "totes",
-        "label": "Totes"
+        "label": {
+          "en": "Totes",
+          "fr": "Cabas"
+        }
       },
       {
         "id": "crossbody",
-        "label": "Crossbody bags"
+        "label": {
+          "en": "Crossbody bags",
+          "fr": "Sacs bandoulière"
+        }
       },
       {
         "id": "shoulder",
-        "label": "Shoulder bags"
+        "label": {
+          "en": "Shoulder bags",
+          "fr": "Sacs portés épaule"
+        }
       },
       {
         "id": "backpacks",
-        "label": "Backpacks"
+        "label": {
+          "en": "Backpacks",
+          "fr": "Sacs à dos"
+        }
       },
       {
         "id": "clutches",
-        "label": "Clutches"
+        "label": {
+          "en": "Clutches",
+          "fr": "Pochettes"
+        }
       },
       {
         "id": "travel",
-        "label": "Travel bags"
+        "label": {
+          "en": "Travel bags",
+          "fr": "Sacs de voyage"
+        }
       }
     ]
   },
   {
     "id": "clothing",
-    "label": "Clothing",
-    "title": "Clothing",
+    "label": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
+    "title": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
     "order": 3,
     "icon": "material-symbols:apparel-outline-rounded",
-    "blurb": "Knitwear, overshirts and polos with a relaxed, tailored feel.",
+    "blurb": {
+      "en": "Knitwear, overshirts and polos with a relaxed, tailored feel.",
+      "fr": "Maille, surchemises et polos à la coupe décontractée et ajustée."
+    },
     "subcategories": [
       {
         "id": "t-shirts-polos",
-        "label": "T-shirts and polos"
+        "label": {
+          "en": "T-shirts and polos",
+          "fr": "T-shirts et polos"
+        }
       },
       {
         "id": "shirts",
-        "label": "Shirts"
+        "label": {
+          "en": "Shirts",
+          "fr": "Chemises"
+        }
       },
       {
         "id": "knitwear",
-        "label": "Knitwear"
+        "label": {
+          "en": "Knitwear",
+          "fr": "Maille"
+        }
       },
       {
         "id": "tops",
-        "label": "Tops"
+        "label": {
+          "en": "Tops",
+          "fr": "Hauts"
+        }
       },
       {
         "id": "jackets-coats",
-        "label": "Jackets and coats"
+        "label": {
+          "en": "Jackets and coats",
+          "fr": "Vestes et manteaux"
+        }
       },
       {
         "id": "sets",
-        "label": "Matching sets"
+        "label": {
+          "en": "Matching sets",
+          "fr": "Ensembles"
+        }
       },
       {
         "id": "trousers-shorts",
-        "label": "Trousers and shorts"
+        "label": {
+          "en": "Trousers and shorts",
+          "fr": "Pantalons et shorts"
+        }
       },
       {
         "id": "dresses",
-        "label": "Dresses"
+        "label": {
+          "en": "Dresses",
+          "fr": "Robes"
+        }
       }
     ]
   }

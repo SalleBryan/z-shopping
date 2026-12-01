@@ -1,0 +1,115 @@
+// The account and order contract the islands use. Two implementations sit
+// behind it: Amazon Cognito plus the order API (src/lib/account-aws.ts), and a
+// local stand-in for `astro dev` (src/lib/local-backend.ts). Each is loaded
+// only on the pages that need it, so Amplify never ships to catalogue pages.
+import { backendMode } from '@/lib/backend';
+import type { Localized } from '@/lib/i18n';
+import { setSession } from '@/stores/session';
+
+export interface Address {
+  name: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  phone?: string;
+}
+
+export interface Account {
+  email: string;
+  name: string;
+  address?: Address;
+}
+
+export type SignInResult = { done: true } | { done: false; next: 'confirm-sign-up' | 'totp' };
+
+export interface OrderLine {
+  productId: string;
+  name: Localized;
+  size: string;
+  color: string;
+  quantity: number;
+  unitPriceCents: number;
+}
+
+export interface Order {
+  orderId: string;
+  status: string;
+  createdAt: string;
+  items: OrderLine[];
+  itemsCents?: number;
+  shippingCents?: number;
+  totalCents: number;
+  currency: string;
+  shipping?: { method: string; address: Address };
+  /** Status changes, oldest first. */
+  history?: { status: string; at: string }[];
+  tracking?: { carrier: string; number: string; url?: string };
+}
+
+export interface NewOrder {
+  items: { productId: string; size: string; color: string; quantity: number }[];
+  shipping: { method: string; address: Address };
+  locale: string;
+}
+
+export interface AccountBackend {
+  current(): Promise<Account | null>;
+  signIn(email: string, password: string): Promise<SignInResult>;
+  confirmTotp(code: string): Promise<SignInResult>;
+  signUp(email: string, password: string, name: string): Promise<void>;
+  confirmSignUp(email: string, code: string): Promise<void>;
+  resendCode(email: string): Promise<void>;
+  requestReset(email: string): Promise<void>;
+  confirmReset(email: string, code: string, password: string): Promise<void>;
+  updateAccount(patch: Partial<Pick<Account, 'name' | 'address'>>): Promise<Account>;
+  signOut(): Promise<void>;
+  listOrders(): Promise<Order[]>;
+  getOrder(orderId: string): Promise<Order | null>;
+  placeOrder(order: NewOrder): Promise<Order>;
+}
+
+/** Failure with a message key from src/i18n, so the UI can show it in any language. */
+export class AccountError extends Error {
+  constructor(public readonly key: string) {
+    super(key);
+  }
+}
+
+let loading: Promise<AccountBackend> | undefined;
+
+/** The backend for this build, or null when none is configured (production without env). */
+export async function accountBackend(): Promise<AccountBackend | null> {
+  if (backendMode === 'off') return null;
+  loading ??= (backendMode === 'aws' ? import('@/lib/account-aws') : import('@/lib/local-backend')).then((m) => m.default);
+  const impl = await loading;
+  return withSession(impl);
+}
+
+/** Keeps the small header session (name and email) in step with sign-in and sign-out. */
+function withSession(impl: AccountBackend): AccountBackend {
+  const remember = (a: Account | null) => (setSession(a ? { name: a.name, email: a.email } : null), a);
+  return {
+    ...impl,
+    current: () => impl.current().then(remember),
+    signIn: async (e, p) => {
+      const r = await impl.signIn(e, p);
+      if (r.done) remember(await impl.current());
+      return r;
+    },
+    confirmTotp: async (c) => {
+      const r = await impl.confirmTotp(c);
+      if (r.done) remember(await impl.current());
+      return r;
+    },
+    updateAccount: (patch) => impl.updateAccount(patch).then((a) => remember(a)!),
+    signOut: () => impl.signOut().then(() => void remember(null)),
+  };
+}
+
+export const isAddress = (value: unknown): value is Address => {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as Record<string, unknown>;
+  return ['name', 'line1', 'city', 'postalCode', 'country'].every((k) => typeof a[k] === 'string' && a[k] !== '');
+};

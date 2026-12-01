@@ -2,14 +2,21 @@
   {
     "id": "amiri-ma-1-low",
     "name": "MA-1 Low Top",
-    "brand": "Amiri",
+    "brand": "amiri",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 690,
-    "description": "A chunky low-top in white and black leather with a padded tongue and a cushioned rubber sole.",
+    "description": {
+      "en": "A chunky low-top in white and black leather with a padded tongue and a cushioned rubber sole.",
+      "fr": "Une basket basse massive en cuir blanc et noir, avec languette rembourrée et semelle en caoutchouc amortissante."
+    },
     "colors": [
       {
-        "name": "White / Black",
+        "id": "white-black",
+        "label": {
+          "en": "White / Black",
+          "fr": "Blanc / Noir"
+        },
         "hex": "#f2f0ea"
       }
     ],
@@ -25,39 +32,61 @@
     "images": [
       {
         "src": "../assets/products/amiri-ma-1-low-1.webp",
-        "alt": "White and black Amiri MA-1 low-top sneaker on a grey sofa"
+        "alt": {
+          "en": "White and black Amiri MA-1 low-top sneaker on a grey sofa",
+          "fr": "Basket basse Amiri MA-1 blanche et noire sur un canapé gris"
+        }
       },
       {
         "src": "../assets/products/amiri-ma-1-low-2.webp",
-        "alt": "Pair of Amiri MA-1 sneakers on their box"
+        "alt": {
+          "en": "Pair of Amiri MA-1 sneakers on their box",
+          "fr": "Paire de baskets Amiri MA-1 posées sur leur boîte"
+        }
       },
       {
         "src": "../assets/products/amiri-ma-1-low-3.webp",
-        "alt": "Amiri MA-1 sneakers from the side on a white background"
+        "alt": {
+          "en": "Amiri MA-1 sneakers from the side on a white background",
+          "fr": "Baskets Amiri MA-1 de profil sur fond blanc"
+        }
       },
       {
         "src": "../assets/products/amiri-ma-1-low-4.webp",
-        "alt": "Close-up of an Amiri MA-1 sneaker with a cream sole"
+        "alt": {
+          "en": "Close-up of an Amiri MA-1 sneaker with a cream sole",
+          "fr": "Gros plan d'une basket Amiri MA-1 à semelle crème"
+        }
       },
       {
         "src": "../assets/products/amiri-ma-1-low-5.jpg",
-        "alt": "Pair of Amiri MA-1 sneakers, front and side"
+        "alt": {
+          "en": "Pair of Amiri MA-1 sneakers, front and side",
+          "fr": "Paire de baskets Amiri MA-1, de face et de profil"
+        }
       }
     ],
     "featured": true,
-    "tag": "New"
+    "tag": "new"
   },
   {
     "id": "jordan-1-low-black-white",
     "name": "Air Jordan 1 Low",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 120,
-    "description": "The classic low-cut silhouette in a crisp black and white colourway.",
+    "description": {
+      "en": "The classic low-cut silhouette in a crisp black and white colourway.",
+      "fr": "La silhouette basse classique dans un coloris noir et blanc net."
+    },
     "colors": [
       {
-        "name": "Black / White",
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
         "hex": "#1d1d1d"
       }
     ],
@@ -73,7 +102,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-1-low-black-white.avif",
-        "alt": "Black and white Air Jordan 1 Low sneaker"
+        "alt": {
+          "en": "Black and white Air Jordan 1 Low sneaker",
+          "fr": "Basket Air Jordan 1 Low noire et blanche"
+        }
       }
     ],
     "featured": true
@@ -81,14 +113,21 @@
   {
     "id": "air-force-1-07-white",
     "name": "Air Force 1 '07",
-    "brand": "Nike",
+    "brand": "nike",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 115,
-    "description": "All-white leather and an Air-cushioned sole: the everyday icon.",
+    "description": {
+      "en": "All-white leather and an Air-cushioned sole: the everyday icon.",
+      "fr": "Cuir entièrement blanc et semelle à amorti Air : l'icône du quotidien."
+    },
     "colors": [
       {
-        "name": "White",
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
         "hex": "#ffffff"
       }
     ],
@@ -104,7 +143,10 @@
     "images": [
       {
         "src": "../assets/products/air-force-1-07-white.avif",
-        "alt": "All-white Nike Air Force 1 '07 sneaker"
+        "alt": {
+          "en": "All-white Nike Air Force 1 '07 sneaker",
+          "fr": "Basket Nike Air Force 1 '07 entièrement blanche"
+        }
       }
     ],
     "featured": true
@@ -112,14 +154,21 @@
   {
     "id": "air-force-1-black-white",
     "name": "Air Force 1 Low",
-    "brand": "Nike",
+    "brand": "nike",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 120,
-    "description": "White leather upper with black overlays and a bold black swoosh.",
+    "description": {
+      "en": "White leather upper with black overlays and a bold black swoosh.",
+      "fr": "Tige en cuir blanc avec empiècements noirs et un swoosh noir affirmé."
+    },
     "colors": [
       {
-        "name": "White / Black",
+        "id": "white-black",
+        "label": {
+          "en": "White / Black",
+          "fr": "Blanc / Noir"
+        },
         "hex": "#f5f5f5"
       }
     ],
@@ -135,7 +184,10 @@
     "images": [
       {
         "src": "../assets/products/air-force-1-black-white.avif",
-        "alt": "White Nike Air Force 1 with black swoosh and overlays"
+        "alt": {
+          "en": "White Nike Air Force 1 with black swoosh and overlays",
+          "fr": "Nike Air Force 1 blanche avec swoosh et empiècements noirs"
+        }
       }
     ],
     "featured": false
@@ -143,14 +195,21 @@
   {
     "id": "jordan-1-high-black-gold",
     "name": "Air Jordan 1 High Patent",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 180,
-    "description": "Glossy black patent leather with metallic gold accents.",
+    "description": {
+      "en": "Glossy black patent leather with metallic gold accents.",
+      "fr": "Cuir verni noir brillant et détails dorés métallisés."
+    },
     "colors": [
       {
-        "name": "Black / Gold",
+        "id": "black-gold",
+        "label": {
+          "en": "Black / Gold",
+          "fr": "Noir / Or"
+        },
         "hex": "#111111"
       }
     ],
@@ -166,7 +225,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-1-high-black-gold.jpg",
-        "alt": "Black patent Air Jordan 1 High with gold swoosh"
+        "alt": {
+          "en": "Black patent Air Jordan 1 High with gold swoosh",
+          "fr": "Air Jordan 1 High vernie noire avec swoosh doré"
+        }
       }
     ],
     "featured": false
@@ -174,14 +236,21 @@
   {
     "id": "jordan-1-mid-black-white",
     "name": "Air Jordan 1 Mid",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 130,
-    "description": "A mid-cut Jordan 1 in black and white leather.",
+    "description": {
+      "en": "A mid-cut Jordan 1 in black and white leather.",
+      "fr": "Une Jordan 1 mi-montante en cuir noir et blanc."
+    },
     "colors": [
       {
-        "name": "Black / White",
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
         "hex": "#1d1d1d"
       }
     ],
@@ -197,7 +266,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-1-mid-black-white.jpg",
-        "alt": "Black and white Air Jordan 1 Mid sneaker"
+        "alt": {
+          "en": "Black and white Air Jordan 1 Mid sneaker",
+          "fr": "Basket Air Jordan 1 Mid noire et blanche"
+        }
       }
     ],
     "featured": false
@@ -205,14 +277,21 @@
   {
     "id": "jordan-4-white-blue",
     "name": "Air Jordan 4 Retro",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 210,
-    "description": "White leather with blue and red details and a visible Air unit.",
+    "description": {
+      "en": "White leather with blue and red details and a visible Air unit.",
+      "fr": "Cuir blanc avec détails bleus et rouges et une unité Air visible."
+    },
     "colors": [
       {
-        "name": "White / Blue",
+        "id": "white-blue",
+        "label": {
+          "en": "White / Blue",
+          "fr": "Blanc / Bleu"
+        },
         "hex": "#3d6fb4"
       }
     ],
@@ -228,7 +307,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-4-white-blue.avif",
-        "alt": "White Air Jordan 4 with blue and red accents"
+        "alt": {
+          "en": "White Air Jordan 4 with blue and red accents",
+          "fr": "Air Jordan 4 blanche avec détails bleus et rouges"
+        }
       }
     ],
     "featured": true
@@ -236,14 +318,21 @@
   {
     "id": "jordan-4-sail",
     "name": "Air Jordan 4 Sail",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 210,
-    "description": "Soft sail and cream tones on the Jordan 4 shape.",
+    "description": {
+      "en": "Soft sail and cream tones on the Jordan 4 shape.",
+      "fr": "Des tons écru et crème tout en douceur sur la forme Jordan 4."
+    },
     "colors": [
       {
-        "name": "Sail",
+        "id": "sail",
+        "label": {
+          "en": "Sail",
+          "fr": "Écru"
+        },
         "hex": "#e9e4d6"
       }
     ],
@@ -259,7 +348,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-4-sail.webp",
-        "alt": "Cream and sail Air Jordan 4 sneaker"
+        "alt": {
+          "en": "Cream and sail Air Jordan 4 sneaker",
+          "fr": "Basket Air Jordan 4 crème et écru"
+        }
       }
     ],
     "featured": false
@@ -267,14 +359,21 @@
   {
     "id": "jordan-11-cool-grey",
     "name": "Air Jordan 11 Cool Grey",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 230,
-    "description": "Grey suede and patent leather on an icy translucent sole.",
+    "description": {
+      "en": "Grey suede and patent leather on an icy translucent sole.",
+      "fr": "Daim gris et cuir verni sur une semelle translucide glacée."
+    },
     "colors": [
       {
-        "name": "Cool Grey",
+        "id": "cool-grey",
+        "label": {
+          "en": "Cool Grey",
+          "fr": "Gris froid"
+        },
         "hex": "#8a8d93"
       }
     ],
@@ -290,11 +389,17 @@
     "images": [
       {
         "src": "../assets/products/jordan-11-cool-grey-1.webp",
-        "alt": "Pair of grey Air Jordan 11 sneakers with icy soles"
+        "alt": {
+          "en": "Pair of grey Air Jordan 11 sneakers with icy soles",
+          "fr": "Paire d'Air Jordan 11 grises à semelles glacées"
+        }
       },
       {
         "src": "../assets/products/jordan-11-cool-grey-2.jpg",
-        "alt": "Air Jordan 11 Cool Grey from the side"
+        "alt": {
+          "en": "Air Jordan 11 Cool Grey from the side",
+          "fr": "Air Jordan 11 Cool Grey de profil"
+        }
       }
     ],
     "featured": false
@@ -302,14 +407,21 @@
   {
     "id": "jordan-courtside-23-green",
     "name": "Jordan Courtside 23",
-    "brand": "Jordan",
+    "brand": "jordan",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 110,
-    "description": "A military green high-top with an orange heel pull.",
+    "description": {
+      "en": "A military green high-top with an orange heel pull.",
+      "fr": "Une montante vert militaire avec une tirette orange au talon."
+    },
     "colors": [
       {
-        "name": "Military Green",
+        "id": "military-green",
+        "label": {
+          "en": "Military Green",
+          "fr": "Vert militaire"
+        },
         "hex": "#4b4a2c"
       }
     ],
@@ -325,7 +437,10 @@
     "images": [
       {
         "src": "../assets/products/jordan-courtside-23-green.jpg",
-        "alt": "Military green Jordan Courtside 23 high-top"
+        "alt": {
+          "en": "Military green Jordan Courtside 23 high-top",
+          "fr": "Jordan Courtside 23 montante vert militaire"
+        }
       }
     ],
     "featured": false
@@ -333,14 +448,21 @@
   {
     "id": "balenciaga-speed",
     "name": "Speed Trainer",
-    "brand": "Balenciaga",
+    "brand": "balenciaga",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 790,
-    "description": "A black knit sock trainer on a sculpted sole.",
+    "description": {
+      "en": "A black knit sock trainer on a sculpted sole.",
+      "fr": "Une basket chaussette en maille noire sur une semelle sculptée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -356,26 +478,42 @@
     "images": [
       {
         "src": "../assets/products/balenciaga-speed-1.webp",
-        "alt": "Black Balenciaga Speed sock trainer"
+        "alt": {
+          "en": "Black Balenciaga Speed sock trainer",
+          "fr": "Basket chaussette Balenciaga Speed noire"
+        }
       },
       {
         "src": "../assets/products/balenciaga-speed-2.avif",
-        "alt": "Pair of black Balenciaga Speed trainers"
+        "alt": {
+          "en": "Pair of black Balenciaga Speed trainers",
+          "fr": "Paire de baskets Balenciaga Speed noires"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "dior-oblique-sneaker",
-    "name": "Oblique Low Sneaker",
-    "brand": "Dior",
+    "name": {
+      "en": "Oblique Low Sneaker",
+      "fr": "Basket basse Oblique"
+    },
+    "brand": "dior",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 950,
-    "description": "Low-top canvas sneaker with the Oblique jacquard and a white platform sole.",
+    "description": {
+      "en": "Low-top canvas sneaker with the Oblique jacquard and a white platform sole.",
+      "fr": "Basket basse en toile jacquard Oblique sur une semelle plateforme blanche."
+    },
     "colors": [
       {
-        "name": "Navy Oblique",
+        "id": "navy-oblique",
+        "label": {
+          "en": "Navy Oblique",
+          "fr": "Oblique marine"
+        },
         "hex": "#2b3245"
       }
     ],
@@ -391,22 +529,35 @@
     "images": [
       {
         "src": "../assets/products/dior-oblique-sneaker.webp",
-        "alt": "Dior Oblique canvas low-top sneaker"
+        "alt": {
+          "en": "Dior Oblique canvas low-top sneaker",
+          "fr": "Basket basse Dior en toile Oblique"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "dior-buckle-sandal",
-    "name": "Buckle Sandal",
-    "brand": "Dior",
+    "name": {
+      "en": "Buckle Sandal",
+      "fr": "Sandale à boucle"
+    },
+    "brand": "dior",
     "category": "shoes",
     "subcategory": "sandals-slides",
     "price": 890,
-    "description": "Black leather slide sandal with a buckled strap and moulded footbed.",
+    "description": {
+      "en": "Black leather slide sandal with a buckled strap and moulded footbed.",
+      "fr": "Claquette en cuir noir avec bride à boucle et semelle moulée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -422,22 +573,35 @@
     "images": [
       {
         "src": "../assets/products/dior-buckle-sandal.jpg",
-        "alt": "Black Dior buckle sandals with their box"
+        "alt": {
+          "en": "Black Dior buckle sandals with their box",
+          "fr": "Sandales à boucle Dior noires avec leur boîte"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "gucci-tassel-loafer",
-    "name": "Tassel Loafer",
-    "brand": "Gucci",
+    "name": {
+      "en": "Tassel Loafer",
+      "fr": "Mocassin à pampille"
+    },
+    "brand": "gucci",
     "category": "shoes",
     "subcategory": "loafers",
     "price": 820,
-    "description": "Black patent loafer finished with a gold tassel.",
+    "description": {
+      "en": "Black patent loafer finished with a gold tassel.",
+      "fr": "Mocassin en cuir verni noir orné d'une pampille dorée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -453,22 +617,35 @@
     "images": [
       {
         "src": "../assets/products/gucci-tassel-loafer.webp",
-        "alt": "Black patent Gucci loafers with gold tassels"
+        "alt": {
+          "en": "Black patent Gucci loafers with gold tassels",
+          "fr": "Mocassins Gucci vernis noirs à pampilles dorées"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "givenchy-patent-derby",
-    "name": "Patent Derby",
-    "brand": "Givenchy",
+    "name": {
+      "en": "Patent Derby",
+      "fr": "Derby vernie"
+    },
+    "brand": "givenchy",
     "category": "shoes",
     "subcategory": "formal",
     "price": 850,
-    "description": "A glossy patent derby on a chunky lug sole.",
+    "description": {
+      "en": "A glossy patent derby on a chunky lug sole.",
+      "fr": "Une derby vernie brillante sur une épaisse semelle crantée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -484,26 +661,42 @@
     "images": [
       {
         "src": "../assets/products/givenchy-patent-derby-1.jpg",
-        "alt": "Black patent Givenchy derby shoes beside their box"
+        "alt": {
+          "en": "Black patent Givenchy derby shoes beside their box",
+          "fr": "Derbies Givenchy vernies noires à côté de leur boîte"
+        }
       },
       {
         "src": "../assets/products/givenchy-patent-derby-2.png",
-        "alt": "Pair of Givenchy patent derbies on a lug sole"
+        "alt": {
+          "en": "Pair of Givenchy patent derbies on a lug sole",
+          "fr": "Paire de derbies Givenchy vernies sur semelle crantée"
+        }
       }
     ],
     "featured": true
   },
   {
     "id": "prada-lug-loafer",
-    "name": "Lug Sole Loafer",
-    "brand": "Prada",
+    "name": {
+      "en": "Lug Sole Loafer",
+      "fr": "Mocassin à semelle crantée"
+    },
+    "brand": "prada",
     "category": "shoes",
     "subcategory": "loafers",
     "price": 980,
-    "description": "Brushed leather loafer with the triangle logo on a lug sole.",
+    "description": {
+      "en": "Brushed leather loafer with the triangle logo on a lug sole.",
+      "fr": "Mocassin en cuir brossé avec le logo triangle, sur semelle crantée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -519,22 +712,35 @@
     "images": [
       {
         "src": "../assets/products/prada-lug-loafer.jpeg",
-        "alt": "Black Prada loafers with the triangle logo"
+        "alt": {
+          "en": "Black Prada loafers with the triangle logo",
+          "fr": "Mocassins Prada noirs avec le logo triangle"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "navy-canvas-high-top",
-    "name": "Canvas High-Top",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Canvas High-Top",
+      "fr": "Basket montante en toile"
+    },
+    "brand": "z-shopping",
     "category": "shoes",
     "subcategory": "sneakers",
     "price": 65,
-    "description": "Navy canvas high-top with a white toe cap and red stripe.",
+    "description": {
+      "en": "Navy canvas high-top with a white toe cap and red stripe.",
+      "fr": "Basket montante en toile marine avec bout blanc et bande rouge."
+    },
     "colors": [
       {
-        "name": "Navy",
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
         "hex": "#22304a"
       }
     ],
@@ -550,22 +756,35 @@
     "images": [
       {
         "src": "../assets/products/navy-canvas-high-top.jpg",
-        "alt": "Navy canvas high-top sneakers on their box"
+        "alt": {
+          "en": "Navy canvas high-top sneakers on their box",
+          "fr": "Baskets montantes en toile marine sur leur boîte"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "timberland-6-inch-grey",
-    "name": "6-Inch Premium Boot",
-    "brand": "Timberland",
+    "name": {
+      "en": "6-Inch Premium Boot",
+      "fr": "Botte Premium 6 pouces"
+    },
+    "brand": "timberland",
     "category": "shoes",
     "subcategory": "boots",
     "price": 200,
-    "description": "Waterproof grey nubuck boot with a rubber lug sole.",
+    "description": {
+      "en": "Waterproof grey nubuck boot with a rubber lug sole.",
+      "fr": "Botte imperméable en nubuck gris sur semelle crantée en caoutchouc."
+    },
     "colors": [
       {
-        "name": "Grey",
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
         "hex": "#9a9a9a"
       }
     ],
@@ -581,30 +800,51 @@
     "images": [
       {
         "src": "../assets/products/timberland-6-inch-grey.webp",
-        "alt": "Grey Timberland 6-inch nubuck boot"
+        "alt": {
+          "en": "Grey Timberland 6-inch nubuck boot",
+          "fr": "Botte Timberland 6 pouces en nubuck gris"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "tipped-johnny-collar-polo",
-    "name": "Tipped Johnny Collar Polo",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Tipped Johnny Collar Polo",
+      "fr": "Polo col Johnny à liserés"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "t-shirts-polos",
     "price": 55,
-    "description": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
+    "description": {
+      "en": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
+      "fr": "Un polo en maille côtelée avec col Johnny ouvert et liserés contrastés."
+    },
     "colors": [
       {
-        "name": "Cream",
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
         "hex": "#efe7d6"
       },
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#151515"
       },
       {
-        "name": "White",
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
         "hex": "#fafafa"
       }
     ],
@@ -618,34 +858,53 @@
     "images": [
       {
         "src": "../assets/products/tipped-johnny-collar-polo-cream.png",
-        "alt": "Cream ribbed knit polo with black tipping",
-        "color": "Cream"
+        "alt": {
+          "en": "Cream ribbed knit polo with black tipping",
+          "fr": "Polo en maille côtelée crème à liserés noirs"
+        },
+        "color": "cream"
       },
       {
         "src": "../assets/products/tipped-johnny-collar-polo-black.png",
-        "alt": "Black ribbed knit polo with white tipping",
-        "color": "Black"
+        "alt": {
+          "en": "Black ribbed knit polo with white tipping",
+          "fr": "Polo en maille côtelée noir à liserés blancs"
+        },
+        "color": "black"
       },
       {
         "src": "../assets/products/tipped-johnny-collar-polo-white.png",
-        "alt": "White knit polo with an open collar",
-        "color": "White"
+        "alt": {
+          "en": "White knit polo with an open collar",
+          "fr": "Polo en maille blanc à col ouvert"
+        },
+        "color": "white"
       }
     ],
     "featured": true,
-    "tag": "New"
+    "tag": "new"
   },
   {
     "id": "textured-knit-polo",
-    "name": "Textured Knit Polo",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Textured Knit Polo",
+      "fr": "Polo en maille texturée"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "t-shirts-polos",
     "price": 60,
-    "description": "A diamond-texture knit polo in white with a black collar.",
+    "description": {
+      "en": "A diamond-texture knit polo in white with a black collar.",
+      "fr": "Un polo en maille à motif losange, blanc avec col noir."
+    },
     "colors": [
       {
-        "name": "White",
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
         "hex": "#fafafa"
       }
     ],
@@ -659,22 +918,35 @@
     "images": [
       {
         "src": "../assets/products/textured-knit-polo.jpg",
-        "alt": "White diamond-texture knit polo with a black collar"
+        "alt": {
+          "en": "White diamond-texture knit polo with a black collar",
+          "fr": "Polo blanc en maille losange à col noir"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "plaid-overshirt",
-    "name": "Plaid Overshirt",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Plaid Overshirt",
+      "fr": "Surchemise à carreaux"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "shirts",
     "price": 75,
-    "description": "A brushed black and white plaid overshirt to layer over anything.",
+    "description": {
+      "en": "A brushed black and white plaid overshirt to layer over anything.",
+      "fr": "Une surchemise à carreaux noirs et blancs brossée, à superposer sur tout."
+    },
     "colors": [
       {
-        "name": "Black / White",
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
         "hex": "#2a2a2a"
       }
     ],
@@ -688,30 +960,49 @@
     "images": [
       {
         "src": "../assets/products/plaid-overshirt-1.jpg",
-        "alt": "Black and white plaid overshirt on a hanger"
+        "alt": {
+          "en": "Black and white plaid overshirt on a hanger",
+          "fr": "Surchemise à carreaux noirs et blancs sur un cintre"
+        }
       },
       {
         "src": "../assets/products/plaid-overshirt-2.jpg",
-        "alt": "Plaid overshirt worn open over a white tee"
+        "alt": {
+          "en": "Plaid overshirt worn open over a white tee",
+          "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
+        }
       },
       {
         "src": "../assets/products/plaid-overshirt-3.jpg",
-        "alt": "Plaid overshirt laid flat"
+        "alt": {
+          "en": "Plaid overshirt laid flat",
+          "fr": "Surchemise à carreaux posée à plat"
+        }
       }
     ],
     "featured": true
   },
   {
     "id": "printed-hooded-puffer",
-    "name": "Printed Hooded Puffer",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Printed Hooded Puffer",
+      "fr": "Doudoune imprimée à capuche"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "jackets-coats",
     "price": 140,
-    "description": "A dark printed puffer jacket with a faux-fur trimmed hood.",
+    "description": {
+      "en": "A dark printed puffer jacket with a faux-fur trimmed hood.",
+      "fr": "Une doudoune imprimée foncée avec capuche bordée de fausse fourrure."
+    },
     "colors": [
       {
-        "name": "Navy Print",
+        "id": "navy-print",
+        "label": {
+          "en": "Navy Print",
+          "fr": "Imprimé marine"
+        },
         "hex": "#1f2a33"
       }
     ],
@@ -725,22 +1016,35 @@
     "images": [
       {
         "src": "../assets/products/printed-hooded-puffer.jpg",
-        "alt": "Dark printed puffer jacket with a fur-trimmed hood"
+        "alt": {
+          "en": "Dark printed puffer jacket with a fur-trimmed hood",
+          "fr": "Doudoune imprimée foncée à capuche bordée de fourrure"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "contrast-collar-cardigan",
-    "name": "Contrast Collar Cardigan",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Contrast Collar Cardigan",
+      "fr": "Cardigan à col contrasté"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "knitwear",
     "price": 70,
-    "description": "Navy knit cardigan with a cream collar and placket.",
+    "description": {
+      "en": "Navy knit cardigan with a cream collar and placket.",
+      "fr": "Cardigan en maille marine avec col et patte de boutonnage crème."
+    },
     "colors": [
       {
-        "name": "Navy",
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
         "hex": "#1c2233"
       }
     ],
@@ -754,22 +1058,35 @@
     "images": [
       {
         "src": "../assets/products/contrast-collar-cardigan.jpg",
-        "alt": "Navy knit cardigan with a cream collar"
+        "alt": {
+          "en": "Navy knit cardigan with a cream collar",
+          "fr": "Cardigan en maille marine à col crème"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "striped-knit-sweater",
-    "name": "Striped Knit Sweater",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Striped Knit Sweater",
+      "fr": "Pull en maille rayé"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "knitwear",
     "price": 65,
-    "description": "A chunky knit with soft pastel stripes.",
+    "description": {
+      "en": "A chunky knit with soft pastel stripes.",
+      "fr": "Un pull en grosse maille aux rayures pastel douces."
+    },
     "colors": [
       {
-        "name": "Multi",
+        "id": "multi",
+        "label": {
+          "en": "Multi",
+          "fr": "Multicolore"
+        },
         "hex": "#f3a9b6"
       }
     ],
@@ -783,22 +1100,35 @@
     "images": [
       {
         "src": "../assets/products/striped-knit-sweater.jpg",
-        "alt": "Chunky knit sweater with pastel stripes"
+        "alt": {
+          "en": "Chunky knit sweater with pastel stripes",
+          "fr": "Pull en grosse maille à rayures pastel"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "printed-shirt-set",
-    "name": "Printed Shirt and Shorts Set",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Printed Shirt and Shorts Set",
+      "fr": "Ensemble chemise et short imprimés"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "sets",
     "price": 85,
-    "description": "A matching short-sleeve shirt and shorts in a monochrome print.",
+    "description": {
+      "en": "A matching short-sleeve shirt and shorts in a monochrome print.",
+      "fr": "Une chemise à manches courtes et un short assortis, imprimé monochrome."
+    },
     "colors": [
       {
-        "name": "Black / White",
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
         "hex": "#e8e8e8"
       }
     ],
@@ -812,22 +1142,35 @@
     "images": [
       {
         "src": "../assets/products/printed-shirt-set.jpg",
-        "alt": "Monochrome printed shirt and shorts set"
+        "alt": {
+          "en": "Monochrome printed shirt and shorts set",
+          "fr": "Ensemble chemise et short à imprimé monochrome"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "square-neck-crop-top",
-    "name": "Square Neck Crop Top",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Square Neck Crop Top",
+      "fr": "Top court à col carré"
+    },
+    "brand": "z-shopping",
     "category": "clothing",
     "subcategory": "tops",
     "price": 35,
-    "description": "Fitted black long-sleeve top with a square neckline.",
+    "description": {
+      "en": "Fitted black long-sleeve top with a square neckline.",
+      "fr": "Top noir ajusté à manches longues et encolure carrée."
+    },
     "colors": [
       {
-        "name": "Black",
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
         "hex": "#111111"
       }
     ],
@@ -841,87 +1184,132 @@
     "images": [
       {
         "src": "../assets/products/square-neck-crop-top.jpg",
-        "alt": "Black long-sleeve square neck crop top"
+        "alt": {
+          "en": "Black long-sleeve square neck crop top",
+          "fr": "Top court noir à manches longues et col carré"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "woven-rope-tote",
-    "name": "Woven Rope Tote",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Woven Rope Tote",
+      "fr": "Cabas tressé à anses en corde"
+    },
+    "brand": "z-shopping",
     "category": "bags",
     "subcategory": "totes",
     "price": 45,
-    "description": "A roomy woven tote with thick rope handles.",
+    "description": {
+      "en": "A roomy woven tote with thick rope handles.",
+      "fr": "Un cabas tressé spacieux avec d'épaisses anses en corde."
+    },
     "colors": [
       {
-        "name": "Cream",
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
         "hex": "#efe6d2"
       }
     ],
     "sizes": [
-      "One size"
+      "one-size"
     ],
     "images": [
       {
         "src": "../assets/products/woven-rope-tote-1.jpg",
-        "alt": "Cream woven tote bag with rope handles"
+        "alt": {
+          "en": "Cream woven tote bag with rope handles",
+          "fr": "Cabas tressé crème à anses en corde"
+        }
       },
       {
         "src": "../assets/products/woven-rope-tote-2.jpg",
-        "alt": "Woven rope tote carried by hand"
+        "alt": {
+          "en": "Woven rope tote carried by hand",
+          "fr": "Cabas tressé à anses en corde porté à la main"
+        }
       }
     ],
     "featured": true,
-    "tag": "New"
+    "tag": "new"
   },
   {
     "id": "woven-rope-tote-tan",
-    "name": "Woven Rope Tote, Tan Trim",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Woven Rope Tote, Tan Trim",
+      "fr": "Cabas tressé, finitions fauves"
+    },
+    "brand": "z-shopping",
     "category": "bags",
     "subcategory": "totes",
     "price": 49,
-    "description": "The woven rope tote with tan leather-look trim.",
+    "description": {
+      "en": "The woven rope tote with tan leather-look trim.",
+      "fr": "Le cabas tressé à anses en corde, avec des finitions effet cuir fauve."
+    },
     "colors": [
       {
-        "name": "Cream / Tan",
+        "id": "cream-tan",
+        "label": {
+          "en": "Cream / Tan",
+          "fr": "Crème / Fauve"
+        },
         "hex": "#c58e5b"
       }
     ],
     "sizes": [
-      "One size"
+      "one-size"
     ],
     "images": [
       {
         "src": "../assets/products/woven-rope-tote-tan.jpg",
-        "alt": "Woven tote with tan trim and rope handles"
+        "alt": {
+          "en": "Woven tote with tan trim and rope handles",
+          "fr": "Cabas tressé à finitions fauves et anses en corde"
+        }
       }
     ],
     "featured": false
   },
   {
     "id": "woven-crossbody",
-    "name": "Woven Crossbody",
-    "brand": "Z-Shopping",
+    "name": {
+      "en": "Woven Crossbody",
+      "fr": "Sac bandoulière tressé"
+    },
+    "brand": "z-shopping",
     "category": "bags",
     "subcategory": "crossbody",
     "price": 39,
-    "description": "A compact woven crossbody with black trim and rope handles.",
+    "description": {
+      "en": "A compact woven crossbody with black trim and rope handles.",
+      "fr": "Un sac bandoulière tressé compact, finitions noires et anses en corde."
+    },
     "colors": [
       {
-        "name": "Cream / Black",
+        "id": "cream-black",
+        "label": {
+          "en": "Cream / Black",
+          "fr": "Crème / Noir"
+        },
         "hex": "#efe6d2"
       }
     ],
     "sizes": [
-      "One size"
+      "one-size"
     ],
     "images": [
       {
         "src": "../assets/products/woven-crossbody.webp",
-        "alt": "Cream and black woven crossbody bag"
+        "alt": {
+          "en": "Cream and black woven crossbody bag",
+          "fr": "Sac bandoulière tressé crème et noir"
+        }
       }
     ],
     "featured": true

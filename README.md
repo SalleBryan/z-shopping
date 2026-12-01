@@ -9,7 +9,8 @@ DynamoDB, Cognito, API Gateway).
 | Folder | What it holds |
 |---|---|
 | `web/` | The Astro site: pages, components, the Material 3 Expressive design tokens and the product catalogue |
-| `web/src/data/products.json` | The catalogue. The site and the backend seed script both read it |
+| `web/src/data/` | Everything the shop shows, as data: products, categories, brands, stock snapshot, home-page picks, delivery methods, order statuses, languages and shop settings. The site and the backend both read these files, and the build fails with a list of problems if one points at something missing or lacks a translation |
+| `web/src/i18n/` | Interface text, one file per language (`en.json`, `fr.json`) |
 | `web/src/assets/products/` | Product photos, optimised to WebP at build time |
 | `web/src/assets/library/` | The original photo library, kept for future products. Nothing here ships unless a page imports it |
 | `infra/` | The Python backend: CDK stack, Lambda handlers, seed script and tests |
@@ -37,14 +38,54 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
 | `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB |
 
+## Languages
+
+Every page exists once per language under `/<language>/` (`/en/`, `/fr/`).
+The bare domain sends visitors to the language they chose before, or their
+browser's language. To add a language, add it to `web/src/data/locales.json`,
+add `web/src/i18n/<id>.json`, and add its translation to every translated
+field in the data files; the build lists anything still missing.
+
+## Accounts, checkout and orders
+
+Sign-in, sign-up, password reset, the account page, checkout and order
+tracking run in the browser against Cognito and the order API. The web app
+finds them through four settings, set as Amplify environment variables (or in
+`web/.env.local` for local work), using the stack outputs:
+
+| Setting | Stack output |
+|---|---|
+| `PUBLIC_API_URL` | `ApiUrl` |
+| `PUBLIC_AWS_REGION` | `Region` |
+| `PUBLIC_USER_POOL_ID` | `UserPoolId` |
+| `PUBLIC_USER_POOL_CLIENT_ID` | `UserPoolClientId` |
+
+The same settings add the API and Cognito origins to the CSP. Without them,
+`pnpm dev` uses a local stand-in that keeps accounts and orders in the
+browser (every confirmation code is `123456`, and a banner says so), and a
+production build shows accounts as unavailable.
+
+Payment is not connected yet: orders are saved as awaiting payment, with the
+delivery address and method, and priced by the API.
+
+## Stock
+
+`web/src/data/availability.json` is a snapshot of units left per colour and
+size. Products or variants that are not listed count as available. Sold-out
+sizes are disabled, low stock shows "only N left" (the threshold is in
+`settings.json`), and the cart and checkout block lines that cannot be
+fulfilled. Setting `PUBLIC_LIVE_STOCK=true` makes the islands refresh stock
+from `GET /availability?ids=` once the inventory service provides it.
+
 ## Deploying
 
 1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
    passing your Amplify domain as `siteOrigins` so the API accepts calls from
-   it. Note the outputs (API URL, user pool ids, products table), then run
-   `pnpm seed`.
+   it. Note the outputs (API URL, region, user pool ids, products table), then
+   run `pnpm seed`.
 2. **Site:** in the Amplify console, connect this GitHub repository. Amplify
-   reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Turn on
+   reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Add the
+   four `PUBLIC_*` settings above as environment variables. Turn on
    password protection for every branch except `main` under
    *Hosting > Access control*.
 
@@ -52,9 +93,9 @@ Run everything from the repo root with pnpm:
 
 - **CSP:** Amplify cannot add response headers to a static site, so Astro
   writes a Content-Security-Policy `<meta>` tag with a hash for every script and
-  style. Keep it working by avoiding inline `style="..."` attributes, and add the
-  API and Cognito origins to `connect-src` in `web/astro.config.mjs` when the
-  site starts calling them. Headers that only work as real HTTP headers
+  style. Keep it working by avoiding inline `style="..."` attributes. The API
+  and Cognito origins are added to `connect-src` from the `PUBLIC_*` settings.
+  Headers that only work as real HTTP headers
   (HSTS, `frame-ancestors`) would need Astro's server output on Amplify.
 - **Prices:** the order API prices every line from the products table and
   ignores any price the browser sends.
@@ -64,6 +105,11 @@ Run everything from the repo root with pnpm:
   in AWS Secrets Manager or Systems Manager Parameter Store.
 
 ## Content
+
+Brand marks come from Simple Icons where the brand has one, or are monograms
+on the brand's shape and colour (`web/src/data/brands.json`). Brand names and
+logos are trademarks of their owners and are shown only to identify the
+brands sold.
 
 The product photos and brand names came from the original class project.
 Before going public, replace them with your own or properly licensed photos,

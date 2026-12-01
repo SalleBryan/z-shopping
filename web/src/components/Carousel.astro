@@ -1,6 +1,7 @@
 ---
 // Horizontal product row with previous/next buttons (Idea/3).
 import { Icon } from 'astro-icon/components';
+import { useI18n } from '@/lib/page';
 
 interface Props {
   title: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 const { title, id, tone = 'surface', note } = Astro.props;
 const onBrand = tone === 'brand';
+const { t } = useI18n(Astro);
 ---
 
 <section
@@ -27,7 +29,7 @@ const onBrand = tone === 'brand';
         type="button"
         data-carousel-prev
         data-ripple
-        aria-label="Previous products"
+        aria-label={t('common.previous')}
         class:list={['state-layer press-morph grid size-12 place-items-center disabled:opacity-35', onBrand ? 'bg-white/15' : 'bg-surface-container-high']}
       >
         <Icon name="material-symbols:chevron-left-rounded" class="size-6" />
@@ -36,7 +38,7 @@ const onBrand = tone === 'brand';
         type="button"
         data-carousel-next
         data-ripple
-        aria-label="Next products"
+        aria-label={t('common.next')}
         class:list={['state-layer press-morph grid size-12 place-items-center disabled:opacity-35', onBrand ? 'bg-white/15' : 'bg-surface-container-high']}
       >
         <Icon name="material-symbols:chevron-right-rounded" class="size-6" />

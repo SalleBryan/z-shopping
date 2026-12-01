@@ -1,0 +1,17 @@
+[
+  {
+    "id": "standard",
+    "icon": "local-shipping-outline-rounded",
+    "label": { "en": "Standard delivery", "fr": "Livraison standard" },
+    "price": 6,
+    "freeOver": 150,
+    "days": [3, 5]
+  },
+  {
+    "id": "express",
+    "icon": "bolt-outline-rounded",
+    "label": { "en": "Express delivery", "fr": "Livraison express" },
+    "price": 15,
+    "days": [1, 2]
+  }
+]

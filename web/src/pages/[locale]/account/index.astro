@@ -1,15 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import InsetCard from '@/components/InsetCard.astro';
-import LinkButton from '@/components/LinkButton.astro';
+import AccountDashboard from '@/components/islands/AccountDashboard';
+import { iconBodies } from '@/lib/icon-body';
+import { LOCAL_CODE } from '@/lib/local-backend';
+import { localeParams, useI18n } from '@/lib/page';
+import { orderStatuses } from '@/lib/site-data';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
 ---
 
-<BaseLayout title="Account">
-  <InsetCard class="mt-4 max-w-2xl">
-    <h1 class="font-display text-display-s text-brand">Your account</h1>
-    <p class="text-body-l">
-      Sign-in arrives with the Cognito backend. Passwords will be handled by Amazon Cognito, never by this site.
-    </p>
-    <LinkButton href="/shop/shoes/" variant="inverse">Keep shopping</LinkButton>
-  </InsetCard>
+<BaseLayout title={t('account.title')} noindex>
+  <AccountDashboard client:only="preact" locale={locale} statusIcons={statusIcons} localCode={LOCAL_CODE} />
 </BaseLayout>

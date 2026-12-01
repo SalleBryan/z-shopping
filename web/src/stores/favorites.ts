@@ -1,23 +1,28 @@
 import { persistentAtom } from '@nanostores/persistent';
 import { computed } from 'nanostores';
+import type { Localized } from '@/lib/i18n';
 
 export interface FavoriteItem {
   id: string;
-  name: string;
+  name: Localized;
   brand: string;
   price: number;
   image: string;
-  alt: string;
-  href: string;
+  alt: Localized;
+  /** Path without the language, e.g. /products/x/; the page adds its own language. */
+  path: string;
 }
+
+const isLocalized = (v: unknown) => typeof v === 'string' || (!!v && typeof v === 'object');
 
 function isFavorite(value: unknown): value is FavoriteItem {
   if (!value || typeof value !== 'object') return false;
   const f = value as Record<string, unknown>;
-  return typeof f.id === 'string' && typeof f.name === 'string' && typeof f.href === 'string' && typeof f.price === 'number';
+  return typeof f.id === 'string' && isLocalized(f.name) && typeof f.path === 'string' && typeof f.price === 'number';
 }
 
-export const $favorites = persistentAtom<FavoriteItem[]>('z-shopping:favorites', [], {
+// v2: names are per language and links carry no language.
+export const $favorites = persistentAtom<FavoriteItem[]>('z-shopping:favorites:v2', [], {
   encode: JSON.stringify,
   decode: (raw) => {
     try {

@@ -1,15 +1,18 @@
 ---
 // "How to get it" card with arrow rows (Idea/2), frosted when placed over a photo.
 import { Icon } from 'astro-icon/components';
+import { useI18n } from '@/lib/page';
+
+const { t, href } = useI18n(Astro);
 
 const rows = [
-  { icon: 'material-symbols:local-shipping-outline-rounded', title: 'Delivery', text: 'Options and times shown at checkout', href: '/cart/' },
-  { icon: 'material-symbols:assignment-return-outline-rounded', title: 'Returns', text: 'Ask us before you send anything back', href: '/account/' },
+  { icon: 'material-symbols:local-shipping-outline-rounded', title: t('product.delivery'), text: t('product.deliveryNote'), href: href('/cart/') },
+  { icon: 'material-symbols:assignment-return-outline-rounded', title: t('product.returns'), text: t('product.returnsNote'), href: href('/account/') },
 ];
 ---
 
 <div class="glass flex flex-col gap-0.5 rounded-lg-inc p-2">
-  <h2 class="px-3 pt-3 pb-1 text-title-m text-on-surface-variant">How to get it</h2>
+  <h2 class="px-3 pt-3 pb-1 text-title-m text-on-surface-variant">{t('product.howToGetIt')}</h2>
   {
     rows.map((r) => (
       <a href={r.href} data-ripple class="state-layer flex items-center gap-4 rounded-md px-3 py-3">
