@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addToCart } from '@/stores/cart';
+import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { SvgIcon } from './SvgIcon';
 
 interface Props {
@@ -19,6 +19,7 @@ export default function ProductPurchase(props: Props) {
   const [size, setSize] = useState(props.sizes.length === 1 ? props.sizes[0]! : '');
   const [added, setAdded] = useState(false);
   const [needSize, setNeedSize] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   function add() {
     if (!size) {
@@ -34,7 +35,7 @@ export default function ProductPurchase(props: Props) {
       unitPrice: props.price,
       image: props.image,
       href: props.href,
-    });
+    }, quantity);
     setAdded(true);
     if ('vibrate' in navigator) navigator.vibrate([10, 40, 10]);
     window.setTimeout(() => setAdded(false), 1800);
@@ -100,18 +101,45 @@ export default function ProductPurchase(props: Props) {
         </fieldset>
       </div>
 
-      {/* Price bar, after the dark "Buy now" strip in the inspiration, in the brand palette. */}
-      <div class="flex items-center justify-between gap-4 rounded-xl bg-inverse-surface p-4 pl-6 text-inverse-on-surface">
+      {/* Price bar (Idea/1) with the quantity stepper and cart button (Idea/2). */}
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-inverse-surface p-3 pl-6 text-inverse-on-surface">
         <span class="font-display text-headline-l">{props.priceLabel}</span>
-        <button
-          type="button"
-          data-ripple
-          onClick={add}
-          class="state-layer press-morph inline-flex h-14 items-center gap-2 bg-inverse-primary px-6 text-title-m font-medium text-on-primary-container"
-        >
-          <SvgIcon name={added ? 'check-rounded' : 'local-mall-outline-rounded'} />
-          {added ? 'Added' : 'Add to cart'}
-        </button>
+        <div class="flex items-center gap-2">
+          <div class="flex h-14 items-center rounded-full bg-white/10" role="group" aria-label="Quantity">
+            <button
+              type="button"
+              data-ripple
+              aria-label="Decrease quantity"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              class="state-layer press-morph grid size-12 place-items-center disabled:opacity-40"
+            >
+              <SvgIcon name="remove-rounded" class="size-5" />
+            </button>
+            <output class="w-6 text-center text-title-m" aria-live="polite">
+              {quantity}
+            </output>
+            <button
+              type="button"
+              data-ripple
+              aria-label="Increase quantity"
+              disabled={quantity >= MAX_QUANTITY}
+              onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
+              class="state-layer press-morph grid size-12 place-items-center disabled:opacity-40"
+            >
+              <SvgIcon name="add-rounded" class="size-5" />
+            </button>
+          </div>
+          <button
+            type="button"
+            data-ripple
+            onClick={add}
+            class="state-layer press-morph inline-flex h-14 items-center gap-2 bg-inverse-primary px-6 text-title-m font-medium text-on-primary-container"
+          >
+            <SvgIcon name={added ? 'check-rounded' : 'local-mall-outline-rounded'} />
+            {added ? 'Added' : 'Add to cart'}
+          </button>
+        </div>
       </div>
       <p class="sr-only" aria-live="polite">
         {added ? `${props.name} added to your cart` : ''}

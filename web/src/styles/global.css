@@ -240,10 +240,87 @@
 
   .scroll-row {
     scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar {
+    display: none;
   }
   .scroll-row > * {
     scroll-snap-align: start;
+  }
+
+  /* Frosted glass panel, after the translucent cards in Idea/2. */
+  .glass {
+    background: color-mix(in oklab, var(--md-surface-container-lowest) 58%, transparent);
+    border: 1px solid color-mix(in oklab, var(--brand-inset) 55%, transparent);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  }
+  .glass-dark {
+    background: color-mix(in oklab, var(--md-inverse-surface) 62%, transparent);
+    color: var(--md-inverse-on-surface);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  }
+
+  /* Elevation that lifts on hover, M3 levels 1 to 3. */
+  .lift {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 3px 1px rgb(0 0 0 / 0.05);
+    transition:
+      box-shadow var(--duration-spatial) var(--ease-spatial),
+      translate var(--duration-spatial) var(--ease-spatial),
+      border-radius var(--duration-spatial) var(--ease-spatial);
+  }
+  .lift:hover {
+    box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.12);
+    translate: 0 -4px;
+  }
+
+  /* Product photo that morphs between the card and the product page. */
+  .vt-hero {
+    view-transition-name: product-hero;
+  }
+}
+
+/* Sections fade and rise into view as you scroll (browsers that support it). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Smooth cross-page transitions, no client router needed. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(product-hero) {
+  animation-duration: var(--duration-spatial);
+  animation-timing-function: var(--ease-spatial);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-effects);
+  animation-timing-function: var(--ease-effects);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
   }
 }
 

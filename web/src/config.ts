@@ -10,18 +10,21 @@ export const CATEGORIES = [
   {
     id: 'shoes',
     label: 'Shoes',
+    icon: 'material-symbols:steps-outline-rounded',
     title: 'Shoes and Sneakers',
     blurb: 'Discover our collection of footwear, which brings new definitions to comfort and reliability.',
   },
   {
     id: 'bags',
     label: 'Bags',
+    icon: 'material-symbols:shopping-bag-outline-rounded',
     title: 'Bags',
     blurb: 'Woven totes and crossbody bags made for everyday carry.',
   },
   {
     id: 'clothing',
     label: 'Clothing',
+    icon: 'material-symbols:apparel-outline-rounded',
     title: 'Clothing',
     blurb: 'Knitwear, overshirts and polos with a relaxed, tailored feel.',
   },

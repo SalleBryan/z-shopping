@@ -1,0 +1,38 @@
+---
+// Beige "popular brands" card (Idea/3), framed with the original inset border.
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  brands: { name: string; count: number }[];
+}
+const { brands } = Astro.props;
+---
+
+<section class="reveal flex rounded-2xl bg-sand p-2.5 text-on-sand">
+  <div class="inset-frame flex w-full flex-col justify-between gap-6 p-6 sm:p-8">
+    <div class="flex flex-col gap-2">
+      <h2 class="font-display text-display-s">Popular brands</h2>
+      <p class="text-body-l opacity-85">Shop the names our customers come back for.</p>
+    </div>
+    <ul class="flex flex-wrap gap-2">
+      {
+        brands.map((b) => (
+          <li>
+            <a
+              href={`/search/?brand=${encodeURIComponent(b.name)}`}
+              data-ripple
+              class="state-layer press-morph inline-flex h-10 items-center gap-2 bg-surface-container-lowest/80 px-4 text-label-l font-medium text-on-surface"
+            >
+              {b.name}
+              <span class="text-on-surface-variant">{b.count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a href="/search/" data-ripple class="state-layer press-morph inline-flex h-12 w-fit items-center gap-2 border border-current pr-4 pl-5 text-label-l font-medium">
+      View all
+      <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+    </a>
+  </div>
+</section>

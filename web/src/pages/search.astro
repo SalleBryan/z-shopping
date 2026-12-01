@@ -1,0 +1,10 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SearchView from '@/components/islands/SearchView';
+import { CATEGORIES, SITE } from '@/config';
+---
+
+<BaseLayout title="Search">
+  <h1 class="pt-2 font-display text-display-s">Search</h1>
+  <SearchView client:load currency={SITE.currency} locale={SITE.locale} categories={CATEGORIES.map((c) => ({ id: c.id, label: c.label }))} />
+</BaseLayout>

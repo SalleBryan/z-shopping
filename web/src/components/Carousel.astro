@@ -1,0 +1,68 @@
+---
+// Horizontal product row with previous/next buttons (Idea/3).
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  title: string;
+  id: string;
+  tone?: 'brand' | 'surface';
+  note?: string;
+}
+const { title, id, tone = 'surface', note } = Astro.props;
+const onBrand = tone === 'brand';
+---
+
+<section
+  aria-labelledby={id}
+  data-carousel
+  class:list={['reveal flex flex-col gap-4 rounded-2xl py-6', onBrand ? 'bg-brand/85 text-white' : '']}
+>
+  <div class:list={['flex items-end justify-between gap-4', onBrand ? 'px-6' : 'px-1']}>
+    <div class="flex flex-col">
+      <h2 id={id} class="font-display text-headline-l">{title}</h2>
+      {note && <p class="text-body-m opacity-80">{note}</p>}
+    </div>
+    <div class="flex gap-2">
+      <button
+        type="button"
+        data-carousel-prev
+        data-ripple
+        aria-label="Previous products"
+        class:list={['state-layer press-morph grid size-12 place-items-center disabled:opacity-35', onBrand ? 'bg-white/15' : 'bg-surface-container-high']}
+      >
+        <Icon name="material-symbols:chevron-left-rounded" class="size-6" />
+      </button>
+      <button
+        type="button"
+        data-carousel-next
+        data-ripple
+        aria-label="Next products"
+        class:list={['state-layer press-morph grid size-12 place-items-center disabled:opacity-35', onBrand ? 'bg-white/15' : 'bg-surface-container-high']}
+      >
+        <Icon name="material-symbols:chevron-right-rounded" class="size-6" />
+      </button>
+    </div>
+  </div>
+  <div data-carousel-track class:list={['scroll-row flex gap-3 overflow-x-auto scroll-smooth pb-2 text-on-surface', onBrand ? 'px-6' : 'px-1']}>
+    <slot />
+  </div>
+</section>
+
+<script>
+  function setUp(root: HTMLElement) {
+    const track = root.querySelector<HTMLElement>('[data-carousel-track]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-carousel-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-carousel-next]')!;
+    const update = () => {
+      prev.disabled = track.scrollLeft <= 4;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    const step = (dir: number) => track.scrollBy({ left: dir * track.clientWidth * 0.8 });
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    track.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(track);
+    update();
+  }
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach(setUp);
+</script>
