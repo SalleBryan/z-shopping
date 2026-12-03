@@ -31,35 +31,35 @@
     ],
     "images": [
       {
-        "src": "../assets/products/amiri-ma-1-low-1.webp",
+        "src": "../assets/products/shoes/amiri-ma-1-low-1.webp",
         "alt": {
           "en": "White and black Amiri MA-1 low-top sneaker on a grey sofa",
           "fr": "Basket basse Amiri MA-1 blanche et noire sur un canapé gris"
         }
       },
       {
-        "src": "../assets/products/amiri-ma-1-low-2.webp",
+        "src": "../assets/products/shoes/amiri-ma-1-low-2.webp",
         "alt": {
           "en": "Pair of Amiri MA-1 sneakers on their box",
           "fr": "Paire de baskets Amiri MA-1 posées sur leur boîte"
         }
       },
       {
-        "src": "../assets/products/amiri-ma-1-low-3.webp",
+        "src": "../assets/products/shoes/amiri-ma-1-low-3.webp",
         "alt": {
           "en": "Amiri MA-1 sneakers from the side on a white background",
           "fr": "Baskets Amiri MA-1 de profil sur fond blanc"
         }
       },
       {
-        "src": "../assets/products/amiri-ma-1-low-4.webp",
+        "src": "../assets/products/shoes/amiri-ma-1-low-4.webp",
         "alt": {
           "en": "Close-up of an Amiri MA-1 sneaker with a cream sole",
           "fr": "Gros plan d'une basket Amiri MA-1 à semelle crème"
         }
       },
       {
-        "src": "../assets/products/amiri-ma-1-low-5.jpg",
+        "src": "../assets/products/shoes/amiri-ma-1-low-5.jpg",
         "alt": {
           "en": "Pair of Amiri MA-1 sneakers, front and side",
           "fr": "Paire de baskets Amiri MA-1, de face et de profil"
@@ -101,7 +101,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-1-low-black-white.avif",
+        "src": "../assets/products/shoes/jordan-1-low-black-white.avif",
         "alt": {
           "en": "Black and white Air Jordan 1 Low sneaker",
           "fr": "Basket Air Jordan 1 Low noire et blanche"
@@ -142,7 +142,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/air-force-1-07-white.avif",
+        "src": "../assets/products/shoes/air-force-1-07-white.avif",
         "alt": {
           "en": "All-white Nike Air Force 1 '07 sneaker",
           "fr": "Basket Nike Air Force 1 '07 entièrement blanche"
@@ -183,7 +183,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/air-force-1-black-white.avif",
+        "src": "../assets/products/shoes/air-force-1-black-white.avif",
         "alt": {
           "en": "White Nike Air Force 1 with black swoosh and overlays",
           "fr": "Nike Air Force 1 blanche avec swoosh et empiècements noirs"
@@ -224,7 +224,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-1-high-black-gold.jpg",
+        "src": "../assets/products/shoes/jordan-1-high-black-gold.jpg",
         "alt": {
           "en": "Black patent Air Jordan 1 High with gold swoosh",
           "fr": "Air Jordan 1 High vernie noire avec swoosh doré"
@@ -265,7 +265,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-1-mid-black-white.jpg",
+        "src": "../assets/products/shoes/jordan-1-mid-black-white.jpg",
         "alt": {
           "en": "Black and white Air Jordan 1 Mid sneaker",
           "fr": "Basket Air Jordan 1 Mid noire et blanche"
@@ -306,7 +306,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-4-white-blue.avif",
+        "src": "../assets/products/shoes/jordan-4-white-blue.avif",
         "alt": {
           "en": "White Air Jordan 4 with blue and red accents",
           "fr": "Air Jordan 4 blanche avec détails bleus et rouges"
@@ -347,7 +347,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-4-sail.webp",
+        "src": "../assets/products/shoes/jordan-4-sail.webp",
         "alt": {
           "en": "Cream and sail Air Jordan 4 sneaker",
           "fr": "Basket Air Jordan 4 crème et écru"
@@ -388,17 +388,10 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-11-cool-grey-1.webp",
+        "src": "../assets/products/shoes/jordan-11-cool-grey-1.webp",
         "alt": {
           "en": "Pair of grey Air Jordan 11 sneakers with icy soles",
           "fr": "Paire d'Air Jordan 11 grises à semelles glacées"
-        }
-      },
-      {
-        "src": "../assets/products/jordan-11-cool-grey-2.jpg",
-        "alt": {
-          "en": "Air Jordan 11 Cool Grey from the side",
-          "fr": "Air Jordan 11 Cool Grey de profil"
         }
       }
     ],
@@ -436,7 +429,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jordan-courtside-23-green.jpg",
+        "src": "../assets/products/shoes/jordan-courtside-23-green.jpg",
         "alt": {
           "en": "Military green Jordan Courtside 23 high-top",
           "fr": "Jordan Courtside 23 montante vert militaire"
@@ -477,14 +470,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/balenciaga-speed-1.webp",
+        "src": "../assets/products/shoes/balenciaga-speed-1.webp",
         "alt": {
           "en": "Black Balenciaga Speed sock trainer",
           "fr": "Basket chaussette Balenciaga Speed noire"
         }
       },
       {
-        "src": "../assets/products/balenciaga-speed-2.avif",
+        "src": "../assets/products/shoes/balenciaga-speed-2.avif",
         "alt": {
           "en": "Pair of black Balenciaga Speed trainers",
           "fr": "Paire de baskets Balenciaga Speed noires"
@@ -528,7 +521,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/dior-oblique-sneaker.webp",
+        "src": "../assets/products/shoes/dior-oblique-sneaker.webp",
         "alt": {
           "en": "Dior Oblique canvas low-top sneaker",
           "fr": "Basket basse Dior en toile Oblique"
@@ -572,7 +565,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/dior-buckle-sandal.jpg",
+        "src": "../assets/products/shoes/dior-buckle-sandal.jpg",
         "alt": {
           "en": "Black Dior buckle sandals with their box",
           "fr": "Sandales à boucle Dior noires avec leur boîte"
@@ -616,7 +609,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/gucci-tassel-loafer.webp",
+        "src": "../assets/products/shoes/gucci-tassel-loafer.webp",
         "alt": {
           "en": "Black patent Gucci loafers with gold tassels",
           "fr": "Mocassins Gucci vernis noirs à pampilles dorées"
@@ -660,14 +653,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/givenchy-patent-derby-1.jpg",
+        "src": "../assets/products/shoes/givenchy-patent-derby-1.jpg",
         "alt": {
           "en": "Black patent Givenchy derby shoes beside their box",
           "fr": "Derbies Givenchy vernies noires à côté de leur boîte"
         }
       },
       {
-        "src": "../assets/products/givenchy-patent-derby-2.png",
+        "src": "../assets/products/shoes/givenchy-patent-derby-2.png",
         "alt": {
           "en": "Pair of Givenchy patent derbies on a lug sole",
           "fr": "Paire de derbies Givenchy vernies sur semelle crantée"
@@ -711,7 +704,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/prada-lug-loafer.jpeg",
+        "src": "../assets/products/shoes/prada-lug-loafer.jpeg",
         "alt": {
           "en": "Black Prada loafers with the triangle logo",
           "fr": "Mocassins Prada noirs avec le logo triangle"
@@ -755,7 +748,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/navy-canvas-high-top.jpg",
+        "src": "../assets/products/shoes/navy-canvas-high-top.jpg",
         "alt": {
           "en": "Navy canvas high-top sneakers on their box",
           "fr": "Baskets montantes en toile marine sur leur boîte"
@@ -799,7 +792,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/timberland-6-inch-grey.webp",
+        "src": "../assets/products/shoes/timberland-6-inch-grey.webp",
         "alt": {
           "en": "Grey Timberland 6-inch nubuck boot",
           "fr": "Botte Timberland 6 pouces en nubuck gris"
@@ -857,7 +850,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/tipped-johnny-collar-polo-cream.png",
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-cream.png",
         "alt": {
           "en": "Cream ribbed knit polo with black tipping",
           "fr": "Polo en maille côtelée crème à liserés noirs"
@@ -865,7 +858,7 @@
         "color": "cream"
       },
       {
-        "src": "../assets/products/tipped-johnny-collar-polo-black.png",
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-black.png",
         "alt": {
           "en": "Black ribbed knit polo with white tipping",
           "fr": "Polo en maille côtelée noir à liserés blancs"
@@ -873,7 +866,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/tipped-johnny-collar-polo-white.png",
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-white.png",
         "alt": {
           "en": "White knit polo with an open collar",
           "fr": "Polo en maille blanc à col ouvert"
@@ -917,7 +910,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/textured-knit-polo.jpg",
+        "src": "../assets/products/clothing/textured-knit-polo.jpg",
         "alt": {
           "en": "White diamond-texture knit polo with a black collar",
           "fr": "Polo blanc en maille losange à col noir"
@@ -959,21 +952,21 @@
     ],
     "images": [
       {
-        "src": "../assets/products/plaid-overshirt-1.jpg",
+        "src": "../assets/products/clothing/plaid-overshirt-1.jpg",
         "alt": {
           "en": "Black and white plaid overshirt on a hanger",
           "fr": "Surchemise à carreaux noirs et blancs sur un cintre"
         }
       },
       {
-        "src": "../assets/products/plaid-overshirt-2.jpg",
+        "src": "../assets/products/clothing/plaid-overshirt-2.jpg",
         "alt": {
           "en": "Plaid overshirt worn open over a white tee",
           "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
         }
       },
       {
-        "src": "../assets/products/plaid-overshirt-3.jpg",
+        "src": "../assets/products/clothing/plaid-overshirt-3.jpg",
         "alt": {
           "en": "Plaid overshirt laid flat",
           "fr": "Surchemise à carreaux posée à plat"
@@ -1015,7 +1008,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/printed-hooded-puffer.jpg",
+        "src": "../assets/products/clothing/printed-hooded-puffer.jpg",
         "alt": {
           "en": "Dark printed puffer jacket with a fur-trimmed hood",
           "fr": "Doudoune imprimée foncée à capuche bordée de fourrure"
@@ -1057,7 +1050,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/contrast-collar-cardigan.jpg",
+        "src": "../assets/products/clothing/contrast-collar-cardigan.jpg",
         "alt": {
           "en": "Navy knit cardigan with a cream collar",
           "fr": "Cardigan en maille marine à col crème"
@@ -1099,7 +1092,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/striped-knit-sweater.jpg",
+        "src": "../assets/products/clothing/striped-knit-sweater.jpg",
         "alt": {
           "en": "Chunky knit sweater with pastel stripes",
           "fr": "Pull en grosse maille à rayures pastel"
@@ -1141,7 +1134,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/printed-shirt-set.jpg",
+        "src": "../assets/products/clothing/printed-shirt-set.jpg",
         "alt": {
           "en": "Monochrome printed shirt and shorts set",
           "fr": "Ensemble chemise et short à imprimé monochrome"
@@ -1183,7 +1176,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/square-neck-crop-top.jpg",
+        "src": "../assets/products/clothing/square-neck-crop-top.jpg",
         "alt": {
           "en": "Black long-sleeve square neck crop top",
           "fr": "Top court noir à manches longues et col carré"
@@ -1221,14 +1214,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/woven-rope-tote-1.jpg",
+        "src": "../assets/products/bags/woven-rope-tote-1.jpg",
         "alt": {
           "en": "Cream woven tote bag with rope handles",
           "fr": "Cabas tressé crème à anses en corde"
         }
       },
       {
-        "src": "../assets/products/woven-rope-tote-2.jpg",
+        "src": "../assets/products/bags/woven-rope-tote-2.jpg",
         "alt": {
           "en": "Woven rope tote carried by hand",
           "fr": "Cabas tressé à anses en corde porté à la main"
@@ -1267,7 +1260,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/woven-rope-tote-tan.jpg",
+        "src": "../assets/products/bags/woven-rope-tote-tan.jpg",
         "alt": {
           "en": "Woven tote with tan trim and rope handles",
           "fr": "Cabas tressé à finitions fauves et anses en corde"
@@ -1305,7 +1298,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/woven-crossbody.webp",
+        "src": "../assets/products/bags/woven-crossbody.webp",
         "alt": {
           "en": "Cream and black woven crossbody bag",
           "fr": "Sac bandoulière tressé crème et noir"
