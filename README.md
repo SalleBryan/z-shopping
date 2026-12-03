@@ -59,6 +59,26 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_AWS_REGION` | `Region` |
 | `PUBLIC_USER_POOL_ID` | `UserPoolId` |
 | `PUBLIC_USER_POOL_CLIENT_ID` | `UserPoolClientId` |
+| `PUBLIC_AUTH_DOMAIN` | `AuthDomain` (social sign-in only) |
+| `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
+
+Social sign-in (Google, Facebook and Instagram) is optional. Store each
+app secret in Secrets Manager (`z-shopping/google-client-secret`,
+`z-shopping/facebook-app-secret`, `z-shopping/instagram-app-secret`), then
+deploy with `-c authDomainPrefix=<name>` plus `-c googleClientId=<id>`,
+`-c facebookAppId=<id>` and `-c instagramAppId=<id>` for the providers you
+want. In the Google and Facebook consoles, allow
+`https://<name>.auth.<region>.amazoncognito.com/oauth2/idpresponse` as the
+redirect URL.
+
+Cognito has no built-in Instagram provider, so Instagram goes through a
+small OpenID Connect bridge on the API (`infra/functions/instagram_oidc.py`)
+that signs tokens with a KMS key. In the Meta app (Instagram API with
+Instagram Login), set the redirect URL to `<ApiUrl>/oidc/instagram/callback`.
+Instagram only lets business and creator accounts sign in, and shares no
+email address: those accounts get a placeholder on the reserved `.invalid`
+domain, which the site never shows. The sign-in pages only show the providers listed in
+`PUBLIC_AUTH_PROVIDERS`; the local stand-in shows all of them.
 
 The same settings add the API and Cognito origins to the CSP. Without them,
 `pnpm dev` uses a local stand-in that keeps accounts and orders in the

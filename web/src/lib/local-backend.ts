@@ -56,6 +56,16 @@ const impl: AccountBackend = {
     save(s);
     return { done: true };
   },
+  async signInWith(provider) {
+    // Stands in for the round trip to the provider: one preview account each.
+    await new Promise((r) => setTimeout(r, 700));
+    const s = load();
+    const id = `${provider.id}.preview@example.test`;
+    s.users[id] ??= { hash: '', name: `${provider.label} Preview`, confirmed: true };
+    s.signedIn = id;
+    save(s);
+    return { done: true };
+  },
   async confirmTotp() {
     throw new AccountError('auth.error.generic');
   },

@@ -11,16 +11,57 @@ import {
   resendSignUpCode,
   resetPassword,
   signIn,
+  signInWithRedirect,
   signOut,
   signUp,
   updateUserAttributes,
 } from 'aws-amplify/auth';
+import 'aws-amplify/auth/enable-oauth-listener';
+import { Hub } from 'aws-amplify/utils';
 import { backend } from '@/lib/backend';
+import { LOCALES } from '@/lib/i18n';
 import { AccountError, isAddress, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 
+// Social sign-in returns to the sign-in page of the language it started in;
+// the stack registers every language's page as a callback URL.
+const here = location.pathname.split('/')[1];
+const ordered = [...LOCALES].sort((a, b) => Number(b.id === here) - Number(a.id === here));
 Amplify.configure({
-  Auth: { Cognito: { userPoolId: backend.userPoolId!, userPoolClientId: backend.userPoolClientId! } },
+  Auth: {
+    Cognito: {
+      userPoolId: backend.userPoolId!,
+      userPoolClientId: backend.userPoolClientId!,
+      ...(backend.authDomain
+        ? {
+            loginWith: {
+              oauth: {
+                domain: backend.authDomain,
+                scopes: ['openid', 'email', 'profile'],
+                redirectSignIn: ordered.map((l) => `${location.origin}/${l.id}/account/sign-in/`),
+                redirectSignOut: ordered.map((l) => `${location.origin}/${l.id}/`),
+                responseType: 'code' as const,
+              },
+            },
+          }
+        : {}),
+    },
+  },
 });
+
+// Back from a provider with ?code=: wait for Amplify to swap it for tokens
+// before anyone asks who is signed in.
+const params = new URLSearchParams(location.search);
+const returning =
+  params.has('code') && params.has('state')
+    ? new Promise<void>((resolve) => {
+        const stop = Hub.listen('auth', ({ payload }) => {
+          if (payload.event === 'signInWithRedirect' || payload.event === 'signInWithRedirect_failure') {
+            stop();
+            resolve();
+          }
+        });
+      })
+    : undefined;
 
 const ERRORS: Record<string, string> = {
   NotAuthorizedException: 'auth.error.credentials',
@@ -70,13 +111,17 @@ function parseAddress(raw: string | undefined) {
 }
 
 async function current(): Promise<Account | null> {
+  await returning;
   try {
     await getCurrentUser();
   } catch {
     return null;
   }
   const attrs = await fetchUserAttributes();
-  return { email: attrs.email ?? '', name: attrs.name ?? '', address: parseAddress(attrs.address) };
+  // Instagram shares no email, so its accounts carry a placeholder on the
+  // reserved .invalid domain (see infra/functions/instagram_oidc.py): never show it.
+  const email = attrs.email && !attrs.email.endsWith('.invalid') ? attrs.email : '';
+  return { email, name: attrs.name ?? '', address: parseAddress(attrs.address) };
 }
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -95,6 +140,14 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 const impl: AccountBackend = {
   current,
   signIn: (email, password) => guard(async () => step(await signIn({ username: email, password }))),
+  signInWith: (provider) =>
+    guard(async () => {
+      if (!backend.authDomain) throw new AccountError('auth.error.social');
+      const known = provider.cognito === 'Google' || provider.cognito === 'Facebook' || provider.cognito === 'Amazon' || provider.cognito === 'Apple';
+      await signInWithRedirect({ provider: known ? (provider.cognito as 'Google' | 'Facebook') : { custom: provider.cognito } });
+      // The page is leaving for the provider.
+      return new Promise<SignInResult>(() => {});
+    }),
   confirmTotp: (code) => guard(async () => step(await confirmSignIn({ challengeResponse: code }))),
   signUp: (email, password, name) =>
     guard(async () => {

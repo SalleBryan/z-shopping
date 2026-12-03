@@ -57,6 +57,12 @@ export interface NewOrder {
 export interface AccountBackend {
   current(): Promise<Account | null>;
   signIn(email: string, password: string): Promise<SignInResult>;
+  /**
+   * Sign in through a social provider (its Cognito name, e.g. Google). On AWS
+   * this leaves the page for the provider and comes back to the sign-in page;
+   * the local stand-in signs straight in.
+   */
+  signInWith(provider: { id: string; cognito: string; label: string }): Promise<SignInResult>;
   confirmTotp(code: string): Promise<SignInResult>;
   signUp(email: string, password: string, name: string): Promise<void>;
   confirmSignUp(email: string, code: string): Promise<void>;
@@ -95,6 +101,11 @@ function withSession(impl: AccountBackend): AccountBackend {
     current: () => impl.current().then(remember),
     signIn: async (e, p) => {
       const r = await impl.signIn(e, p);
+      if (r.done) remember(await impl.current());
+      return r;
+    },
+    signInWith: async (p) => {
+      const r = await impl.signInWith(p);
       if (r.done) remember(await impl.current());
       return r;
     },

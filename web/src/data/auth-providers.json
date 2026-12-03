@@ -1,0 +1,5 @@
+[
+  { "id": "google", "label": "Google", "cognito": "Google", "mark": "google" },
+  { "id": "instagram", "label": "Instagram", "cognito": "Instagram", "mark": "simple-icons:instagram", "fill": "instagram-gradient" },
+  { "id": "facebook", "label": "Facebook", "cognito": "Facebook", "mark": "simple-icons:facebook", "fill": "#0866FF" }
+]

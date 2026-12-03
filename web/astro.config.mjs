@@ -27,6 +27,8 @@ const env = publicEnv();
 const backendOrigins = [
   env.PUBLIC_API_URL && new URL(env.PUBLIC_API_URL).origin,
   env.PUBLIC_AWS_REGION && `https://cognito-idp.${env.PUBLIC_AWS_REGION}.amazonaws.com`,
+  // Social sign-in swaps its code for tokens at the Cognito domain.
+  env.PUBLIC_AUTH_DOMAIN && `https://${env.PUBLIC_AUTH_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
 ].filter(Boolean);
 
 /**

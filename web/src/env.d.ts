@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_USER_POOL_ID?: string;
   readonly PUBLIC_USER_POOL_CLIENT_ID?: string;
   readonly PUBLIC_LIVE_STOCK?: string;
+  readonly PUBLIC_AUTH_DOMAIN?: string;
+  readonly PUBLIC_AUTH_PROVIDERS?: string;
 }
 
 interface ImportMeta {

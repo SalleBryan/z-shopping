@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import jsii
-from aws_cdk import CfnOutput, Duration, RemovalPolicy, Stack
+from aws_cdk import CfnOutput, Duration, RemovalPolicy, SecretValue, Stack
 from aws_cdk import aws_apigateway as apigw_v1
 from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
@@ -31,6 +34,34 @@ def delivery_environment() -> dict[str, str]:
         "SHIPPING_METHODS": json.dumps(slim, separators=(",", ":")),
         "SHIP_TO_COUNTRIES": json.dumps(settings["shipToCountries"], separators=(",", ":")),
     }
+
+
+# Client secrets for social sign-in live in Secrets Manager under these names,
+# created by hand before deploying; they never appear in this repository.
+GOOGLE_SECRET_NAME = "z-shopping/google-client-secret"
+FACEBOOK_SECRET_NAME = "z-shopping/facebook-app-secret"
+INSTAGRAM_SECRET_NAME = "z-shopping/instagram-app-secret"
+# The name Cognito uses for itself when it calls the Instagram bridge.
+INSTAGRAM_BRIDGE_CLIENT_ID = "z-shopping-cognito"
+
+
+@dataclass(frozen=True)
+class SocialSignIn:
+    """Sign-in through Google, Facebook and Instagram, from cdk context (see app.py).
+
+    Cognito has no built-in Instagram provider, so Instagram goes through a
+    small OIDC bridge on the API (functions/instagram_oidc.py). Instagram's own
+    login only serves business and creator accounts.
+    """
+
+    domain_prefix: str
+    google_client_id: str | None = None
+    facebook_app_id: str | None = None
+    instagram_app_id: str | None = None
+
+
+def site_locales() -> list[str]:
+    return [l["id"] for l in json.loads((WEB_DATA / "locales.json").read_text(encoding="utf-8"))]
 
 
 @jsii.implements(apigw.IAccessLogSettings)
@@ -52,7 +83,10 @@ class _AccessLogs:
 
 
 class BackendStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, *, site_origins: list[str], **kwargs) -> None:
+    def __init__(
+        self, scope: Construct, construct_id: str, *, site_origins: list[str],
+        social: SocialSignIn | None = None, **kwargs,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         # Data. Encrypted at rest by default; point-in-time recovery for mistakes.
@@ -96,16 +130,6 @@ class BackendStack(Stack):
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
             deletion_protection=True,
             removal_policy=RemovalPolicy.RETAIN,
-        )
-        web_client = user_pool.add_client(
-            "WebClient",
-            auth_flows=cognito.AuthFlow(user_srp=True),
-            generate_secret=False,  # A browser cannot keep a secret.
-            prevent_user_existence_errors=True,
-            enable_token_revocation=True,
-            access_token_validity=Duration.hours(1),
-            id_token_validity=Duration.hours(1),
-            refresh_token_validity=Duration.days(30),
         )
         cognito.CfnUserPoolGroup(
             self, "AdminGroup", user_pool_id=user_pool.user_pool_id, group_name="admin",
@@ -160,6 +184,70 @@ class BackendStack(Stack):
             access_log_settings=_AccessLogs(access_logs),
         )
 
+        # Social sign-in: a Cognito domain for the OAuth round trip, and each
+        # provider whose id is configured. Users come back to the sign-in page
+        # of their language on any site origin.
+        providers: list[tuple[str, cognito.UserPoolClientIdentityProvider, Construct]] = []
+        o_auth = None
+        if social:
+            domain = user_pool.add_domain(
+                "AuthDomain", cognito_domain=cognito.CognitoDomainOptions(domain_prefix=social.domain_prefix)
+            )
+            if social.google_client_id:
+                providers.append(("google", cognito.UserPoolClientIdentityProvider.GOOGLE, cognito.UserPoolIdentityProviderGoogle(
+                    self, "Google", user_pool=user_pool, client_id=social.google_client_id,
+                    client_secret_value=SecretValue.secrets_manager(GOOGLE_SECRET_NAME),
+                    scopes=["openid", "email", "profile"],
+                    attribute_mapping=cognito.AttributeMapping(
+                        email=cognito.ProviderAttribute.GOOGLE_EMAIL,
+                        email_verified=cognito.ProviderAttribute.GOOGLE_EMAIL_VERIFIED,
+                        fullname=cognito.ProviderAttribute.GOOGLE_NAME,
+                    ),
+                )))
+            if social.facebook_app_id:
+                providers.append(("facebook", cognito.UserPoolClientIdentityProvider.FACEBOOK, cognito.UserPoolIdentityProviderFacebook(
+                    self, "Facebook", user_pool=user_pool, client_id=social.facebook_app_id,
+                    # A dynamic reference, resolved by CloudFormation at deploy time.
+                    client_secret=SecretValue.secrets_manager(FACEBOOK_SECRET_NAME).unsafe_unwrap(),
+                    scopes=["public_profile", "email"],
+                    attribute_mapping=cognito.AttributeMapping(
+                        email=cognito.ProviderAttribute.FACEBOOK_EMAIL,
+                        fullname=cognito.ProviderAttribute.FACEBOOK_NAME,
+                    ),
+                )))
+            if social.instagram_app_id:
+                providers.append(("instagram", cognito.UserPoolClientIdentityProvider.custom("Instagram"),
+                                  self._instagram_bridge(social, user_pool, api, python_function)))
+            locales = site_locales()
+            o_auth = cognito.OAuthSettings(
+                flows=cognito.OAuthFlows(authorization_code_grant=True),
+                scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
+                callback_urls=[f"{o}/{l}/account/sign-in/" for o in site_origins for l in locales],
+                logout_urls=[f"{o}/{l}/" for o in site_origins for l in locales],
+            )
+            CfnOutput(self, "AuthDomain", value=f"{social.domain_prefix}.auth.{self.region}.amazoncognito.com")
+            CfnOutput(self, "AuthProviders", value=",".join(p[0] for p in providers) or "none")
+
+        web_client = user_pool.add_client(
+            "WebClient",
+            auth_flows=cognito.AuthFlow(user_srp=True),
+            generate_secret=False,  # A browser cannot keep a secret.
+            prevent_user_existence_errors=True,
+            enable_token_revocation=True,
+            access_token_validity=Duration.hours(1),
+            id_token_validity=Duration.hours(1),
+            refresh_token_validity=Duration.days(30),
+            **(
+                {
+                    "o_auth": o_auth,
+                    "supported_identity_providers": [cognito.UserPoolClientIdentityProvider.COGNITO, *(p[1] for p in providers)],
+                }
+                if o_auth
+                else {}
+            ),
+        )
+        for _, _, provider in providers:
+            web_client.node.add_dependency(provider)
         signed_in = authorizers.HttpUserPoolAuthorizer(
             "CustomerAuthorizer", user_pool, user_pool_clients=[web_client]
         )
@@ -186,3 +274,56 @@ class BackendStack(Stack):
         CfnOutput(self, "UserPoolId", value=user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
         CfnOutput(self, "ProductsTableName", value=products.table_name)
+
+    def _instagram_bridge(self, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
+        """The OIDC bridge for Instagram, and the Cognito provider that uses it."""
+        issuer = f"{api.api_endpoint}/oidc/instagram"
+        # Tokens are signed inside KMS; the private key never leaves it.
+        signing_key = kms.Key(
+            self, "InstagramSigningKey",
+            description="Signs the ID tokens of the Instagram sign-in bridge",
+            key_spec=kms.KeySpec.RSA_2048, key_usage=kms.KeyUsage.SIGN_VERIFY,
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+        # What Cognito presents to the bridge's token endpoint, generated at deploy.
+        client_secret = secretsmanager.Secret(
+            self, "InstagramBridgeClientSecret",
+            description="Cognito's client secret for the Instagram sign-in bridge",
+            generate_secret_string=secretsmanager.SecretStringGenerator(password_length=48, exclude_punctuation=True),
+        )
+        bridge = python_function("InstagramBridgeFunction", "instagram_oidc.handler", {
+            "ISSUER": issuer,
+            "COGNITO_REDIRECT_URI": f"https://{social.domain_prefix}.auth.{self.region}.amazoncognito.com/oauth2/idpresponse",
+            "CLIENT_ID": INSTAGRAM_BRIDGE_CLIENT_ID,
+            "CLIENT_SECRET_ARN": client_secret.secret_arn,
+            "INSTAGRAM_APP_ID": social.instagram_app_id or "",
+            "INSTAGRAM_SECRET_NAME": INSTAGRAM_SECRET_NAME,
+            "KMS_KEY_ID": signing_key.key_id,
+        })
+        signing_key.grant(bridge, "kms:Sign", "kms:GetPublicKey")
+        client_secret.grant_read(bridge)
+        secretsmanager.Secret.from_secret_name_v2(self, "InstagramAppSecret", INSTAGRAM_SECRET_NAME).grant_read(bridge)
+        api.add_routes(
+            path="/oidc/instagram/{proxy+}",
+            methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
+            integration=integrations.HttpLambdaIntegration("InstagramBridgeIntegration", bridge),
+        )
+        return cognito.UserPoolIdentityProviderOidc(
+            self, "Instagram", user_pool=user_pool, name="Instagram",
+            client_id=INSTAGRAM_BRIDGE_CLIENT_ID,
+            # A dynamic reference, resolved by CloudFormation at deploy time.
+            client_secret=client_secret.secret_value.unsafe_unwrap(),
+            issuer_url=issuer,
+            endpoints=cognito.OidcEndpoints(
+                authorization=f"{issuer}/authorize", token=f"{issuer}/token",
+                user_info=f"{issuer}/userinfo", jwks_uri=f"{issuer}/jwks",
+            ),
+            scopes=["openid", "profile", "email"],
+            attribute_request_method=cognito.OidcAttributeRequestMethod.GET,
+            attribute_mapping=cognito.AttributeMapping(
+                email=cognito.ProviderAttribute.other("email"),
+                email_verified=cognito.ProviderAttribute.other("email_verified"),
+                fullname=cognito.ProviderAttribute.other("name"),
+                preferred_username=cognito.ProviderAttribute.other("preferred_username"),
+            ),
+        )

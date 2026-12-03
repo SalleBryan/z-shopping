@@ -10,6 +10,10 @@ export const backend = {
   userPoolId: env.PUBLIC_USER_POOL_ID || undefined,
   userPoolClientId: env.PUBLIC_USER_POOL_CLIENT_ID || undefined,
   liveStock: env.PUBLIC_LIVE_STOCK === 'true',
+  /** Cognito domain for social sign-in (the stack's AuthDomain output), e.g. z-shop.auth.eu-west-3.amazoncognito.com. */
+  authDomain: env.PUBLIC_AUTH_DOMAIN || undefined,
+  /** Social providers the user pool offers (the stack's AuthProviders output), comma-separated ids such as google,facebook. */
+  authProviders: (env.PUBLIC_AUTH_PROVIDERS ?? '').split(',').map((s: string) => s.trim()).filter(Boolean) as string[],
 };
 
 export type BackendMode = 'aws' | 'local' | 'off';
