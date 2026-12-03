@@ -20,6 +20,9 @@ importers:
       '@fontsource-variable/roboto-flex':
         specifier: ^5.3.0
         version: 5.3.0
+      '@iconify-json/circle-flags':
+        specifier: ^1.2.15
+        version: 1.2.15
       '@iconify-json/material-symbols':
         specifier: ^1.2.101
         version: 1.2.101
@@ -537,6 +540,9 @@ packages:
 
   '@fontsource-variable/roboto-flex@5.3.0':
     resolution: {integrity: sha512-bOxckUy0qXNRjhV6e4pcHGSvptix4ZRD1uaj5Za8h+p3qrb2GL4U4TQdpVmPSy0SmqwldfD+JJqEKdF68EyiAw==}
+
+  '@iconify-json/circle-flags@1.2.15':
+    resolution: {integrity: sha512-GvM4PJXNx3NPjL2FGLCe1VJR2oA07mF7FOJieqpX6XDOnjXd3si/HK1CZqdQXxsD7ibCKKWiV8ALSZlbai6V4w==}
 
   '@iconify-json/material-symbols@1.2.101':
     resolution: {integrity: sha512-k2cOWfrsLM9TpCr34UZ34toSotApzFDxh+DX7tVk4EkqO2XhoiuDPs1oAbiZSJQQ3JHjhkS9kBlMFa36yYda0Q==}
@@ -3150,6 +3156,10 @@ snapshots:
     optional: true
 
   '@fontsource-variable/roboto-flex@5.3.0': {}
+
+  '@iconify-json/circle-flags@1.2.15':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify-json/material-symbols@1.2.101':
     dependencies:

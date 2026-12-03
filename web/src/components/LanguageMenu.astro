@@ -17,9 +17,10 @@ const path = Astro.url.pathname;
     aria-haspopup="true"
     aria-expanded="false"
     aria-label={t('nav.languageCurrent', { language: current.label })}
-    class="state-layer press-morph inline-flex h-11 items-center gap-1 px-2.5 text-label-l font-medium text-on-surface-variant uppercase"
+    class="state-layer press-morph inline-flex h-11 items-center gap-2 pr-3 pl-2 text-label-l font-medium text-on-surface-variant uppercase"
   >
-    <Icon name="material-symbols:language" class="size-6" />
+    <!-- Round flag, ringed so light flags stay visible on any surface -->
+    <span class="grid size-8 place-items-center rounded-full ring-2 ring-outline-variant ring-offset-1 ring-offset-surface"><Icon name={current.flag} class="size-7 rounded-full" /></span>
     <span class="hidden sm:inline">{current.id}</span>
   </button>
   <ul
@@ -36,9 +37,10 @@ const path = Astro.url.pathname;
             lang={l.id}
             data-locale-link
             aria-current={l.id === locale ? 'true' : undefined}
-            class="state-layer flex h-11 items-center justify-between gap-6 rounded-[10px] px-3 text-label-l aria-[current=true]:bg-secondary-container aria-[current=true]:text-on-secondary-container"
+            class="state-layer flex h-12 items-center gap-3 rounded-[10px] px-2.5 text-label-l aria-[current=true]:bg-secondary-container aria-[current=true]:text-on-secondary-container"
           >
-            {l.label}
+            <span class="grid size-8 shrink-0 place-items-center rounded-full ring-2 ring-outline-variant"><Icon name={l.flag} class="size-7 rounded-full" /></span>
+            <span class="flex-1">{l.label}</span>
             {l.id === locale && <Icon name="material-symbols:check-rounded" class="size-5" />}
           </a>
         </li>

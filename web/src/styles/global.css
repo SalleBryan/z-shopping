@@ -122,6 +122,9 @@
   --color-on-sand: var(--brand-on-sand);
   --color-inset: var(--brand-inset);
   --color-sand-raised: var(--brand-sand-raised);
+  /* A near-black brown that stays dark in both themes, for the sign-in welcome panel. */
+  --color-night: #16110c;
+  --color-on-night: #f3eadf;
   --color-on-sand-raised: var(--brand-on-sand-raised);
 }
 

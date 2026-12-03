@@ -133,6 +133,8 @@
   "cart.blocked": "Some items are no longer available.",
 
   "auth.signIn": "Sign in",
+  "auth.welcome": "Welcome to Z-Shopping",
+  "auth.welcomeLead": "One account for your orders, saved address and favourites, in English or French.",
   "auth.signInLead": "Welcome back. Sign in to check out faster and follow your orders.",
   "auth.signUp": "Create account",
   "auth.signUpLead": "One account for checkout, order tracking and your saved address.",

@@ -14,7 +14,7 @@ export const MESSAGES: Record<Locale, Messages> = Object.fromEntries(
   Object.entries(files).map(([path, messages]) => [path.split('/').pop()!.replace('.json', ''), messages]),
 );
 
-export const LOCALES = locales as { id: Locale; label: string; intl: string; default?: boolean }[];
+export const LOCALES = locales as { id: Locale; label: string; intl: string; flag: string; default?: boolean }[];
 export const DEFAULT_LOCALE: Locale = (LOCALES.find((l) => l.default) ?? LOCALES[0]!).id;
 export const isLocale = (value: unknown): value is Locale => LOCALES.some((l) => l.id === value);
 export const LOCALE_STORAGE_KEY = 'z-shopping:locale';

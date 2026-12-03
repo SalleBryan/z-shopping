@@ -1,28 +1,52 @@
 ---
-// Sign-in, sign-up and reset: the hero photo with a frosted caption beside
-// the form in the original sand card (Idea/2 glass over a photo).
+// Sign-in, sign-up and reset, after the Login inspiration: the form sits on the
+// page with the logo above it, beside a dark welcome panel holding the large
+// emblem, light streaks and a notched card that previews the shop.
 import { Image } from 'astro:assets';
 import Logo from '@/components/Logo.astro';
-import { getCategory, getHomeMerchandising } from '@/lib/catalog';
+import { emblemSvg } from '@/lib/logo';
+import { getCategory, getHomeMerchandising, getProducts } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
-const { l } = useI18n(Astro);
+const { t, l, href } = useI18n(Astro);
 const home = await getHomeMerchandising();
 const hero = await getCategory(home.heroCategory);
+const featured = (await getProducts((p) => p.data.featured)).slice(0, 3);
+const more = (await getProducts()).length - featured.length;
 ---
 
-<div class="mt-2 grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
-  <div class="relative hidden min-h-[36rem] overflow-hidden rounded-2xl bg-surface-container lg:block">
-    <Image src={home.heroImage} alt={l(home.heroAlt)} widths={[640, 960]} sizes="50vw" class="absolute inset-0 size-full object-cover" />
-    <div class="glass absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-lg-inc p-6">
-      <Logo id="logo-auth" />
-      <p class="text-label-l tracking-[0.25em] text-on-surface-variant uppercase">{l(home.heroEyebrow)}</p>
-      <p class="font-display text-headline-m text-brand">{l(hero.title)}</p>
+<div class="mt-2 grid min-h-[min(48rem,calc(100dvh-10rem))] items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+  <div class="flex flex-col justify-center px-1 py-6 sm:px-8 lg:px-16">
+    <div class="mx-auto flex w-full max-w-md flex-col gap-8">
+      <a href={href('/')} class="w-fit"><Logo id="logo-auth" /></a>
+      <slot />
     </div>
   </div>
-  <div class="rounded-2xl bg-sand p-2.5 text-on-sand">
-    <div class="inset-frame h-full p-6 sm:p-8">
-      <slot />
+
+  <!-- Welcome panel: always dark, in both themes -->
+  <div class="relative isolate hidden overflow-clip rounded-2xl bg-night p-10 text-on-night lg:flex lg:flex-col lg:justify-end xl:p-14">
+    <!-- Light streaks across the corner -->
+    <span class="absolute -top-10 right-24 -z-10 h-[150%] w-3 rotate-[38deg] bg-gradient-to-b from-transparent via-[#c9a982]/50 to-transparent" aria-hidden="true"></span>
+    <span class="absolute -top-16 right-12 -z-10 h-[150%] w-px rotate-[38deg] bg-gradient-to-b from-transparent via-white/40 to-transparent" aria-hidden="true"></span>
+    <Fragment set:html={emblemSvg('auth-emblem', 'absolute top-10 left-1/2 -z-10 size-72 -translate-x-1/2 opacity-90 drop-shadow-[0_24px_48px_rgb(0_0_0/0.6)] xl:size-80')} />
+
+    <div class="flex flex-col gap-3">
+      <span class="font-display text-title-l tracking-[0.22em]">Z-SHOPPING</span>
+      <p class="font-display text-display-s">{t('auth.welcome')}</p>
+      <p class="max-w-md text-body-l opacity-80">{t('auth.welcomeLead')}</p>
+    </div>
+
+    <!-- Notched card (the cut-out top-right corner from the inspiration) -->
+    <div class="relative mt-10 rounded-2xl bg-white/10 p-7 pr-10">
+      <span class="absolute -top-px -right-px h-16 w-28 rounded-bl-[28px] bg-night" aria-hidden="true"></span>
+      <p class="max-w-xs font-display text-headline-m">{l(hero.title)}</p>
+      <div class="mt-4 flex items-end justify-between gap-6">
+        <p class="max-w-sm text-body-m opacity-80">{l(hero.blurb)}</p>
+        <span class="flex shrink-0 -space-x-3">
+          {featured.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[96]} sizes="44px" class="size-11 rounded-full object-cover ring-2 ring-night" />)}
+          <span class="grid size-11 place-items-center rounded-full bg-white/15 text-label-m ring-2 ring-night">+{more}</span>
+        </span>
+      </div>
     </div>
   </div>
 </div>
