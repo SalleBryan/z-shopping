@@ -29,10 +29,27 @@ const backendOrigins = [
   env.PUBLIC_AWS_REGION && `https://cognito-idp.${env.PUBLIC_AWS_REGION}.amazonaws.com`,
 ].filter(Boolean);
 
+/**
+ * Dev server only: ?as=guest|shopper|new on any page seeds an invented shopper
+ * (src/dev/persona-switch.ts), so pages can be reviewed signed in or out
+ * exactly as the platform looks. Nothing of this reaches a production build.
+ */
+const devPersonas = {
+  name: 'z-shopping-dev-personas',
+  hooks: {
+    /** @param {{ command: string, injectRoute: (route: { pattern: string, entrypoint: string, prerender?: boolean }) => void, injectScript: (stage: 'page', content: string) => void }} options */
+    'astro:config:setup': ({ command, injectRoute, injectScript }) => {
+      if (command !== 'dev') return;
+      injectRoute({ pattern: '/__dev/cart.json', entrypoint: './src/dev/cart.json.ts' });
+      injectScript('page', "import '/src/dev/persona-switch.ts';");
+    },
+  },
+};
+
 // Static output: Amplify Hosting serves the built `dist/` folder.
 export default defineConfig({
   site: 'https://z-shopping.example.com',
-  integrations: [preact(), icon()],
+  integrations: [preact(), icon(), devPersonas],
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
