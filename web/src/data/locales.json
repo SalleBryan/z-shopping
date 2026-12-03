@@ -1,4 +1,4 @@
 [
-  { "id": "en", "label": "English", "intl": "en-GB", "default": true },
-  { "id": "fr", "label": "Français", "intl": "fr-FR" }
+  { "id": "en", "label": "English", "intl": "en-GB", "flag": "circle-flags:gb", "default": true },
+  { "id": "fr", "label": "Français", "intl": "fr-FR", "flag": "circle-flags:fr" }
 ]

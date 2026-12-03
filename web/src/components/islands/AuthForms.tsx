@@ -96,7 +96,7 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
   return (
     <form onSubmit={onSubmit} class="flex flex-col gap-5" noValidate={false}>
       <div class="flex flex-col gap-2">
-        <h1 class="font-display text-display-s text-brand">{title}</h1>
+        <h1 class="font-display text-display-s">{title}</h1>
         <p class="text-body-l">{lead}</p>
       </div>
       <LocalPreviewNotice i18n={i18n} code={localCode} />
@@ -104,15 +104,16 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
       {error && <Notice tone="error">{error}</Notice>}
 
       {step === 'form' && mode === 'sign-up' && (
-        <Field id="auth-name" label={t('auth.name')} value={name} onInput={setName} autoComplete="name" required maxLength={120} />
+        <Field id="auth-name" icon="person-outline-rounded" label={t('auth.name')} value={name} onInput={setName} autoComplete="name" required maxLength={120} />
       )}
       {step === 'form' && (
-        <Field id="auth-email" label={t('auth.email')} value={email} onInput={setEmail} type="email" autoComplete="email" required maxLength={254} />
+        <Field id="auth-email" icon="mail-outline-rounded" label={t('auth.email')} value={email} onInput={setEmail} type="email" autoComplete="email" required maxLength={254} />
       )}
       {step === 'form' && mode !== 'reset' && (
         <PasswordField
           i18n={i18n}
           id="auth-password"
+          icon="lock-outline-rounded"
           label={t('auth.password')}
           value={password}
           onInput={setPassword}
@@ -125,6 +126,7 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
       {step !== 'form' && (
         <Field
           id="auth-code"
+          icon="check-circle-rounded"
           label={t('auth.code')}
           value={code}
           onInput={setCode}
@@ -139,6 +141,7 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
         <PasswordField
           i18n={i18n}
           id="auth-new-password"
+          icon="lock-outline-rounded"
           label={t('auth.newPassword')}
           value={password}
           onInput={setPassword}
@@ -149,7 +152,7 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
         />
       )}
 
-      <Button type="submit" busy={busy} class="h-14 w-full text-title-m">
+      <Button type="submit" variant="inverse" busy={busy} class="h-14 w-full text-title-m">
         {submitLabel}
       </Button>
 

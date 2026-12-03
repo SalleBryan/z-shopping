@@ -6,6 +6,7 @@ import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { settings } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
+import type { IconName } from '@/lib/icons';
 
 type InputProps = {
   id?: string;
@@ -14,6 +15,8 @@ type InputProps = {
   onInput: (value: string) => void;
   hint?: string;
   error?: string;
+  /** Leading icon inside the field (Login inspiration). */
+  icon?: IconName;
   type?: 'text' | 'email' | 'password' | 'tel';
   autoComplete?: string;
   inputMode?: 'numeric' | 'text' | 'email' | 'tel';
@@ -24,7 +27,7 @@ type InputProps = {
 };
 
 /** Outlined text field with its label above and an optional hint or error below. */
-export function Field({ label, value, onInput, hint, error, id, ...rest }: InputProps) {
+export function Field({ label, value, onInput, hint, error, id, icon, ...rest }: InputProps) {
   const fieldId = id ?? `f-${label.replace(/\W+/g, '-').toLowerCase()}`;
   const help = error ?? hint;
   return (
@@ -32,15 +35,22 @@ export function Field({ label, value, onInput, hint, error, id, ...rest }: Input
       <label for={fieldId} class="text-label-l font-medium text-on-surface-variant">
         {label}
       </label>
+      <span class="relative">
+      {icon && (
+        <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-on-surface-variant">
+          <SvgIcon name={icon} class="size-5" />
+        </span>
+      )}
       <input
         id={fieldId}
         value={value}
         onInput={(e) => onInput((e.target as HTMLInputElement).value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={help ? `${fieldId}-help` : undefined}
-        class="h-14 w-full rounded-md border border-outline bg-transparent px-4 text-body-l text-on-surface outline-none transition-[border-color,box-shadow] duration-(--duration-effects) placeholder:text-on-surface-variant/70 focus:border-primary focus:shadow-[inset_0_0_0_1px_var(--md-primary)] aria-invalid:border-error"
+        class={`h-14 w-full rounded-md border border-outline bg-transparent px-4 text-body-l text-on-surface outline-none transition-[border-color,box-shadow] duration-(--duration-effects) placeholder:text-on-surface-variant/70 focus:border-primary focus:shadow-[inset_0_0_0_1px_var(--md-primary)] aria-invalid:border-error ${icon ? 'pl-12' : ''}`}
         {...(rest as Record<string, unknown>)}
       />
+      </span>
       {help && (
         <p id={`${fieldId}-help`} class={`text-body-s ${error ? 'text-error' : 'text-on-surface-variant'}`}>
           {help}
