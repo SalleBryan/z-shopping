@@ -6,6 +6,14 @@ import Logo from '@/components/Logo.astro';
 import { getCategories } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
+interface Props {
+  /**
+   * store: the full shopping header. focus: logo, language and a way back to the
+   * shop, for pages with one job to do, such as signing in.
+   */
+  variant?: 'store' | 'focus';
+}
+const { variant = 'store' } = Astro.props;
 const i18n = useI18n(Astro);
 const { t, l, href, locale } = i18n;
 const path = Astro.url.pathname;
@@ -21,12 +29,21 @@ const chips = [
 ];
 ---
 
-<!-- One row on very wide screens; below that the chips get their own row. -->
+<!-- Store: one row on very wide screens; below that the chips get their own row. -->
 <header class="sticky top-0 z-40 bg-surface/85 backdrop-blur-xl">
   <div class="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-6">
     <a href={href('/')} class="flex shrink-0 items-center" aria-label={t('site.home')}>
       <Logo id="logo-header" compact />
     </a>
+{variant === 'focus' ? (
+    <div class="ml-auto flex items-center gap-1">
+      <a href={href('/')} data-ripple class="state-layer press-morph inline-flex h-11 items-center gap-2 pr-4 pl-3 text-label-l font-medium text-on-surface-variant">
+        <Icon name="material-symbols:arrow-back-rounded" class="size-5" />
+        {t('nav.continueShopping')}
+      </a>
+      <LanguageMenu />
+    </div>
+) : (<>
 
     <!-- Category chips with icons (Idea/1 filter row, Idea/2 icon tabs) -->
     <nav aria-label={t('nav.shop')} class="order-last w-full 2xl:order-none 2xl:ml-4 2xl:w-auto">
@@ -93,5 +110,6 @@ const chips = [
         </AccountAvatar>
       </a>
     </div>
+</>)}
   </div>
 </header>

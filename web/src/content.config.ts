@@ -84,6 +84,8 @@ const merchandising = defineCollection({
       editorial: z.array(slug).min(1),
       showcaseCategory: slug,
       footerBrands: z.array(slug),
+      // Products shown in the sign-in showcase, each with the photo to use (index into its images).
+      authShowcase: z.array(z.object({ product: slug, image: z.number().int().nonnegative().default(0) })).min(1),
     }),
 });
 

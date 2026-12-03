@@ -100,7 +100,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, localCod
                 <dt class="text-on-surface-variant">{t('auth.name')}</dt>
                 <dd>{account.name || '-'}</dd>
                 <dt class="text-on-surface-variant">{t('auth.email')}</dt>
-                <dd class="break-all">{account.email}</dd>
+                <dd class="break-all">{account.email || t('account.noEmail')}</dd>
               </dl>
             )}
           </section>

@@ -3,14 +3,15 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import AuthForms from '@/components/islands/AuthForms';
 import AuthLayout from '@/components/AuthLayout.astro';
 import { LOCAL_CODE } from '@/lib/local-backend';
+import { socialProviders } from '@/lib/social-sign-in';
 import { localeParams, useI18n } from '@/lib/page';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 ---
 
-<BaseLayout title={t('auth.signIn')} noindex>
+<BaseLayout title={t('auth.signIn')} noindex header="focus">
   <AuthLayout>
-    <AuthForms client:only="preact" locale={locale} mode="sign-in" localCode={LOCAL_CODE} />
+    <AuthForms client:only="preact" locale={locale} mode="sign-in" localCode={LOCAL_CODE} providers={socialProviders()} />
   </AuthLayout>
 </BaseLayout>

@@ -11,10 +11,12 @@ interface Props {
   description?: string;
   /** Keep search engines off private pages such as the account and checkout. */
   noindex?: boolean;
+  /** Header variant: the full store header, or the slim one for single-task pages. */
+  header?: 'store' | 'focus';
 }
 
 const i18n = useI18n(Astro);
-const { title, description = i18n.t('site.description'), noindex = false } = Astro.props;
+const { title, description = i18n.t('site.description'), noindex = false, header = 'store' } = Astro.props;
 const fullTitle = title ? `${title} | ${SITE.name}` : SITE.name;
 const path = Astro.url.pathname;
 ---
@@ -41,7 +43,7 @@ const path = Astro.url.pathname;
     >
       {i18n.t('site.skip')}
     </a>
-    <Header />
+    <Header variant={header} />
     <main id="main" class="mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-3 pb-12 sm:px-6">
       <slot />
     </main>

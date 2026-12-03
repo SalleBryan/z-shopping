@@ -1,32 +1,77 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend } from '@/lib/account';
+import { backend, backendMode } from '@/lib/backend';
 import { createI18n } from '@/lib/i18n';
+import type { SocialProvider } from '@/lib/social-sign-in';
+import { CodeField, LoadingIndicator, PasswordRules, haptic, passwordStrong } from './fields';
+import { SvgIcon } from './SvgIcon';
 import { Button, Field, LocalPreviewNotice, Notice, PasswordField, Spinner, nextPath } from './ui';
 
 type Mode = 'sign-in' | 'sign-up' | 'reset';
 type Step = 'form' | 'confirm' | 'totp' | 'reset-code';
+type Key = 'name' | 'email' | 'password' | 'confirm' | 'code';
 
-/** Sign in, create an account, or reset a password: one island, three pages. */
-export default function AuthForms({ locale, mode, localCode }: { locale: string; mode: Mode; localCode: string }) {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Where to go after a social sign-in, kept across the trip to the provider. */
+const NEXT_KEY = 'z-shopping:auth-next';
+
+/**
+ * Sign in, create an account, or reset a password: one island, three pages.
+ *
+ * Validation follows "reward early, punish late": a field's error appears once
+ * you leave it (or press the button), and clears the moment the value is
+ * right. A failed submit shakes the first field to fix, focuses it and taps
+ * the phone; success turns the button into a check before moving on.
+ */
+export default function AuthForms({
+  locale,
+  mode,
+  localCode,
+  providers: allProviders = [],
+}: {
+  locale: string;
+  mode: Mode;
+  localCode: string;
+  /** Social sign-in buttons, with logos built by the page. */
+  providers?: SocialProvider[];
+}) {
   const i18n = createI18n(locale);
   const { t, href } = i18n;
   const [api, setApi] = useState<AccountBackend | null | undefined>(undefined);
   const [step, setStep] = useState<Step>('form');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
+  const [values, setValues] = useState<Record<Key, string>>({ name: '', email: '', password: '', confirm: '', code: '' });
+  const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [shake, setShake] = useState<Record<Key, number>>({ name: 0, email: 0, password: 0, confirm: 0, code: 0 });
+  const [socialBusy, setSocialBusy] = useState('');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [pwFocus, setPwFocus] = useState(false);
+  const refs = {
+    name: useRef<HTMLInputElement>(null),
+    email: useRef<HTMLInputElement>(null),
+    password: useRef<HTMLInputElement>(null),
+    confirm: useRef<HTMLInputElement>(null),
+  };
+  // Live builds offer only the providers the user pool has; the local stand-in offers all.
+  const providers = allProviders.filter((p) => backendMode === 'local' || (backend.authDomain && backend.authProviders.includes(p.id)));
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('confirmed')) setInfo(t('auth.confirmed'));
     if (params.get('reset')) setInfo(t('auth.resetDone'));
+    // The provider sent them back with an error (cancelled, or the account was refused).
+    if (params.get('error')) setError(t('auth.error.social'));
     accountBackend().then(async (b) => {
-      // Already signed in: carry on to where they were going.
-      if (b && mode === 'sign-in' && (await b.current())) location.replace(nextPath(href('/account/')));
+      // Already signed in, or just back from a provider: carry on to where they were going.
+      if (b && mode === 'sign-in' && (await b.current())) {
+        const stored = sessionStorage.getItem(NEXT_KEY);
+        sessionStorage.removeItem(NEXT_KEY);
+        location.replace(stored ?? nextPath(href('/account/')));
+        return;
+      }
       setApi(b);
     });
   }, []);
@@ -34,158 +79,333 @@ export default function AuthForms({ locale, mode, localCode }: { locale: string;
   if (api === undefined) return <Spinner label={t('common.loading')} />;
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
 
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError('');
-    setInfo('');
-    try {
-      await work();
-    } catch (e) {
-      setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
-    } finally {
-      setBusy(false);
-    }
+  const newPassword = (mode === 'sign-up' && step === 'form') || step === 'reset-code';
+  const fields: Key[] =
+    step === 'form'
+      ? mode === 'sign-up'
+        ? ['name', 'email', 'password', 'confirm']
+        : mode === 'sign-in'
+          ? ['email', 'password']
+          : ['email']
+      : step === 'reset-code'
+        ? ['code', 'password', 'confirm']
+        : ['code'];
+
+  const problems: Partial<Record<Key, string>> = {};
+  if (fields.includes('name') && !values.name.trim()) problems.name = t('auth.error.nameRequired');
+  if (fields.includes('email'))
+    problems.email = !values.email.trim() ? t('auth.error.emailRequired') : EMAIL.test(values.email.trim()) ? undefined : t('auth.error.emailFormat');
+  if (fields.includes('password'))
+    problems.password = !values.password ? t('auth.error.passwordRequired') : newPassword && !passwordStrong(values.password) ? t('auth.error.passwordWeak') : undefined;
+  if (fields.includes('confirm'))
+    problems.confirm = !values.confirm ? t('auth.error.confirmRequired') : values.confirm !== values.password ? t('auth.error.passwordMismatch') : undefined;
+  if (fields.includes('code') && values.code.length < 6) problems.code = t('auth.error.codeIncomplete');
+  // A mismatch also shows as soon as the second password is as long as the first.
+  const early = (k: Key) => k === 'confirm' && values.confirm.length >= values.password.length && values.confirm !== '';
+  const shown = (k: Key) => (touched[k] || submitted || early(k) ? problems[k] : undefined);
+
+  const set = (k: Key) => (v: string) => {
+    setValues((s) => ({ ...s, [k]: v }));
+    if (error) setError('');
   };
+  const blur = (k: Key) => () => setTouched((s) => ({ ...s, [k]: true }));
+
   const keepNext = (path: string) => {
     const next = new URLSearchParams(location.search).get('next');
     return next ? `${path}${path.includes('?') ? '&' : '?'}next=${encodeURIComponent(next)}` : path;
   };
-
-  const onSubmit = (e: Event) => {
-    e.preventDefault();
-    run(async () => {
-      if (mode === 'sign-in' && step === 'form') {
-        const r = await api.signIn(email.trim(), password);
-        if (r.done) location.assign(nextPath(href('/account/')));
-        else if (r.next === 'confirm-sign-up') setStep('confirm');
-        else setStep('totp');
-      } else if (step === 'totp') {
-        const r = await api.confirmTotp(code.trim());
-        if (r.done) location.assign(nextPath(href('/account/')));
-      } else if (mode === 'sign-up' && step === 'form') {
-        await api.signUp(email.trim(), password, name.trim());
-        setStep('confirm');
-      } else if (step === 'confirm') {
-        await api.confirmSignUp(email.trim(), code.trim());
-        location.assign(keepNext(href('/account/sign-in/?confirmed=1')));
-      } else if (mode === 'reset' && step === 'form') {
-        await api.requestReset(email.trim());
-        setStep('reset-code');
-      } else if (step === 'reset-code') {
-        await api.confirmReset(email.trim(), code.trim(), password);
-        location.assign(keepNext(href('/account/sign-in/?reset=1')));
-      }
-    });
+  const go = (url: string) => {
+    setDone(true);
+    haptic([8, 30, 8]);
+    window.setTimeout(() => location.assign(url), 450);
+  };
+  const toStep = (next: Step) => {
+    setStep(next);
+    setSubmitted(false);
+    setTouched({});
+    setValues((s) => ({ ...s, code: '', ...(next === 'reset-code' ? { password: '', confirm: '' } : {}) }));
   };
 
-  const titles: Record<Step, [string, string]> = {
+  const submit = async (override?: Partial<Record<Key, string>>) => {
+    const v = { ...values, ...override };
+    setSubmitted(true);
+    const first = fields.find((k) => (override?.[k] !== undefined ? false : problems[k]));
+    if (first) {
+      setShake((s) => ({ ...s, [first]: s[first] + 1 }));
+      if (first !== 'code') refs[first].current?.focus();
+      haptic([14, 50, 14]);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      const email = v.email.trim();
+      if (mode === 'sign-in' && step === 'form') {
+        const r = await api.signIn(email, v.password);
+        if (r.done) return go(nextPath(href('/account/')));
+        toStep(r.next === 'confirm-sign-up' ? 'confirm' : 'totp');
+      } else if (step === 'totp') {
+        const r = await api.confirmTotp(v.code);
+        if (r.done) return go(nextPath(href('/account/')));
+      } else if (mode === 'sign-up' && step === 'form') {
+        await api.signUp(email, v.password, v.name.trim());
+        toStep('confirm');
+      } else if (step === 'confirm') {
+        await api.confirmSignUp(email, v.code);
+        return go(keepNext(href('/account/sign-in/?confirmed=1')));
+      } else if (mode === 'reset' && step === 'form') {
+        await api.requestReset(email);
+        toStep('reset-code');
+      } else if (step === 'reset-code') {
+        await api.confirmReset(email, v.code, v.password);
+        return go(keepNext(href('/account/sign-in/?reset=1')));
+      }
+    } catch (e) {
+      setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
+      haptic([14, 50, 14]);
+      // A wrong code clears the boxes and shakes them; anything else shakes the first field.
+      const target: Key = fields.includes('code') ? 'code' : fields[fields.length - 1]!;
+      if (target === 'code') setValues((s) => ({ ...s, code: '' }));
+      setShake((s) => ({ ...s, [target]: s[target] + 1 }));
+    }
+    setBusy(false);
+  };
+
+  const social = async (p: SocialProvider) => {
+    if (socialBusy || busy) return;
+    setSocialBusy(p.id);
+    setError('');
+    haptic(8);
+    const next = new URLSearchParams(location.search).get('next');
+    if (next) sessionStorage.setItem(NEXT_KEY, nextPath(href('/account/')));
+    try {
+      const r = await api.signInWith(p);
+      if (r.done) {
+        sessionStorage.removeItem(NEXT_KEY);
+        return go(nextPath(href('/account/')));
+      }
+    } catch (e) {
+      setError(t(e instanceof AccountError ? e.key : 'auth.error.social'));
+      haptic([14, 50, 14]);
+    }
+    setSocialBusy('');
+  };
+
+  // [eyebrow, title, lead] for each step.
+  const verify = t('auth.eyebrow.verify');
+  const titles: Record<Step, [string, string, string]> = {
     form:
       mode === 'sign-in'
-        ? [t('auth.signIn'), t('auth.signInLead')]
+        ? [t('auth.eyebrow.member'), t('auth.signInTitle'), t('auth.signInLead')]
         : mode === 'sign-up'
-          ? [t('auth.signUp'), t('auth.signUpLead')]
-          : [t('auth.resetTitle'), t('auth.resetLead')],
-    confirm: [t('auth.confirmTitle'), t('auth.codeSent', { email })],
-    'reset-code': [t('auth.resetTitle'), t('auth.codeSent', { email })],
-    totp: [t('auth.totpTitle'), t('auth.totpLead')],
+          ? [t('auth.eyebrow.join'), t('auth.signUpTitle'), t('auth.signUpLead')]
+          : [t('auth.eyebrow.account'), t('auth.resetTitle'), t('auth.resetLead')],
+    confirm: [verify, t('auth.confirmTitle'), t('auth.codeSent', { email: values.email.trim() })],
+    'reset-code': [verify, t('auth.resetTitle'), t('auth.codeSent', { email: values.email.trim() })],
+    totp: [verify, t('auth.totpTitle'), t('auth.totpLead')],
   };
-  const [title, lead] = titles[step];
+  const [eyebrow, title, lead] = titles[step];
+  const offerSocial = step === 'form' && mode !== 'reset' && providers.length > 0;
   const submitLabel =
     step === 'form' ? (mode === 'sign-in' ? t('auth.signIn') : mode === 'sign-up' ? t('auth.signUp') : t('auth.sendCode')) : step === 'reset-code' ? t('auth.setPassword') : t('auth.confirm');
+  const passwordProps = {
+    label: step === 'reset-code' ? t('auth.newPassword') : t('auth.password'),
+    value: values.password,
+    onInput: set('password'),
+    showLabel: t('auth.showPassword'),
+    hideLabel: t('auth.hidePassword'),
+    capsLabel: t('auth.capsLock'),
+    icon: 'lock-outline-rounded' as const,
+    autoComplete: newPassword ? 'new-password' : 'current-password',
+    error: shown('password'),
+    shake: shake.password,
+    inputRef: refs.password,
+    required: true,
+  };
 
   return (
-    <form onSubmit={onSubmit} class="flex flex-col gap-5" noValidate={false}>
-      <div class="flex flex-col gap-2">
-        <h1 class="font-display text-display-s">{title}</h1>
-        <p class="text-body-l">{lead}</p>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      class="flex flex-col gap-4"
+      noValidate
+    >
+      {/* Each step rises in when it replaces the last. */}
+      <div key={step} class="flex animate-rise-in flex-col gap-1.5">
+        {step !== 'form' && (
+          <button
+            type="button"
+            data-ripple
+            onClick={() => toStep('form')}
+            class="state-layer press-morph -ml-2 inline-flex h-9 w-fit items-center gap-1 pr-3 pl-2 text-label-l font-medium text-on-surface-variant"
+          >
+            <SvgIcon name="arrow-back-rounded" class="size-5" />
+            {t('common.back')}
+          </button>
+        )}
+        {/* Editorial heading: a hairline eyebrow, the title in the display serif, a quiet lead. */}
+        <span class="flex items-center gap-3 text-label-m tracking-[0.3em] text-on-surface-variant uppercase">
+          <span aria-hidden="true" class="h-px w-8 bg-current opacity-50" />
+          {eyebrow}
+        </span>
+        <h1 class="font-display text-display-m font-[450] tracking-[-0.01em] text-balance">{title}</h1>
+        <p class="max-w-[48ch] text-body-m text-on-surface-variant">{lead}</p>
       </div>
+
+      {offerSocial && (
+        <div class="flex animate-rise-in flex-col gap-4">
+          <div class="grid grid-cols-3 gap-2">
+            {providers.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                data-ripple
+                onClick={() => void social(p)}
+                disabled={socialBusy !== '' && socialBusy !== p.id}
+                aria-label={t('auth.continueWith', { provider: p.label })}
+                aria-busy={socialBusy === p.id}
+                class="state-layer press-morph inline-flex h-12 items-center justify-center gap-2 border border-outline-variant text-label-l font-medium text-on-surface transition-[border-color,opacity] duration-(--duration-effects) hover:border-outline disabled:opacity-40"
+              >
+                {socialBusy === p.id ? (
+                  <LoadingIndicator class="size-5 text-on-surface" />
+                ) : (
+                  <span class="grid animate-pop-in" dangerouslySetInnerHTML={{ __html: p.svg }} />
+                )}
+                <span class="max-sm:sr-only">{p.label}</span>
+              </button>
+            ))}
+          </div>
+          <span class="flex items-center gap-4 text-label-m tracking-[0.24em] text-on-surface-variant uppercase">
+            <span aria-hidden="true" class="h-px flex-1 bg-outline-variant" />
+            {t('auth.orEmail')}
+            <span aria-hidden="true" class="h-px flex-1 bg-outline-variant" />
+          </span>
+        </div>
+      )}
+
       <LocalPreviewNotice i18n={i18n} code={localCode} />
       {info && <Notice tone="success">{info}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {step === 'form' && mode === 'sign-up' && (
-        <Field id="auth-name" icon="person-outline-rounded" label={t('auth.name')} value={name} onInput={setName} autoComplete="name" required maxLength={120} />
-      )}
-      {step === 'form' && (
-        <Field id="auth-email" icon="mail-outline-rounded" label={t('auth.email')} value={email} onInput={setEmail} type="email" autoComplete="email" required maxLength={254} />
-      )}
-      {step === 'form' && mode !== 'reset' && (
-        <PasswordField
-          i18n={i18n}
-          id="auth-password"
-          icon="lock-outline-rounded"
-          label={t('auth.password')}
-          value={password}
-          onInput={setPassword}
-          autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
-          minLength={mode === 'sign-up' ? 12 : undefined}
-          hint={mode === 'sign-up' ? t('auth.passwordHint') : undefined}
-          required
-        />
-      )}
-      {step !== 'form' && (
-        <Field
-          id="auth-code"
-          icon="check-circle-rounded"
-          label={t('auth.code')}
-          value={code}
-          onInput={setCode}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]*"
-          maxLength={8}
-          required
-        />
-      )}
-      {step === 'reset-code' && (
-        <PasswordField
-          i18n={i18n}
-          id="auth-new-password"
-          icon="lock-outline-rounded"
-          label={t('auth.newPassword')}
-          value={password}
-          onInput={setPassword}
-          autoComplete="new-password"
-          minLength={12}
-          hint={t('auth.passwordHint')}
-          required
-        />
-      )}
+      <div key={`${step}-fields`} class="flex animate-rise-in flex-col gap-4">
+        {fields.includes('name') && (
+          <Field
+            label={t('auth.name')}
+            icon="person-outline-rounded"
+            value={values.name}
+            onInput={set('name')}
+            onBlur={blur('name')}
+            error={shown('name')}
+            valid={touched.name && !problems.name}
+            shake={shake.name}
+            inputRef={refs.name}
+            autoComplete="name"
+            maxLength={120}
+            required
+          />
+        )}
+        {fields.includes('email') && (
+          <Field
+            label={t('auth.email')}
+            icon="mail-outline-rounded"
+            type="email"
+            inputMode="email"
+            value={values.email}
+            onInput={set('email')}
+            onBlur={blur('email')}
+            error={shown('email')}
+            valid={touched.email && !problems.email}
+            shake={shake.email}
+            inputRef={refs.email}
+            autoComplete="email"
+            maxLength={254}
+            required
+          />
+        )}
+        {fields.includes('code') && (
+          <CodeField
+            label={t('auth.code')}
+            value={values.code}
+            onInput={set('code')}
+            onComplete={(code) => !busy && void submit({ code })}
+            error={shown('code')}
+            shake={shake.code}
+          />
+        )}
+        {fields.includes('password') && (
+          <div
+            class="flex flex-col gap-2"
+            onFocusCapture={() => setPwFocus(true)}
+            onBlurCapture={() => {
+              setPwFocus(false);
+              blur('password')();
+            }}
+          >
+            <PasswordField {...passwordProps} />
+            {newPassword && <PasswordRules value={values.password} open={pwFocus || values.password !== ''} t={t} />}
+          </div>
+        )}
+        {fields.includes('confirm') && (
+          <PasswordField
+            {...passwordProps}
+            label={t('auth.confirmPassword')}
+            value={values.confirm}
+            onInput={set('confirm')}
+            onBlur={blur('confirm')}
+            autoComplete="new-password"
+            error={shown('confirm')}
+            valid={values.confirm !== '' && !problems.confirm}
+            shake={shake.confirm}
+            inputRef={refs.confirm}
+          />
+        )}
+        {mode === 'sign-in' && step === 'form' && (
+          <a
+            class="-mt-1 w-fit self-end px-1 text-body-s text-on-surface-variant underline decoration-outline-variant underline-offset-4 transition-colors duration-(--duration-effects) hover:text-on-surface hover:decoration-on-surface"
+            href={keepNext(href('/account/reset-password/'))}
+          >
+            {t('auth.forgot')}
+          </a>
+        )}
+      </div>
 
-      <Button type="submit" variant="inverse" busy={busy} class="h-14 w-full text-title-m">
+      <Button type="submit" variant="inverse" busy={busy} done={done} class="h-14 w-full text-label-l font-medium tracking-[0.22em] uppercase">
         {submitLabel}
       </Button>
 
-      {step === 'confirm' && (
-        <Button type="button" variant="text" onClick={() => run(async () => (await api.resendCode(email.trim()), setInfo(t('auth.resent'))))}>
+      {(step === 'confirm' || step === 'reset-code') && (
+        <Button
+          type="button"
+          variant="text"
+          onClick={async () => {
+            try {
+              if (step === 'confirm') await api.resendCode(values.email.trim());
+              else await api.requestReset(values.email.trim());
+              setInfo(t('auth.resent'));
+              haptic(8);
+            } catch (e) {
+              setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
+            }
+          }}
+        >
           {t('auth.resend')}
         </Button>
       )}
 
       {step === 'form' && (
-        <div class="flex flex-col gap-3 border-t border-outline-variant pt-5 text-body-m">
-          {mode === 'sign-in' && (
-            <>
-              <a class="w-fit text-primary hover:underline" href={keepNext(href('/account/reset-password/'))}>
-                {t('auth.forgot')}
-              </a>
-              <p>
-                {t('auth.noAccount')}{' '}
-                <a class="font-medium text-primary hover:underline" href={keepNext(href('/account/sign-up/'))}>
-                  {t('auth.signUp')}
-                </a>
-              </p>
-            </>
-          )}
-          {mode !== 'sign-in' && (
-            <p>
-              {t('auth.haveAccount')}{' '}
-              <a class="font-medium text-primary hover:underline" href={keepNext(href('/account/sign-in/'))}>
-                {t('auth.signIn')}
-              </a>
-            </p>
-          )}
-        </div>
+        <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-body-m text-on-surface-variant">
+          {mode === 'sign-in' ? t('auth.noAccount') : t('auth.haveAccount')}
+          <a
+            class="group inline-flex items-center gap-1.5 text-label-l font-medium tracking-[0.16em] text-on-surface uppercase underline decoration-outline underline-offset-[6px] transition-[text-decoration-color] duration-(--duration-effects) hover:decoration-on-surface"
+            href={keepNext(href(mode === 'sign-in' ? '/account/sign-up/' : '/account/sign-in/'))}
+          >
+            {mode === 'sign-in' ? t('auth.signUp') : t('auth.signIn')}
+            <SvgIcon name="arrow-forward-rounded" class="size-4 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+          </a>
+        </p>
       )}
     </form>
   );

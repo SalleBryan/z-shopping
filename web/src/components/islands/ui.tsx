@@ -1,92 +1,22 @@
 // Small Material 3 building blocks shared by the account, checkout and order islands.
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
 import { backendMode } from '@/lib/backend';
 import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { settings } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
-import type { IconName } from '@/lib/icons';
+import { Field, LoadingIndicator } from './fields';
 
-type InputProps = {
-  id?: string;
-  label: string;
-  value: string;
-  onInput: (value: string) => void;
-  hint?: string;
-  error?: string;
-  /** Leading icon inside the field (Login inspiration). */
-  icon?: IconName;
-  type?: 'text' | 'email' | 'password' | 'tel';
-  autoComplete?: string;
-  inputMode?: 'numeric' | 'text' | 'email' | 'tel';
-  pattern?: string;
-  required?: boolean;
-  minLength?: number;
-  maxLength?: number;
-};
-
-/** Outlined text field with its label above and an optional hint or error below. */
-export function Field({ label, value, onInput, hint, error, id, icon, ...rest }: InputProps) {
-  const fieldId = id ?? `f-${label.replace(/\W+/g, '-').toLowerCase()}`;
-  const help = error ?? hint;
-  return (
-    <div class="flex flex-col gap-1.5">
-      <label for={fieldId} class="text-label-l font-medium text-on-surface-variant">
-        {label}
-      </label>
-      <span class="relative">
-      {icon && (
-        <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-on-surface-variant">
-          <SvgIcon name={icon} class="size-5" />
-        </span>
-      )}
-      <input
-        id={fieldId}
-        value={value}
-        onInput={(e) => onInput((e.target as HTMLInputElement).value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={help ? `${fieldId}-help` : undefined}
-        class={`h-14 w-full rounded-md border border-outline bg-transparent px-4 text-body-l text-on-surface outline-none transition-[border-color,box-shadow] duration-(--duration-effects) placeholder:text-on-surface-variant/70 focus:border-primary focus:shadow-[inset_0_0_0_1px_var(--md-primary)] aria-invalid:border-error ${icon ? 'pl-12' : ''}`}
-        {...(rest as Record<string, unknown>)}
-      />
-      </span>
-      {help && (
-        <p id={`${fieldId}-help`} class={`text-body-s ${error ? 'text-error' : 'text-on-surface-variant'}`}>
-          {help}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** Password field with a show/hide toggle. */
-export function PasswordField(props: InputProps & { i18n: I18n }) {
-  const [shown, setShown] = useState(false);
-  const { i18n, ...rest } = props;
-  return (
-    <div class="relative">
-      <Field {...rest} type={shown ? 'text' : 'password'} />
-      <button
-        type="button"
-        onClick={() => setShown((s) => !s)}
-        aria-label={i18n.t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
-        aria-pressed={shown}
-        class="state-layer absolute top-[1.85rem] right-1 grid size-12 place-items-center rounded-full text-on-surface-variant"
-      >
-        <SvgIcon name={shown ? 'visibility-off-outline-rounded' : 'visibility-outline-rounded'} />
-      </button>
-    </div>
-  );
-}
+export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
 export function Button({
   children,
   variant = 'filled',
   busy = false,
   class: className = '',
+  done = false,
   ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'class'> & { class?: string; variant?: 'filled' | 'tonal' | 'text' | 'inverse'; busy?: boolean }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'class'> & { class?: string; variant?: 'filled' | 'tonal' | 'text' | 'inverse'; busy?: boolean; done?: boolean }) {
   const styles = {
     filled: 'bg-primary text-on-primary',
     tonal: 'bg-secondary-container text-on-secondary-container',
@@ -96,13 +26,15 @@ export function Button({
   return (
     <button
       data-ripple
-      disabled={busy || rest.disabled}
+      disabled={busy || done || rest.disabled}
       aria-busy={busy || undefined}
-      class={`state-layer press-morph inline-flex h-12 items-center justify-center gap-2 px-6 text-label-l font-medium disabled:opacity-60 ${styles[variant]} ${className}`}
+      class={`state-layer press-morph relative inline-flex h-12 items-center justify-center gap-2 overflow-clip px-6 text-label-l font-medium transition-[background-color,border-radius] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) disabled:cursor-default ${busy || done ? 'rounded-[18px]' : ''} ${done ? 'bg-primary text-on-primary' : styles[variant]} ${!busy && !done ? 'disabled:opacity-60' : ''} ${className}`}
       {...rest}
     >
-      {busy && <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
-      {children}
+      {/* Label slides away while busy; the indicator or a check takes its place. */}
+      <span class={`inline-flex items-center gap-2 transition-[translate,opacity] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${busy || done ? '-translate-y-3 opacity-0' : ''}`}>{children}</span>
+      {busy && <LoadingIndicator class="absolute size-7 animate-pop-in" />}
+      {done && <SvgIcon name="check-rounded" class="absolute size-7 animate-pop-in" />}
     </button>
   );
 }
@@ -115,7 +47,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 
   };
   const icon = tone === 'error' ? 'error-outline-rounded' : tone === 'success' ? 'check-circle-rounded' : 'info-outline-rounded';
   return (
-    <p role={tone === 'error' ? 'alert' : 'status'} class={`flex items-start gap-3 rounded-lg p-4 text-body-m ${styles[tone]}`}>
+    <p role={tone === 'error' ? 'alert' : 'status'} class={`flex animate-rise-in items-start gap-3 rounded-lg p-4 text-body-m ${styles[tone]}`}>
       <SvgIcon name={icon} class="size-5 shrink-0" />
       <span>{children}</span>
     </p>
@@ -126,8 +58,8 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 
 export function LocalPreviewNotice({ i18n, code }: { i18n: I18n; code: string }) {
   if (backendMode !== 'local') return null;
   return (
-    <p class="flex items-start gap-3 rounded-lg border border-dashed border-outline p-3 text-body-s text-on-surface-variant">
-      <SvgIcon name="science-outline-rounded" class="size-5 shrink-0" />
+    <p class="flex w-fit items-center gap-2 rounded-full border border-dashed border-outline px-3 py-1.5 text-label-m text-on-surface-variant">
+      <SvgIcon name="science-outline-rounded" class="size-4 shrink-0" />
       {i18n.t('auth.localNotice', { code })}
     </p>
   );
@@ -136,7 +68,7 @@ export function LocalPreviewNotice({ i18n, code }: { i18n: I18n; code: string })
 export function Spinner({ label }: { label: string }) {
   return (
     <p class="flex items-center gap-3 p-6 text-body-l text-on-surface-variant" role="status">
-      <span class="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
+      <LoadingIndicator class="size-8 text-primary" />
       {label}
     </p>
   );

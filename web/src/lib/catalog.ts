@@ -94,6 +94,11 @@ function validate(): Promise<void> {
       for (const c of [home.data.heroCategory, home.data.editorialCategory, home.data.showcaseCategory, ...home.data.tiles.map((t) => t.category)])
         if (!byId.has(c)) problems.push(`merchandising: unknown category "${c}"`);
       for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`merchandising: unknown brand "${b}"`);
+      for (const s of home.data.authShowcase) {
+        const p = products.find((x) => x.id === s.product);
+        if (!p) problems.push(`merchandising: unknown showcase product "${s.product}"`);
+        else if (!p.data.images[s.image]) problems.push(`merchandising: ${s.product} has no photo ${s.image}`);
+      }
     } else problems.push('merchandising: the "home" entry is missing');
 
     // Every language has every catalogue translation and every UI message.

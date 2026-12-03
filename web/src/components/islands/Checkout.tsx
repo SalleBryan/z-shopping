@@ -129,7 +129,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
           {heading(1, t('checkout.contact'))}
           <p class="flex items-center gap-3 text-body-l">
             <SvgIcon name="mail-outline-rounded" class="text-on-surface-variant" />
-            <span class="break-all">{account.email}</span>
+            <span class="break-all">{account.email || t('account.noEmail')}</span>
           </p>
         </section>
 

@@ -53,6 +53,32 @@
       "jordan",
       "nike",
       "amiri"
+    ],
+    "authShowcase": [
+      {
+        "product": "amiri-ma-1-low",
+        "image": 3
+      },
+      {
+        "product": "prada-lug-loafer",
+        "image": 0
+      },
+      {
+        "product": "plaid-overshirt",
+        "image": 1
+      },
+      {
+        "product": "givenchy-patent-derby",
+        "image": 0
+      },
+      {
+        "product": "woven-rope-tote",
+        "image": 1
+      },
+      {
+        "product": "gucci-tassel-loafer",
+        "image": 0
+      }
     ]
   }
 ]
