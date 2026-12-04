@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import type { Order } from '@/lib/account';
+import { shopperInsights } from '@/lib/shopper-insights';
+
+const NOW = Date.parse('2026-12-03T12:00:00Z');
+const PIECES = {
+  sneaker: { category: 'shoes', brand: 'amiri' },
+  boot: { category: 'shoes', brand: 'timberland' },
+  polo: { category: 'clothing', brand: 'z-shopping' },
+  tote: { category: 'bags', brand: 'z-shopping' },
+};
+
+let n = 0;
+function order(status: string, daysAgo: number, items: [keyof typeof PIECES, string, number, number][]): Order {
+  const lines = items.map(([productId, size, quantity, euros]) => ({ productId, name: productId, size, color: 'black', quantity, unitPriceCents: euros * 100 }));
+  const itemsCents = lines.reduce((s, l) => s + l.unitPriceCents * l.quantity, 0);
+  return {
+    orderId: `o${n++}`, status, createdAt: new Date(NOW - daysAgo * 86_400_000).toISOString(), items: lines,
+    itemsCents, shippingCents: 0, totalCents: itemsCents, currency: 'EUR', shipping: { method: 'standard', address: {} as never },
+  } as Order;
+}
+
+describe('shopperInsights', () => {
+  it('says nothing about a fresh account but its starting tier', () => {
+    const r = shopperInsights([], PIECES, NOW);
+    expect(r.tier.id).toBe('member');
+    expect(r.insights).toEqual([]);
+    expect(r.next).toEqual({ tier: expect.objectContaining({ id: 'insider' }), remainingCents: 50_000 });
+  });
+
+  it('ignores cancelled orders for tier and notes', () => {
+    const r = shopperInsights([order('CANCELLED', 1, [['sneaker', '42', 3, 900]])], PIECES, NOW);
+    expect(r.spentCents).toBe(0);
+    expect(r.insights).toEqual([]);
+  });
+
+  it('reaches a tier by lifetime spend', () => {
+    expect(shopperInsights([order('DELIVERED', 10, [['sneaker', '42', 1, 600]])], PIECES, NOW).tier.id).toBe('insider');
+  });
+
+  it('needs enough pieces before naming a category, brand or size', () => {
+    const one = shopperInsights([order('DELIVERED', 5, [['sneaker', '42', 1, 690]])], PIECES, NOW);
+    expect(one.insights).toEqual([]);
+  });
+
+  it('notes the leading category, brand and a size bought consistently', () => {
+    const r = shopperInsights(
+      [order('DELIVERED', 20, [['sneaker', '42', 1, 690]]), order('SHIPPED', 3, [['sneaker', '42', 1, 690], ['polo', 'M', 1, 55]])],
+      PIECES,
+      NOW,
+    );
+    expect(r.insights).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'category', id: 'shoes', pieces: 2 }),
+        expect.objectContaining({ kind: 'brand', id: 'amiri', pieces: 2 }),
+        expect.objectContaining({ kind: 'size', category: 'shoes', size: '42', share: 1 }),
+      ]),
+    );
+    // One polo in M is not yet a pattern.
+    expect(r.insights.find((i) => i.kind === 'size' && i.category === 'clothing')).toBeUndefined();
+  });
+
+  it('skips a size when purchases are split between sizes', () => {
+    const r = shopperInsights([order('DELIVERED', 2, [['sneaker', '42', 1, 300], ['boot', '44', 1, 200]])], PIECES, NOW);
+    expect(r.insights.find((i) => i.kind === 'size')).toBeUndefined();
+  });
+
+  it('lets recent purchases outweigh old ones', () => {
+    const r = shopperInsights(
+      [order('DELIVERED', 900, [['tote', 'one-size', 2, 400]]), order('DELIVERED', 2, [['polo', 'M', 2, 120]])],
+      PIECES,
+      NOW,
+    );
+    expect(r.insights.find((i) => i.kind === 'category')).toEqual(expect.objectContaining({ id: 'clothing' }));
+  });
+});

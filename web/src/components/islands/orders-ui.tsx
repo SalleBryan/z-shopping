@@ -32,7 +32,7 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
     <a
       href={href(`/account/order/?id=${encodeURIComponent(order.orderId)}`)}
       data-ripple
-      class="state-layer flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg-inc bg-surface-container-lowest p-2.5 pr-4"
+      class="state-layer group flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-outline-variant/60 bg-surface p-2.5 pr-4 transition-[translate,box-shadow,border-color] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:-translate-y-0.5 hover:border-outline hover:shadow-[0_14px_28px_-20px_rgb(0_0_0/0.45)]"
     >
       <span class="flex shrink-0 -space-x-5">
         {order.items.slice(0, 3).map((item) =>
@@ -42,14 +42,19 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
         )}
       </span>
       <span class="flex min-w-0 flex-1 flex-col">
-        <span class="text-title-m font-medium">{t('order.title', { id: orderNumber(order.orderId) })}</span>
+        <span class="font-display text-title-l">{t('order.title', { id: orderNumber(order.orderId) })}</span>
         <span class="truncate text-body-m text-on-surface-variant">
           {date(order.createdAt)} · {t('common.items', { count })} · {order.items.map((item) => l(item.name)).join(', ')}
         </span>
       </span>
-      <StatusBadge order={order} i18n={i18n} icons={icons} />
-      <span class="text-title-m">{cents(order.totalCents)}</span>
-      <SvgIcon name="chevron-right-rounded" class="size-5 text-on-surface-variant" />
+      {/* On phones the status and total take their own line under the summary. */}
+      <span class="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
+        <StatusBadge order={order} i18n={i18n} icons={icons} />
+        <span class="flex items-center gap-2">
+          <span class="font-display text-title-l whitespace-nowrap lining-nums">{cents(order.totalCents)}</span>
+          <SvgIcon name="chevron-right-rounded" class="size-5 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+        </span>
+      </span>
     </a>
   );
 }
