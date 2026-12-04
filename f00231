@@ -1,0 +1,75 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import { existsSync, readFileSync } from 'node:fs';
+import preact from '@astrojs/preact';
+import icon from 'astro-icon';
+import tailwindcss from '@tailwindcss/vite';
+
+// Backend origins come from the same PUBLIC_* variables the islands read
+// (Amplify environment variables, or web/.env.local), so the CSP only
+// allows the API and Cognito endpoints this build actually talks to.
+const mode = process.argv.includes('dev') ? 'development' : 'production';
+/** PUBLIC_* values from .env files (later files win), then the real environment. */
+function publicEnv() {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const name of ['.env', `.env.${mode}`, '.env.local', `.env.${mode}.local`]) {
+    if (!existsSync(name)) continue;
+    for (const line of readFileSync(name, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*(PUBLIC_[A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    }
+  }
+  for (const [k, v] of Object.entries(process.env)) if (k.startsWith('PUBLIC_') && v) out[k] = v;
+  return out;
+}
+const env = publicEnv();
+const backendOrigins = [
+  env.PUBLIC_API_URL && new URL(env.PUBLIC_API_URL).origin,
+  env.PUBLIC_AWS_REGION && `https://cognito-idp.${env.PUBLIC_AWS_REGION}.amazonaws.com`,
+].filter(Boolean);
+
+/**
+ * Dev server only: ?as=guest|shopper|new on any page seeds an invented shopper
+ * (src/dev/persona-switch.ts), so pages can be reviewed signed in or out
+ * exactly as the platform looks. Nothing of this reaches a production build.
+ */
+const devPersonas = {
+  name: 'z-shopping-dev-personas',
+  hooks: {
+    /** @param {{ command: string, injectRoute: (route: { pattern: string, entrypoint: string, prerender?: boolean }) => void, injectScript: (stage: 'page', content: string) => void }} options */
+    'astro:config:setup': ({ command, injectRoute, injectScript }) => {
+      if (command !== 'dev') return;
+      injectRoute({ pattern: '/__dev/cart.json', entrypoint: './src/dev/cart.json.ts' });
+      injectScript('page', "import '/src/dev/persona-switch.ts';");
+    },
+  },
+};
+
+// Static output: Amplify Hosting serves the built `dist/` folder.
+export default defineConfig({
+  site: 'https://z-shopping.example.com',
+  integrations: [preact(), icon(), devPersonas],
+  // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
+  markdown: { syntaxHighlight: false },
+  vite: {
+    plugins: [tailwindcss()],
+  },
+  security: {
+    // Astro writes a <meta> Content-Security-Policy with hashes for every
+    // script and style it emits, so no 'unsafe-inline' is needed. Amplify
+    // cannot add response headers to a static site, so this is our CSP.
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        `connect-src ${["'self'", ...backendOrigins].join(' ')}`,
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
+        'upgrade-insecure-requests',
+      ],
+    },
+  },
+});
