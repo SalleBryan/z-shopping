@@ -155,3 +155,13 @@ def test_instagram_goes_through_the_oidc_bridge_with_a_kms_signing_key(social_te
             listed = statement["Action"]
             kms_actions.update(a for a in (listed if isinstance(listed, list) else [listed]) if a.startswith("kms:"))
     assert kms_actions == {"kms:Sign", "kms:GetPublicKey"}
+
+
+def test_accounts_keep_a_country_for_their_currency(template):
+    template.has_resource_properties(
+        "AWS::Cognito::UserPool",
+        {"Schema": Match.array_with([Match.object_like({
+            "Name": "country", "AttributeDataType": "String", "Mutable": True,
+            "StringAttributeConstraints": {"MinLength": "2", "MaxLength": "2"},
+        })])},
+    )
