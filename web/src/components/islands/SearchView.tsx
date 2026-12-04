@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createI18n } from '@/lib/i18n';
 import FavoriteButton from './FavoriteButton';
-import { SvgIcon } from './SvgIcon';
+import { rank } from '@/lib/search';
+import { SearchBar } from './fields';
 
 export interface SearchEntry {
   id: string;
@@ -57,17 +58,12 @@ export default function SearchView({ locale, categories, brands }: Props) {
   }, [filters]);
 
   const present = useMemo(() => new Set((entries ?? []).map((e) => e.brand)), [entries]);
+  // Filters narrow the list; the query ranks it (typos forgiven, best match first).
   const results = useMemo(() => {
-    const words = filters.q.toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
-    return (entries ?? []).filter((e) => {
-      const hay = `${e.name} ${e.brandName} ${e.category} ${e.subcategory}`.toLocaleLowerCase(locale);
-      return (
-        words.every((w) => hay.includes(w)) &&
-        (!filters.brand || e.brand === filters.brand) &&
-        (!filters.category || e.category === filters.category) &&
-        (!filters.tag || e.tag === filters.tag)
-      );
-    });
+    const narrowed = (entries ?? []).filter(
+      (e) => (!filters.brand || e.brand === filters.brand) && (!filters.category || e.category === filters.category) && (!filters.tag || e.tag === filters.tag),
+    );
+    return filters.q.trim() ? rank(narrowed, filters.q, locale).map((r) => r.item) : narrowed;
   }, [entries, filters]);
 
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -78,33 +74,16 @@ export default function SearchView({ locale, categories, brands }: Props) {
 
   return (
     <div class="flex flex-col gap-5">
-      <form role="search" onSubmit={(e) => e.preventDefault()} class="relative">
-        <label for="search-page-input" class="sr-only">
-          {t('search.label')}
-        </label>
-        <span class="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-on-surface-variant">
-          <SvgIcon name="search-rounded" />
-        </span>
-        <input
+      <form role="search" onSubmit={(e) => e.preventDefault()}>
+        <SearchBar
           id="search-page-input"
-          type="search"
-          autoFocus
+          label={t('search.label')}
           value={filters.q}
-          onInput={(e) => set({ q: (e.target as HTMLInputElement).value })}
+          onInput={(q) => set({ q })}
           placeholder={t('search.placeholder')}
-          maxLength={80}
-          class="h-14 w-full rounded-full bg-surface-container-high pr-14 pl-14 text-body-l outline-none placeholder:text-on-surface-variant focus-visible:outline-3 focus-visible:outline-secondary"
+          clearLabel={t('search.clear')}
+          autoFocus
         />
-        {filters.q && (
-          <button
-            type="button"
-            aria-label={t('search.clear')}
-            onClick={() => set({ q: '' })}
-            class="state-layer press-morph absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center"
-          >
-            <SvgIcon name="close-rounded" />
-          </button>
-        )}
       </form>
 
       <div class="scroll-row flex gap-2 overflow-x-auto" role="group" aria-label={t('search.filterCategory')}>
@@ -174,7 +153,8 @@ export default function SearchView({ locale, categories, brands }: Props) {
                     e.tag && <span class="absolute top-3 left-3 rounded-full bg-surface-container-lowest px-3 py-1 text-label-m font-medium">{t(`tag.${e.tag}`)}</span>
                   )}
                 </span>
-                <span class="flex items-start justify-between gap-2 px-2 pb-2">
+                <span class="@container px-2 pb-2">
+                  <span class="flex flex-col gap-1 @[15rem]:flex-row @[15rem]:items-start @[15rem]:justify-between @[15rem]:gap-2">
                   <span class="flex min-w-0 flex-col gap-1">
                     <span class="inline-flex items-center gap-2 text-label-m tracking-wide text-on-surface-variant uppercase">
                       {mark && <span class="contents" dangerouslySetInnerHTML={{ __html: mark.svg }} />}
@@ -182,7 +162,8 @@ export default function SearchView({ locale, categories, brands }: Props) {
                     </span>
                     <span class="text-title-m font-medium">{e.name}</span>
                   </span>
-                  <span class={`text-title-m ${e.soldOut ? 'text-on-surface-variant line-through' : 'text-primary'}`}>{price(e.price)}</span>
+                  <span class={`text-title-m whitespace-nowrap tabular-nums ${e.soldOut ? 'text-on-surface-variant line-through' : 'text-primary'}`}>{price(e.price)}</span>
+                  </span>
                 </span>
               </a>
               <span class="absolute top-4 right-4">
