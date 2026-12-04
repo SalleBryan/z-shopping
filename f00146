@@ -1,0 +1,481 @@
+[
+  { "id": "jordan-4-sail", "variants": [
+    { "color": "sail", "size": "39", "quantity": 0 }, { "color": "sail", "size": "40", "quantity": 0 },
+    { "color": "sail", "size": "41", "quantity": 0 }, { "color": "sail", "size": "42", "quantity": 0 },
+    { "color": "sail", "size": "43", "quantity": 0 }, { "color": "sail", "size": "44", "quantity": 0 },
+    { "color": "sail", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-11-cool-grey", "variants": [
+    { "color": "cool-grey", "size": "39", "quantity": 6 }, { "color": "cool-grey", "size": "40", "quantity": 4 },
+    { "color": "cool-grey", "size": "41", "quantity": 3 }, { "color": "cool-grey", "size": "42", "quantity": 0 },
+    { "color": "cool-grey", "size": "43", "quantity": 0 }, { "color": "cool-grey", "size": "44", "quantity": 2 },
+    { "color": "cool-grey", "size": "45", "quantity": 8 }
+  ] },
+  { "id": "tipped-johnny-collar-polo", "variants": [
+    { "color": "black", "size": "S", "quantity": 0 }, { "color": "black", "size": "M", "quantity": 1 },
+    { "color": "white", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "nike-dunk-low-fat-lace-navy", "variants": [
+    { "color": "navy-cream", "size": "39", "quantity": 0 }, { "color": "navy-cream", "size": "40", "quantity": 0 },
+    { "color": "navy-cream", "size": "41", "quantity": 0 }, { "color": "navy-cream", "size": "42", "quantity": 0 },
+    { "color": "navy-cream", "size": "43", "quantity": 0 }, { "color": "navy-cream", "size": "44", "quantity": 0 },
+    { "color": "navy-cream", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-dunk-low-panda-fat-lace", "variants": [
+    { "color": "black-white", "size": "39", "quantity": 0 }, { "color": "black-white", "size": "40", "quantity": 0 },
+    { "color": "black-white", "size": "41", "quantity": 0 }, { "color": "black-white", "size": "42", "quantity": 0 },
+    { "color": "black-white", "size": "43", "quantity": 0 }, { "color": "black-white", "size": "44", "quantity": 0 },
+    { "color": "black-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-dunk-low-neutral-olive", "variants": [
+    { "color": "olive", "size": "39", "quantity": 0 }, { "color": "olive", "size": "40", "quantity": 0 },
+    { "color": "olive", "size": "41", "quantity": 0 }, { "color": "olive", "size": "42", "quantity": 0 },
+    { "color": "olive", "size": "43", "quantity": 0 }, { "color": "olive", "size": "44", "quantity": 0 },
+    { "color": "olive", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-sb-dunk-low-orange-navy", "variants": [
+    { "color": "orange-navy", "size": "39", "quantity": 0 }, { "color": "orange-navy", "size": "40", "quantity": 0 },
+    { "color": "orange-navy", "size": "41", "quantity": 0 }, { "color": "orange-navy", "size": "42", "quantity": 0 },
+    { "color": "orange-navy", "size": "43", "quantity": 0 }, { "color": "orange-navy", "size": "44", "quantity": 0 },
+    { "color": "orange-navy", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-dunk-low-wheat", "variants": [
+    { "color": "wheat", "size": "39", "quantity": 0 }, { "color": "wheat", "size": "40", "quantity": 0 },
+    { "color": "wheat", "size": "41", "quantity": 0 }, { "color": "wheat", "size": "42", "quantity": 0 },
+    { "color": "wheat", "size": "43", "quantity": 0 }, { "color": "wheat", "size": "44", "quantity": 0 },
+    { "color": "wheat", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-dunk-low-team-red-pink", "variants": [
+    { "color": "red-pink", "size": "39", "quantity": 0 }, { "color": "red-pink", "size": "40", "quantity": 0 },
+    { "color": "red-pink", "size": "41", "quantity": 0 }, { "color": "red-pink", "size": "42", "quantity": 0 },
+    { "color": "red-pink", "size": "43", "quantity": 0 }, { "color": "red-pink", "size": "44", "quantity": 0 },
+    { "color": "red-pink", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-1-mid-canyon-rust", "variants": [
+    { "color": "canyon-rust", "size": "39", "quantity": 0 }, { "color": "canyon-rust", "size": "40", "quantity": 0 },
+    { "color": "canyon-rust", "size": "41", "quantity": 0 }, { "color": "canyon-rust", "size": "42", "quantity": 0 },
+    { "color": "canyon-rust", "size": "43", "quantity": 0 }, { "color": "canyon-rust", "size": "44", "quantity": 0 },
+    { "color": "canyon-rust", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "puma-suede-xl-black-white", "variants": [
+    { "color": "black-white", "size": "39", "quantity": 0 }, { "color": "black-white", "size": "40", "quantity": 0 },
+    { "color": "black-white", "size": "41", "quantity": 0 }, { "color": "black-white", "size": "42", "quantity": 0 },
+    { "color": "black-white", "size": "43", "quantity": 0 }, { "color": "black-white", "size": "44", "quantity": 0 },
+    { "color": "black-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "gucci-patent-horsebit-loafer", "variants": [
+    { "color": "black", "size": "39", "quantity": 0 }, { "color": "black", "size": "40", "quantity": 0 },
+    { "color": "black", "size": "41", "quantity": 0 }, { "color": "black", "size": "42", "quantity": 0 },
+    { "color": "black", "size": "43", "quantity": 0 }, { "color": "black", "size": "44", "quantity": 0 },
+    { "color": "black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-4-grey-blue", "variants": [
+    { "color": "grey-blue", "size": "39", "quantity": 0 }, { "color": "grey-blue", "size": "40", "quantity": 0 },
+    { "color": "grey-blue", "size": "41", "quantity": 0 }, { "color": "grey-blue", "size": "42", "quantity": 0 },
+    { "color": "grey-blue", "size": "43", "quantity": 0 }, { "color": "grey-blue", "size": "44", "quantity": 0 },
+    { "color": "grey-blue", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "denim-platform-slide", "variants": [
+    { "color": "powder-blue", "size": "39", "quantity": 0 }, { "color": "powder-blue", "size": "40", "quantity": 0 },
+    { "color": "powder-blue", "size": "41", "quantity": 0 }, { "color": "powder-blue", "size": "42", "quantity": 0 },
+    { "color": "powder-blue", "size": "43", "quantity": 0 }, { "color": "powder-blue", "size": "44", "quantity": 0 },
+    { "color": "powder-blue", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "adidas-adimatic-grey", "variants": [
+    { "color": "grey-white", "size": "39", "quantity": 0 }, { "color": "grey-white", "size": "40", "quantity": 0 },
+    { "color": "grey-white", "size": "41", "quantity": 0 }, { "color": "grey-white", "size": "42", "quantity": 0 },
+    { "color": "grey-white", "size": "43", "quantity": 0 }, { "color": "grey-white", "size": "44", "quantity": 0 },
+    { "color": "grey-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jewelled-cross-slide", "variants": [
+    { "color": "black", "size": "39", "quantity": 0 }, { "color": "black", "size": "40", "quantity": 0 },
+    { "color": "black", "size": "41", "quantity": 0 }, { "color": "black", "size": "42", "quantity": 0 },
+    { "color": "black", "size": "43", "quantity": 0 }, { "color": "black", "size": "44", "quantity": 0 },
+    { "color": "black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-4-off-white-sail", "variants": [
+    { "color": "sail", "size": "39", "quantity": 0 }, { "color": "sail", "size": "40", "quantity": 0 },
+    { "color": "sail", "size": "41", "quantity": 0 }, { "color": "sail", "size": "42", "quantity": 0 },
+    { "color": "sail", "size": "43", "quantity": 0 }, { "color": "sail", "size": "44", "quantity": 0 },
+    { "color": "sail", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-1-low-travis-scott-mocha", "variants": [
+    { "color": "mocha", "size": "39", "quantity": 0 }, { "color": "mocha", "size": "40", "quantity": 0 },
+    { "color": "mocha", "size": "41", "quantity": 0 }, { "color": "mocha", "size": "42", "quantity": 0 },
+    { "color": "mocha", "size": "43", "quantity": 0 }, { "color": "mocha", "size": "44", "quantity": 0 },
+    { "color": "mocha", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-air-max-95-midnight-navy", "variants": [
+    { "color": "midnight-navy", "size": "39", "quantity": 0 }, { "color": "midnight-navy", "size": "40", "quantity": 0 },
+    { "color": "midnight-navy", "size": "41", "quantity": 0 }, { "color": "midnight-navy", "size": "42", "quantity": 0 },
+    { "color": "midnight-navy", "size": "43", "quantity": 0 }, { "color": "midnight-navy", "size": "44", "quantity": 0 },
+    { "color": "midnight-navy", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "vans-old-skool-black-white", "variants": [
+    { "color": "black-white", "size": "39", "quantity": 0 }, { "color": "black-white", "size": "40", "quantity": 0 },
+    { "color": "black-white", "size": "41", "quantity": 0 }, { "color": "black-white", "size": "42", "quantity": 0 },
+    { "color": "black-white", "size": "43", "quantity": 0 }, { "color": "black-white", "size": "44", "quantity": 0 },
+    { "color": "black-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-air-force-1-07-black", "variants": [
+    { "color": "black", "size": "39", "quantity": 0 }, { "color": "black", "size": "40", "quantity": 0 },
+    { "color": "black", "size": "41", "quantity": 0 }, { "color": "black", "size": "42", "quantity": 0 },
+    { "color": "black", "size": "43", "quantity": 0 }, { "color": "black", "size": "44", "quantity": 0 },
+    { "color": "black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-nocta-glide-red", "variants": [
+    { "color": "university-red", "size": "39", "quantity": 0 }, { "color": "university-red", "size": "40", "quantity": 0 },
+    { "color": "university-red", "size": "41", "quantity": 0 }, { "color": "university-red", "size": "42", "quantity": 0 },
+    { "color": "university-red", "size": "43", "quantity": 0 }, { "color": "university-red", "size": "44", "quantity": 0 },
+    { "color": "university-red", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "louis-vuitton-damier-slide", "variants": [
+    { "color": "black-white", "size": "39", "quantity": 0 }, { "color": "black-white", "size": "40", "quantity": 0 },
+    { "color": "black-white", "size": "41", "quantity": 0 }, { "color": "black-white", "size": "42", "quantity": 0 },
+    { "color": "black-white", "size": "43", "quantity": 0 }, { "color": "black-white", "size": "44", "quantity": 0 },
+    { "color": "black-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-4-grey-black", "variants": [
+    { "color": "grey-black", "size": "39", "quantity": 0 }, { "color": "grey-black", "size": "40", "quantity": 0 },
+    { "color": "grey-black", "size": "41", "quantity": 0 }, { "color": "grey-black", "size": "42", "quantity": 0 },
+    { "color": "grey-black", "size": "43", "quantity": 0 }, { "color": "grey-black", "size": "44", "quantity": 0 },
+    { "color": "grey-black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-air-force-1-tiffany-blue", "variants": [
+    { "color": "tiffany-blue", "size": "39", "quantity": 0 }, { "color": "tiffany-blue", "size": "40", "quantity": 0 },
+    { "color": "tiffany-blue", "size": "41", "quantity": 0 }, { "color": "tiffany-blue", "size": "42", "quantity": 0 },
+    { "color": "tiffany-blue", "size": "43", "quantity": 0 }, { "color": "tiffany-blue", "size": "44", "quantity": 0 },
+    { "color": "tiffany-blue", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-1-high-black-patent", "variants": [
+    { "color": "black", "size": "39", "quantity": 0 }, { "color": "black", "size": "40", "quantity": 0 },
+    { "color": "black", "size": "41", "quantity": 0 }, { "color": "black", "size": "42", "quantity": 0 },
+    { "color": "black", "size": "43", "quantity": 0 }, { "color": "black", "size": "44", "quantity": 0 },
+    { "color": "black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "nike-air-force-1-olive-stripe", "variants": [
+    { "color": "olive-cream", "size": "39", "quantity": 0 }, { "color": "olive-cream", "size": "40", "quantity": 0 },
+    { "color": "olive-cream", "size": "41", "quantity": 0 }, { "color": "olive-cream", "size": "42", "quantity": 0 },
+    { "color": "olive-cream", "size": "43", "quantity": 0 }, { "color": "olive-cream", "size": "44", "quantity": 0 },
+    { "color": "olive-cream", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-1-high-pink-black", "variants": [
+    { "color": "pink-black", "size": "39", "quantity": 0 }, { "color": "pink-black", "size": "40", "quantity": 0 },
+    { "color": "pink-black", "size": "41", "quantity": 0 }, { "color": "pink-black", "size": "42", "quantity": 0 },
+    { "color": "pink-black", "size": "43", "quantity": 0 }, { "color": "pink-black", "size": "44", "quantity": 0 },
+    { "color": "pink-black", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "strap-court-sneaker-grey", "variants": [
+    { "color": "grey-white", "size": "39", "quantity": 0 }, { "color": "grey-white", "size": "40", "quantity": 0 },
+    { "color": "grey-white", "size": "41", "quantity": 0 }, { "color": "grey-white", "size": "42", "quantity": 0 },
+    { "color": "grey-white", "size": "43", "quantity": 0 }, { "color": "grey-white", "size": "44", "quantity": 0 },
+    { "color": "grey-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "adidas-campus-00s", "variants": [
+    { "color": "grey-white", "size": "39", "quantity": 0 }, { "color": "grey-white", "size": "40", "quantity": 0 },
+    { "color": "grey-white", "size": "41", "quantity": 0 }, { "color": "grey-white", "size": "42", "quantity": 0 },
+    { "color": "grey-white", "size": "43", "quantity": 0 }, { "color": "grey-white", "size": "44", "quantity": 0 },
+    { "color": "grey-white", "size": "45", "quantity": 0 }, { "color": "black-white", "size": "39", "quantity": 0 },
+    { "color": "black-white", "size": "40", "quantity": 0 }, { "color": "black-white", "size": "41", "quantity": 0 },
+    { "color": "black-white", "size": "42", "quantity": 0 }, { "color": "black-white", "size": "43", "quantity": 0 },
+    { "color": "black-white", "size": "44", "quantity": 0 }, { "color": "black-white", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "caged-chain-flap-bag", "variants": [
+    { "color": "pink-gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "quilted-denim-chain-bag", "variants": [
+    { "color": "denim-blue", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "louis-vuitton-monogram-eclipse-messenger", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "louis-vuitton-monogram-pochette-grey", "variants": [
+    { "color": "grey", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "louis-vuitton-messenger-blue", "variants": [
+    { "color": "blue", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "iridescent-cloud-tote", "variants": [
+    { "color": "iridescent", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "signature-horseshoe-chain-bag", "variants": [
+    { "color": "tan", "size": "one-size", "quantity": 0 }, { "color": "pink", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "leather-camera-pouch", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "butterfly-mesh-tote", "variants": [
+    { "color": "grey", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "crochet-rope-tote", "variants": [
+    { "color": "cream-black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "check-buckle-backpack", "variants": [
+    { "color": "graphite", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "gucci-gg-embossed-crossbody", "variants": [
+    { "color": "navy", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "embossed-monogram-crossbody", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "lacoste-embossed-crossbody", "variants": [
+    { "color": "navy", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "richard-mille-iced-skeleton-blue", "variants": [
+    { "color": "blue", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "casio-gold-gift-set", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "casio-black-gift-set", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "gold-statement-chronograph", "variants": [
+    { "color": "gold-black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "hublot-big-bang-black", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "hublot-big-bang-tan-strap", "variants": [
+    { "color": "black-tan", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "hublot-spirit-of-big-bang-steel", "variants": [
+    { "color": "steel", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "hublot-big-bang-rose-gold", "variants": [
+    { "color": "rose-gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "smartwatch-strap-set", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "t55-pro-max-smartwatch-set", "variants": [
+    { "color": "white", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "chronograph-bracelet-set-brown", "variants": [
+    { "color": "brown", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "minimal-watch-bead-set", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "leather-strap-chronograph", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "two-tone-couple-watches", "variants": [
+    { "color": "steel-gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "heart-chain-bracelet-stack", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "star-heart-chain-stack", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "pearl-coin-bracelet-stack", "variants": [
+    { "color": "gold-pearl", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "sparkle-bangle-stack", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "gold-ring-set", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "crystal-cross-pendant", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }, { "color": "pink", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "beaded-charm-bracelet-stack", "variants": [
+    { "color": "white", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "black-bead-bow-bracelet", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "rhinestone-layered-necklace-set", "variants": [
+    { "color": "silver", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "cross-chain-set", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }, { "color": "gold", "size": "one-size", "quantity": 0 },
+    { "color": "silver", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "puffy-heart-pendant", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "magnetic-couple-pendants", "variants": [
+    { "color": "black-silver", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "balenciaga-logo-cap", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "m-logo-cap", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }, { "color": "brown", "size": "one-size", "quantity": 0 },
+    { "color": "white", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "ny-script-cap", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }, { "color": "brown", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "script-logo-cap", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 0 }, { "color": "beige", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "chrome-hearts-cross-beanie", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "side-stripe-track-trousers", "variants": [
+    { "color": "black", "size": "XS", "quantity": 0 }, { "color": "black", "size": "S", "quantity": 0 },
+    { "color": "black", "size": "M", "quantity": 0 }, { "color": "black", "size": "L", "quantity": 0 },
+    { "color": "black", "size": "XL", "quantity": 0 }, { "color": "olive", "size": "XS", "quantity": 0 },
+    { "color": "olive", "size": "S", "quantity": 0 }, { "color": "olive", "size": "M", "quantity": 0 },
+    { "color": "olive", "size": "L", "quantity": 0 }, { "color": "olive", "size": "XL", "quantity": 0 },
+    { "color": "charcoal", "size": "XS", "quantity": 0 }, { "color": "charcoal", "size": "S", "quantity": 0 },
+    { "color": "charcoal", "size": "M", "quantity": 0 }, { "color": "charcoal", "size": "L", "quantity": 0 },
+    { "color": "charcoal", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "adidas-real-madrid-dragon-jersey", "variants": [
+    { "color": "cream", "size": "XS", "quantity": 0 }, { "color": "cream", "size": "S", "quantity": 0 },
+    { "color": "cream", "size": "M", "quantity": 0 }, { "color": "cream", "size": "L", "quantity": 0 },
+    { "color": "cream", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "nike-fc-barcelona-mint-jersey", "variants": [
+    { "color": "mint", "size": "XS", "quantity": 0 }, { "color": "mint", "size": "S", "quantity": 0 },
+    { "color": "mint", "size": "M", "quantity": 0 }, { "color": "mint", "size": "L", "quantity": 0 },
+    { "color": "mint", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "nike-fc-barcelona-coral-jersey", "variants": [
+    { "color": "coral", "size": "XS", "quantity": 0 }, { "color": "coral", "size": "S", "quantity": 0 },
+    { "color": "coral", "size": "M", "quantity": 0 }, { "color": "coral", "size": "L", "quantity": 0 },
+    { "color": "coral", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "nike-fc-barcelona-pink-jersey", "variants": [
+    { "color": "pink-yellow", "size": "XS", "quantity": 0 }, { "color": "pink-yellow", "size": "S", "quantity": 0 },
+    { "color": "pink-yellow", "size": "M", "quantity": 0 }, { "color": "pink-yellow", "size": "L", "quantity": 0 },
+    { "color": "pink-yellow", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "adidas-real-madrid-home-jersey", "variants": [
+    { "color": "white", "size": "XS", "quantity": 0 }, { "color": "white", "size": "S", "quantity": 0 },
+    { "color": "white", "size": "M", "quantity": 0 }, { "color": "white", "size": "L", "quantity": 0 },
+    { "color": "white", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "adidas-real-madrid-black-jersey", "variants": [
+    { "color": "black", "size": "XS", "quantity": 0 }, { "color": "black", "size": "S", "quantity": 0 },
+    { "color": "black", "size": "M", "quantity": 0 }, { "color": "black", "size": "L", "quantity": 0 },
+    { "color": "black", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "jordan-psg-blue-jersey", "variants": [
+    { "color": "royal-blue", "size": "XS", "quantity": 0 }, { "color": "royal-blue", "size": "S", "quantity": 0 },
+    { "color": "royal-blue", "size": "M", "quantity": 0 }, { "color": "royal-blue", "size": "L", "quantity": 0 },
+    { "color": "royal-blue", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "check-tailored-trousers", "variants": [
+    { "color": "grey-check", "size": "XS", "quantity": 0 }, { "color": "grey-check", "size": "S", "quantity": 0 },
+    { "color": "grey-check", "size": "M", "quantity": 0 }, { "color": "grey-check", "size": "L", "quantity": 0 },
+    { "color": "grey-check", "size": "XL", "quantity": 0 }, { "color": "black-check", "size": "XS", "quantity": 0 },
+    { "color": "black-check", "size": "S", "quantity": 0 }, { "color": "black-check", "size": "M", "quantity": 0 },
+    { "color": "black-check", "size": "L", "quantity": 0 }, { "color": "black-check", "size": "XL", "quantity": 0 },
+    { "color": "red-tartan", "size": "XS", "quantity": 0 }, { "color": "red-tartan", "size": "S", "quantity": 0 },
+    { "color": "red-tartan", "size": "M", "quantity": 0 }, { "color": "red-tartan", "size": "L", "quantity": 0 },
+    { "color": "red-tartan", "size": "XL", "quantity": 0 }, { "color": "brown-check", "size": "XS", "quantity": 0 },
+    { "color": "brown-check", "size": "S", "quantity": 0 }, { "color": "brown-check", "size": "M", "quantity": 0 },
+    { "color": "brown-check", "size": "L", "quantity": 0 }, { "color": "brown-check", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "character-jacquard-sweater", "variants": [
+    { "color": "blue-bear", "size": "XS", "quantity": 0 }, { "color": "blue-bear", "size": "S", "quantity": 0 },
+    { "color": "blue-bear", "size": "M", "quantity": 0 }, { "color": "blue-bear", "size": "L", "quantity": 0 },
+    { "color": "blue-bear", "size": "XL", "quantity": 0 }, { "color": "green-bears", "size": "XS", "quantity": 0 },
+    { "color": "green-bears", "size": "S", "quantity": 0 }, { "color": "green-bears", "size": "M", "quantity": 0 },
+    { "color": "green-bears", "size": "L", "quantity": 0 }, { "color": "green-bears", "size": "XL", "quantity": 0 },
+    { "color": "grey-cat", "size": "XS", "quantity": 0 }, { "color": "grey-cat", "size": "S", "quantity": 0 },
+    { "color": "grey-cat", "size": "M", "quantity": 0 }, { "color": "grey-cat", "size": "L", "quantity": 0 },
+    { "color": "grey-cat", "size": "XL", "quantity": 0 }, { "color": "blue-shark", "size": "XS", "quantity": 0 },
+    { "color": "blue-shark", "size": "S", "quantity": 0 }, { "color": "blue-shark", "size": "M", "quantity": 0 },
+    { "color": "blue-shark", "size": "L", "quantity": 0 }, { "color": "blue-shark", "size": "XL", "quantity": 0 },
+    { "color": "grey-shark", "size": "XS", "quantity": 0 }, { "color": "grey-shark", "size": "S", "quantity": 0 },
+    { "color": "grey-shark", "size": "M", "quantity": 0 }, { "color": "grey-shark", "size": "L", "quantity": 0 },
+    { "color": "grey-shark", "size": "XL", "quantity": 0 }, { "color": "polar-bear", "size": "XS", "quantity": 0 },
+    { "color": "polar-bear", "size": "S", "quantity": 0 }, { "color": "polar-bear", "size": "M", "quantity": 0 },
+    { "color": "polar-bear", "size": "L", "quantity": 0 }, { "color": "polar-bear", "size": "XL", "quantity": 0 },
+    { "color": "grey-bear", "size": "XS", "quantity": 0 }, { "color": "grey-bear", "size": "S", "quantity": 0 },
+    { "color": "grey-bear", "size": "M", "quantity": 0 }, { "color": "grey-bear", "size": "L", "quantity": 0 },
+    { "color": "grey-bear", "size": "XL", "quantity": 0 }, { "color": "striped-bears", "size": "XS", "quantity": 0 },
+    { "color": "striped-bears", "size": "S", "quantity": 0 }, { "color": "striped-bears", "size": "M", "quantity": 0 },
+    { "color": "striped-bears", "size": "L", "quantity": 0 }, { "color": "striped-bears", "size": "XL", "quantity": 0 },
+    { "color": "smile", "size": "XS", "quantity": 0 }, { "color": "smile", "size": "S", "quantity": 0 },
+    { "color": "smile", "size": "M", "quantity": 0 }, { "color": "smile", "size": "L", "quantity": 0 },
+    { "color": "smile", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "heavyweight-oversized-tee", "variants": [
+    { "color": "oat", "size": "XS", "quantity": 0 }, { "color": "oat", "size": "S", "quantity": 0 },
+    { "color": "oat", "size": "M", "quantity": 0 }, { "color": "oat", "size": "L", "quantity": 0 },
+    { "color": "oat", "size": "XL", "quantity": 0 }, { "color": "red", "size": "XS", "quantity": 0 },
+    { "color": "red", "size": "S", "quantity": 0 }, { "color": "red", "size": "M", "quantity": 0 },
+    { "color": "red", "size": "L", "quantity": 0 }, { "color": "red", "size": "XL", "quantity": 0 },
+    { "color": "butter", "size": "XS", "quantity": 0 }, { "color": "butter", "size": "S", "quantity": 0 },
+    { "color": "butter", "size": "M", "quantity": 0 }, { "color": "butter", "size": "L", "quantity": 0 },
+    { "color": "butter", "size": "XL", "quantity": 0 }, { "color": "tan", "size": "XS", "quantity": 0 },
+    { "color": "tan", "size": "S", "quantity": 0 }, { "color": "tan", "size": "M", "quantity": 0 },
+    { "color": "tan", "size": "L", "quantity": 0 }, { "color": "tan", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "rhude-colour-block-set", "variants": [
+    { "color": "black-cream", "size": "XS", "quantity": 0 }, { "color": "black-cream", "size": "S", "quantity": 0 },
+    { "color": "black-cream", "size": "M", "quantity": 0 }, { "color": "black-cream", "size": "L", "quantity": 0 },
+    { "color": "black-cream", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "letter-print-hooded-puffer", "variants": [
+    { "color": "green-print", "size": "XS", "quantity": 0 }, { "color": "green-print", "size": "S", "quantity": 0 },
+    { "color": "green-print", "size": "M", "quantity": 0 }, { "color": "green-print", "size": "L", "quantity": 0 },
+    { "color": "green-print", "size": "XL", "quantity": 0 }, { "color": "brown-print", "size": "XS", "quantity": 0 },
+    { "color": "brown-print", "size": "S", "quantity": 0 }, { "color": "brown-print", "size": "M", "quantity": 0 },
+    { "color": "brown-print", "size": "L", "quantity": 0 }, { "color": "brown-print", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "adidas-aston-villa-jersey", "variants": [
+    { "color": "grey", "size": "XS", "quantity": 0 }, { "color": "grey", "size": "S", "quantity": 0 },
+    { "color": "grey", "size": "M", "quantity": 0 }, { "color": "grey", "size": "L", "quantity": 0 },
+    { "color": "grey", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "sketch-print-sweatshirt", "variants": [
+    { "color": "pale-blue", "size": "XS", "quantity": 0 }, { "color": "pale-blue", "size": "S", "quantity": 0 },
+    { "color": "pale-blue", "size": "M", "quantity": 0 }, { "color": "pale-blue", "size": "L", "quantity": 0 },
+    { "color": "pale-blue", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "lounge-sweat-set-grey", "variants": [
+    { "color": "grey", "size": "XS", "quantity": 0 }, { "color": "grey", "size": "S", "quantity": 0 },
+    { "color": "grey", "size": "M", "quantity": 0 }, { "color": "grey", "size": "L", "quantity": 0 },
+    { "color": "grey", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "jacquard-band-knit-polo", "variants": [
+    { "color": "cream", "size": "XS", "quantity": 0 }, { "color": "cream", "size": "S", "quantity": 0 },
+    { "color": "cream", "size": "M", "quantity": 0 }, { "color": "cream", "size": "L", "quantity": 0 },
+    { "color": "cream", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "wide-leg-stripe-trousers", "variants": [
+    { "color": "black", "size": "XS", "quantity": 0 }, { "color": "black", "size": "S", "quantity": 0 },
+    { "color": "black", "size": "M", "quantity": 0 }, { "color": "black", "size": "L", "quantity": 0 },
+    { "color": "black", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "printed-shirt-distressed-jeans-set", "variants": [
+    { "color": "black", "size": "XS", "quantity": 0 }, { "color": "black", "size": "S", "quantity": 0 },
+    { "color": "black", "size": "M", "quantity": 0 }, { "color": "black", "size": "L", "quantity": 0 },
+    { "color": "black", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "striped-knit-polo-set", "variants": [
+    { "color": "beige", "size": "XS", "quantity": 0 }, { "color": "beige", "size": "S", "quantity": 0 },
+    { "color": "beige", "size": "M", "quantity": 0 }, { "color": "beige", "size": "L", "quantity": 0 },
+    { "color": "beige", "size": "XL", "quantity": 0 }, { "color": "olive", "size": "XS", "quantity": 0 },
+    { "color": "olive", "size": "S", "quantity": 0 }, { "color": "olive", "size": "M", "quantity": 0 },
+    { "color": "olive", "size": "L", "quantity": 0 }, { "color": "olive", "size": "XL", "quantity": 0 },
+    { "color": "black", "size": "XS", "quantity": 0 }, { "color": "black", "size": "S", "quantity": 0 },
+    { "color": "black", "size": "M", "quantity": 0 }, { "color": "black", "size": "L", "quantity": 0 },
+    { "color": "black", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "textured-knit-polo", "variants": [
+    { "color": "burgundy", "size": "XS", "quantity": 0 }, { "color": "burgundy", "size": "S", "quantity": 0 },
+    { "color": "burgundy", "size": "M", "quantity": 0 }, { "color": "burgundy", "size": "L", "quantity": 0 },
+    { "color": "burgundy", "size": "XL", "quantity": 0 }, { "color": "brown", "size": "XS", "quantity": 0 },
+    { "color": "brown", "size": "S", "quantity": 0 }, { "color": "brown", "size": "M", "quantity": 0 },
+    { "color": "brown", "size": "L", "quantity": 0 }, { "color": "brown", "size": "XL", "quantity": 0 },
+    { "color": "beige", "size": "XS", "quantity": 0 }, { "color": "beige", "size": "S", "quantity": 0 },
+    { "color": "beige", "size": "M", "quantity": 0 }, { "color": "beige", "size": "L", "quantity": 0 },
+    { "color": "beige", "size": "XL", "quantity": 0 }
+  ] },
+  { "id": "striped-knit-sweater", "variants": [
+    { "color": "black-multi", "size": "XS", "quantity": 0 }, { "color": "black-multi", "size": "S", "quantity": 0 },
+    { "color": "black-multi", "size": "M", "quantity": 0 }, { "color": "black-multi", "size": "L", "quantity": 0 },
+    { "color": "black-multi", "size": "XL", "quantity": 0 }
+  ] }
+]

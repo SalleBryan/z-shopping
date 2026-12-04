@@ -1,0 +1,76 @@
+---
+// Language switcher: links to this same page in each language from src/data/locales.json.
+// Languages show a translate icon and a serif monogram, never a flag: flags
+// stand for countries, which choose the currency (see CountryPicker).
+import { Icon } from 'astro-icon/components';
+import { LOCALES, switchLocalePath } from '@/lib/i18n';
+import { useI18n } from '@/lib/page';
+
+const { t, locale } = useI18n(Astro);
+const current = LOCALES.find((l) => l.id === locale)!;
+// Query strings (search filters, order ids) are carried over by the script below.
+const path = Astro.url.pathname;
+---
+
+<div data-language-menu class="relative">
+  <button
+    type="button"
+    data-ripple
+    aria-haspopup="true"
+    aria-expanded="false"
+    aria-label={t('nav.languageCurrent', { language: current.label })}
+    data-tooltip={t('nav.languageCurrent', { language: current.label })}
+    class="state-layer press-morph inline-flex h-10 w-10 items-center justify-center gap-2 text-label-l font-medium text-on-surface-variant uppercase sm:h-11 sm:w-auto sm:pr-3 sm:pl-2"
+  >
+    <Icon name="material-symbols:translate-rounded" class="size-5" />
+    <span class="hidden tracking-[0.16em] sm:inline">{current.id}</span>
+  </button>
+  <ul
+    data-language-list
+    aria-label={t('language.choose')}
+    class="invisible absolute top-13 right-0 z-50 min-w-48 origin-top-right scale-90 rounded-lg bg-surface-container p-1.5 opacity-0 shadow-[0_4px_8px_3px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.18)] transition-[opacity,scale,visibility] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) data-[open]:visible data-[open]:scale-100 data-[open]:opacity-100"
+  >
+    {
+      LOCALES.map((l) => (
+        <li>
+          <a
+            href={switchLocalePath(path, l.id)}
+            hreflang={l.id}
+            lang={l.id}
+            data-locale-link
+            aria-current={l.id === locale ? 'true' : undefined}
+            class="state-layer flex h-12 items-center gap-3 rounded-[10px] px-2.5 text-label-l aria-[current=true]:bg-secondary-container aria-[current=true]:text-on-secondary-container"
+          >
+            <span class="grid size-8 shrink-0 place-items-center rounded-full border border-outline-variant font-display text-title-m uppercase">{l.id}</span>
+            <span class="flex-1">{l.label}</span>
+            {l.id === locale && <Icon name="material-symbols:check-rounded" class="size-5" />}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-language-menu]').forEach((root) => {
+    const button = root.querySelector('button')!;
+    const list = root.querySelector<HTMLElement>('[data-language-list]')!;
+    const set = (open: boolean) => {
+      list.toggleAttribute('data-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      if (open) list.querySelector<HTMLElement>('[aria-current]')?.focus();
+    };
+    // Keep filters and ids such as ?id= when switching language.
+    root.querySelectorAll<HTMLAnchorElement>('[data-locale-link]').forEach((a) => (a.search = location.search));
+    button.addEventListener('click', () => set(!list.hasAttribute('data-open')));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && list.hasAttribute('data-open')) {
+        set(false);
+        button.focus();
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!root.contains(e.target as Node)) set(false);
+    });
+  });
+</script>

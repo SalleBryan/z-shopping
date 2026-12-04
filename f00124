@@ -1,0 +1,90 @@
+---
+// A piece in a grid or carousel, set like a lookbook page: a tall photo with
+// no card around it, the second photo fading in on hover, the colours it
+// comes in as small dots, then brand, name and price. The heart sits on the
+// photo, outside the link (a button cannot live inside an <a>).
+import Price from '@/components/Price.astro';
+import { Image, getImage } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import FavoriteButton from '@/components/islands/FavoriteButton';
+import { getAvailability, getBrandMap } from '@/lib/catalog';
+import { isSoldOut } from '@/lib/inventory';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  product: CollectionEntry<'products'>;
+  /** Fixed width for horizontal carousels. */
+  compact?: boolean;
+  /** Larger editorial card with the description underneath (Idea/1). */
+  editorial?: boolean;
+  eager?: boolean;
+}
+
+const { product, compact = false, editorial = false, eager = false } = Astro.props;
+const { t, l, href, locale } = useI18n(Astro);
+const p = product.data;
+const brand = (await getBrandMap()).get(p.brand)!;
+const soldOut = isSoldOut((await getAvailability())[p.id], p.colors.map((c) => c.id), p.sizes);
+const cover = p.images[0]!;
+const second = p.images[1];
+const path = `/products/${p.id}/`;
+const thumb = await getImage({ src: cover.src, width: 480, height: 480, fit: 'cover' });
+const DOTS = 4;
+const sizes = compact ? '16rem' : editorial ? '(min-width: 1024px) 33vw, 100vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw';
+const widths = editorial ? [480, 800] : [320, 480, 640];
+---
+
+<div class:list={['group relative', compact ? 'w-56 shrink-0 sm:w-64' : 'w-full']}>
+  <a href={href(path)} class="flex h-full flex-col gap-3 rounded-2xl outline-offset-4">
+    <div class:list={['relative overflow-hidden rounded-2xl bg-surface-container', editorial ? 'aspect-square md:aspect-[4/5]' : 'aspect-[4/5]']} data-vt-product={p.id}>
+      <Image
+        src={cover.src}
+        alt={l(cover.alt)}
+        widths={widths}
+        sizes={sizes}
+        loading={eager ? 'eager' : 'lazy'}
+        class:list={['absolute inset-0 size-full object-cover transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-[1.04]', second && 'group-hover:opacity-0', soldOut && 'opacity-60 grayscale']}
+      />
+      {
+        second && (
+          <Image
+            src={second.src}
+            alt=""
+            widths={widths}
+            sizes={sizes}
+            loading="lazy"
+            class:list={['absolute inset-0 size-full scale-[1.04] object-cover opacity-0 transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-100 group-hover:opacity-100', soldOut && 'grayscale']}
+          />
+        )
+      }
+      {
+        soldOut ? (
+          <span class="absolute top-3 left-3 max-w-[calc(100%-4rem)] truncate rounded-full bg-inverse-surface px-2.5 py-1 text-label-s font-medium tracking-[0.1em] text-inverse-on-surface uppercase sm:px-3 sm:tracking-[0.16em]">{t('product.soldOut')}</span>
+        ) : (
+          p.tag && <span class="absolute top-3 left-3 max-w-[calc(100%-4rem)] truncate rounded-full bg-surface/85 px-2.5 py-1 text-label-s font-medium tracking-[0.1em] text-on-surface uppercase backdrop-blur sm:px-3 sm:tracking-[0.16em]">{t(`tag.${p.tag}`)}</span>
+        )
+      }
+      {
+        p.colors.length > 1 && (
+          <span class="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-surface/85 py-1 pr-2 pl-1.5 backdrop-blur" aria-label={t('catalog.colours', { count: p.colors.length })}>
+            {p.colors.slice(0, DOTS).map((c) => (
+              <svg viewBox="0 0 12 12" class="size-3" aria-hidden="true">
+                <circle cx="6" cy="6" r="5.5" fill={c.hex} stroke="currentColor" stroke-opacity="0.25" />
+              </svg>
+            ))}
+            {p.colors.length > DOTS && <span class="text-label-s text-on-surface-variant">+{p.colors.length - DOTS}</span>}
+          </span>
+        )
+      }
+    </div>
+    <div class="lux-card-text flex flex-col gap-1 px-1 pb-1">
+      <span class="truncate text-label-s tracking-[0.22em] text-on-surface-variant uppercase">{brand.name}</span>
+      <span class:list={['font-display leading-snug text-balance decoration-outline-variant underline-offset-4 group-hover:underline', editorial ? 'text-headline-s' : 'line-clamp-2 text-title-l']}>{l(p.name)}</span>
+      {editorial && <span class="line-clamp-2 text-body-m text-on-surface-variant">{l(p.description)}</span>}
+      <Price amount={p.price} class:list={['text-title-s', soldOut ? 'text-on-surface-variant line-through' : 'text-on-surface']} />
+    </div>
+  </a>
+  <span class="absolute top-2.5 right-2.5">
+    <FavoriteButton client:visible size="sm" locale={locale} item={{ id: p.id, name: p.name, brand: brand.name, price: p.price, image: thumb.src, alt: cover.alt, path }} />
+  </span>
+</div>

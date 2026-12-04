@@ -1,0 +1,5713 @@
+[
+  {
+    "id": "amiri-ma-1-low",
+    "name": "MA-1 Low Top",
+    "brand": "amiri",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 690,
+    "description": {
+      "en": "A chunky low-top in white and black leather with a padded tongue and a cushioned rubber sole.",
+      "fr": "Une basket basse massive en cuir blanc et noir, avec languette rembourrée et semelle en caoutchouc amortissante."
+    },
+    "colors": [
+      {
+        "id": "white-black",
+        "label": {
+          "en": "White / Black",
+          "fr": "Blanc / Noir"
+        },
+        "hex": "#f2f0ea"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/amiri-ma-1-low-1.webp",
+        "alt": {
+          "en": "White and black Amiri MA-1 low-top sneaker on a grey sofa",
+          "fr": "Basket basse Amiri MA-1 blanche et noire sur un canapé gris"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/amiri-ma-1-low-2.webp",
+        "alt": {
+          "en": "Pair of Amiri MA-1 sneakers on their box",
+          "fr": "Paire de baskets Amiri MA-1 posées sur leur boîte"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/amiri-ma-1-low-3.webp",
+        "alt": {
+          "en": "Amiri MA-1 sneakers from the side on a white background",
+          "fr": "Baskets Amiri MA-1 de profil sur fond blanc"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/amiri-ma-1-low-4.webp",
+        "alt": {
+          "en": "Close-up of an Amiri MA-1 sneaker with a cream sole",
+          "fr": "Gros plan d'une basket Amiri MA-1 à semelle crème"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/amiri-ma-1-low-5.jpg",
+        "alt": {
+          "en": "Pair of Amiri MA-1 sneakers, front and side",
+          "fr": "Paire de baskets Amiri MA-1, de face et de profil"
+        }
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "jordan-1-low-black-white",
+    "name": "Air Jordan 1 Low",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 120,
+    "description": {
+      "en": "The classic low-cut silhouette in a crisp black and white colourway.",
+      "fr": "La silhouette basse classique dans un coloris noir et blanc net."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#1d1d1d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-low-black-white.avif",
+        "alt": {
+          "en": "Black and white Air Jordan 1 Low sneaker",
+          "fr": "Basket Air Jordan 1 Low noire et blanche"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "air-force-1-07-white",
+    "name": "Air Force 1 '07",
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 115,
+    "description": {
+      "en": "All-white leather and an Air-cushioned sole: the everyday icon.",
+      "fr": "Cuir entièrement blanc et semelle à amorti Air : l'icône du quotidien."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#ffffff"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/air-force-1-07-white.avif",
+        "alt": {
+          "en": "All-white Nike Air Force 1 '07 sneaker",
+          "fr": "Basket Nike Air Force 1 '07 entièrement blanche"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/air-force-1-07-white-extra-2.jpg",
+        "alt": {
+          "en": "Nike Air Force 1 '07",
+          "fr": "Air Force 1 '07 Nike"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "air-force-1-black-white",
+    "name": "Air Force 1 Low",
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 120,
+    "description": {
+      "en": "White leather upper with black overlays and a bold black swoosh.",
+      "fr": "Tige en cuir blanc avec empiècements noirs et un swoosh noir affirmé."
+    },
+    "colors": [
+      {
+        "id": "white-black",
+        "label": {
+          "en": "White / Black",
+          "fr": "Blanc / Noir"
+        },
+        "hex": "#f5f5f5"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/air-force-1-black-white.avif",
+        "alt": {
+          "en": "White Nike Air Force 1 with black swoosh and overlays",
+          "fr": "Nike Air Force 1 blanche avec swoosh et empiècements noirs"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-1-high-black-gold",
+    "name": "Air Jordan 1 High Patent",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 180,
+    "description": {
+      "en": "Glossy black patent leather with metallic gold accents.",
+      "fr": "Cuir verni noir brillant et détails dorés métallisés."
+    },
+    "colors": [
+      {
+        "id": "black-gold",
+        "label": {
+          "en": "Black / Gold",
+          "fr": "Noir / Or"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-high-black-gold.jpg",
+        "alt": {
+          "en": "Black patent Air Jordan 1 High with gold swoosh",
+          "fr": "Air Jordan 1 High vernie noire avec swoosh doré"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-1-mid-black-white",
+    "name": "Air Jordan 1 Mid",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 130,
+    "description": {
+      "en": "A mid-cut Jordan 1 in black and white leather.",
+      "fr": "Une Jordan 1 mi-montante en cuir noir et blanc."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#1d1d1d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-mid-black-white.jpg",
+        "alt": {
+          "en": "Black and white Air Jordan 1 Mid sneaker",
+          "fr": "Basket Air Jordan 1 Mid noire et blanche"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-4-white-blue",
+    "name": "Air Jordan 4 Retro",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 210,
+    "description": {
+      "en": "White leather with blue and red details and a visible Air unit.",
+      "fr": "Cuir blanc avec détails bleus et rouges et une unité Air visible."
+    },
+    "colors": [
+      {
+        "id": "white-blue",
+        "label": {
+          "en": "White / Blue",
+          "fr": "Blanc / Bleu"
+        },
+        "hex": "#3d6fb4"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-4-white-blue.avif",
+        "alt": {
+          "en": "White Air Jordan 4 with blue and red accents",
+          "fr": "Air Jordan 4 blanche avec détails bleus et rouges"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "jordan-4-sail",
+    "name": "Air Jordan 4 Sail",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 210,
+    "description": {
+      "en": "Soft sail and cream tones on the Jordan 4 shape.",
+      "fr": "Des tons écru et crème tout en douceur sur la forme Jordan 4."
+    },
+    "colors": [
+      {
+        "id": "sail",
+        "label": {
+          "en": "Sail",
+          "fr": "Écru"
+        },
+        "hex": "#e9e4d6"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-4-sail.webp",
+        "alt": {
+          "en": "Cream and sail Air Jordan 4 sneaker",
+          "fr": "Basket Air Jordan 4 crème et écru"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-11-cool-grey",
+    "name": "Air Jordan 11 Cool Grey",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 230,
+    "description": {
+      "en": "Grey suede and patent leather on an icy translucent sole.",
+      "fr": "Daim gris et cuir verni sur une semelle translucide glacée."
+    },
+    "colors": [
+      {
+        "id": "cool-grey",
+        "label": {
+          "en": "Cool Grey",
+          "fr": "Gris froid"
+        },
+        "hex": "#8a8d93"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-11-cool-grey-1.webp",
+        "alt": {
+          "en": "Pair of grey Air Jordan 11 sneakers with icy soles",
+          "fr": "Paire d'Air Jordan 11 grises à semelles glacées"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "jordan-courtside-23-green",
+    "name": "Jordan Courtside 23",
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 110,
+    "description": {
+      "en": "A military green high-top with an orange heel pull.",
+      "fr": "Une montante vert militaire avec une tirette orange au talon."
+    },
+    "colors": [
+      {
+        "id": "military-green",
+        "label": {
+          "en": "Military Green",
+          "fr": "Vert militaire"
+        },
+        "hex": "#4b4a2c"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-courtside-23-green.jpg",
+        "alt": {
+          "en": "Military green Jordan Courtside 23 high-top",
+          "fr": "Jordan Courtside 23 montante vert militaire"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "balenciaga-speed",
+    "name": "Speed Trainer",
+    "brand": "balenciaga",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 790,
+    "description": {
+      "en": "A black knit sock trainer on a sculpted sole.",
+      "fr": "Une basket chaussette en maille noire sur une semelle sculptée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/balenciaga-speed-1.webp",
+        "alt": {
+          "en": "Black Balenciaga Speed sock trainer",
+          "fr": "Basket chaussette Balenciaga Speed noire"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/balenciaga-speed-2.avif",
+        "alt": {
+          "en": "Pair of black Balenciaga Speed trainers",
+          "fr": "Paire de baskets Balenciaga Speed noires"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "dior-oblique-sneaker",
+    "name": {
+      "en": "Oblique Low Sneaker",
+      "fr": "Basket basse Oblique"
+    },
+    "brand": "dior",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 950,
+    "description": {
+      "en": "Low-top canvas sneaker with the Oblique jacquard and a white platform sole.",
+      "fr": "Basket basse en toile jacquard Oblique sur une semelle plateforme blanche."
+    },
+    "colors": [
+      {
+        "id": "navy-oblique",
+        "label": {
+          "en": "Navy Oblique",
+          "fr": "Oblique marine"
+        },
+        "hex": "#2b3245"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/dior-oblique-sneaker.webp",
+        "alt": {
+          "en": "Dior Oblique canvas low-top sneaker",
+          "fr": "Basket basse Dior en toile Oblique"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "dior-buckle-sandal",
+    "name": {
+      "en": "Buckle Sandal",
+      "fr": "Sandale à boucle"
+    },
+    "brand": "dior",
+    "category": "shoes",
+    "subcategory": "sandals-slides",
+    "price": 890,
+    "description": {
+      "en": "Black leather slide sandal with a buckled strap and moulded footbed.",
+      "fr": "Claquette en cuir noir avec bride à boucle et semelle moulée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/dior-buckle-sandal.jpg",
+        "alt": {
+          "en": "Black Dior buckle sandals with their box",
+          "fr": "Sandales à boucle Dior noires avec leur boîte"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/dior-buckle-sandal-extra-2.jpg",
+        "alt": {
+          "en": "Dior Buckle Sandal",
+          "fr": "Sandale à boucle Dior"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "gucci-tassel-loafer",
+    "name": {
+      "en": "Tassel Loafer",
+      "fr": "Mocassin à pampille"
+    },
+    "brand": "gucci",
+    "category": "shoes",
+    "subcategory": "loafers",
+    "price": 820,
+    "description": {
+      "en": "Black patent loafer finished with a gold tassel.",
+      "fr": "Mocassin en cuir verni noir orné d'une pampille dorée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/gucci-tassel-loafer.webp",
+        "alt": {
+          "en": "Black patent Gucci loafers with gold tassels",
+          "fr": "Mocassins Gucci vernis noirs à pampilles dorées"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "givenchy-patent-derby",
+    "name": {
+      "en": "Patent Derby",
+      "fr": "Derby vernie"
+    },
+    "brand": "givenchy",
+    "category": "shoes",
+    "subcategory": "formal",
+    "price": 850,
+    "description": {
+      "en": "A glossy patent derby on a chunky lug sole.",
+      "fr": "Une derby vernie brillante sur une épaisse semelle crantée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/givenchy-patent-derby-1.jpg",
+        "alt": {
+          "en": "Black patent Givenchy derby shoes beside their box",
+          "fr": "Derbies Givenchy vernies noires à côté de leur boîte"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/givenchy-patent-derby-2.png",
+        "alt": {
+          "en": "Pair of Givenchy patent derbies on a lug sole",
+          "fr": "Paire de derbies Givenchy vernies sur semelle crantée"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "prada-lug-loafer",
+    "name": {
+      "en": "Lug Sole Loafer",
+      "fr": "Mocassin à semelle crantée"
+    },
+    "brand": "prada",
+    "category": "shoes",
+    "subcategory": "loafers",
+    "price": 980,
+    "description": {
+      "en": "Brushed leather loafer with the triangle logo on a lug sole.",
+      "fr": "Mocassin en cuir brossé avec le logo triangle, sur semelle crantée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/prada-lug-loafer.jpeg",
+        "alt": {
+          "en": "Black Prada loafers with the triangle logo",
+          "fr": "Mocassins Prada noirs avec le logo triangle"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "navy-canvas-high-top",
+    "name": {
+      "en": "Canvas High-Top",
+      "fr": "Basket montante en toile"
+    },
+    "brand": "z-shopping",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 65,
+    "description": {
+      "en": "Navy canvas high-top with a white toe cap and red stripe.",
+      "fr": "Basket montante en toile marine avec bout blanc et bande rouge."
+    },
+    "colors": [
+      {
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
+        "hex": "#22304a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/navy-canvas-high-top.jpg",
+        "alt": {
+          "en": "Navy canvas high-top sneakers on their box",
+          "fr": "Baskets montantes en toile marine sur leur boîte"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "timberland-6-inch-grey",
+    "name": {
+      "en": "6-Inch Premium Boot",
+      "fr": "Botte Premium 6 pouces"
+    },
+    "brand": "timberland",
+    "category": "shoes",
+    "subcategory": "boots",
+    "price": 200,
+    "description": {
+      "en": "Waterproof grey nubuck boot with a rubber lug sole.",
+      "fr": "Botte imperméable en nubuck gris sur semelle crantée en caoutchouc."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#9a9a9a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/timberland-6-inch-grey.webp",
+        "alt": {
+          "en": "Grey Timberland 6-inch nubuck boot",
+          "fr": "Botte Timberland 6 pouces en nubuck gris"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "tipped-johnny-collar-polo",
+    "name": {
+      "en": "Tipped Johnny Collar Polo",
+      "fr": "Polo col Johnny à liserés"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 55,
+    "description": {
+      "en": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
+      "fr": "Un polo en maille côtelée avec col Johnny ouvert et liserés contrastés."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe7d6"
+      },
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#fafafa"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-cream.png",
+        "alt": {
+          "en": "Cream ribbed knit polo with black tipping",
+          "fr": "Polo en maille côtelée crème à liserés noirs"
+        },
+        "color": "cream"
+      },
+      {
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-black.png",
+        "alt": {
+          "en": "Black ribbed knit polo with white tipping",
+          "fr": "Polo en maille côtelée noir à liserés blancs"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/clothing/tipped-johnny-collar-polo-white.png",
+        "alt": {
+          "en": "White knit polo with an open collar",
+          "fr": "Polo en maille blanc à col ouvert"
+        },
+        "color": "white"
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "textured-knit-polo",
+    "name": {
+      "en": "Textured Knit Polo",
+      "fr": "Polo en maille texturée"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 60,
+    "description": {
+      "en": "A diamond-texture knit polo in white with a black collar.",
+      "fr": "Un polo en maille à motif losange, blanc avec col noir."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#fafafa"
+      },
+      {
+        "id": "burgundy",
+        "label": {
+          "en": "Burgundy",
+          "fr": "Bordeaux"
+        },
+        "hex": "#6e1f24"
+      },
+      {
+        "id": "brown",
+        "label": {
+          "en": "Brown",
+          "fr": "Marron"
+        },
+        "hex": "#4a3a26"
+      },
+      {
+        "id": "beige",
+        "label": {
+          "en": "Beige",
+          "fr": "Beige"
+        },
+        "hex": "#c8b38c"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/textured-knit-polo.jpg",
+        "alt": {
+          "en": "White diamond-texture knit polo with a black collar",
+          "fr": "Polo blanc en maille losange à col noir"
+        }
+      },
+      {
+        "src": "../assets/products/clothing/textured-knit-polo-burgundy-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Burgundy",
+          "fr": "Polo en maille texturée, Bordeaux"
+        },
+        "color": "burgundy"
+      },
+      {
+        "src": "../assets/products/clothing/textured-knit-polo-brown-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Brown",
+          "fr": "Polo en maille texturée, Marron"
+        },
+        "color": "brown"
+      },
+      {
+        "src": "../assets/products/clothing/textured-knit-polo-beige-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Beige",
+          "fr": "Polo en maille texturée, Beige"
+        },
+        "color": "beige"
+      },
+      {
+        "src": "../assets/products/clothing/textured-knit-polo-beige-2.jpg",
+        "alt": {
+          "en": "Textured Knit Polo",
+          "fr": "Polo en maille texturée"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "plaid-overshirt",
+    "name": {
+      "en": "Plaid Overshirt",
+      "fr": "Surchemise à carreaux"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "shirts",
+    "price": 75,
+    "description": {
+      "en": "A brushed black and white plaid overshirt to layer over anything.",
+      "fr": "Une surchemise à carreaux noirs et blancs brossée, à superposer sur tout."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#2a2a2a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/plaid-overshirt-1.jpg",
+        "alt": {
+          "en": "Black and white plaid overshirt on a hanger",
+          "fr": "Surchemise à carreaux noirs et blancs sur un cintre"
+        }
+      },
+      {
+        "src": "../assets/products/clothing/plaid-overshirt-2.jpg",
+        "alt": {
+          "en": "Plaid overshirt worn open over a white tee",
+          "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
+        }
+      },
+      {
+        "src": "../assets/products/clothing/plaid-overshirt-3.jpg",
+        "alt": {
+          "en": "Plaid overshirt laid flat",
+          "fr": "Surchemise à carreaux posée à plat"
+        }
+      },
+      {
+        "src": "../assets/products/clothing/plaid-overshirt-extra-4.jpg",
+        "alt": {
+          "en": "Plaid Overshirt",
+          "fr": "Surchemise à carreaux"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "printed-hooded-puffer",
+    "name": {
+      "en": "Printed Hooded Puffer",
+      "fr": "Doudoune imprimée à capuche"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "jackets-coats",
+    "price": 140,
+    "description": {
+      "en": "A dark printed puffer jacket with a faux-fur trimmed hood.",
+      "fr": "Une doudoune imprimée foncée avec capuche bordée de fausse fourrure."
+    },
+    "colors": [
+      {
+        "id": "navy-print",
+        "label": {
+          "en": "Navy Print",
+          "fr": "Imprimé marine"
+        },
+        "hex": "#1f2a33"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/printed-hooded-puffer.jpg",
+        "alt": {
+          "en": "Dark printed puffer jacket with a fur-trimmed hood",
+          "fr": "Doudoune imprimée foncée à capuche bordée de fourrure"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "contrast-collar-cardigan",
+    "name": {
+      "en": "Contrast Collar Cardigan",
+      "fr": "Cardigan à col contrasté"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "knitwear",
+    "price": 70,
+    "description": {
+      "en": "Navy knit cardigan with a cream collar and placket.",
+      "fr": "Cardigan en maille marine avec col et patte de boutonnage crème."
+    },
+    "colors": [
+      {
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
+        "hex": "#1c2233"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/contrast-collar-cardigan.jpg",
+        "alt": {
+          "en": "Navy knit cardigan with a cream collar",
+          "fr": "Cardigan en maille marine à col crème"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "striped-knit-sweater",
+    "name": {
+      "en": "Striped Knit Sweater",
+      "fr": "Pull en maille rayé"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "knitwear",
+    "price": 65,
+    "description": {
+      "en": "A chunky knit with soft pastel stripes.",
+      "fr": "Un pull en grosse maille aux rayures pastel douces."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Multi",
+          "fr": "Multicolore"
+        },
+        "hex": "#f3a9b6"
+      },
+      {
+        "id": "black-multi",
+        "label": {
+          "en": "Black Multi",
+          "fr": "Noir multicolore"
+        },
+        "hex": "#1a1a1a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/striped-knit-sweater.jpg",
+        "alt": {
+          "en": "Chunky knit sweater with pastel stripes",
+          "fr": "Pull en grosse maille à rayures pastel"
+        }
+      },
+      {
+        "src": "../assets/products/clothing/striped-knit-sweater-black-multi-1.jpg",
+        "alt": {
+          "en": "Striped Knit Sweater, Black Multi",
+          "fr": "Pull en maille rayé, Noir multicolore"
+        },
+        "color": "black-multi"
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "printed-shirt-set",
+    "name": {
+      "en": "Printed Shirt and Shorts Set",
+      "fr": "Ensemble chemise et short imprimés"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 85,
+    "description": {
+      "en": "A matching short-sleeve shirt and shorts in a monochrome print.",
+      "fr": "Une chemise à manches courtes et un short assortis, imprimé monochrome."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#e8e8e8"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/printed-shirt-set.jpg",
+        "alt": {
+          "en": "Monochrome printed shirt and shorts set",
+          "fr": "Ensemble chemise et short à imprimé monochrome"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "square-neck-crop-top",
+    "name": {
+      "en": "Square Neck Crop Top",
+      "fr": "Top court à col carré"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "tops",
+    "price": 35,
+    "description": {
+      "en": "Fitted black long-sleeve top with a square neckline.",
+      "fr": "Top noir ajusté à manches longues et encolure carrée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/square-neck-crop-top.jpg",
+        "alt": {
+          "en": "Black long-sleeve square neck crop top",
+          "fr": "Top court noir à manches longues et col carré"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "woven-rope-tote",
+    "name": {
+      "en": "Woven Rope Tote",
+      "fr": "Cabas tressé à anses en corde"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 45,
+    "description": {
+      "en": "A roomy woven tote with thick rope handles.",
+      "fr": "Un cabas tressé spacieux avec d'épaisses anses en corde."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/woven-rope-tote-1.jpg",
+        "alt": {
+          "en": "Cream woven tote bag with rope handles",
+          "fr": "Cabas tressé crème à anses en corde"
+        }
+      },
+      {
+        "src": "../assets/products/bags/woven-rope-tote-2.jpg",
+        "alt": {
+          "en": "Woven rope tote carried by hand",
+          "fr": "Cabas tressé à anses en corde porté à la main"
+        }
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "woven-rope-tote-tan",
+    "name": {
+      "en": "Woven Rope Tote, Tan Trim",
+      "fr": "Cabas tressé, finitions fauves"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 49,
+    "description": {
+      "en": "The woven rope tote with tan leather-look trim.",
+      "fr": "Le cabas tressé à anses en corde, avec des finitions effet cuir fauve."
+    },
+    "colors": [
+      {
+        "id": "cream-tan",
+        "label": {
+          "en": "Cream / Tan",
+          "fr": "Crème / Fauve"
+        },
+        "hex": "#c58e5b"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/woven-rope-tote-tan.jpg",
+        "alt": {
+          "en": "Woven tote with tan trim and rope handles",
+          "fr": "Cabas tressé à finitions fauves et anses en corde"
+        }
+      }
+    ],
+    "featured": false
+  },
+  {
+    "id": "woven-crossbody",
+    "name": {
+      "en": "Woven Crossbody",
+      "fr": "Sac bandoulière tressé"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 39,
+    "description": {
+      "en": "A compact woven crossbody with black trim and rope handles.",
+      "fr": "Un sac bandoulière tressé compact, finitions noires et anses en corde."
+    },
+    "colors": [
+      {
+        "id": "cream-black",
+        "label": {
+          "en": "Cream / Black",
+          "fr": "Crème / Noir"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/woven-crossbody.webp",
+        "alt": {
+          "en": "Cream and black woven crossbody bag",
+          "fr": "Sac bandoulière tressé crème et noir"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "nike-dunk-low-fat-lace-navy",
+    "name": {
+      "en": "Dunk Low Fat Lace Navy",
+      "fr": "Dunk Low lacets larges marine"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 130,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Navy and cream Dunk Low re-laced with wide patterned laces, on a gum sole.",
+      "fr": "Dunk Low marine et crème, relacée de larges lacets à motif, semelle gomme."
+    },
+    "colors": [
+      {
+        "id": "navy-cream",
+        "label": {
+          "en": "Navy / Cream",
+          "fr": "Marine / Crème"
+        },
+        "hex": "#1f2a44"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-fat-lace-navy-1.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Fat Lace Navy",
+          "fr": "Dunk Low lacets larges marine Nike"
+        }
+      }
+    ],
+    "tag": "new"
+  },
+  {
+    "id": "nike-dunk-low-panda-fat-lace",
+    "name": {
+      "en": "Dunk Low Panda Fat Lace",
+      "fr": "Dunk Low Panda lacets larges"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 130,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The black and white Dunk Low with oversized zigzag laces.",
+      "fr": "La Dunk Low noire et blanche aux lacets zigzag surdimensionnés."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-panda-fat-lace-1.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Panda Fat Lace",
+          "fr": "Dunk Low Panda lacets larges Nike"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-panda-fat-lace-2.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Panda Fat Lace",
+          "fr": "Dunk Low Panda lacets larges Nike"
+        }
+      }
+    ],
+    "tag": "new"
+  },
+  {
+    "id": "nike-dunk-low-neutral-olive",
+    "name": {
+      "en": "Dunk Low Neutral Olive",
+      "fr": "Dunk Low olive neutre"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 120,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Olive leather overlays with a white Swoosh and laces on a cream midsole.",
+      "fr": "Empiècements en cuir olive, Swoosh et lacets blancs sur semelle crème."
+    },
+    "colors": [
+      {
+        "id": "olive",
+        "label": {
+          "en": "Olive",
+          "fr": "Olive"
+        },
+        "hex": "#8a7f4a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-1.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Neutral Olive",
+          "fr": "Dunk Low olive neutre Nike"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-2.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Neutral Olive",
+          "fr": "Dunk Low olive neutre Nike"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-3.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Neutral Olive",
+          "fr": "Dunk Low olive neutre Nike"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-4.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Neutral Olive",
+          "fr": "Dunk Low olive neutre Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-sb-dunk-low-orange-navy",
+    "name": {
+      "en": "SB Dunk Low Orange Navy",
+      "fr": "SB Dunk Low orange marine"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 130,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Suede SB Dunk Low in orange with a navy Swoosh and padded tongue.",
+      "fr": "SB Dunk Low en daim orange, Swoosh marine et languette rembourrée."
+    },
+    "colors": [
+      {
+        "id": "orange-navy",
+        "label": {
+          "en": "Orange / Navy",
+          "fr": "Orange / Marine"
+        },
+        "hex": "#d9822b"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-sb-dunk-low-orange-navy-1.jpg",
+        "alt": {
+          "en": "Nike SB Dunk Low Orange Navy",
+          "fr": "SB Dunk Low orange marine Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-dunk-low-wheat",
+    "name": {
+      "en": "Dunk Low Wheat",
+      "fr": "Dunk Low blé"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 120,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Tonal wheat nubuck Dunk Low on a dark contrast sole.",
+      "fr": "Dunk Low en nubuck blé ton sur ton, semelle sombre contrastée."
+    },
+    "colors": [
+      {
+        "id": "wheat",
+        "label": {
+          "en": "Wheat",
+          "fr": "Blé"
+        },
+        "hex": "#c9a25a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-wheat-1.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Wheat",
+          "fr": "Dunk Low blé Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-dunk-low-team-red-pink",
+    "name": {
+      "en": "Dunk Low Team Red Pink",
+      "fr": "Dunk Low rouge et rose"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 120,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Deep red leather with a soft pink Swoosh and sole.",
+      "fr": "Cuir rouge profond, Swoosh et semelle rose tendre."
+    },
+    "colors": [
+      {
+        "id": "red-pink",
+        "label": {
+          "en": "Team Red / Pink",
+          "fr": "Rouge / Rose"
+        },
+        "hex": "#8e2c3a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-dunk-low-team-red-pink-1.jpg",
+        "alt": {
+          "en": "Nike Dunk Low Team Red Pink",
+          "fr": "Dunk Low rouge et rose Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-1-mid-canyon-rust",
+    "name": {
+      "en": "Air Jordan 1 Mid Canyon Rust",
+      "fr": "Air Jordan 1 Mid Canyon Rust"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 140,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Suede and leather Air Jordan 1 Mid in dusty rose and rust tones.",
+      "fr": "Air Jordan 1 Mid en daim et cuir, tons vieux rose et rouille."
+    },
+    "colors": [
+      {
+        "id": "canyon-rust",
+        "label": {
+          "en": "Canyon Rust",
+          "fr": "Canyon Rust"
+        },
+        "hex": "#c98a7d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-mid-canyon-rust-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 1 Mid Canyon Rust",
+          "fr": "Air Jordan 1 Mid Canyon Rust Jordan"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/jordan-1-mid-canyon-rust-2.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 1 Mid Canyon Rust",
+          "fr": "Air Jordan 1 Mid Canyon Rust Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "puma-suede-xl-black-white",
+    "name": {
+      "en": "Suede XL Black White",
+      "fr": "Suede XL noir et blanc"
+    },
+    "brand": "puma",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 90,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The chunky Suede XL with a padded black upper and fat white laces.",
+      "fr": "La Suede XL volumineuse, tige noire rembourrée et gros lacets blancs."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/puma-suede-xl-black-white-1.jpg",
+        "alt": {
+          "en": "Puma Suede XL Black White",
+          "fr": "Suede XL noir et blanc Puma"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gucci-patent-horsebit-loafer",
+    "name": {
+      "en": "Patent Horsebit Platform Loafer",
+      "fr": "Mocassin Horsebit verni à plateforme"
+    },
+    "brand": "gucci",
+    "category": "shoes",
+    "subcategory": "loafers",
+    "price": 890,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black patent leather loafer with the Horsebit on a lug platform sole.",
+      "fr": "Mocassin en cuir verni noir, mors Horsebit, semelle crantée à plateforme."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#0d0d0d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/gucci-patent-horsebit-loafer-1.jpg",
+        "alt": {
+          "en": "Gucci Patent Horsebit Platform Loafer",
+          "fr": "Mocassin Horsebit verni à plateforme Gucci"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-4-grey-blue",
+    "name": {
+      "en": "Air Jordan 4 Grey Blue",
+      "fr": "Air Jordan 4 gris et bleu"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 210,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Grey suede Air Jordan 4 with royal blue accents and an aged sole.",
+      "fr": "Air Jordan 4 en daim gris, touches bleu roi et semelle vieillie."
+    },
+    "colors": [
+      {
+        "id": "grey-blue",
+        "label": {
+          "en": "Grey / Blue",
+          "fr": "Gris / Bleu"
+        },
+        "hex": "#9aa0a8"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-4-grey-blue-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 4 Grey Blue",
+          "fr": "Air Jordan 4 gris et bleu Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "denim-platform-slide",
+    "name": {
+      "en": "Denim Platform Slide",
+      "fr": "Claquette plateforme en denim"
+    },
+    "brand": "z-shopping",
+    "category": "shoes",
+    "subcategory": "sandals-slides",
+    "price": 45,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A cushioned platform slide in powder blue with a denim strap.",
+      "fr": "Claquette plateforme rembourrée bleu poudre, bride en denim."
+    },
+    "colors": [
+      {
+        "id": "powder-blue",
+        "label": {
+          "en": "Powder Blue",
+          "fr": "Bleu poudre"
+        },
+        "hex": "#a9bfd6"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/denim-platform-slide-1.jpg",
+        "alt": {
+          "en": "Denim Platform Slide",
+          "fr": "Claquette plateforme en denim"
+        }
+      }
+    ]
+  },
+  {
+    "id": "adidas-adimatic-grey",
+    "name": {
+      "en": "Adimatic Grey White",
+      "fr": "Adimatic gris et blanc"
+    },
+    "brand": "adidas",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 110,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The skate-born Adimatic in grey suede with oversized white stripes.",
+      "fr": "L'Adimatic née du skate, daim gris et grandes bandes blanches."
+    },
+    "colors": [
+      {
+        "id": "grey-white",
+        "label": {
+          "en": "Grey / White",
+          "fr": "Gris / Blanc"
+        },
+        "hex": "#5d5f62"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/adidas-adimatic-grey-1.jpg",
+        "alt": {
+          "en": "Adidas Adimatic Grey White",
+          "fr": "Adimatic gris et blanc Adidas"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jewelled-cross-slide",
+    "name": {
+      "en": "Jewelled Cross Strap Slide",
+      "fr": "Claquette à bride croisée bijou"
+    },
+    "brand": "z-shopping",
+    "category": "shoes",
+    "subcategory": "sandals-slides",
+    "price": 55,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black crossover slides set with silver jewelled studs.",
+      "fr": "Claquettes noires à brides croisées serties de clous argentés."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jewelled-cross-slide-1.jpg",
+        "alt": {
+          "en": "Jewelled Cross Strap Slide",
+          "fr": "Claquette à bride croisée bijou"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-4-off-white-sail",
+    "name": {
+      "en": "Air Jordan 4 x Off-White Sail",
+      "fr": "Air Jordan 4 x Off-White Sail"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 450,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The Off-White take on the Air Jordan 4 in sail, with its signature tag.",
+      "fr": "La version Off-White de l'Air Jordan 4, coloris sail et étiquette signature."
+    },
+    "colors": [
+      {
+        "id": "sail",
+        "label": {
+          "en": "Sail",
+          "fr": "Sail"
+        },
+        "hex": "#e8dfcf"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-4-off-white-sail-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 4 x Off-White Sail",
+          "fr": "Air Jordan 4 x Off-White Sail Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-1-low-travis-scott-mocha",
+    "name": {
+      "en": "Air Jordan 1 Low x Travis Scott Mocha",
+      "fr": "Air Jordan 1 Low x Travis Scott Mocha"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 350,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Mocha suede and black with the reversed Swoosh on a sail sole.",
+      "fr": "Daim moka et noir, Swoosh inversé sur semelle sail."
+    },
+    "colors": [
+      {
+        "id": "mocha",
+        "label": {
+          "en": "Mocha",
+          "fr": "Moka"
+        },
+        "hex": "#5a4032"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-low-travis-scott-mocha-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 1 Low x Travis Scott Mocha",
+          "fr": "Air Jordan 1 Low x Travis Scott Mocha Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-air-max-95-midnight-navy",
+    "name": {
+      "en": "Air Max 95 Midnight Navy",
+      "fr": "Air Max 95 bleu nuit"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 180,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Layered midnight navy Air Max 95 with visible Air in the heel and forefoot.",
+      "fr": "Air Max 95 bleu nuit à couches superposées, Air visible au talon et à l'avant."
+    },
+    "colors": [
+      {
+        "id": "midnight-navy",
+        "label": {
+          "en": "Midnight Navy",
+          "fr": "Bleu nuit"
+        },
+        "hex": "#26304a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-air-max-95-midnight-navy-1.jpg",
+        "alt": {
+          "en": "Nike Air Max 95 Midnight Navy",
+          "fr": "Air Max 95 bleu nuit Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "vans-old-skool-black-white",
+    "name": {
+      "en": "Old Skool Black White",
+      "fr": "Old Skool noir et blanc"
+    },
+    "brand": "vans",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 75,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Canvas and suede Old Skool with the side stripe and waffle sole.",
+      "fr": "Old Skool en toile et daim, bande latérale et semelle gaufrée."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/vans-old-skool-black-white-1.jpg",
+        "alt": {
+          "en": "Vans Old Skool Black White",
+          "fr": "Old Skool noir et blanc Vans"
+        }
+      },
+      {
+        "src": "../assets/products/shoes/vans-old-skool-black-white-2.jpg",
+        "alt": {
+          "en": "Vans Old Skool Black White",
+          "fr": "Old Skool noir et blanc Vans"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-air-force-1-07-black",
+    "name": {
+      "en": "Air Force 1 '07 Black",
+      "fr": "Air Force 1 '07 noire"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 115,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The Air Force 1 in triple black leather.",
+      "fr": "L'Air Force 1 en cuir entièrement noir."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#0d0d0d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-air-force-1-07-black-1.jpg",
+        "alt": {
+          "en": "Nike Air Force 1 '07 Black",
+          "fr": "Air Force 1 '07 noire Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-nocta-glide-red",
+    "name": {
+      "en": "NOCTA Glide University Red",
+      "fr": "NOCTA Glide rouge"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 160,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The NOCTA Glide in university red with its sculpted Air windows.",
+      "fr": "La NOCTA Glide rouge vif, avec ses fenêtres Air sculptées."
+    },
+    "colors": [
+      {
+        "id": "university-red",
+        "label": {
+          "en": "University Red",
+          "fr": "Rouge"
+        },
+        "hex": "#c8102e"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-nocta-glide-red-1.jpg",
+        "alt": {
+          "en": "Nike NOCTA Glide University Red",
+          "fr": "NOCTA Glide rouge Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "louis-vuitton-damier-slide",
+    "name": {
+      "en": "Damier Pool Slide",
+      "fr": "Claquette Damier"
+    },
+    "brand": "louis-vuitton",
+    "category": "shoes",
+    "subcategory": "sandals-slides",
+    "price": 690,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A moulded slide with a black and white Damier strap.",
+      "fr": "Claquette moulée, bride Damier noire et blanche."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#1a1a1a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/louis-vuitton-damier-slide-1.jpg",
+        "alt": {
+          "en": "Louis Vuitton Damier Pool Slide",
+          "fr": "Claquette Damier Louis Vuitton"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-4-grey-black",
+    "name": {
+      "en": "Air Jordan 4 Grey Black",
+      "fr": "Air Jordan 4 gris et noir"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 210,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Grey suede and black leather Air Jordan 4 on a white sole.",
+      "fr": "Air Jordan 4 en daim gris et cuir noir, semelle blanche."
+    },
+    "colors": [
+      {
+        "id": "grey-black",
+        "label": {
+          "en": "Grey / Black",
+          "fr": "Gris / Noir"
+        },
+        "hex": "#7d7f82"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-4-grey-black-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 4 Grey Black",
+          "fr": "Air Jordan 4 gris et noir Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-air-force-1-tiffany-blue",
+    "name": {
+      "en": "Air Force 1 Low Tiffany Blue",
+      "fr": "Air Force 1 Low bleu Tiffany"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 140,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Robin-egg blue leather with a black Swoosh and laces.",
+      "fr": "Cuir bleu œuf de rouge-gorge, Swoosh et lacets noirs."
+    },
+    "colors": [
+      {
+        "id": "tiffany-blue",
+        "label": {
+          "en": "Tiffany Blue",
+          "fr": "Bleu Tiffany"
+        },
+        "hex": "#5fd3c7"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-air-force-1-tiffany-blue-1.jpg",
+        "alt": {
+          "en": "Nike Air Force 1 Low Tiffany Blue",
+          "fr": "Air Force 1 Low bleu Tiffany Nike"
+        }
+      }
+    ],
+    "tag": "new"
+  },
+  {
+    "id": "jordan-1-high-black-patent",
+    "name": {
+      "en": "Air Jordan 1 High Black Patent",
+      "fr": "Air Jordan 1 High noir verni"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 190,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Glossy black patent Air Jordan 1 High on an icy sole.",
+      "fr": "Air Jordan 1 High en verni noir brillant, semelle translucide."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#0d0d0d"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-high-black-patent-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 1 High Black Patent",
+          "fr": "Air Jordan 1 High noir verni Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-air-force-1-olive-stripe",
+    "name": {
+      "en": "Air Force 1 Low Olive Stripe",
+      "fr": "Air Force 1 Low olive rayée"
+    },
+    "brand": "nike",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 130,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Olive and cream Air Force 1 with a multicolour striped Swoosh.",
+      "fr": "Air Force 1 olive et crème, Swoosh à rayures multicolores."
+    },
+    "colors": [
+      {
+        "id": "olive-cream",
+        "label": {
+          "en": "Olive / Cream",
+          "fr": "Olive / Crème"
+        },
+        "hex": "#6b6b45"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/nike-air-force-1-olive-stripe-1.jpg",
+        "alt": {
+          "en": "Nike Air Force 1 Low Olive Stripe",
+          "fr": "Air Force 1 Low olive rayée Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-1-high-pink-black",
+    "name": {
+      "en": "Air Jordan 1 High Pink Black",
+      "fr": "Air Jordan 1 High rose et noir"
+    },
+    "brand": "jordan",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 180,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black, sail and salmon pink Air Jordan 1 High.",
+      "fr": "Air Jordan 1 High noire, sail et rose saumon."
+    },
+    "colors": [
+      {
+        "id": "pink-black",
+        "label": {
+          "en": "Pink / Black",
+          "fr": "Rose / Noir"
+        },
+        "hex": "#e3877a"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/jordan-1-high-pink-black-1.jpg",
+        "alt": {
+          "en": "Jordan Air Jordan 1 High Pink Black",
+          "fr": "Air Jordan 1 High rose et noir Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "strap-court-sneaker-grey",
+    "name": {
+      "en": "Strap Court Sneaker",
+      "fr": "Basket de court à bride"
+    },
+    "brand": "z-shopping",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 65,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A grey and white court sneaker with a hook-and-loop strap.",
+      "fr": "Basket de court grise et blanche à bride auto-agrippante."
+    },
+    "colors": [
+      {
+        "id": "grey-white",
+        "label": {
+          "en": "Grey / White",
+          "fr": "Gris / Blanc"
+        },
+        "hex": "#9a9a98"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/strap-court-sneaker-grey-1.jpg",
+        "alt": {
+          "en": "Strap Court Sneaker",
+          "fr": "Basket de court à bride"
+        }
+      }
+    ]
+  },
+  {
+    "id": "adidas-campus-00s",
+    "name": {
+      "en": "Campus 00s",
+      "fr": "Campus 00s"
+    },
+    "brand": "adidas",
+    "category": "shoes",
+    "subcategory": "sneakers",
+    "price": 110,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The chunky Campus 00s in suede with white stripes and a gum-free white sole.",
+      "fr": "La Campus 00s épaisse en daim, bandes blanches et semelle blanche."
+    },
+    "colors": [
+      {
+        "id": "grey-white",
+        "label": {
+          "en": "Grey / White",
+          "fr": "Gris / Blanc"
+        },
+        "hex": "#7a7c80"
+      },
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/shoes/adidas-campus-00s-1.jpg",
+        "alt": {
+          "en": "Adidas Campus 00s, Grey / White",
+          "fr": "Campus 00s Adidas, Gris / Blanc"
+        },
+        "color": "grey-white"
+      },
+      {
+        "src": "../assets/products/shoes/adidas-campus-00s-2.jpg",
+        "alt": {
+          "en": "Adidas Campus 00s, Black / White",
+          "fr": "Campus 00s Adidas, Noir / Blanc"
+        },
+        "color": "black-white"
+      }
+    ],
+    "tag": "new"
+  },
+  {
+    "id": "caged-chain-flap-bag",
+    "name": {
+      "en": "Caged Chain Flap Bag",
+      "fr": "Sac à rabat grillagé"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "shoulder",
+    "price": 79,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A pink flap bag inside a gold lattice cage, on a woven chain strap.",
+      "fr": "Sac à rabat rose dans une cage de treillis doré, chaîne tressée."
+    },
+    "colors": [
+      {
+        "id": "pink-gold",
+        "label": {
+          "en": "Pink / Gold",
+          "fr": "Rose / Or"
+        },
+        "hex": "#e58fa6"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/caged-chain-flap-bag-1.jpg",
+        "alt": {
+          "en": "Caged Chain Flap Bag",
+          "fr": "Sac à rabat grillagé"
+        }
+      }
+    ]
+  },
+  {
+    "id": "quilted-denim-chain-bag",
+    "name": {
+      "en": "Quilted Denim Chain Bag",
+      "fr": "Sac matelassé en denim"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "shoulder",
+    "price": 59,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Quilted blue denim flap bag with a turn-lock and chain strap.",
+      "fr": "Sac à rabat en denim bleu matelassé, fermoir tournant et chaîne."
+    },
+    "colors": [
+      {
+        "id": "denim-blue",
+        "label": {
+          "en": "Denim Blue",
+          "fr": "Bleu denim"
+        },
+        "hex": "#6f8fb0"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/quilted-denim-chain-bag-1.jpg",
+        "alt": {
+          "en": "Quilted Denim Chain Bag",
+          "fr": "Sac matelassé en denim"
+        }
+      },
+      {
+        "src": "../assets/products/bags/quilted-denim-chain-bag-2.jpg",
+        "alt": {
+          "en": "Quilted Denim Chain Bag",
+          "fr": "Sac matelassé en denim"
+        }
+      }
+    ]
+  },
+  {
+    "id": "louis-vuitton-monogram-eclipse-messenger",
+    "name": {
+      "en": "Monogram Embossed Messenger",
+      "fr": "Messenger Monogram embossé"
+    },
+    "brand": "louis-vuitton",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 2100,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black embossed Monogram leather messenger with a wide webbing strap.",
+      "fr": "Messenger en cuir noir Monogram embossé, large sangle."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#141414"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-1.jpg",
+        "alt": {
+          "en": "Louis Vuitton Monogram Embossed Messenger",
+          "fr": "Messenger Monogram embossé Louis Vuitton"
+        }
+      },
+      {
+        "src": "../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-2.jpg",
+        "alt": {
+          "en": "Louis Vuitton Monogram Embossed Messenger",
+          "fr": "Messenger Monogram embossé Louis Vuitton"
+        }
+      }
+    ]
+  },
+  {
+    "id": "louis-vuitton-monogram-pochette-grey",
+    "name": {
+      "en": "Monogram Pochette Grey",
+      "fr": "Pochette Monogram grise"
+    },
+    "brand": "louis-vuitton",
+    "category": "bags",
+    "subcategory": "clutches",
+    "price": 1450,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A zipped pochette in grey Monogram canvas with a front pocket.",
+      "fr": "Pochette zippée en toile Monogram grise, poche frontale."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#8d939c"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/louis-vuitton-monogram-pochette-grey-1.jpg",
+        "alt": {
+          "en": "Louis Vuitton Monogram Pochette Grey",
+          "fr": "Pochette Monogram grise Louis Vuitton"
+        }
+      }
+    ]
+  },
+  {
+    "id": "louis-vuitton-messenger-blue",
+    "name": {
+      "en": "Leather Messenger Blue",
+      "fr": "Messenger en cuir bleu"
+    },
+    "brand": "louis-vuitton",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 1900,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Soft blue grained leather messenger with a branded strap.",
+      "fr": "Messenger en cuir grainé bleu, sangle siglée."
+    },
+    "colors": [
+      {
+        "id": "blue",
+        "label": {
+          "en": "Blue",
+          "fr": "Bleu"
+        },
+        "hex": "#3e5f8a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/louis-vuitton-messenger-blue-1.jpg",
+        "alt": {
+          "en": "Louis Vuitton Leather Messenger Blue",
+          "fr": "Messenger en cuir bleu Louis Vuitton"
+        }
+      }
+    ]
+  },
+  {
+    "id": "iridescent-cloud-tote",
+    "name": {
+      "en": "Iridescent Tote with Cloud Charm",
+      "fr": "Cabas irisé et breloque nuage"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 45,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A pearly iridescent tote with leather handles and a fluffy cloud charm.",
+      "fr": "Cabas irisé nacré, anses en cuir et breloque nuage duveteuse."
+    },
+    "colors": [
+      {
+        "id": "iridescent",
+        "label": {
+          "en": "Iridescent",
+          "fr": "Irisé"
+        },
+        "hex": "#e9e3ef"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/iridescent-cloud-tote-1.jpg",
+        "alt": {
+          "en": "Iridescent Tote with Cloud Charm",
+          "fr": "Cabas irisé et breloque nuage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "signature-horseshoe-chain-bag",
+    "name": {
+      "en": "Signature Horseshoe Chain Bag",
+      "fr": "Sac chaîne à fermoir fer à cheval"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "shoulder",
+    "price": 69,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Signature-print flap bag with a gold horseshoe clasp and chain strap, in four colours.",
+      "fr": "Sac à rabat imprimé, fermoir fer à cheval doré et chaîne, en quatre coloris."
+    },
+    "colors": [
+      {
+        "id": "tan",
+        "label": {
+          "en": "Tan",
+          "fr": "Camel"
+        },
+        "hex": "#9c5a2c"
+      },
+      {
+        "id": "pink",
+        "label": {
+          "en": "Pink",
+          "fr": "Rose"
+        },
+        "hex": "#d6336c"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/signature-horseshoe-chain-bag-1.jpg",
+        "alt": {
+          "en": "Signature Horseshoe Chain Bag",
+          "fr": "Sac chaîne à fermoir fer à cheval"
+        }
+      },
+      {
+        "src": "../assets/products/bags/signature-horseshoe-chain-bag-2.jpg",
+        "alt": {
+          "en": "Signature Horseshoe Chain Bag, Pink",
+          "fr": "Sac chaîne à fermoir fer à cheval, Rose"
+        },
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "id": "leather-camera-pouch",
+    "name": {
+      "en": "Leather Camera Pouch",
+      "fr": "Pochette appareil photo en cuir"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 49,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A compact zipped camera pouch in soft colours.",
+      "fr": "Pochette appareil photo zippée et compacte, en coloris doux."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#9fb8c9"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/leather-camera-pouch-1.jpg",
+        "alt": {
+          "en": "Leather Camera Pouch",
+          "fr": "Pochette appareil photo en cuir"
+        }
+      }
+    ]
+  },
+  {
+    "id": "butterfly-mesh-tote",
+    "name": {
+      "en": "Butterfly Mesh Tote",
+      "fr": "Cabas en maille papillon"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 39,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A sheer grey mesh tote finished with a silver butterfly.",
+      "fr": "Cabas en maille grise transparente, papillon argenté."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#b7bcc3"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/butterfly-mesh-tote-1.jpg",
+        "alt": {
+          "en": "Butterfly Mesh Tote",
+          "fr": "Cabas en maille papillon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "crochet-rope-tote",
+    "name": {
+      "en": "Crochet Rope Tote",
+      "fr": "Cabas crochet à anses corde"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 45,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Cream crochet tote with rope handles and a black inner pouch.",
+      "fr": "Cabas crochet crème, anses en corde et pochette intérieure noire."
+    },
+    "colors": [
+      {
+        "id": "cream-black",
+        "label": {
+          "en": "Cream / Black",
+          "fr": "Crème / Noir"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/crochet-rope-tote-1.jpg",
+        "alt": {
+          "en": "Crochet Rope Tote",
+          "fr": "Cabas crochet à anses corde"
+        }
+      }
+    ]
+  },
+  {
+    "id": "check-buckle-backpack",
+    "name": {
+      "en": "Check Buckle Backpack",
+      "fr": "Sac à dos à carreaux"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "backpacks",
+    "price": 69,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Graphite check backpack with buckled front pockets.",
+      "fr": "Sac à dos à carreaux graphite, poches frontales à boucles."
+    },
+    "colors": [
+      {
+        "id": "graphite",
+        "label": {
+          "en": "Graphite",
+          "fr": "Graphite"
+        },
+        "hex": "#5b5e63"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/check-buckle-backpack-1.jpg",
+        "alt": {
+          "en": "Check Buckle Backpack",
+          "fr": "Sac à dos à carreaux"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gucci-gg-embossed-crossbody",
+    "name": {
+      "en": "GG Embossed Crossbody",
+      "fr": "Sac bandoulière GG embossé"
+    },
+    "brand": "gucci",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 1150,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Navy GG-embossed leather crossbody with the Double G hardware.",
+      "fr": "Sac bandoulière en cuir marine embossé GG, ferrure Double G."
+    },
+    "colors": [
+      {
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
+        "hex": "#1e2433"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/gucci-gg-embossed-crossbody-1.jpg",
+        "alt": {
+          "en": "Gucci GG Embossed Crossbody",
+          "fr": "Sac bandoulière GG embossé Gucci"
+        }
+      }
+    ]
+  },
+  {
+    "id": "embossed-monogram-crossbody",
+    "name": {
+      "en": "Embossed Monogram Crossbody",
+      "fr": "Sac bandoulière monogramme embossé"
+    },
+    "brand": "z-shopping",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 59,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black leather crossbody with an all-over embossed monogram.",
+      "fr": "Sac bandoulière en cuir noir, monogramme embossé intégral."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/embossed-monogram-crossbody-1.jpg",
+        "alt": {
+          "en": "Embossed Monogram Crossbody",
+          "fr": "Sac bandoulière monogramme embossé"
+        }
+      }
+    ]
+  },
+  {
+    "id": "lacoste-embossed-crossbody",
+    "name": {
+      "en": "Embossed Logo Crossbody",
+      "fr": "Sac bandoulière logo embossé"
+    },
+    "brand": "lacoste",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 120,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Navy crossbody with the Lacoste name embossed across the front.",
+      "fr": "Sac bandoulière marine, nom Lacoste embossé sur la face."
+    },
+    "colors": [
+      {
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
+        "hex": "#1c2232"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/bags/lacoste-embossed-crossbody-1.jpg",
+        "alt": {
+          "en": "Lacoste Embossed Logo Crossbody",
+          "fr": "Sac bandoulière logo embossé Lacoste"
+        }
+      }
+    ]
+  },
+  {
+    "id": "richard-mille-iced-skeleton-blue",
+    "name": {
+      "en": "Iced Skeleton Chronograph Blue",
+      "fr": "Chronographe squelette serti bleu"
+    },
+    "brand": "richard-mille",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 185000,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A tonneau-case skeleton chronograph set with stones, on a blue rubber strap.",
+      "fr": "Chronographe squelette à boîtier tonneau serti, bracelet caoutchouc bleu."
+    },
+    "colors": [
+      {
+        "id": "blue",
+        "label": {
+          "en": "Blue",
+          "fr": "Bleu"
+        },
+        "hex": "#1f5fbf"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/richard-mille-iced-skeleton-blue-1.jpg",
+        "alt": {
+          "en": "Richard Mille Iced Skeleton Chronograph Blue",
+          "fr": "Chronographe squelette serti bleu Richard Mille"
+        }
+      }
+    ]
+  },
+  {
+    "id": "casio-gold-gift-set",
+    "name": {
+      "en": "Gold Watch Gift Set",
+      "fr": "Coffret montre doré"
+    },
+    "brand": "casio",
+    "category": "watches",
+    "subcategory": "watch-sets",
+    "price": 89,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A gold square watch with a spare link bracelet and bar pendant, boxed.",
+      "fr": "Montre carrée dorée, bracelet maillons de rechange et pendentif barre, en coffret."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#c9a648"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/casio-gold-gift-set-1.jpg",
+        "alt": {
+          "en": "Casio Gold Watch Gift Set",
+          "fr": "Coffret montre doré Casio"
+        }
+      }
+    ]
+  },
+  {
+    "id": "casio-black-gift-set",
+    "name": {
+      "en": "Black Watch Gift Set",
+      "fr": "Coffret montre noir"
+    },
+    "brand": "casio",
+    "category": "watches",
+    "subcategory": "watch-sets",
+    "price": 89,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A black square watch with a spare link bracelet and pendant, boxed.",
+      "fr": "Montre carrée noire, bracelet maillons de rechange et pendentif, en coffret."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/casio-black-gift-set-1.jpg",
+        "alt": {
+          "en": "Casio Black Watch Gift Set",
+          "fr": "Coffret montre noir Casio"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gold-statement-chronograph",
+    "name": {
+      "en": "Gold Statement Chronograph",
+      "fr": "Chronographe doré statement"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 79,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "An oversized gold chronograph with a black dial and chunky bracelet.",
+      "fr": "Chronographe doré surdimensionné, cadran noir et bracelet massif."
+    },
+    "colors": [
+      {
+        "id": "gold-black",
+        "label": {
+          "en": "Gold / Black",
+          "fr": "Or / Noir"
+        },
+        "hex": "#c9a648"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/gold-statement-chronograph-1.jpg",
+        "alt": {
+          "en": "Gold Statement Chronograph",
+          "fr": "Chronographe doré statement"
+        }
+      }
+    ]
+  },
+  {
+    "id": "hublot-big-bang-black",
+    "name": {
+      "en": "Big Bang Black Skeleton",
+      "fr": "Big Bang squelette noire"
+    },
+    "brand": "hublot",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 19900,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "All-black Big Bang with a skeleton dial on a rubber strap.",
+      "fr": "Big Bang entièrement noire, cadran squelette et bracelet caoutchouc."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#121212"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/hublot-big-bang-black-1.jpg",
+        "alt": {
+          "en": "Hublot Big Bang Black Skeleton",
+          "fr": "Big Bang squelette noire Hublot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "hublot-big-bang-tan-strap",
+    "name": {
+      "en": "Big Bang Chronograph Tan Strap",
+      "fr": "Big Bang chronographe bracelet camel"
+    },
+    "brand": "hublot",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 18900,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black Big Bang chronograph with orange accents on a tan leather strap.",
+      "fr": "Big Bang chronographe noire, touches orange, bracelet cuir camel."
+    },
+    "colors": [
+      {
+        "id": "black-tan",
+        "label": {
+          "en": "Black / Tan",
+          "fr": "Noir / Camel"
+        },
+        "hex": "#a8754a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/hublot-big-bang-tan-strap-1.jpg",
+        "alt": {
+          "en": "Hublot Big Bang Chronograph Tan Strap",
+          "fr": "Big Bang chronographe bracelet camel Hublot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "hublot-spirit-of-big-bang-steel",
+    "name": {
+      "en": "Spirit of Big Bang Steel",
+      "fr": "Spirit of Big Bang acier"
+    },
+    "brand": "hublot",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 22900,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The tonneau-shaped Spirit of Big Bang in steel with a skeleton dial.",
+      "fr": "La Spirit of Big Bang en forme de tonneau, acier et cadran squelette."
+    },
+    "colors": [
+      {
+        "id": "steel",
+        "label": {
+          "en": "Steel",
+          "fr": "Acier"
+        },
+        "hex": "#b9bcc0"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/hublot-spirit-of-big-bang-steel-1.jpg",
+        "alt": {
+          "en": "Hublot Spirit of Big Bang Steel",
+          "fr": "Spirit of Big Bang acier Hublot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "hublot-big-bang-rose-gold",
+    "name": {
+      "en": "Big Bang Unico Rose Gold",
+      "fr": "Big Bang Unico or rose"
+    },
+    "brand": "hublot",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 39900,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Rose gold Big Bang Unico with an open-worked dial and black strap.",
+      "fr": "Big Bang Unico or rose, cadran ajouré et bracelet noir."
+    },
+    "colors": [
+      {
+        "id": "rose-gold",
+        "label": {
+          "en": "Rose Gold",
+          "fr": "Or rose"
+        },
+        "hex": "#d4a083"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/hublot-big-bang-rose-gold-1.jpg",
+        "alt": {
+          "en": "Hublot Big Bang Unico Rose Gold",
+          "fr": "Big Bang Unico or rose Hublot"
+        }
+      }
+    ]
+  },
+  {
+    "id": "smartwatch-strap-set",
+    "name": {
+      "en": "Smartwatch Strap Collection",
+      "fr": "Collection de bracelets connectés"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "smartwatches",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Seven interchangeable straps in steel, sport and woven styles, boxed.",
+      "fr": "Sept bracelets interchangeables acier, sport et tissés, en coffret."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#9aa0a8"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/smartwatch-strap-set-1.jpg",
+        "alt": {
+          "en": "Smartwatch Strap Collection",
+          "fr": "Collection de bracelets connectés"
+        }
+      }
+    ]
+  },
+  {
+    "id": "t55-pro-max-smartwatch-set",
+    "name": {
+      "en": "T55 Pro Max Smartwatch Set",
+      "fr": "Coffret montre connectée T55 Pro Max"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "smartwatches",
+    "price": 59,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A smartwatch with spare sport strap and wireless earbuds, boxed in white.",
+      "fr": "Montre connectée avec bracelet sport de rechange et écouteurs sans fil, coffret blanc."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#f2f2f2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/t55-pro-max-smartwatch-set-1.jpg",
+        "alt": {
+          "en": "T55 Pro Max Smartwatch Set",
+          "fr": "Coffret montre connectée T55 Pro Max"
+        }
+      }
+    ]
+  },
+  {
+    "id": "chronograph-bracelet-set-brown",
+    "name": {
+      "en": "Chronograph and Bracelet Set",
+      "fr": "Coffret chronographe et bracelets"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "watch-sets",
+    "price": 45,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A brown leather chronograph with three matching braided bracelets.",
+      "fr": "Chronographe cuir marron et trois bracelets tressés assortis."
+    },
+    "colors": [
+      {
+        "id": "brown",
+        "label": {
+          "en": "Brown",
+          "fr": "Marron"
+        },
+        "hex": "#7a4a2a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/chronograph-bracelet-set-brown-1.jpg",
+        "alt": {
+          "en": "Chronograph and Bracelet Set",
+          "fr": "Coffret chronographe et bracelets"
+        }
+      }
+    ]
+  },
+  {
+    "id": "minimal-watch-bead-set",
+    "name": {
+      "en": "Minimal Watch and Bead Set",
+      "fr": "Coffret montre minimaliste et perles"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "watch-sets",
+    "price": 39,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A slim black watch with braided and onyx bead bracelets.",
+      "fr": "Montre noire fine avec bracelets tressés et perles d’onyx."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/minimal-watch-bead-set-1.jpg",
+        "alt": {
+          "en": "Minimal Watch and Bead Set",
+          "fr": "Coffret montre minimaliste et perles"
+        }
+      },
+      {
+        "src": "../assets/products/watches/minimal-watch-bead-set-2.jpg",
+        "alt": {
+          "en": "Minimal Watch and Bead Set",
+          "fr": "Coffret montre minimaliste et perles"
+        }
+      }
+    ]
+  },
+  {
+    "id": "leather-strap-chronograph",
+    "name": {
+      "en": "Leather Strap Chronograph",
+      "fr": "Chronographe bracelet cuir"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "luxury-watches",
+    "price": 49,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A steel chronograph with a white dial, offered on several leather straps.",
+      "fr": "Chronographe acier cadran blanc, proposé sur plusieurs bracelets cuir."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted straps",
+          "fr": "Bracelets assortis"
+        },
+        "hex": "#6b4a35"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/leather-strap-chronograph-1.jpg",
+        "alt": {
+          "en": "Leather Strap Chronograph",
+          "fr": "Chronographe bracelet cuir"
+        }
+      }
+    ]
+  },
+  {
+    "id": "two-tone-couple-watches",
+    "name": {
+      "en": "Two-Tone Couple Watches",
+      "fr": "Montres de couple bicolores"
+    },
+    "brand": "z-shopping",
+    "category": "watches",
+    "subcategory": "watch-sets",
+    "price": 69,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "His and hers two-tone steel and gold watches with blue and gold dials.",
+      "fr": "Montres de couple acier et or, cadrans bleu et or."
+    },
+    "colors": [
+      {
+        "id": "steel-gold",
+        "label": {
+          "en": "Steel / Gold",
+          "fr": "Acier / Or"
+        },
+        "hex": "#c9b37a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/watches/two-tone-couple-watches-1.jpg",
+        "alt": {
+          "en": "Two-Tone Couple Watches",
+          "fr": "Montres de couple bicolores"
+        }
+      }
+    ]
+  },
+  {
+    "id": "heart-chain-bracelet-stack",
+    "name": {
+      "en": "Heart Chain Bracelet Stack",
+      "fr": "Ensemble de bracelets chaîne cœur"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 25,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Four gold-tone chain bracelets with a heart charm.",
+      "fr": "Quatre bracelets chaîne dorés avec breloque cœur."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/heart-chain-bracelet-stack-1.jpg",
+        "alt": {
+          "en": "Heart Chain Bracelet Stack",
+          "fr": "Ensemble de bracelets chaîne cœur"
+        }
+      }
+    ]
+  },
+  {
+    "id": "star-heart-chain-stack",
+    "name": {
+      "en": "Star and Heart Chain Stack",
+      "fr": "Ensemble chaînes étoile et cœur"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 25,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Bold gold-tone chains with a star and black heart charm.",
+      "fr": "Chaînes dorées affirmées avec étoile et cœur noir."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/star-heart-chain-stack-1.jpg",
+        "alt": {
+          "en": "Star and Heart Chain Stack",
+          "fr": "Ensemble chaînes étoile et cœur"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pearl-coin-bracelet-stack",
+    "name": {
+      "en": "Pearl and Coin Bracelet Stack",
+      "fr": "Ensemble bracelets perles et médaille"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 25,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Pearls, curb chain and a coin pendant on a toggle clasp.",
+      "fr": "Perles, gourmette et médaille sur fermoir à bâtonnet."
+    },
+    "colors": [
+      {
+        "id": "gold-pearl",
+        "label": {
+          "en": "Gold / Pearl",
+          "fr": "Or / Perle"
+        },
+        "hex": "#e9dcc0"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/pearl-coin-bracelet-stack-1.jpg",
+        "alt": {
+          "en": "Pearl and Coin Bracelet Stack",
+          "fr": "Ensemble bracelets perles et médaille"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sparkle-bangle-stack",
+    "name": {
+      "en": "Sparkle Bangle Stack",
+      "fr": "Ensemble de joncs scintillants"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 25,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Herringbone, rhinestone and textured gold-tone bracelets.",
+      "fr": "Bracelets dorés à chevrons, strass et texturés."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/sparkle-bangle-stack-1.jpg",
+        "alt": {
+          "en": "Sparkle Bangle Stack",
+          "fr": "Ensemble de joncs scintillants"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gold-ring-set",
+    "name": {
+      "en": "Gold Ring Set",
+      "fr": "Ensemble de bagues dorées"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "rings",
+    "price": 19,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A set of stacking gold-tone rings in mixed widths.",
+      "fr": "Un ensemble de bagues dorées empilables de largeurs variées."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/gold-ring-set-1.jpg",
+        "alt": {
+          "en": "Gold Ring Set",
+          "fr": "Ensemble de bagues dorées"
+        }
+      }
+    ]
+  },
+  {
+    "id": "crystal-cross-pendant",
+    "name": {
+      "en": "Crystal Cross Pendant",
+      "fr": "Pendentif croix en cristal"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "necklaces",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A crystal-set cross pendant in four colours.",
+      "fr": "Pendentif croix serti de cristaux, en quatre coloris."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#c0c0c0"
+      },
+      {
+        "id": "pink",
+        "label": {
+          "en": "Pink",
+          "fr": "Rose"
+        },
+        "hex": "#e3a1b5"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/crystal-cross-pendant-1.jpg",
+        "alt": {
+          "en": "Crystal Cross Pendant, Assorted",
+          "fr": "Pendentif croix en cristal, Assortis"
+        },
+        "color": "multi"
+      },
+      {
+        "src": "../assets/products/jewellery/crystal-cross-pendant-2.jpg",
+        "alt": {
+          "en": "Crystal Cross Pendant, Pink",
+          "fr": "Pendentif croix en cristal, Rose"
+        },
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "id": "beaded-charm-bracelet-stack",
+    "name": {
+      "en": "Beaded Charm Bracelet Stack",
+      "fr": "Ensemble bracelets perlés à breloque"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 22,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "White and crystal beaded stretch bracelets with a heart charm.",
+      "fr": "Bracelets élastiques perles blanches et cristal avec breloque cœur."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#f4efe6"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/beaded-charm-bracelet-stack-1.jpg",
+        "alt": {
+          "en": "Beaded Charm Bracelet Stack",
+          "fr": "Ensemble bracelets perlés à breloque"
+        }
+      }
+    ]
+  },
+  {
+    "id": "black-bead-bow-bracelet",
+    "name": {
+      "en": "Black Bead Bow Bracelet",
+      "fr": "Bracelet perles noires à nœud"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 22,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black and crystal beads with a satin bow and tree-of-life heart.",
+      "fr": "Perles noires et cristal, nœud satiné et cœur arbre de vie."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/black-bead-bow-bracelet-1.jpg",
+        "alt": {
+          "en": "Black Bead Bow Bracelet",
+          "fr": "Bracelet perles noires à nœud"
+        }
+      }
+    ]
+  },
+  {
+    "id": "rhinestone-layered-necklace-set",
+    "name": {
+      "en": "Rhinestone Layered Necklace Set",
+      "fr": "Parure collier strass multirangs"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "jewellery-sets",
+    "price": 39,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A three-row rhinestone necklace with matching bracelet and earrings.",
+      "fr": "Collier strass à trois rangs, bracelet et boucles assortis."
+    },
+    "colors": [
+      {
+        "id": "silver",
+        "label": {
+          "en": "Silver",
+          "fr": "Argent"
+        },
+        "hex": "#d9d9d9"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/rhinestone-layered-necklace-set-1.jpg",
+        "alt": {
+          "en": "Rhinestone Layered Necklace Set",
+          "fr": "Parure collier strass multirangs"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cross-chain-set",
+    "name": {
+      "en": "Cross Chain Set",
+      "fr": "Parure chaîne et croix"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "jewellery-sets",
+    "price": 35,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A cross pendant, curb bracelet and band ring in steel.",
+      "fr": "Pendentif croix, gourmette et bague en acier."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#1a1a1a"
+      },
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      },
+      {
+        "id": "silver",
+        "label": {
+          "en": "Silver",
+          "fr": "Argent"
+        },
+        "hex": "#c0c0c0"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/cross-chain-set-1.jpg",
+        "alt": {
+          "en": "Cross Chain Set, Black",
+          "fr": "Parure chaîne et croix, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/jewellery/cross-chain-set-2.jpg",
+        "alt": {
+          "en": "Cross Chain Set, Gold",
+          "fr": "Parure chaîne et croix, Or"
+        },
+        "color": "gold"
+      },
+      {
+        "src": "../assets/products/jewellery/cross-chain-set-3.jpg",
+        "alt": {
+          "en": "Cross Chain Set, Silver",
+          "fr": "Parure chaîne et croix, Argent"
+        },
+        "color": "silver"
+      },
+      {
+        "src": "../assets/products/jewellery/cross-chain-set-4.jpg",
+        "alt": {
+          "en": "Cross Chain Set",
+          "fr": "Parure chaîne et croix"
+        }
+      }
+    ]
+  },
+  {
+    "id": "puffy-heart-pendant",
+    "name": {
+      "en": "Puffy Heart Pendant",
+      "fr": "Pendentif cœur bombé"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "necklaces",
+    "price": 25,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A polished gold-tone puffy heart on a fine chain.",
+      "fr": "Un cœur bombé doré poli sur une chaîne fine."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/puffy-heart-pendant-1.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      },
+      {
+        "src": "../assets/products/jewellery/puffy-heart-pendant-2.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      },
+      {
+        "src": "../assets/products/jewellery/puffy-heart-pendant-3.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      }
+    ]
+  },
+  {
+    "id": "magnetic-couple-pendants",
+    "name": {
+      "en": "Magnetic Couple Pendants",
+      "fr": "Pendentifs de couple magnétiques"
+    },
+    "brand": "z-shopping",
+    "category": "jewellery",
+    "subcategory": "necklaces",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Two halves of a crystal that snap together, on cords, boxed as a pair.",
+      "fr": "Deux moitiés de cristal qui s'assemblent, sur cordons, en coffret duo."
+    },
+    "colors": [
+      {
+        "id": "black-silver",
+        "label": {
+          "en": "Black / Silver",
+          "fr": "Noir / Argent"
+        },
+        "hex": "#4a4a4a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/jewellery/magnetic-couple-pendants-1.jpg",
+        "alt": {
+          "en": "Magnetic Couple Pendants",
+          "fr": "Pendentifs de couple magnétiques"
+        }
+      }
+    ]
+  },
+  {
+    "id": "balenciaga-logo-cap",
+    "name": {
+      "en": "Logo Baseball Cap",
+      "fr": "Casquette logo"
+    },
+    "brand": "balenciaga",
+    "category": "headwear",
+    "subcategory": "caps",
+    "price": 450,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Cotton baseball cap with the Balenciaga logo, in a range of colours.",
+      "fr": "Casquette en coton brodée du logo Balenciaga, en plusieurs coloris."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#2b2b2b"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/headwear/balenciaga-logo-cap-1.jpg",
+        "alt": {
+          "en": "Balenciaga Logo Baseball Cap",
+          "fr": "Casquette logo Balenciaga"
+        }
+      }
+    ]
+  },
+  {
+    "id": "m-logo-cap",
+    "name": {
+      "en": "M Logo Cap",
+      "fr": "Casquette logo M"
+    },
+    "brand": "z-shopping",
+    "category": "headwear",
+    "subcategory": "caps",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A structured cap with a raised M logo.",
+      "fr": "Casquette structurée au logo M en relief."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "brown",
+        "label": {
+          "en": "Brown",
+          "fr": "Marron"
+        },
+        "hex": "#8a6a45"
+      },
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#f2f2f2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/headwear/m-logo-cap-1.jpg",
+        "alt": {
+          "en": "M Logo Cap, Black",
+          "fr": "Casquette logo M, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/headwear/m-logo-cap-2.jpg",
+        "alt": {
+          "en": "M Logo Cap, Brown",
+          "fr": "Casquette logo M, Marron"
+        },
+        "color": "brown"
+      },
+      {
+        "src": "../assets/products/headwear/m-logo-cap-3.jpg",
+        "alt": {
+          "en": "M Logo Cap, White",
+          "fr": "Casquette logo M, Blanc"
+        },
+        "color": "white"
+      }
+    ]
+  },
+  {
+    "id": "ny-script-cap",
+    "name": {
+      "en": "NY Script Cap",
+      "fr": "Casquette NY script"
+    },
+    "brand": "z-shopping",
+    "category": "headwear",
+    "subcategory": "caps",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A soft cap with a small NY logo and script embroidery.",
+      "fr": "Casquette souple, petit logo NY et broderie script."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "brown",
+        "label": {
+          "en": "Brown",
+          "fr": "Marron"
+        },
+        "hex": "#5a3e2b"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/headwear/ny-script-cap-1.jpg",
+        "alt": {
+          "en": "NY Script Cap, Black",
+          "fr": "Casquette NY script, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/headwear/ny-script-cap-2.jpg",
+        "alt": {
+          "en": "NY Script Cap, Brown",
+          "fr": "Casquette NY script, Marron"
+        },
+        "color": "brown"
+      }
+    ]
+  },
+  {
+    "id": "script-logo-cap",
+    "name": {
+      "en": "Script Logo Cap",
+      "fr": "Casquette logo script"
+    },
+    "brand": "z-shopping",
+    "category": "headwear",
+    "subcategory": "caps",
+    "price": 29,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A clean cap with a fine script logo on the front.",
+      "fr": "Casquette épurée avec un fin logo script."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "beige",
+        "label": {
+          "en": "Beige",
+          "fr": "Beige"
+        },
+        "hex": "#e6dcc4"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/headwear/script-logo-cap-1.jpg",
+        "alt": {
+          "en": "Script Logo Cap, Black",
+          "fr": "Casquette logo script, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/headwear/script-logo-cap-2.jpg",
+        "alt": {
+          "en": "Script Logo Cap, Beige",
+          "fr": "Casquette logo script, Beige"
+        },
+        "color": "beige"
+      }
+    ]
+  },
+  {
+    "id": "chrome-hearts-cross-beanie",
+    "name": {
+      "en": "Cross Patch Beanie",
+      "fr": "Bonnet patch croix"
+    },
+    "brand": "chrome-hearts",
+    "category": "headwear",
+    "subcategory": "beanies",
+    "price": 450,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A ribbed beanie with the embroidered cross patch.",
+      "fr": "Bonnet côtelé avec patch croix brodé."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#5a5a5a"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/headwear/chrome-hearts-cross-beanie-1.jpg",
+        "alt": {
+          "en": "Chrome Hearts Cross Patch Beanie",
+          "fr": "Bonnet patch croix Chrome Hearts"
+        }
+      }
+    ]
+  },
+  {
+    "id": "side-stripe-track-trousers",
+    "name": {
+      "en": "Side Stripe Track Trousers",
+      "fr": "Pantalon de survêtement à bande"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "trousers-shorts",
+    "price": 55,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Relaxed drawstring trousers with a contrast side stripe.",
+      "fr": "Pantalon décontracté à cordon, bande latérale contrastée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "olive",
+        "label": {
+          "en": "Olive",
+          "fr": "Olive"
+        },
+        "hex": "#5b6141"
+      },
+      {
+        "id": "charcoal",
+        "label": {
+          "en": "Charcoal",
+          "fr": "Anthracite"
+        },
+        "hex": "#3a3d40"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/side-stripe-track-trousers-1.jpg",
+        "alt": {
+          "en": "Side Stripe Track Trousers, Black",
+          "fr": "Pantalon de survêtement à bande, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/clothing/side-stripe-track-trousers-2.jpg",
+        "alt": {
+          "en": "Side Stripe Track Trousers, Black",
+          "fr": "Pantalon de survêtement à bande, Noir"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../assets/products/clothing/side-stripe-track-trousers-3.jpg",
+        "alt": {
+          "en": "Side Stripe Track Trousers, Olive",
+          "fr": "Pantalon de survêtement à bande, Olive"
+        },
+        "color": "olive"
+      },
+      {
+        "src": "../assets/products/clothing/side-stripe-track-trousers-4.jpg",
+        "alt": {
+          "en": "Side Stripe Track Trousers, Olive",
+          "fr": "Pantalon de survêtement à bande, Olive"
+        },
+        "color": "olive"
+      },
+      {
+        "src": "../assets/products/clothing/side-stripe-track-trousers-5.jpg",
+        "alt": {
+          "en": "Side Stripe Track Trousers, Charcoal",
+          "fr": "Pantalon de survêtement à bande, Anthracite"
+        },
+        "color": "charcoal"
+      }
+    ]
+  },
+  {
+    "id": "adidas-real-madrid-dragon-jersey",
+    "name": {
+      "en": "Real Madrid Dragon Jersey",
+      "fr": "Maillot Real Madrid Dragon"
+    },
+    "brand": "adidas",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 110,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The cream Real Madrid jersey with a gold dragon print.",
+      "fr": "Le maillot crème du Real Madrid, imprimé dragon doré."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe6cf"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/adidas-real-madrid-dragon-jersey-1.jpg",
+        "alt": {
+          "en": "Adidas Real Madrid Dragon Jersey",
+          "fr": "Maillot Real Madrid Dragon Adidas"
+        }
+      }
+    ],
+    "tag": "new"
+  },
+  {
+    "id": "nike-fc-barcelona-mint-jersey",
+    "name": {
+      "en": "FC Barcelona Mint Jersey",
+      "fr": "Maillot FC Barcelone menthe"
+    },
+    "brand": "nike",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 95,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Mint and turquoise FC Barcelona jersey with a tie-dye print.",
+      "fr": "Maillot FC Barcelone menthe et turquoise, imprimé tie-dye."
+    },
+    "colors": [
+      {
+        "id": "mint",
+        "label": {
+          "en": "Mint",
+          "fr": "Menthe"
+        },
+        "hex": "#46d6a5"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/nike-fc-barcelona-mint-jersey-1.jpg",
+        "alt": {
+          "en": "Nike FC Barcelona Mint Jersey",
+          "fr": "Maillot FC Barcelone menthe Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-fc-barcelona-coral-jersey",
+    "name": {
+      "en": "FC Barcelona Coral Jersey",
+      "fr": "Maillot FC Barcelone corail"
+    },
+    "brand": "nike",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 95,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Coral FC Barcelona jersey with navy trim.",
+      "fr": "Maillot FC Barcelone corail, finitions marine."
+    },
+    "colors": [
+      {
+        "id": "coral",
+        "label": {
+          "en": "Coral",
+          "fr": "Corail"
+        },
+        "hex": "#f08a72"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/nike-fc-barcelona-coral-jersey-1.jpg",
+        "alt": {
+          "en": "Nike FC Barcelona Coral Jersey",
+          "fr": "Maillot FC Barcelone corail Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nike-fc-barcelona-pink-jersey",
+    "name": {
+      "en": "FC Barcelona Pink Jersey",
+      "fr": "Maillot FC Barcelone rose"
+    },
+    "brand": "nike",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 95,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Pink and yellow FC Barcelona jersey with a painted print.",
+      "fr": "Maillot FC Barcelone rose et jaune, imprimé peint."
+    },
+    "colors": [
+      {
+        "id": "pink-yellow",
+        "label": {
+          "en": "Pink / Yellow",
+          "fr": "Rose / Jaune"
+        },
+        "hex": "#f2a7a0"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/nike-fc-barcelona-pink-jersey-1.jpg",
+        "alt": {
+          "en": "Nike FC Barcelona Pink Jersey",
+          "fr": "Maillot FC Barcelone rose Nike"
+        }
+      }
+    ]
+  },
+  {
+    "id": "adidas-real-madrid-home-jersey",
+    "name": {
+      "en": "Real Madrid Home Jersey",
+      "fr": "Maillot domicile Real Madrid"
+    },
+    "brand": "adidas",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 100,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The white Real Madrid home jersey with gold trim.",
+      "fr": "Le maillot domicile blanc du Real Madrid, finitions dorées."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#f5f5f5"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/adidas-real-madrid-home-jersey-1.jpg",
+        "alt": {
+          "en": "Adidas Real Madrid Home Jersey",
+          "fr": "Maillot domicile Real Madrid Adidas"
+        }
+      }
+    ]
+  },
+  {
+    "id": "adidas-real-madrid-black-jersey",
+    "name": {
+      "en": "Real Madrid Black Jersey",
+      "fr": "Maillot noir Real Madrid"
+    },
+    "brand": "adidas",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 100,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The black Real Madrid jersey with yellow stripes.",
+      "fr": "Le maillot noir du Real Madrid, bandes jaunes."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#1a1a1a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/adidas-real-madrid-black-jersey-1.jpg",
+        "alt": {
+          "en": "Adidas Real Madrid Black Jersey",
+          "fr": "Maillot noir Real Madrid Adidas"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jordan-psg-blue-jersey",
+    "name": {
+      "en": "Paris Saint-Germain Jersey",
+      "fr": "Maillot Paris Saint-Germain"
+    },
+    "brand": "jordan",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 100,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "The royal blue Jordan x Paris Saint-Germain jersey.",
+      "fr": "Le maillot bleu roi Jordan x Paris Saint-Germain."
+    },
+    "colors": [
+      {
+        "id": "royal-blue",
+        "label": {
+          "en": "Royal Blue",
+          "fr": "Bleu roi"
+        },
+        "hex": "#1f3fa8"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/jordan-psg-blue-jersey-1.jpg",
+        "alt": {
+          "en": "Jordan Paris Saint-Germain Jersey",
+          "fr": "Maillot Paris Saint-Germain Jordan"
+        }
+      }
+    ]
+  },
+  {
+    "id": "check-tailored-trousers",
+    "name": {
+      "en": "Check Tailored Trousers",
+      "fr": "Pantalon tailleur à carreaux"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "trousers-shorts",
+    "price": 65,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Slim tailored trousers in bold checks.",
+      "fr": "Pantalon tailleur slim à carreaux affirmés."
+    },
+    "colors": [
+      {
+        "id": "grey-check",
+        "label": {
+          "en": "Grey Check",
+          "fr": "Carreaux gris"
+        },
+        "hex": "#a3a3a3"
+      },
+      {
+        "id": "black-check",
+        "label": {
+          "en": "Black Check",
+          "fr": "Carreaux noirs"
+        },
+        "hex": "#2a2a2a"
+      },
+      {
+        "id": "red-tartan",
+        "label": {
+          "en": "Red Tartan",
+          "fr": "Tartan rouge"
+        },
+        "hex": "#a3263a"
+      },
+      {
+        "id": "brown-check",
+        "label": {
+          "en": "Brown Check",
+          "fr": "Carreaux marron"
+        },
+        "hex": "#4a3a2e"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/check-tailored-trousers-1.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Grey Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux gris"
+        },
+        "color": "grey-check"
+      },
+      {
+        "src": "../assets/products/clothing/check-tailored-trousers-2.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Black Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
+        },
+        "color": "black-check"
+      },
+      {
+        "src": "../assets/products/clothing/check-tailored-trousers-3.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Black Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
+        },
+        "color": "black-check"
+      },
+      {
+        "src": "../assets/products/clothing/check-tailored-trousers-4.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Red Tartan",
+          "fr": "Pantalon tailleur à carreaux, Tartan rouge"
+        },
+        "color": "red-tartan"
+      },
+      {
+        "src": "../assets/products/clothing/check-tailored-trousers-5.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Brown Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux marron"
+        },
+        "color": "brown-check"
+      }
+    ]
+  },
+  {
+    "id": "character-jacquard-sweater",
+    "name": {
+      "en": "Character Jacquard Sweater",
+      "fr": "Pull jacquard à personnage"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "knitwear",
+    "price": 59,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Soft knit crew necks with playful character jacquards.",
+      "fr": "Pulls ras du cou en maille douce, jacquards à personnages ludiques."
+    },
+    "colors": [
+      {
+        "id": "blue-bear",
+        "label": {
+          "en": "Blue Bear",
+          "fr": "Ours bleu"
+        },
+        "hex": "#5c6890"
+      },
+      {
+        "id": "green-bears",
+        "label": {
+          "en": "Green Bears",
+          "fr": "Oursons verts"
+        },
+        "hex": "#bfe0c4"
+      },
+      {
+        "id": "grey-cat",
+        "label": {
+          "en": "Grey Cat",
+          "fr": "Chat gris"
+        },
+        "hex": "#4a4a4c"
+      },
+      {
+        "id": "blue-shark",
+        "label": {
+          "en": "Blue Shark",
+          "fr": "Requin bleu"
+        },
+        "hex": "#3d44b8"
+      },
+      {
+        "id": "grey-shark",
+        "label": {
+          "en": "Grey Shark",
+          "fr": "Requin gris"
+        },
+        "hex": "#45474a"
+      },
+      {
+        "id": "polar-bear",
+        "label": {
+          "en": "Polar Bear",
+          "fr": "Ours polaire"
+        },
+        "hex": "#7f9bc4"
+      },
+      {
+        "id": "grey-bear",
+        "label": {
+          "en": "Grey Bear",
+          "fr": "Ours gris"
+        },
+        "hex": "#9c9a95"
+      },
+      {
+        "id": "striped-bears",
+        "label": {
+          "en": "Striped Bears",
+          "fr": "Oursons rayés"
+        },
+        "hex": "#8bb0d6"
+      },
+      {
+        "id": "smile",
+        "label": {
+          "en": "Smile",
+          "fr": "Sourire"
+        },
+        "hex": "#9cb9dc"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-1.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Blue Bear",
+          "fr": "Pull jacquard à personnage, Ours bleu"
+        },
+        "color": "blue-bear"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-2.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Green Bears",
+          "fr": "Pull jacquard à personnage, Oursons verts"
+        },
+        "color": "green-bears"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-3.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Grey Cat",
+          "fr": "Pull jacquard à personnage, Chat gris"
+        },
+        "color": "grey-cat"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-4.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Blue Shark",
+          "fr": "Pull jacquard à personnage, Requin bleu"
+        },
+        "color": "blue-shark"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-5.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Grey Shark",
+          "fr": "Pull jacquard à personnage, Requin gris"
+        },
+        "color": "grey-shark"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-6.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Polar Bear",
+          "fr": "Pull jacquard à personnage, Ours polaire"
+        },
+        "color": "polar-bear"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-7.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Grey Bear",
+          "fr": "Pull jacquard à personnage, Ours gris"
+        },
+        "color": "grey-bear"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-8.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Striped Bears",
+          "fr": "Pull jacquard à personnage, Oursons rayés"
+        },
+        "color": "striped-bears"
+      },
+      {
+        "src": "../assets/products/clothing/character-jacquard-sweater-9.jpg",
+        "alt": {
+          "en": "Character Jacquard Sweater, Smile",
+          "fr": "Pull jacquard à personnage, Sourire"
+        },
+        "color": "smile"
+      }
+    ]
+  },
+  {
+    "id": "heavyweight-oversized-tee",
+    "name": {
+      "en": "Heavyweight Oversized Tee",
+      "fr": "T-shirt oversize épais"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 35,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A boxy heavyweight cotton tee with dropped shoulders.",
+      "fr": "T-shirt ample en coton épais, épaules tombantes."
+    },
+    "colors": [
+      {
+        "id": "oat",
+        "label": {
+          "en": "Oat",
+          "fr": "Avoine"
+        },
+        "hex": "#e6dfd2"
+      },
+      {
+        "id": "red",
+        "label": {
+          "en": "Red",
+          "fr": "Rouge"
+        },
+        "hex": "#d0202a"
+      },
+      {
+        "id": "butter",
+        "label": {
+          "en": "Butter",
+          "fr": "Beurre"
+        },
+        "hex": "#f3e7a6"
+      },
+      {
+        "id": "tan",
+        "label": {
+          "en": "Tan",
+          "fr": "Camel"
+        },
+        "hex": "#a8673d"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/heavyweight-oversized-tee-1.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Oat",
+          "fr": "T-shirt oversize épais, Avoine"
+        },
+        "color": "oat"
+      },
+      {
+        "src": "../assets/products/clothing/heavyweight-oversized-tee-2.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Red",
+          "fr": "T-shirt oversize épais, Rouge"
+        },
+        "color": "red"
+      },
+      {
+        "src": "../assets/products/clothing/heavyweight-oversized-tee-3.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Butter",
+          "fr": "T-shirt oversize épais, Beurre"
+        },
+        "color": "butter"
+      },
+      {
+        "src": "../assets/products/clothing/heavyweight-oversized-tee-4.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Tan",
+          "fr": "T-shirt oversize épais, Camel"
+        },
+        "color": "tan"
+      }
+    ]
+  },
+  {
+    "id": "rhude-colour-block-set",
+    "name": {
+      "en": "Colour Block Track Set",
+      "fr": "Ensemble survêtement color block"
+    },
+    "brand": "rhude",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 390,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A cream and black half-zip top with matching striped shorts.",
+      "fr": "Haut demi-zippé crème et noir avec short rayé assorti."
+    },
+    "colors": [
+      {
+        "id": "black-cream",
+        "label": {
+          "en": "Black / Cream",
+          "fr": "Noir / Crème"
+        },
+        "hex": "#1a1a1a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/rhude-colour-block-set-1.jpg",
+        "alt": {
+          "en": "Rhude Colour Block Track Set",
+          "fr": "Ensemble survêtement color block Rhude"
+        }
+      }
+    ]
+  },
+  {
+    "id": "letter-print-hooded-puffer",
+    "name": {
+      "en": "Letter Print Hooded Puffer",
+      "fr": "Doudoune à capuche imprimé lettres"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "jackets-coats",
+    "price": 140,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A fleece-lined puffer with a contrast hood and an all-over print.",
+      "fr": "Doudoune doublée polaire, capuche contrastée et imprimé intégral."
+    },
+    "colors": [
+      {
+        "id": "green-print",
+        "label": {
+          "en": "Green Print",
+          "fr": "Imprimé vert"
+        },
+        "hex": "#24412f"
+      },
+      {
+        "id": "brown-print",
+        "label": {
+          "en": "Brown Print",
+          "fr": "Imprimé marron"
+        },
+        "hex": "#3b2d22"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/letter-print-hooded-puffer-1.jpg",
+        "alt": {
+          "en": "Letter Print Hooded Puffer, Green Print",
+          "fr": "Doudoune à capuche imprimé lettres, Imprimé vert"
+        },
+        "color": "green-print"
+      },
+      {
+        "src": "../assets/products/clothing/letter-print-hooded-puffer-2.jpg",
+        "alt": {
+          "en": "Letter Print Hooded Puffer, Brown Print",
+          "fr": "Doudoune à capuche imprimé lettres, Imprimé marron"
+        },
+        "color": "brown-print"
+      }
+    ]
+  },
+  {
+    "id": "adidas-aston-villa-jersey",
+    "name": {
+      "en": "Aston Villa Third Jersey",
+      "fr": "Maillot third Aston Villa"
+    },
+    "brand": "adidas",
+    "category": "clothing",
+    "subcategory": "jerseys",
+    "price": 95,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Pale grey Aston Villa jersey with a tonal camouflage print.",
+      "fr": "Maillot Aston Villa gris clair, imprimé camouflage ton sur ton."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#cfd3d6"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/adidas-aston-villa-jersey-1.jpg",
+        "alt": {
+          "en": "Adidas Aston Villa Third Jersey",
+          "fr": "Maillot third Aston Villa Adidas"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sketch-print-sweatshirt",
+    "name": {
+      "en": "Sketch Print Sweatshirt",
+      "fr": "Sweat imprimé croquis"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "tops",
+    "price": 49,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A pale blue brushed sweatshirt with a sketched print.",
+      "fr": "Sweat gratté bleu pâle à imprimé croquis."
+    },
+    "colors": [
+      {
+        "id": "pale-blue",
+        "label": {
+          "en": "Pale Blue",
+          "fr": "Bleu pâle"
+        },
+        "hex": "#cfe0f0"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/sketch-print-sweatshirt-1.jpg",
+        "alt": {
+          "en": "Sketch Print Sweatshirt",
+          "fr": "Sweat imprimé croquis"
+        }
+      }
+    ]
+  },
+  {
+    "id": "lounge-sweat-set-grey",
+    "name": {
+      "en": "Lounge Sweat Set",
+      "fr": "Ensemble molleton détente"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 69,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A grey crew-neck sweatshirt and matching joggers.",
+      "fr": "Sweat col rond gris et jogging assorti."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#8d8780"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/lounge-sweat-set-grey-1.jpg",
+        "alt": {
+          "en": "Lounge Sweat Set",
+          "fr": "Ensemble molleton détente"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jacquard-band-knit-polo",
+    "name": {
+      "en": "Jacquard Band Knit Polo",
+      "fr": "Polo en maille à bande jacquard"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 59,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A cream knit polo with a black geometric band across the chest.",
+      "fr": "Polo en maille crème, bande géométrique noire sur la poitrine."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/jacquard-band-knit-polo-1.jpg",
+        "alt": {
+          "en": "Jacquard Band Knit Polo",
+          "fr": "Polo en maille à bande jacquard"
+        }
+      }
+    ]
+  },
+  {
+    "id": "wide-leg-stripe-trousers",
+    "name": {
+      "en": "Wide Leg Stripe Trousers",
+      "fr": "Pantalon large à bande"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "trousers-shorts",
+    "price": 55,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black wide-leg trousers with a fine contrast side seam.",
+      "fr": "Pantalon large noir, fine couture latérale contrastée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/wide-leg-stripe-trousers-1.jpg",
+        "alt": {
+          "en": "Wide Leg Stripe Trousers",
+          "fr": "Pantalon large à bande"
+        }
+      }
+    ]
+  },
+  {
+    "id": "printed-shirt-distressed-jeans-set",
+    "name": {
+      "en": "Printed Shirt and Distressed Jeans",
+      "fr": "Chemise imprimée et jean destroy"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 85,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A black printed overshirt paired with black distressed jeans.",
+      "fr": "Surchemise noire imprimée et jean noir destroy."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/printed-shirt-distressed-jeans-set-1.jpg",
+        "alt": {
+          "en": "Printed Shirt and Distressed Jeans",
+          "fr": "Chemise imprimée et jean destroy"
+        }
+      }
+    ]
+  },
+  {
+    "id": "striped-knit-polo-set",
+    "name": {
+      "en": "Striped Knit Polo Set",
+      "fr": "Ensemble polo en maille rayé"
+    },
+    "brand": "z-shopping",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 79,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A zip knit polo with bold stripes and matching striped trousers.",
+      "fr": "Polo en maille zippé à larges rayures et pantalon rayé assorti."
+    },
+    "colors": [
+      {
+        "id": "beige",
+        "label": {
+          "en": "Beige",
+          "fr": "Beige"
+        },
+        "hex": "#d9c7aa"
+      },
+      {
+        "id": "olive",
+        "label": {
+          "en": "Olive",
+          "fr": "Olive"
+        },
+        "hex": "#6b6a2a"
+      },
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../assets/products/clothing/striped-knit-polo-set-1.jpg",
+        "alt": {
+          "en": "Striped Knit Polo Set, Beige",
+          "fr": "Ensemble polo en maille rayé, Beige"
+        },
+        "color": "beige"
+      },
+      {
+        "src": "../assets/products/clothing/striped-knit-polo-set-2.jpg",
+        "alt": {
+          "en": "Striped Knit Polo Set, Olive",
+          "fr": "Ensemble polo en maille rayé, Olive"
+        },
+        "color": "olive"
+      },
+      {
+        "src": "../assets/products/clothing/striped-knit-polo-set-3.jpg",
+        "alt": {
+          "en": "Striped Knit Polo Set, Black",
+          "fr": "Ensemble polo en maille rayé, Noir"
+        },
+        "color": "black"
+      }
+    ]
+  }
+]

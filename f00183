@@ -1,0 +1,36 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AccountDashboard from '@/components/islands/AccountDashboard';
+import { getBrandMap, getCategories } from '@/lib/catalog';
+import { LOCALES, switchLocalePath } from '@/lib/i18n';
+import { iconBodies } from '@/lib/icon-body';
+import { LOCAL_CODE } from '@/lib/local-backend';
+import { localeParams, useI18n } from '@/lib/page';
+import { getPieces } from '@/lib/pieces';
+import { orderStatuses } from '@/lib/site-data';
+import { getProductThumbs } from '@/lib/thumbs';
+
+export const getStaticPaths = localeParams;
+const { t, l, locale } = useI18n(Astro);
+const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
+const [thumbs, pieces, categories, brands] = await Promise.all([getProductThumbs(), getPieces(), getCategories(), getBrandMap()]);
+const labels = {
+  categories: Object.fromEntries(categories.map((c) => [c.id, l(c.label)])),
+  brands: Object.fromEntries([...brands.values()].map((b) => [b.id, b.name])),
+};
+// The other languages of this page, for the language row in the details.
+const languages = LOCALES.map((x) => ({ id: x.id, label: x.label, href: switchLocalePath(Astro.url.pathname, x.id) }));
+---
+
+<BaseLayout title={t('account.title')} noindex>
+  <AccountDashboard
+    client:only="preact"
+    locale={locale}
+    statusIcons={statusIcons}
+    thumbs={thumbs}
+    pieces={pieces}
+    labels={labels}
+    languages={languages}
+    localCode={LOCAL_CODE}
+  />
+</BaseLayout>

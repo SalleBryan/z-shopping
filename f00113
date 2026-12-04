@@ -1,0 +1,209 @@
+---
+import Price from '@/components/Price.astro';
+// The sign-in showcase, set like a lookbook page rather than a carousel: an
+// arched gallery frame where each piece is unveiled by a curtain wipe and
+// settles from a slow zoom, the photo's own colours washing the panel behind
+// it, the brand set huge in outline type, an editorial caption that rises line
+// by line, a rolling folio number and a strip of arched thumbnails. Products
+// and photos are picked in merchandising.json (authShowcase).
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import BrandMark from '@/components/BrandMark.astro';
+import { getBrandMap, getCategories, getHomeMerchandising, getProducts } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+const { t, l, href } = useI18n(Astro);
+const [home, products, brands, categories] = await Promise.all([getHomeMerchandising(), getProducts(), getBrandMap(), getCategories()]);
+const slides = home.authShowcase.map(({ product, image }) => {
+  const p = products.find((x) => x.id === product)!.data;
+  const category = categories.find((c) => c.id === p.category);
+  return {
+    id: p.id,
+    photo: p.images[image]!,
+    name: l(p.name),
+    price: p.price,
+    brand: brands.get(p.brand)!,
+    category: category ? l(category.label) : '',
+    href: href(`/products/${p.id}/`),
+  };
+});
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section
+  data-showcase
+  data-dir="next"
+  aria-roledescription="carousel"
+  aria-label={t('auth.showcase')}
+  class="lux relative isolate h-full overflow-clip rounded-2xl bg-night text-on-night"
+>
+  <!-- The piece's own colours, blurred into the panel -->
+  {
+    slides.map((s, i) => (
+      <div data-ambient={i} aria-hidden="true" class="lux-ambient pointer-events-none absolute -inset-[15%] -z-20">
+        <Image src={s.photo.src} alt="" widths={[240]} sizes="240px" loading="lazy" class="size-full object-cover" />
+      </div>
+    ))
+  }
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_30%_40%,transparent,rgb(22_17_12/0.82)_70%)]"></div>
+
+  <!-- The brand in outline type, letters rising in one by one -->
+  {
+    slides.map((s, i) => (
+      <p data-ghost={i} aria-hidden="true" class="lux-ghost pointer-events-none absolute bottom-[-0.1em] left-[-0.04em] -z-10 font-display whitespace-nowrap uppercase">
+        {[...s.brand.name].map((ch) => (
+          <span>{ch === ' ' ? ' ' : ch}</span>
+        ))}
+      </p>
+    ))
+  }
+
+  <div class="grid h-full grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-5 p-4 xl:gap-8 xl:p-6">
+    <!-- Arched gallery frame, with a hairline arch drawn just outside it -->
+    <div class="lux-parallax-frame relative min-h-0 p-2">
+      <span aria-hidden="true" class="absolute inset-0 rounded-t-full rounded-b-[1.75rem] border border-on-night/20"></span>
+      <div class="relative size-full overflow-clip rounded-t-full rounded-b-[1.25rem] bg-night">
+        {
+          slides.map((s, i) => (
+            <div data-slide={i} aria-hidden={i !== 0} class="lux-slide absolute inset-0">
+              <Image src={s.photo.src} alt={l(s.photo.alt)} widths={[480, 720, 1080]} sizes="30vw" loading={i === 0 ? 'eager' : 'lazy'} class="size-full object-cover" />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="flex min-h-0 flex-col justify-between gap-4 py-2">
+      <!-- Masthead and rolling folio number -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <span class="font-display text-label-l tracking-[0.32em]">Z-SHOPPING</span>
+          <span class="text-label-m tracking-[0.22em] text-on-night/60 uppercase">{t('auth.showcase')}</span>
+        </div>
+        <p class="flex items-baseline gap-1.5 font-display tabular-nums lining-nums" aria-live="polite">
+          <span class="sr-only" data-count-text>1 / {slides.length}</span>
+          <span aria-hidden="true" class="lux-folio block h-[1lh] overflow-hidden text-headline-l lining-nums">
+            <span data-folio class="lux-folio-roll flex flex-col">{slides.map((_, i) => <span>{pad(i + 1)}</span>)}</span>
+          </span>
+          <span aria-hidden="true" class="text-label-l text-on-night/50">/ {pad(slides.length)}</span>
+        </p>
+      </div>
+
+      <!-- Editorial caption: every line rises from behind its own mask -->
+      <div class="grid">
+        {
+          slides.map((s, i) => (
+            <div data-caption={i} class="lux-caption flex flex-col gap-2 [grid-area:1/1]">
+              <span class="lux-line text-label-m tracking-[0.24em] text-on-night/70 uppercase">
+                <span>{s.category}</span>
+              </span>
+              <span class="lux-line text-label-l tracking-[0.2em] uppercase">
+                <span>
+                  <BrandMark brand={s.brand} size="size-6" />
+                </span>
+              </span>
+              <span class="lux-line font-display text-headline-m xl:text-headline-l">
+                <span>{s.name}</span>
+              </span>
+              <span class="lux-line font-display text-title-l text-on-night/80">
+                <span><Price amount={s.price} /></span>
+              </span>
+              <span class="lux-line pt-2">
+                <span>
+                  <a href={s.href} class="lux-link group inline-flex items-center gap-3 py-1 text-label-l tracking-[0.2em] uppercase">
+                    <span class="relative">
+                      {t('auth.discover')}
+                    </span>
+                    <span class="grid size-9 place-items-center rounded-full border border-on-night/30 transition-[background-color,color,rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:-rotate-45 group-hover:bg-on-night group-hover:text-night">
+                      <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+                    </span>
+                  </a>
+                </span>
+              </span>
+            </div>
+          ))
+        }
+      </div>
+
+      <!-- Arched thumbnails, with the hairline that times each piece -->
+      <div class="flex flex-col gap-3">
+        <span class="lux-progress block h-px overflow-hidden bg-on-night/20" aria-hidden="true"><span class="block h-full w-0 bg-on-night"></span></span>
+        <div class="flex gap-2">
+          {
+            slides.map((s, i) => (
+              <button type="button" data-thumb={i} aria-label={s.name} class="lux-thumb relative h-14 flex-1 overflow-clip rounded-t-full rounded-b-md xl:h-16">
+                <Image src={s.photo.src} alt="" widths={[160]} sizes="64px" loading="lazy" class="size-full object-cover" />
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-showcase]').forEach((root) => {
+    const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`[data-${name}]`)];
+    const slides = all('slide');
+    const ambients = all('ambient');
+    const ghosts = all('ghost');
+    const captions = all('caption');
+    const thumbs = all('thumb');
+    const folio = root.querySelector<HTMLElement>('[data-folio]')!;
+    const countText = root.querySelector<HTMLElement>('[data-count-text]')!;
+    const progress = root.querySelector<HTMLElement>('.lux-progress')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index = -1;
+
+    // Stagger each outline letter; set from script, as the CSP forbids inline styles.
+    ghosts.forEach((g) => [...g.children].forEach((ch, i) => (ch as HTMLElement).style.setProperty('--d', String(i))));
+
+    const show = (next: number) => {
+      const target = (next + slides.length) % slides.length;
+      if (target === index) return;
+      root.dataset.dir = index === -1 || next > index ? 'next' : 'prev';
+      const previous = index;
+      index = target;
+      slides.forEach((s, i) => {
+        s.toggleAttribute('data-leaving', i === previous);
+        s.toggleAttribute('data-active', i === index);
+        s.setAttribute('aria-hidden', String(i !== index));
+      });
+      for (const group of [ambients, ghosts, captions]) group.forEach((el, i) => el.toggleAttribute('data-active', i === index));
+      captions.forEach((c, i) => (c.inert = i !== index));
+      thumbs.forEach((b, i) => b.setAttribute('aria-current', String(i === index)));
+      folio.style.setProperty('--i', String(index));
+      countText.textContent = `${index + 1} / ${slides.length}`;
+      // Restart the timing hairline.
+      progress.removeAttribute('data-run');
+      void progress.offsetWidth;
+      if (!still) progress.setAttribute('data-run', '');
+    };
+
+    progress.firstElementChild!.addEventListener('animationend', () => show(index + 1));
+    thumbs.forEach((b, i) => b.addEventListener('click', () => show(i)));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'ArrowLeft') show(index - 1);
+    });
+
+    // Pause while someone is looking closely; lean the layers with the pointer.
+    const pause = (on: boolean) => root.toggleAttribute('data-paused', on);
+    root.addEventListener('pointerenter', () => pause(true));
+    root.addEventListener('pointerleave', () => {
+      pause(false);
+      root.style.setProperty('--px', '0');
+      root.style.setProperty('--py', '0');
+    });
+    root.addEventListener('focusin', () => pause(true));
+    root.addEventListener('focusout', () => pause(false));
+    if (!still)
+      root.addEventListener('pointermove', (e) => {
+        const r = root.getBoundingClientRect();
+        root.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+        root.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+      });
+    show(0);
+  });
+</script>

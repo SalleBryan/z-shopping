@@ -1,0 +1,326 @@
+[
+  {
+    "id": "shoes",
+    "label": {
+      "en": "Shoes",
+      "fr": "Chaussures"
+    },
+    "title": {
+      "en": "Shoes and Sneakers",
+      "fr": "Chaussures et baskets"
+    },
+    "order": 1,
+    "icon": "material-symbols:steps-outline-rounded",
+    "blurb": {
+      "en": "Discover our collection of footwear, which brings new definitions to comfort and reliability.",
+      "fr": "Découvrez notre collection de chaussures, qui redéfinit le confort et la fiabilité."
+    },
+    "subcategories": [
+      {
+        "id": "sneakers",
+        "label": {
+          "en": "Sneakers",
+          "fr": "Baskets"
+        }
+      },
+      {
+        "id": "boots",
+        "label": {
+          "en": "Boots",
+          "fr": "Bottes"
+        }
+      },
+      {
+        "id": "loafers",
+        "label": {
+          "en": "Loafers",
+          "fr": "Mocassins"
+        }
+      },
+      {
+        "id": "formal",
+        "label": {
+          "en": "Formal shoes",
+          "fr": "Chaussures habillées"
+        }
+      },
+      {
+        "id": "sandals-slides",
+        "label": {
+          "en": "Sandals and slides",
+          "fr": "Sandales et claquettes"
+        }
+      },
+      {
+        "id": "heels",
+        "label": {
+          "en": "Heels",
+          "fr": "Talons"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bags",
+    "label": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
+    "title": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
+    "order": 2,
+    "icon": "material-symbols:shopping-bag-outline-rounded",
+    "blurb": {
+      "en": "Woven totes and crossbody bags made for everyday carry.",
+      "fr": "Cabas tressés et sacs bandoulière pensés pour le quotidien."
+    },
+    "subcategories": [
+      {
+        "id": "totes",
+        "label": {
+          "en": "Totes",
+          "fr": "Cabas"
+        }
+      },
+      {
+        "id": "crossbody",
+        "label": {
+          "en": "Crossbody bags",
+          "fr": "Sacs bandoulière"
+        }
+      },
+      {
+        "id": "shoulder",
+        "label": {
+          "en": "Shoulder bags",
+          "fr": "Sacs portés épaule"
+        }
+      },
+      {
+        "id": "backpacks",
+        "label": {
+          "en": "Backpacks",
+          "fr": "Sacs à dos"
+        }
+      },
+      {
+        "id": "clutches",
+        "label": {
+          "en": "Clutches",
+          "fr": "Pochettes"
+        }
+      },
+      {
+        "id": "travel",
+        "label": {
+          "en": "Travel bags",
+          "fr": "Sacs de voyage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "clothing",
+    "label": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
+    "title": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
+    "order": 3,
+    "icon": "material-symbols:apparel-outline-rounded",
+    "blurb": {
+      "en": "Knitwear, overshirts and polos with a relaxed, tailored feel.",
+      "fr": "Maille, surchemises et polos à la coupe décontractée et ajustée."
+    },
+    "subcategories": [
+      {
+        "id": "t-shirts-polos",
+        "label": {
+          "en": "T-shirts and polos",
+          "fr": "T-shirts et polos"
+        }
+      },
+      {
+        "id": "shirts",
+        "label": {
+          "en": "Shirts",
+          "fr": "Chemises"
+        }
+      },
+      {
+        "id": "knitwear",
+        "label": {
+          "en": "Knitwear",
+          "fr": "Maille"
+        }
+      },
+      {
+        "id": "tops",
+        "label": {
+          "en": "Tops",
+          "fr": "Hauts"
+        }
+      },
+      {
+        "id": "jackets-coats",
+        "label": {
+          "en": "Jackets and coats",
+          "fr": "Vestes et manteaux"
+        }
+      },
+      {
+        "id": "sets",
+        "label": {
+          "en": "Matching sets",
+          "fr": "Ensembles"
+        }
+      },
+      {
+        "id": "trousers-shorts",
+        "label": {
+          "en": "Trousers and shorts",
+          "fr": "Pantalons et shorts"
+        }
+      },
+      {
+        "id": "dresses",
+        "label": {
+          "en": "Dresses",
+          "fr": "Robes"
+        }
+      },
+      {
+        "id": "jerseys",
+        "label": {
+          "en": "Football jerseys",
+          "fr": "Maillots de football"
+        }
+      }
+    ]
+  },
+  {
+    "id": "watches",
+    "label": {
+      "en": "Watches",
+      "fr": "Montres"
+    },
+    "title": {
+      "en": "Watches",
+      "fr": "Montres"
+    },
+    "order": 4,
+    "icon": "material-symbols:watch-outline-rounded",
+    "blurb": {
+      "en": "Statement chronographs, gift sets and smartwatches to wear every day.",
+      "fr": "Chronographes affirmés, coffrets cadeaux et montres connectées à porter chaque jour."
+    },
+    "subcategories": [
+      {
+        "id": "luxury-watches",
+        "label": {
+          "en": "Watches",
+          "fr": "Montres"
+        }
+      },
+      {
+        "id": "watch-sets",
+        "label": {
+          "en": "Gift sets",
+          "fr": "Coffrets"
+        }
+      },
+      {
+        "id": "smartwatches",
+        "label": {
+          "en": "Smartwatches",
+          "fr": "Montres connectées"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jewellery",
+    "label": {
+      "en": "Jewellery",
+      "fr": "Bijoux"
+    },
+    "title": {
+      "en": "Jewellery",
+      "fr": "Bijoux"
+    },
+    "order": 5,
+    "icon": "material-symbols:diamond-outline-rounded",
+    "blurb": {
+      "en": "Bracelets, pendants and rings to stack, layer and give.",
+      "fr": "Bracelets, pendentifs et bagues à superposer, accumuler et offrir."
+    },
+    "subcategories": [
+      {
+        "id": "bracelets",
+        "label": {
+          "en": "Bracelets",
+          "fr": "Bracelets"
+        }
+      },
+      {
+        "id": "necklaces",
+        "label": {
+          "en": "Necklaces",
+          "fr": "Colliers"
+        }
+      },
+      {
+        "id": "rings",
+        "label": {
+          "en": "Rings",
+          "fr": "Bagues"
+        }
+      },
+      {
+        "id": "jewellery-sets",
+        "label": {
+          "en": "Sets",
+          "fr": "Parures"
+        }
+      }
+    ]
+  },
+  {
+    "id": "headwear",
+    "label": {
+      "en": "Headwear",
+      "fr": "Chapeaux"
+    },
+    "title": {
+      "en": "Caps and Beanies",
+      "fr": "Casquettes et bonnets"
+    },
+    "order": 6,
+    "icon": "material-symbols:styler-outline-rounded",
+    "blurb": {
+      "en": "Caps and beanies that finish the look.",
+      "fr": "Casquettes et bonnets pour parfaire la tenue."
+    },
+    "subcategories": [
+      {
+        "id": "caps",
+        "label": {
+          "en": "Caps",
+          "fr": "Casquettes"
+        }
+      },
+      {
+        "id": "beanies",
+        "label": {
+          "en": "Beanies",
+          "fr": "Bonnets"
+        }
+      }
+    ]
+  }
+]

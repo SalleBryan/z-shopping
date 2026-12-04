@@ -1,0 +1,148 @@
+---
+// The site header, set like a fashion house's masthead: the logo centred, a
+// quiet hairline search on the left, actions on the right and the shop's
+// departments below in spaced capitals with an underline that draws in. It
+// tightens once the page scrolls.
+import { Icon } from 'astro-icon/components';
+import { AccountAvatar, CartBadge, FavoritesBadge } from '@/components/islands/HeaderCounts';
+import HeaderSearch, { type SearchScope } from '@/components/islands/HeaderSearch';
+import LanguageMenu from '@/components/LanguageMenu.astro';
+import Logo from '@/components/Logo.astro';
+import MobileMenu from '@/components/MobileMenu.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
+import { getCategories, getProducts } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  /**
+   * store: the full shopping header. focus: logo, theme, language and a way
+   * back to the shop, for pages with one job to do, such as signing in.
+   */
+  variant?: 'store' | 'focus';
+}
+const { variant = 'store' } = Astro.props;
+const i18n = useI18n(Astro);
+const { t, l, href, locale } = i18n;
+const path = Astro.url.pathname;
+const categories = await getCategories();
+// What the header search looks through first on this page.
+const rest = path.replace(new RegExp(`^/${locale}`), '');
+const categoryScope = (id: string | undefined): SearchScope => {
+  const c = categories.find((x) => x.id === id);
+  return c ? { kind: 'category', id: c.id, label: l(c.label) } : { kind: 'none' };
+};
+const searchScope: SearchScope = /^\/(cart|checkout)\//.test(rest)
+  ? { kind: 'cart' }
+  : rest.startsWith('/favorites/')
+    ? { kind: 'favorites' }
+    : rest.startsWith('/account/')
+      ? { kind: 'history' }
+      : rest.startsWith('/shop/')
+        ? categoryScope(rest.split('/')[2])
+        : rest.startsWith('/products/')
+          ? categoryScope((await getProducts()).find((p) => p.id === rest.split('/')[2])?.data.category)
+          : { kind: 'none' };
+const links = [
+  ...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label), active: path.startsWith(href(`/shop/${c.id}`)) })),
+  { href: href('/search/?tag=new'), label: t('nav.new'), active: false },
+  { href: href('/brands/'), label: t('nav.brands'), active: path.startsWith(href('/brands')) },
+];
+// Phones (store header) keep only the essentials: the logo alone on the far
+// left, then search, bag, menu and the account last on the far right.
+// Departments, favourites, theme and language move into the menu sheet
+// (MobileMenu.astro); the action cluster dissolves into the row for that.
+const store = variant === 'store';
+const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 place-items-center text-on-surface-variant transition-colors hover:text-on-surface';
+---
+
+<header data-header class="lux-header sticky top-0 z-40 border-b border-outline-variant/60 bg-surface/80 backdrop-blur-xl">
+  <div class="mx-auto max-w-[96rem] px-3 sm:px-6">
+    <div class:list={['lux-header-row grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3', store ? 'max-sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] max-sm:gap-0.5' : 'grid-cols-[1fr_auto_1fr]']}>
+      {
+        variant === 'focus' ? (
+          <a href={href('/')} class="group inline-flex w-fit items-center gap-2 text-label-m font-medium tracking-[0.2em] text-on-surface-variant uppercase transition-colors hover:text-on-surface">
+            <Icon name="material-symbols:arrow-back-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:-translate-x-1" />
+            <span class="max-sm:sr-only">{t('nav.continueShopping')}</span>
+          </a>
+        ) : (
+          <>
+          <span class="flex max-sm:order-4 sm:hidden">
+            <MobileMenu links={links} />
+          </span>
+          <div class="flex items-center max-sm:order-2">
+            <HeaderSearch client:idle locale={locale} scope={searchScope} />
+          </div>
+          </>
+        )
+      }
+
+      <a href={href('/')} class:list={['lux-logo flex items-center justify-self-center', store && 'max-sm:order-1 max-sm:justify-self-start']} aria-label={t('site.home')}>
+        <Logo id="logo-header" compact />
+      </a>
+
+      <div class:list={['flex items-center justify-end gap-0.5', store && 'max-sm:contents']}>
+        <span class:list={['flex', store && 'max-sm:hidden']}><ThemeToggle /></span>
+        <span class:list={['flex', store && 'max-sm:hidden']}><LanguageMenu /></span>
+        {
+          variant === 'store' && (
+            <>
+              <span class="relative max-sm:hidden">
+                <a href={href('/favorites/')} data-ripple class={iconButton} aria-label={t('nav.favorites')} data-tooltip={t('nav.favorites')}>
+                  <Icon name="material-symbols:favorite-outline-rounded" class="size-6" />
+                </a>
+                <span class="pointer-events-none absolute top-0.5 right-0">
+                  <FavoritesBadge client:only="preact" locale={locale} />
+                </span>
+              </span>
+              <a href={href('/account/')} data-ripple class:list={[iconButton, 'max-sm:order-5']} aria-label={t('nav.account')} data-tooltip={t('nav.account')}>
+                <AccountAvatar client:only="preact">
+                  <Icon slot="fallback" name="material-symbols:person-outline-rounded" class="size-6" />
+                </AccountAvatar>
+              </a>
+              <span class="relative max-sm:order-3">
+                <a href={href('/cart/')} data-ripple class={iconButton} aria-label={t('nav.cart')} data-tooltip={t('nav.cart')}>
+                  <Icon name="material-symbols:shopping-bag-outline-rounded" class="size-6" />
+                </a>
+                <span class="pointer-events-none absolute top-0.5 right-0">
+                  <CartBadge client:only="preact" locale={locale} />
+                </span>
+              </span>
+            </>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      variant === 'store' && (
+        <nav aria-label={t('nav.shop')} class="lux-nav max-sm:hidden">
+          <ul class="scroll-row flex items-center overflow-x-auto lg:justify-center">
+            {links.map((link) => (
+              <li class="shrink-0">
+                <a
+                  href={link.href}
+                  aria-current={link.active ? 'page' : undefined}
+                  class="lux-nav-link relative inline-flex h-11 items-center px-4 text-label-m font-medium tracking-[0.22em] whitespace-nowrap text-on-surface-variant uppercase transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</header>
+
+<script>
+  // Tighten the masthead once the page moves.
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  if (header) {
+    const update = () => header.toggleAttribute('data-scrolled', scrollY > 8);
+    addEventListener('scroll', update, { passive: true });
+    update();
+    // Sticky bars below the header (the catalogue toolbar) sit under it.
+    new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`)).observe(header);
+  }
+</script>

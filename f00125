@@ -1,0 +1,95 @@
+---
+// Theme switcher: system, light, dark in turn. The choice is kept in
+// localStorage and applied before first paint by BaseLayout's head script;
+// switching reveals the new theme in a circle growing from the button.
+import { Icon } from 'astro-icon/components';
+import { useI18n } from '@/lib/page';
+
+const { t } = useI18n(Astro);
+const modes = [
+  { id: 'system', icon: 'material-symbols:brightness-auto-outline-rounded', label: t('theme.system') },
+  { id: 'light', icon: 'material-symbols:light-mode-outline-rounded', label: t('theme.light') },
+  { id: 'dark', icon: 'material-symbols:dark-mode-outline-rounded', label: t('theme.dark') },
+];
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  data-ripple
+  data-mode="system"
+  data-labels={JSON.stringify(Object.fromEntries(modes.map((m) => [m.id, t('theme.label', { mode: m.label })])))}
+  aria-label={t('theme.label', { mode: modes[0]!.label })}
+  data-tooltip={t('theme.label', { mode: modes[0]!.label })}
+  class="theme-toggle state-layer press-morph relative grid size-10 place-items-center sm:size-11 text-on-surface-variant"
+>
+  {modes.map((m) => <Icon name={m.icon} data-icon={m.id} class="theme-icon col-start-1 row-start-1 size-6" />)}
+</button>
+
+<script>
+  import { haptic } from '@/components/islands/fields';
+
+  const KEY = 'z-shopping:theme';
+  const ORDER = ['system', 'light', 'dark'] as const;
+  type Mode = (typeof ORDER)[number];
+  const root = document.documentElement;
+  const stored = (): Mode => {
+    try {
+      const v = localStorage.getItem(KEY);
+      return v === 'light' || v === 'dark' ? v : 'system';
+    } catch {
+      return 'system';
+    }
+  };
+
+  function apply(mode: Mode) {
+    if (mode === 'system') delete root.dataset.theme;
+    else root.dataset.theme = mode;
+    try {
+      if (mode === 'system') localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, mode);
+    } catch {}
+    // Browser chrome follows the page surface.
+    const surface = getComputedStyle(root).getPropertyValue('--md-surface').trim();
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+      m.dataset.system ??= m.content;
+      m.content = mode === 'system' ? m.dataset.system : surface || m.content;
+    });
+    document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((b) => {
+      b.dataset.mode = mode;
+      const label = (JSON.parse(b.dataset.labels ?? '{}') as Record<string, string>)[mode] ?? '';
+      b.setAttribute('aria-label', label);
+      b.dataset.tooltip = label;
+    });
+    // Segmented choices elsewhere (the phone menu) show the mode in use.
+    document.querySelectorAll<HTMLElement>('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
+  }
+
+  apply(stored());
+
+  // The header button cycles through the modes; [data-theme-set] buttons pick one.
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle], [data-theme-set]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const chosen = button.dataset.themeSet as Mode | undefined;
+      const next = chosen && ORDER.includes(chosen) ? chosen : ORDER[(ORDER.indexOf(stored()) + 1) % ORDER.length]!;
+      if (next === stored()) return;
+      haptic(8);
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (still || !document.startViewTransition) return apply(next);
+      // Grow the new theme out of the button.
+      const r = button.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.dataset.themeSwitching = '';
+      const transition = document.startViewTransition(() => apply(next));
+      transition.ready.then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: 'cubic-bezier(0.7, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      );
+      transition.finished.finally(() => delete root.dataset.themeSwitching);
+    }),
+  );
+</script>

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "home",
+    "heroCategory": "shoes",
+    "heroEyebrow": {
+      "en": "New season",
+      "fr": "Nouvelle saison"
+    },
+    "tiles": [
+      {
+        "category": "bags",
+        "image": "../assets/editorial/bags-feature.jpg",
+        "alt": {
+          "en": "Cream woven tote bag with rope handles",
+          "fr": "Cabas tressé crème à anses en corde"
+        }
+      },
+      {
+        "category": "clothing",
+        "image": "../assets/products/clothing/plaid-overshirt-2.jpg",
+        "alt": {
+          "en": "Plaid overshirt worn open over a white tee",
+          "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
+        }
+      }
+    ],
+    "heroImage": "../assets/editorial/hero-sneakers.jpg",
+    "heroAlt": {
+      "en": "Olive and white low-top sneakers being worn",
+      "fr": "Baskets basses olive et blanches portées"
+    },
+    "spotlight": "jordan-1-low-black-white",
+    "featuredTitle": {
+      "en": "Featured",
+      "fr": "À la une"
+    },
+    "featuredNote": {
+      "en": "Picked from every category",
+      "fr": "Choisis dans chaque catégorie"
+    },
+    "editorialTitle": {
+      "en": "More of what you need",
+      "fr": "Encore plus de ce qu'il vous faut"
+    },
+    "editorialCategory": "clothing",
+    "editorial": [
+      "plaid-overshirt",
+      "contrast-collar-cardigan",
+      "striped-knit-sweater"
+    ],
+    "showcaseCategory": "bags",
+    "footerBrands": [
+      "jordan",
+      "nike",
+      "amiri"
+    ],
+    "authShowcase": [
+      {
+        "product": "amiri-ma-1-low",
+        "image": 3
+      },
+      {
+        "product": "prada-lug-loafer",
+        "image": 0
+      },
+      {
+        "product": "plaid-overshirt",
+        "image": 1
+      },
+      {
+        "product": "givenchy-patent-derby",
+        "image": 0
+      },
+      {
+        "product": "woven-rope-tote",
+        "image": 1
+      },
+      {
+        "product": "gucci-tassel-loafer",
+        "image": 0
+      }
+    ]
+  }
+]

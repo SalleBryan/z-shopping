@@ -1,0 +1,17 @@
+{
+  "currency": "EUR",
+  "tiers": [
+    { "id": "member", "minSpend": 0, "label": { "en": "Member", "fr": "Membre" } },
+    { "id": "insider", "minSpend": 500, "label": { "en": "Insider", "fr": "Initié" } },
+    { "id": "prive", "minSpend": 2500, "label": { "en": "Privé", "fr": "Privé" } }
+  ],
+  "insights": {
+    "halfLifeDays": 180,
+    "categoryShare": 0.4,
+    "categoryMinPieces": 2,
+    "sizeShare": 0.6,
+    "sizeMinPieces": 2,
+    "brandShare": 0.4,
+    "brandMinPieces": 2
+  }
+}

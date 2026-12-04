@@ -1,0 +1,175 @@
+---
+// Product photos. One strip of slides that snaps photo by photo: swiped on
+// phones (with a counter and dots), driven by thumbnails and arrows on wider
+// screens, where hovering the photo zooms in under the pointer. Thumbnails
+// run down the side from 64rem and along the bottom below that.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import type { Localized } from '@/lib/i18n';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  productId: string;
+  images: { src: ImageMetadata; alt: Localized; color?: string | undefined }[];
+  tag?: string | undefined;
+}
+const { productId, images, tag } = Astro.props;
+const { t, l } = useI18n(Astro);
+const many = images.length > 1;
+const arrow =
+  'state-layer press-morph absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-surface/85 text-on-surface opacity-0 shadow-[0_8px_20px_-10px_rgb(0_0_0/0.5)] backdrop-blur transition-[opacity,translate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:opacity-100 focus-visible:opacity-100 disabled:invisible lg:grid';
+---
+
+<div data-gallery={productId} class="flex flex-col gap-3 lg:flex-row-reverse">
+  <div class="group vt-hero relative min-w-0 flex-1 overflow-hidden bg-surface-container-lowest max-sm:-mx-3 sm:rounded-[1.75rem]">
+    <ul
+      data-gallery-track
+      class="scroll-row flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overscroll-x-contain sm:aspect-square lg:aspect-auto lg:h-[min(calc(100dvh-9rem),46rem)] lg:min-h-[26rem]"
+      aria-label={t('product.photos')}
+    >
+      {
+        images.map((img, i) => (
+          <li data-gallery-slide={i} data-color={img.color} class="relative w-full shrink-0 snap-center overflow-hidden" aria-label={t('product.photoOf', { n: i + 1, total: images.length })}>
+            <Image
+              src={img.src}
+              alt={l(img.alt)}
+              widths={[480, 800, 1200]}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : 'auto'}
+              class="lux-zoom size-full object-cover"
+            />
+          </li>
+        ))
+      }
+    </ul>
+
+    {tag && <span class="pointer-events-none absolute top-4 left-4 rounded-full bg-surface/85 px-4 py-1.5 text-label-m font-medium tracking-[0.16em] uppercase backdrop-blur">{tag}</span>}
+
+    {
+      many && (
+        <>
+          <button type="button" data-gallery-prev class:list={[arrow, 'left-4 group-hover:translate-x-0']} aria-label={t('product.previousPhoto')} disabled>
+            <Icon name="material-symbols:chevron-left-rounded" class="size-6" />
+          </button>
+          <button type="button" data-gallery-next class:list={[arrow, 'right-4']} aria-label={t('product.nextPhoto')}>
+            <Icon name="material-symbols:chevron-right-rounded" class="size-6" />
+          </button>
+          <div class="pointer-events-none absolute inset-x-0 bottom-4 flex items-center justify-center gap-1.5 sm:hidden" aria-hidden="true">
+            {images.map((_, i) => (
+              <span data-gallery-dot={i} class="h-1.5 w-1.5 rounded-full bg-on-surface/30 transition-[width,background-color] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) data-[on]:w-5 data-[on]:bg-on-surface" data-on={i === 0 ? '' : undefined} />
+            ))}
+          </div>
+          <span data-gallery-count class="pointer-events-none absolute top-4 right-4 rounded-full bg-surface/85 px-3 py-1 text-label-m tabular-nums backdrop-blur sm:hidden" aria-live="polite">
+            1 / {images.length}
+          </span>
+        </>
+      )
+    }
+  </div>
+
+  {
+    many && (
+      <ul class="scroll-row -m-1 flex shrink-0 gap-2 overflow-auto p-1 max-sm:hidden lg:max-h-[min(calc(100dvh-9rem),46rem)] lg:w-20 lg:flex-col" aria-label={t('product.choosePhoto')}>
+        {images.map((img, i) => (
+          <li class="w-16 shrink-0 lg:w-full">
+            <button
+              type="button"
+              data-gallery-thumb={i}
+              data-color={img.color}
+              aria-label={t('product.showPhoto', { n: i + 1, alt: l(img.alt) })}
+              aria-current={i === 0 ? 'true' : undefined}
+              class="block w-full overflow-hidden rounded-xl opacity-55 outline-1 outline-offset-2 outline-transparent transition-[opacity,outline-color] duration-(--duration-effects) hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:outline-on-surface"
+            >
+              <Image src={img.src} alt="" widths={[160]} sizes="80px" class="aspect-[4/5] w-full object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</div>
+
+<script>
+  // Colour sync with the purchase panel: it dispatches "z:color" when a colour
+  // is picked; landing on a colour's photo here dispatches "z:gallery-color".
+  document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
+    const productId = root.dataset.gallery;
+    const track = root.querySelector<HTMLElement>('[data-gallery-track]')!;
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-gallery-slide]')];
+    const thumbs = [...root.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]')];
+    const dots = [...root.querySelectorAll<HTMLElement>('[data-gallery-dot]')];
+    const count = root.querySelector<HTMLElement>('[data-gallery-count]');
+    const prev = root.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+    const next = root.querySelector<HTMLButtonElement>('[data-gallery-next]');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = 0;
+    let fromColor = false;
+
+    const go = (index: number) => {
+      const i = Math.max(0, Math.min(slides.length - 1, index));
+      track.scrollTo({ left: slides[i]!.offsetLeft, behavior: still ? 'auto' : 'smooth' });
+    };
+    const mark = (index: number) => {
+      if (index === current) return;
+      current = index;
+      thumbs.forEach((b, i) => (i === index ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      thumbs[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      dots.forEach((d, i) => d.toggleAttribute('data-on', i === index));
+      if (count) count.textContent = `${index + 1} / ${slides.length}`;
+      if (prev) prev.disabled = index === 0;
+      if (next) next.disabled = index === slides.length - 1;
+      const color = slides[index]!.dataset.color;
+      if (color && !fromColor) window.dispatchEvent(new CustomEvent('z:gallery-color', { detail: { productId, color } }));
+    };
+
+    // The slide most in view is the current one.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting && e.intersectionRatio > 0.6) mark(slides.indexOf(e.target as HTMLElement));
+      },
+      { root: track, threshold: [0.6] },
+    );
+    slides.forEach((s) => seen.observe(s));
+    track.addEventListener('scrollend', () => (fromColor = false));
+
+    // The shopper's own moves always lead, even mid-scroll after a colour pick.
+    const byHand = (index: number) => {
+      fromColor = false;
+      go(index);
+    };
+    thumbs.forEach((b, i) => b.addEventListener('click', () => byHand(i)));
+    prev?.addEventListener('click', () => byHand(current - 1));
+    next?.addEventListener('click', () => byHand(current + 1));
+    track.addEventListener('pointerdown', () => (fromColor = false));
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') (e.preventDefault(), go(current + 1));
+      if (e.key === 'ArrowLeft') (e.preventDefault(), go(current - 1));
+    });
+    window.addEventListener('z:color', (e) => {
+      const { productId: id, color } = (e as CustomEvent<{ productId: string; color: string }>).detail;
+      if (id !== productId) return;
+      const index = slides.findIndex((s) => s.dataset.color === color);
+      if (index >= 0 && index !== current) {
+        fromColor = true;
+        go(index);
+      }
+    });
+
+    // Hover zoom on pointer devices: the photo enlarges under the cursor.
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !still) {
+      slides.forEach((slide) => {
+        const img = slide.querySelector<HTMLElement>('img');
+        if (!img) return;
+        slide.addEventListener('pointermove', (e) => {
+          const r = slide.getBoundingClientRect();
+          img.style.setProperty('--zoom-x', `${((e.clientX - r.left) / r.width) * 100}%`);
+          img.style.setProperty('--zoom-y', `${((e.clientY - r.top) / r.height) * 100}%`);
+        });
+        slide.addEventListener('pointerenter', () => img.setAttribute('data-zoom', ''));
+        slide.addEventListener('pointerleave', () => img.removeAttribute('data-zoom'));
+      });
+    }
+  });
+</script>

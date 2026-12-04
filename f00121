@@ -1,0 +1,161 @@
+---
+// Phone menu: what the slim phone header leaves out (departments, favourites,
+// theme and language) in a bottom sheet that rises from the menu button. Uses
+// the shared .lux-sheet dialog styles; [data-closing] plays the exit first.
+import { Icon } from 'astro-icon/components';
+import { FavoritesBadge } from '@/components/islands/HeaderCounts';
+import { LOCALES, switchLocalePath } from '@/lib/i18n';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  links: { href: string; label: string; active: boolean }[];
+}
+const { links } = Astro.props;
+const { t, href, locale } = useI18n(Astro);
+const path = Astro.url.pathname;
+const themes = [
+  { id: 'system', icon: 'material-symbols:brightness-auto-outline-rounded', label: t('theme.system') },
+  { id: 'light', icon: 'material-symbols:light-mode-outline-rounded', label: t('theme.light') },
+  { id: 'dark', icon: 'material-symbols:dark-mode-outline-rounded', label: t('theme.dark') },
+];
+const tile =
+  'state-layer press-morph relative flex h-16 items-center gap-3 rounded-2xl border border-outline-variant/70 px-4 text-label-l font-medium transition-[border-color,translate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) active:translate-y-px';
+---
+
+<div data-mobile-menu class="contents">
+  <button
+    type="button"
+    data-menu-open
+    data-ripple
+    aria-haspopup="dialog"
+    aria-label={t('nav.openMenu')}
+    data-tooltip={t('nav.openMenu')}
+    class="state-layer press-morph grid size-10 place-items-center text-on-surface-variant transition-colors hover:text-on-surface"
+  >
+    <Icon name="material-symbols:menu-rounded" class="size-6" />
+  </button>
+
+  <dialog data-menu-sheet class="lux-sheet" aria-labelledby="mobile-menu-title">
+    <div class="lux-sheet-panel flex flex-col overflow-hidden bg-surface-container-low text-on-surface">
+      <div class="flex justify-center pt-3" aria-hidden="true"><span class="h-1 w-9 rounded-full bg-outline-variant"></span></div>
+      <div class="flex items-center justify-between px-5 pt-2 pb-1">
+        <h2 id="mobile-menu-title" class="text-label-m tracking-[0.24em] text-on-surface-variant uppercase">{t('nav.menu')}</h2>
+        <button type="button" data-menu-close data-ripple aria-label={t('common.close')} class="state-layer press-morph -mr-2 grid size-10 place-items-center rounded-full text-on-surface-variant">
+          <Icon name="material-symbols:close-rounded" class="size-6" />
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-6 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <nav aria-label={t('nav.shop')}>
+          <ul class="flex flex-col">
+            {
+              links.map((link) => (
+                <li class="lux-menu-item border-b border-outline-variant/50">
+                  <a
+                    href={link.href}
+                    aria-current={link.active ? 'page' : undefined}
+                    class="group flex h-14 items-center justify-between font-display text-headline-s transition-colors aria-[current=page]:text-primary"
+                  >
+                    {link.label}
+                    <Icon name="material-symbols:arrow-forward-rounded" class="size-5 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1 group-active:translate-x-1" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <div class="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
+          <a href={href('/favorites/')} data-ripple class={tile}>
+            <Icon name="material-symbols:favorite-outline-rounded" class="size-6 shrink-0" />
+            <span class="min-w-0 flex-1 truncate">{t('nav.favorites')}</span>
+            <FavoritesBadge client:only="preact" locale={locale} />
+          </a>
+          <a href={href('/account/')} data-ripple class={tile}>
+            <Icon name="material-symbols:receipt-long-outline-rounded" class="size-6 shrink-0" />
+            <span class="min-w-0 flex-1 truncate">{t('nav.orders')}</span>
+          </a>
+        </div>
+
+        <section class="flex flex-col gap-2.5" aria-labelledby="menu-theme-title">
+          <h3 id="menu-theme-title" class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('nav.appearance')}</h3>
+          <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1 rounded-full bg-surface-container p-1" role="group" aria-labelledby="menu-theme-title">
+            {
+              themes.map((m) => (
+                <button
+                  type="button"
+                  data-theme-set={m.id}
+                  aria-pressed="false"
+                  class="state-layer press-morph inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full text-label-l text-on-surface-variant transition-[background-color,color] duration-(--duration-effects) ease-(--ease-effects) aria-pressed:bg-inverse-surface aria-pressed:text-inverse-on-surface"
+                >
+                  <Icon name={m.icon} class="size-5 shrink-0" />
+                  <span class="truncate">{m.label}</span>
+                </button>
+              ))
+            }
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-2.5" aria-labelledby="menu-language-title">
+          <h3 id="menu-language-title" class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('nav.language')}</h3>
+          <div class="flex flex-wrap gap-2">
+            {
+              LOCALES.map((l) => (
+                <a
+                  href={switchLocalePath(path, l.id)}
+                  hreflang={l.id}
+                  lang={l.id}
+                  data-locale-link
+                  aria-current={l.id === locale ? 'true' : undefined}
+                  class="state-layer press-morph inline-flex h-11 items-center gap-2 rounded-full border border-outline-variant pr-4 pl-1.5 text-label-l aria-[current=true]:border-inverse-surface aria-[current=true]:bg-inverse-surface aria-[current=true]:text-inverse-on-surface"
+                >
+                  <span class="grid size-8 place-items-center rounded-full border border-current/30 font-display text-title-m uppercase">{l.id}</span>
+                  {l.label}
+                </a>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { haptic } from '@/components/islands/fields';
+
+  const CLOSE_MS = 280;
+  document.querySelectorAll<HTMLElement>('[data-mobile-menu]').forEach((root) => {
+    const dialog = root.querySelector<HTMLDialogElement>('[data-menu-sheet]')!;
+    const opener = root.querySelector<HTMLButtonElement>('[data-menu-open]')!;
+    let closing = false;
+    // Keep filters and ids such as ?id= when switching language.
+    root.querySelectorAll<HTMLAnchorElement>('[data-locale-link]').forEach((a) => (a.search = location.search));
+
+    const close = () => {
+      if (!dialog.open || closing) return;
+      closing = true;
+      dialog.setAttribute('data-closing', '');
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(() => {
+        dialog.close();
+        dialog.removeAttribute('data-closing');
+        closing = false;
+        opener.focus();
+      }, still ? 0 : CLOSE_MS);
+    };
+
+    opener.addEventListener('click', () => {
+      dialog.showModal();
+      haptic(6);
+    });
+    root.querySelector('[data-menu-close]')!.addEventListener('click', close);
+    dialog.addEventListener('cancel', (e) => (e.preventDefault(), close()));
+    // A tap on the dimmed backdrop (the dialog itself, outside the panel) closes it.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) close();
+    });
+    // The menu belongs to phones; never leave it open on a wider screen.
+    matchMedia('(min-width: 40rem)').addEventListener('change', (e) => e.matches && dialog.open && dialog.close());
+  });
+</script>

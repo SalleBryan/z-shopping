@@ -1,0 +1,92 @@
+---
+// Every brand in src/data/brands.json, grouped by the categories it is popular in.
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
+import { brandMarkSvg } from '@/lib/brand-marks';
+import { getBrands, getCategories, getProducts } from '@/lib/catalog';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, l, href } = useI18n(Astro);
+const [brands, categories, products] = await Promise.all([getBrands(), getCategories(), getProducts()]);
+const stocked = (brandId: string, categoryId: string) =>
+  products.filter((p) => p.data.brand === brandId && p.data.category === categoryId).length;
+const stockedBrands = brands.filter((b) => !b.house && products.some((p) => p.data.brand === b.id));
+const groups = categories.map((c) => ({
+  category: c,
+  brands: brands
+    .filter((b) => b.categories.includes(c.id))
+    .map((brand) => ({ brand, count: stocked(brand.id, c.id) }))
+    // Stocked first, then by name; our own label last.
+    .sort((a, b) => Number(a.brand.house) - Number(b.brand.house) || Number(b.count > 0) - Number(a.count > 0) || a.brand.name.localeCompare(b.brand.name)),
+}));
+---
+
+<BaseLayout title={t('brands.title')} description={t('brands.lead')}>
+  <!-- Overlapping brand marks, after the "Popular brands" card in Idea/3 -->
+  <PageBanner icon="material-symbols:storefront-outline-rounded" title={t('brands.title')} lead={t('brands.lead')}>
+    <ul slot="aside" class="flex -space-x-2 md:-space-x-3" aria-label={t('brands.title')}>
+      {
+        stockedBrands.slice(0, 6).map((b) => (
+          <li class="lux-peek">
+            <a href={href(`/search/?brand=${b.id}`)} class="block" aria-label={b.name} data-tooltip={b.name}>
+              <Fragment set:html={brandMarkSvg(b, 'size-12 md:size-16')} />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </PageBanner>
+
+  {
+    groups.map(({ category, brands: list }) => (
+      <section aria-labelledby={`brands-${category.id}`} class="reveal flex flex-col gap-4 rounded-2xl bg-surface-container-low p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-3 px-2 pt-2">
+          <h2 id={`brands-${category.id}`} class="flex items-center gap-3 font-display text-headline-m">
+            <span class="grid size-11 place-items-center rounded-full bg-sand-raised text-on-sand-raised">
+              <Icon name={category.icon} class="size-6" />
+            </span>
+            {t('brands.popularIn', { category: l(category.label).toLowerCase() })}
+          </h2>
+          <a href={href(`/shop/${category.id}/`)} data-ripple class="state-layer press-morph hidden h-10 items-center gap-1 pr-3 pl-4 text-label-l font-medium text-primary sm:inline-flex">
+            {t('common.allOf', { name: l(category.label).toLowerCase() })}
+            <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+          </a>
+        </div>
+        <!-- 32px section corner with 12-16px padding: tiles use 20px -->
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {list.map(({ brand, count }) => {
+            const body = (
+              <>
+                <Fragment set:html={brandMarkSvg(brand, 'size-14')} />
+                <span class="flex flex-col items-center text-center">
+                  <span class="text-title-m font-medium">{brand.name}</span>
+                  <span class="text-label-m text-on-surface-variant">
+                    {brand.house ? t('brands.house') : count > 0 ? t('common.products', { count }) : t('brands.notStocked')}
+                  </span>
+                </span>
+              </>
+            );
+            return (
+              <li>
+                {count > 0 ? (
+                  <a
+                    href={href(`/search/?brand=${brand.id}&category=${category.id}`)}
+                    data-ripple
+                    aria-label={t('brands.shop', { brand: brand.name })}
+                    class="lift state-layer flex h-full flex-col items-center gap-3 rounded-lg-inc bg-surface-container-lowest p-4"
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <div class="flex h-full flex-col items-center gap-3 rounded-lg-inc border border-dashed border-outline-variant p-4 opacity-70">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

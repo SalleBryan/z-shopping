@@ -1,0 +1,54 @@
+---
+// "Popular brands": the houses the shop carries most, as a slow ribbon of
+// round marks with their names. The ribbon drifts on wide screens and stops
+// under the pointer; with reduced motion, and on phones, it is a plain row to
+// swipe. The second copy of the list only completes the loop, so assistive
+// technology skips it.
+import { Icon } from 'astro-icon/components';
+import { brandMarkSvg } from '@/lib/brand-marks';
+import type { Brand } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  brands: { brand: Brand; count: number }[];
+}
+const { brands } = Astro.props;
+const { t, href } = useI18n(Astro);
+---
+
+<section aria-labelledby="brands-title" class="reveal flex flex-col gap-5">
+  <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+    <div class="flex flex-col gap-1">
+      <h2 id="brands-title" class="font-display text-display-s leading-none">{t('brands.popular')}</h2>
+      <p class="text-body-m text-on-surface-variant">{t('brands.popularNote')}</p>
+    </div>
+    <a href={href('/brands/')} class="group inline-flex h-10 items-center gap-1.5 text-label-m tracking-[0.18em] uppercase">
+      {t('common.viewAll')}
+      <Icon name="material-symbols:arrow-forward-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+    </a>
+  </div>
+  <div class="lux-ribbon -mx-3 overflow-hidden sm:-mx-6">
+    <div class="lux-ribbon-track scroll-row flex w-max gap-6 px-3 py-2 max-md:w-auto max-md:overflow-x-auto sm:px-6 md:gap-10">
+      {
+        [0, 1].map((copy) =>
+          brands.map(({ brand, count }) => (
+            <a
+              href={href(`/search/?brand=${brand.id}`)}
+              class:list={['group flex w-24 shrink-0 flex-col items-center gap-2.5 text-center', copy === 1 && 'max-md:hidden']}
+              aria-hidden={copy === 1 ? 'true' : undefined}
+              tabindex={copy === 1 ? -1 : undefined}
+            >
+              <span class="lux-peek">
+                <Fragment set:html={brandMarkSvg(brand, 'size-20')} />
+              </span>
+              <span class="flex flex-col">
+                <span class="text-label-l font-medium">{brand.name}</span>
+                <span class="text-label-s text-on-surface-variant">{t('common.products', { count })}</span>
+              </span>
+            </a>
+          )),
+        )
+      }
+    </div>
+  </div>
+</section>

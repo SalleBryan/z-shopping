@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { addWorkingDays, deliveryEstimate } from '@/lib/delivery';
+
+const statuses = [
+  { id: 'PENDING_PAYMENT', step: 0 },
+  { id: 'PAID', step: 1 },
+  { id: 'SHIPPED', step: 3 },
+  { id: 'DELIVERED', step: 4 },
+  { id: 'CANCELLED', step: -1 },
+];
+const day = (iso: string) => new Date(`${iso}T10:00:00`);
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+describe('delivery estimate', () => {
+  it('skips weekends when counting working days', () => {
+    // Thursday 3 Dec 2026 plus 3 working days is Tuesday 8 Dec.
+    expect(ymd(addWorkingDays(day('2026-12-03'), 3))).toBe('2026-12-08');
+    expect(ymd(addWorkingDays(day('2026-12-04'), 1))).toBe('2026-12-07');
+  });
+
+  it('counts the window from when payment was confirmed', () => {
+    const e = deliveryEstimate(
+      { status: 'SHIPPED', createdAt: day('2026-11-30').toISOString(), history: [{ status: 'PAID', at: day('2026-12-01').toISOString() }] },
+      statuses,
+      [3, 5],
+    );
+    expect(e?.kind).toBe('window');
+    if (e?.kind === 'window') {
+      expect(ymd(e.from)).toBe('2026-12-04');
+      expect(ymd(e.to)).toBe('2026-12-08');
+    }
+  });
+
+  it('gives only the number of days while payment is pending', () => {
+    expect(deliveryEstimate({ status: 'PENDING_PAYMENT', createdAt: day('2026-12-01').toISOString() }, statuses, [1, 2])).toEqual({ kind: 'afterPayment', from: 1, to: 2 });
+  });
+
+  it('shows when a delivered order arrived and promises nothing when cancelled', () => {
+    const at = day('2026-12-02').toISOString();
+    expect(deliveryEstimate({ status: 'DELIVERED', createdAt: at, history: [{ status: 'DELIVERED', at }] }, statuses, [3, 5])).toEqual({ kind: 'delivered', at: new Date(at) });
+    expect(deliveryEstimate({ status: 'CANCELLED', createdAt: at }, statuses, [3, 5])).toBeNull();
+  });
+});

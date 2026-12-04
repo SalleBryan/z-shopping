@@ -1,0 +1,16 @@
+---
+// A catalogue price. Rendered in the base currency; src/scripts/prices.ts
+// rewrites it in the shopper's currency before it is shown.
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  /** Whole base-currency units, as the catalogue stores prices. */
+  amount: number;
+  class?: string;
+}
+const { amount, class: className } = Astro.props;
+const { price } = useI18n(Astro);
+---
+
+<!-- Never wraps mid-figure; tabular figures keep widths steady as currencies change. -->
+<data value={amount} data-money={amount} class:list={['whitespace-nowrap tabular-nums lining-nums', className]}>{price(amount)}</data>
