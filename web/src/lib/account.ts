@@ -4,6 +4,7 @@
 // only on the pages that need it, so Amplify never ships to catalogue pages.
 import { backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
+import { setCountry } from '@/lib/market';
 import { setSession } from '@/stores/session';
 
 export interface Address {
@@ -20,6 +21,10 @@ export interface Account {
   email: string;
   name: string;
   address?: Address;
+  /** Profile photo: a small square image URL (a data URL on the local stand-in). */
+  picture?: string;
+  /** Where they shop from (ISO code): decides the currency prices are shown in. */
+  country?: string;
 }
 
 export type SignInResult = { done: true } | { done: false; next: 'confirm-sign-up' | 'totp' };
@@ -64,12 +69,17 @@ export interface AccountBackend {
    */
   signInWith(provider: { id: string; cognito: string; label: string }): Promise<SignInResult>;
   confirmTotp(code: string): Promise<SignInResult>;
-  signUp(email: string, password: string, name: string): Promise<void>;
+  signUp(email: string, password: string, name: string, country?: string): Promise<void>;
   confirmSignUp(email: string, code: string): Promise<void>;
   resendCode(email: string): Promise<void>;
   requestReset(email: string): Promise<void>;
   confirmReset(email: string, code: string, password: string): Promise<void>;
-  updateAccount(patch: Partial<Pick<Account, 'name' | 'address'>>): Promise<Account>;
+  updateAccount(patch: Partial<Pick<Account, 'name' | 'address' | 'country'>>): Promise<Account>;
+  /**
+   * Save or remove the profile photo. Missing where photos cannot be stored
+   * yet (AWS, until image storage lands), and the UI then hides the option.
+   */
+  setPicture?(picture: string | null): Promise<Account>;
   signOut(): Promise<void>;
   listOrders(): Promise<Order[]>;
   getOrder(orderId: string): Promise<Order | null>;
@@ -95,7 +105,13 @@ export async function accountBackend(): Promise<AccountBackend | null> {
 
 /** Keeps the small header session (name and email) in step with sign-in and sign-out. */
 function withSession(impl: AccountBackend): AccountBackend {
-  const remember = (a: Account | null) => (setSession(a ? { name: a.name, email: a.email } : null), a);
+  const remember = (a: Account | null) => {
+    setSession(a ? { name: a.name, email: a.email, picture: a.picture } : null);
+    // The account's country decides the market on every device they sign in on.
+    // Mid sign-in the page is about to move on anyway, so it is not reloaded.
+    if (a?.country) setCountry(a.country, typeof document !== 'undefined' && !document.querySelector('[data-auth-flow]'));
+    return a;
+  };
   return {
     ...impl,
     current: () => impl.current().then(remember),
@@ -115,6 +131,7 @@ function withSession(impl: AccountBackend): AccountBackend {
       return r;
     },
     updateAccount: (patch) => impl.updateAccount(patch).then((a) => remember(a)!),
+    ...(impl.setPicture ? { setPicture: (p: string | null) => impl.setPicture!(p).then((a) => remember(a)!) } : {}),
     signOut: () => impl.signOut().then(() => void remember(null)),
   };
 }

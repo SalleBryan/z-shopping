@@ -5,6 +5,7 @@ import Footer from '@/components/Footer.astro';
 import { SITE } from '@/config';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
 import { useI18n } from '@/lib/page';
+import { headInit } from '@/scripts/head-init.mjs';
 
 interface Props {
   title?: string;
@@ -35,6 +36,8 @@ const path = Astro.url.pathname;
     <link rel="canonical" href={new URL(path, Astro.site)} />
     {LOCALES.map((l) => <link rel="alternate" hreflang={l.id} href={new URL(switchLocalePath(path, l.id), Astro.site)} />)}
     <title>{fullTitle}</title>
+    <!-- Theme and market (country, currency) before first paint; its hash is allowed in astro.config.mjs. -->
+    <script is:inline set:html={headInit} />
   </head>
   <body class="min-h-dvh bg-surface text-on-surface antialiased">
     <a
@@ -51,6 +54,8 @@ const path = Astro.url.pathname;
     <script>
       import '@/scripts/ripple';
       import '@/scripts/page-transitions';
+      import '@/scripts/tooltips';
+      import '@/scripts/prices';
       import { LOCALE_STORAGE_KEY } from '@/lib/i18n';
       // Remember the language, so the bare domain opens in it next time.
       try {

@@ -1,4 +1,5 @@
 ---
+import Price from '@/components/Price.astro';
 // The sign-in showcase, set like a lookbook page rather than a carousel: an
 // arched gallery frame where each piece is unveiled by a curtain wipe and
 // settles from a slow zoom, the photo's own colours washing the panel behind
@@ -11,7 +12,7 @@ import BrandMark from '@/components/BrandMark.astro';
 import { getBrandMap, getCategories, getHomeMerchandising, getProducts } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
-const { t, l, href, price } = useI18n(Astro);
+const { t, l, href } = useI18n(Astro);
 const [home, products, brands, categories] = await Promise.all([getHomeMerchandising(), getProducts(), getBrandMap(), getCategories()]);
 const slides = home.authShowcase.map(({ product, image }) => {
   const p = products.find((x) => x.id === product)!.data;
@@ -20,7 +21,7 @@ const slides = home.authShowcase.map(({ product, image }) => {
     id: p.id,
     photo: p.images[image]!,
     name: l(p.name),
-    price: price(p.price),
+    price: p.price,
     brand: brands.get(p.brand)!,
     category: category ? l(category.label) : '',
     href: href(`/products/${p.id}/`),
@@ -105,7 +106,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
                 <span>{s.name}</span>
               </span>
               <span class="lux-line font-display text-title-l text-on-night/80">
-                <span>{s.price}</span>
+                <span><Price amount={s.price} /></span>
               </span>
               <span class="lux-line pt-2">
                 <span>

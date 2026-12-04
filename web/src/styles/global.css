@@ -10,83 +10,53 @@
  * white inset border.
  */
 :root {
+  /*
+   * Each colour role carries its light and dark value; light-dark() picks one
+   * from color-scheme. The theme switcher in the header sets data-theme on
+   * <html> to force one, or removes it to follow the system.
+   */
   color-scheme: light dark;
 
-  --md-primary: #835414;
-  --md-on-primary: #ffffff;
-  --md-primary-container: #ffddb9;
-  --md-on-primary-container: #663e00;
-  --md-secondary: #715a41;
-  --md-on-secondary: #ffffff;
-  --md-secondary-container: #fdddbd;
-  --md-on-secondary-container: #58432b;
-  --md-tertiary: #55633d;
-  --md-on-tertiary: #ffffff;
-  --md-tertiary-container: #d8e9b8;
-  --md-on-tertiary-container: #3d4b27;
-  --md-error: #ba1a1a;
-  --md-on-error: #ffffff;
-  --md-surface: #fff8f4;
-  --md-on-surface: #211a13;
-  --md-on-surface-variant: #504539;
-  --md-surface-container-lowest: #ffffff;
-  --md-surface-container-low: #fff1e6;
-  --md-surface-container: #f9ebe0;
-  --md-surface-container-high: #f4e6da;
-  --md-surface-container-highest: #eee0d4;
-  --md-inverse-surface: #372f27;
-  --md-inverse-on-surface: #fceee2;
-  --md-inverse-primary: #f8bb71;
-  --md-outline: #827568;
-  --md-outline-variant: #d4c4b5;
+  --md-primary: light-dark(#835414, #f8bb71);
+  --md-on-primary: light-dark(#ffffff, #472a00);
+  --md-primary-container: light-dark(#ffddb9, #663e00);
+  --md-on-primary-container: light-dark(#663e00, #ffddb9);
+  --md-secondary: light-dark(#715a41, #dfc1a2);
+  --md-on-secondary: light-dark(#ffffff, #3f2d17);
+  --md-secondary-container: light-dark(#fdddbd, #58432b);
+  --md-on-secondary-container: light-dark(#58432b, #fdddbd);
+  --md-tertiary: light-dark(#55633d, #bccd9d);
+  --md-on-tertiary: light-dark(#ffffff, #273513);
+  --md-tertiary-container: light-dark(#d8e9b8, #3d4b27);
+  --md-on-tertiary-container: light-dark(#3d4b27, #d8e9b8);
+  --md-error: light-dark(#ba1a1a, #ffb4ab);
+  --md-on-error: light-dark(#ffffff, #690005);
+  --md-surface: light-dark(#fff8f4, #18120c);
+  --md-on-surface: light-dark(#211a13, #eee0d4);
+  --md-on-surface-variant: light-dark(#504539, #d4c4b5);
+  --md-surface-container-lowest: light-dark(#ffffff, #130d07);
+  --md-surface-container-low: light-dark(#fff1e6, #211a13);
+  --md-surface-container: light-dark(#f9ebe0, #251e17);
+  --md-surface-container-high: light-dark(#f4e6da, #302921);
+  --md-surface-container-highest: light-dark(#eee0d4, #3b332c);
+  --md-inverse-surface: light-dark(#372f27, #eee0d4);
+  --md-inverse-on-surface: light-dark(#fceee2, #372f27);
+  --md-inverse-primary: light-dark(#f8bb71, #835414);
+  --md-outline: light-dark(#827568, #9d8e81);
+  --md-outline-variant: light-dark(#d4c4b5, #504539);
   --md-scrim: #000000;
-
-  --brand: #8f7456;
-  --brand-sand: #e1d1b7;
-  --brand-on-sand: #4a3a28;
-  --brand-inset: #ffffff;
-  /* Icon tiles sitting on sand: a lifted tone and an icon colour with 3:1+ contrast in both themes. */
-  --brand-sand-raised: rgb(255 255 255 / 0.6);
-  --brand-on-sand-raised: #7a5f42;
+  --brand: light-dark(#8f7456, #c9a982);
+  --brand-sand: light-dark(#e1d1b7, #3b3024);
+  --brand-on-sand: light-dark(#4a3a28, #f1e2cc);
+  --brand-inset: light-dark(#ffffff, rgb(255 255 255 / 0.55));
+  --brand-sand-raised: light-dark(rgb(255 255 255 / 0.6), #54442f);
+  --brand-on-sand-raised: light-dark(#7a5f42, #ecd0a6);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --md-primary: #f8bb71;
-    --md-on-primary: #472a00;
-    --md-primary-container: #663e00;
-    --md-on-primary-container: #ffddb9;
-    --md-secondary: #dfc1a2;
-    --md-on-secondary: #3f2d17;
-    --md-secondary-container: #58432b;
-    --md-on-secondary-container: #fdddbd;
-    --md-tertiary: #bccd9d;
-    --md-on-tertiary: #273513;
-    --md-tertiary-container: #3d4b27;
-    --md-on-tertiary-container: #d8e9b8;
-    --md-error: #ffb4ab;
-    --md-on-error: #690005;
-    --md-surface: #18120c;
-    --md-on-surface: #eee0d4;
-    --md-on-surface-variant: #d4c4b5;
-    --md-surface-container-lowest: #130d07;
-    --md-surface-container-low: #211a13;
-    --md-surface-container: #251e17;
-    --md-surface-container-high: #302921;
-    --md-surface-container-highest: #3b332c;
-    --md-inverse-surface: #eee0d4;
-    --md-inverse-on-surface: #372f27;
-    --md-inverse-primary: #835414;
-    --md-outline: #9d8e81;
-    --md-outline-variant: #504539;
-
-    --brand: #c9a982;
-    --brand-sand: #3b3024;
-    --brand-on-sand: #f1e2cc;
-    --brand-inset: rgb(255 255 255 / 0.55);
-    --brand-sand-raised: #54442f;
-    --brand-on-sand-raised: #ecd0a6;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -189,12 +159,13 @@
   --animate-field-shake: field-shake 420ms var(--ease-spatial-fast);
   --animate-pop-in: pop-in var(--duration-spatial-fast) var(--ease-spatial-fast) both;
   --animate-rise-in: rise-in var(--duration-spatial) var(--ease-spatial) both;
+  --animate-fade-in: fade-in var(--duration-effects) var(--ease-effects) both;
 }
 
 @layer base {
   :root {
-    /* Height of the slim (focus) header: py-3 twice plus an h-11 row. */
-    --header-focus-h: 4.25rem;
+    /* Height of the slim (focus) header: one 4rem row and its hairline. */
+    --header-focus-h: calc(4rem + 1px);
   }
   /*
    * Platform scale. Everything is sized in rem, so the root size scales the
@@ -360,6 +331,159 @@
   animation-duration: var(--duration-effects);
   animation-timing-function: var(--ease-effects);
 }
+/* Header masthead: tightens on scroll; department links draw an underline. */
+.lux-header {
+  transition: box-shadow var(--duration-spatial) var(--ease-spatial), background-color var(--duration-effects) var(--ease-effects);
+}
+.lux-header[data-scrolled] {
+  box-shadow: 0 12px 32px -24px rgb(0 0 0 / 0.35);
+}
+.lux-header-row {
+  height: 4rem;
+  transition: height var(--duration-spatial) var(--ease-spatial);
+}
+.lux-logo {
+  transition: scale var(--duration-spatial) var(--ease-spatial);
+}
+.lux-header[data-scrolled] .lux-logo {
+  scale: 0.88;
+}
+@media (min-width: 64rem) {
+  .lux-header[data-scrolled] .lux-header-row {
+    height: 3.25rem;
+  }
+}
+.lux-nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 1rem 0.55rem;
+  height: 1px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.5s cubic-bezier(0.7, 0, 0.2, 1);
+}
+.lux-nav-link:hover::after,
+.lux-nav-link:focus-visible::after,
+.lux-nav-link[aria-current="page"]::after {
+  scale: 1 1;
+  transform-origin: left;
+}
+
+/* Account profile (AccountDashboard.tsx). */
+.lux-stats {
+  /* Chart colours for the dark cognac panel, in both themes. */
+  --chart-1: #f5b259;
+  --chart-2: #e8c9a4;
+  --chart-3: #b9cc94;
+  --chart-4: #d98b62;
+  --chart-5: #f3eadf;
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgb(245 178 89 / 0.28), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, rgb(168 105 42 / 0.45), transparent 70%),
+    linear-gradient(165deg, #241911, #3a2615 55%, #6a3f17);
+}
+.lux-hero-panel {
+  --chart-1: #f5b259;
+}
+/* The featured piece fades in and settles from a slow zoom. */
+.lux-hero {
+  animation: rise-in 0.9s var(--ease-effects) both;
+}
+.lux-hero img {
+  animation: lux-settle 12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.lux-tile {
+  transition: translate var(--duration-spatial-fast) var(--ease-spatial-fast), background-color var(--duration-effects) var(--ease-effects);
+}
+.lux-tile:hover {
+  translate: 0 -2px;
+  background-color: rgb(255 255 255 / 0.1);
+}
+.lux-step {
+  transform-origin: left;
+  animation: lux-step-fill 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lux-step-fill {
+  from { scale: 0 1; }
+}
+/* A thin gilt ring that turns slowly around the portrait. */
+.lux-portrait-ring {
+  background: conic-gradient(from var(--ring-turn, 0deg), var(--brand), transparent 30%, var(--brand-sand) 55%, transparent 80%, var(--brand));
+  animation: lux-ring-turn 14s linear infinite;
+}
+@property --ring-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes lux-ring-turn {
+  to { --ring-turn: 360deg; }
+}
+
+/* Prices wait for conversion to the shopper's currency (src/scripts/prices.ts). */
+html[data-pricing] [data-money] {
+  visibility: hidden;
+}
+
+/* Tooltips (src/scripts/tooltips.ts): a small engraved label that rises into place. */
+.lux-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: 0.5rem 0.9rem;
+  border: 1px solid color-mix(in oklab, var(--brand) 45%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--md-inverse-surface) 94%, transparent);
+  color: var(--md-inverse-on-surface);
+  box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(8px);
+  font-size: var(--text-label-m);
+  line-height: 1.35;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.94;
+  translate: 0 6px;
+  transition: opacity var(--duration-effects) var(--ease-effects), scale var(--duration-spatial-fast) var(--ease-spatial-fast),
+    translate var(--duration-spatial-fast) var(--ease-spatial-fast);
+}
+.lux-tooltip[data-side="bottom"] {
+  translate: 0 -6px;
+}
+.lux-tooltip[data-show] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+/* Theme switch: the new theme grows in a circle over the old one (ThemeToggle.astro). */
+:root[data-theme-switching]::view-transition-old(root),
+:root[data-theme-switching]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-theme-switching]::view-transition-new(root) {
+  z-index: 1;
+}
+/* Only the matching icon shows; the others turn and shrink away. */
+.theme-icon {
+  opacity: 0;
+  scale: 0.4;
+  rotate: -90deg;
+  transition: opacity var(--duration-effects) var(--ease-effects), scale var(--duration-spatial-fast) var(--ease-spatial-fast),
+    rotate var(--duration-spatial) var(--ease-spatial);
+}
+.theme-toggle[data-mode="system"] [data-icon="system"],
+.theme-toggle[data-mode="light"] [data-icon="light"],
+.theme-toggle[data-mode="dark"] [data-icon="dark"] {
+  opacity: 1;
+  scale: 1;
+  rotate: 0deg;
+}
+
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
     navigation: none;
@@ -376,6 +500,9 @@
 @keyframes pop-in {
   from { scale: 0.4; opacity: 0; }
   to { scale: 1; opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
 }
 @keyframes rise-in {
   from { translate: 0 14px; opacity: 0; }
@@ -543,6 +670,99 @@
   scale: 1.12;
 }
 
+/* Detail sheet (history pieces): a bottom sheet on phones, a side sheet from
+   48rem. Built on <dialog>; [data-closing] plays the exit before close(). */
+.lux-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+.lux-sheet::backdrop {
+  background: rgb(12 9 7 / 0.5);
+  backdrop-filter: blur(6px);
+  animation: lux-sheet-fade 0.3s ease both;
+}
+.lux-sheet[data-closing]::backdrop {
+  animation: lux-sheet-fade-out 0.28s ease both;
+}
+.lux-sheet-panel {
+  max-height: 90dvh;
+  border-radius: 1.75rem 1.75rem 0 0;
+  box-shadow: 0 -24px 60px -24px rgb(0 0 0 / 0.45);
+  animation: lux-sheet-up var(--duration-spatial) var(--ease-spatial) both;
+}
+.lux-sheet[data-closing] .lux-sheet-panel {
+  animation: lux-sheet-down 0.28s cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+.lux-sheet-image img {
+  animation: lux-sheet-image 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (min-width: 48rem) {
+  .lux-sheet {
+    inset: 0 0 0 auto;
+    width: min(30rem, 100vw);
+    height: 100dvh;
+  }
+  .lux-sheet-panel {
+    height: 100%;
+    max-height: none;
+    border-radius: 1.75rem 0 0 1.75rem;
+    box-shadow: -24px 0 60px -24px rgb(0 0 0 / 0.45);
+    animation-name: lux-sheet-in;
+  }
+  .lux-sheet[data-closing] .lux-sheet-panel {
+    animation-name: lux-sheet-out;
+  }
+}
+html:has(.lux-sheet[open]) {
+  overflow: hidden;
+}
+@keyframes lux-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lux-sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lux-sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes lux-sheet-down {
+  to {
+    translate: 0 100%;
+  }
+}
+@keyframes lux-sheet-in {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes lux-sheet-out {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes lux-sheet-image {
+  from {
+    scale: 1.12;
+    opacity: 0;
+  }
+}
+
 @keyframes ripple {
   to {
     transform: scale(1);
@@ -557,4 +777,134 @@
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* Phone menu (MobileMenu.astro): departments rise in one after another. */
+.lux-sheet[open] .lux-menu-item {
+  animation: rise-in var(--duration-spatial) var(--ease-spatial) both;
+}
+.lux-sheet[open] .lux-menu-item:nth-child(2) { animation-delay: 40ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(3) { animation-delay: 80ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(4) { animation-delay: 120ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(5) { animation-delay: 160ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(6) { animation-delay: 200ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(7) { animation-delay: 240ms; }
+.lux-sheet[open] .lux-menu-item:nth-child(n + 8) { animation-delay: 280ms; }
+
+/* Page banner (PageBanner.astro): an editorial masthead on a warm glow. */
+.lux-banner {
+  background: color-mix(in oklab, var(--brand-sand) 55%, var(--md-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand) 22%, transparent);
+}
+.lux-banner-glow {
+  background:
+    radial-gradient(38% 55% at 82% 30%, color-mix(in oklab, var(--brand) 38%, transparent), transparent 70%),
+    radial-gradient(34% 50% at 18% 85%, color-mix(in oklab, var(--brand-sand) 90%, var(--brand)), transparent 70%),
+    radial-gradient(30% 40% at 55% 0%, color-mix(in oklab, var(--md-surface) 70%, transparent), transparent 70%);
+  animation: lux-banner-drift 22s ease-in-out infinite alternate;
+}
+@keyframes lux-banner-drift {
+  from { translate: -3% -2%; rotate: 0deg; }
+  to { translate: 3% 2%; rotate: 6deg; }
+}
+.lux-banner-rule {
+  transform-origin: left;
+  animation: lux-step-fill 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Round peeks (products, brand marks) that rise in one by one and lift on hover. */
+.lux-peek {
+  position: relative;
+  display: block;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px var(--md-surface), 0 0 0 4px color-mix(in oklab, var(--brand) 45%, transparent), 0 10px 24px -14px rgb(0 0 0 / 0.5);
+  animation: pop-in var(--duration-spatial) var(--ease-spatial) both;
+  transition: translate var(--duration-spatial-fast) var(--ease-spatial-fast), box-shadow var(--duration-effects) var(--ease-effects);
+}
+.lux-peek:nth-child(2) { animation-delay: 70ms; }
+.lux-peek:nth-child(3) { animation-delay: 140ms; }
+.lux-peek:nth-child(4) { animation-delay: 210ms; }
+.lux-peek:nth-child(5) { animation-delay: 280ms; }
+.lux-peek:nth-child(n + 6) { animation-delay: 350ms; }
+.lux-peek:hover,
+.lux-peek:focus-visible {
+  z-index: 1;
+  translate: 0 -4px;
+  box-shadow: 0 0 0 3px var(--md-surface), 0 0 0 4px var(--brand), 0 16px 28px -14px rgb(0 0 0 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lux-banner-glow { animation: none; }
+}
+
+/* Product gallery (Gallery.astro): hover zoom that follows the pointer. */
+.lux-zoom {
+  transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+  transition: scale 0.6s var(--lux-rise, ease);
+}
+.lux-zoom[data-zoom] {
+  scale: 1.75;
+  cursor: zoom-in;
+}
+/* Phone "Add to bag" bar (ProductPurchase.tsx): slides up when the main button leaves the screen. */
+.lux-buy-bar {
+  translate: 0 110%;
+  transition: translate var(--duration-spatial) var(--ease-spatial);
+}
+.lux-buy-bar[data-on] {
+  translate: 0 0;
+}
+
+/* Free-delivery meter in the bag summary (CartView.tsx): fills to --meter (0 to 1). */
+.lux-meter {
+  transform-origin: left;
+  scale: var(--meter, 0) 1;
+  transition: scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: lux-step-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Brand ribbon on the home page (BrandPromo.astro): drifts on wide screens, stops under the pointer. */
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .lux-ribbon {
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+  .lux-ribbon-track {
+    animation: lux-ribbon 48s linear infinite;
+  }
+  .lux-ribbon:hover .lux-ribbon-track,
+  .lux-ribbon:focus-within .lux-ribbon-track {
+    animation-play-state: paused;
+  }
+}
+@media (min-width: 48rem) and (prefers-reduced-motion: reduce) {
+  .lux-ribbon-track {
+    width: auto;
+    overflow-x: auto;
+  }
+  .lux-ribbon-track > [aria-hidden="true"] {
+    display: none;
+  }
+}
+@keyframes lux-ribbon {
+  to {
+    translate: -50% 0;
+  }
+}
+/* Home hero photo: settles from a slow zoom. */
+.lux-hero-photo {
+  animation: lux-settle 14s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Carousels in a panel (Carousel.astro, glow tone): the row fades out at its end, a hint that it scrolls. */
+.lux-fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 4rem), transparent);
+}
+.lux-fade-end[data-at-end] {
+  mask-image: none;
+}
+
+/* Product cards on the dark cognac panel (Carousel.astro, brand tone): the text under the photo turns cream. */
+.lux-stats .lux-card-text {
+  --md-on-surface: var(--color-on-night);
+  --md-on-surface-variant: color-mix(in oklab, var(--color-on-night) 68%, transparent);
+  --md-outline-variant: color-mix(in oklab, var(--color-on-night) 35%, transparent);
+  color: var(--color-on-night);
 }

@@ -1,5 +1,7 @@
 ---
 // Language switcher: links to this same page in each language from src/data/locales.json.
+// Languages show a translate icon and a serif monogram, never a flag: flags
+// stand for countries, which choose the currency (see CountryPicker).
 import { Icon } from 'astro-icon/components';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
 import { useI18n } from '@/lib/page';
@@ -17,11 +19,11 @@ const path = Astro.url.pathname;
     aria-haspopup="true"
     aria-expanded="false"
     aria-label={t('nav.languageCurrent', { language: current.label })}
-    class="state-layer press-morph inline-flex h-11 items-center gap-2 pr-3 pl-2 text-label-l font-medium text-on-surface-variant uppercase"
+    data-tooltip={t('nav.languageCurrent', { language: current.label })}
+    class="state-layer press-morph inline-flex h-10 w-10 items-center justify-center gap-2 text-label-l font-medium text-on-surface-variant uppercase sm:h-11 sm:w-auto sm:pr-3 sm:pl-2"
   >
-    <!-- Round flag, ringed so light flags stay visible on any surface -->
-    <span class="grid size-8 place-items-center rounded-full ring-2 ring-outline-variant ring-offset-1 ring-offset-surface"><Icon name={current.flag} class="size-7 rounded-full" /></span>
-    <span class="hidden sm:inline">{current.id}</span>
+    <Icon name="material-symbols:translate-rounded" class="size-5" />
+    <span class="hidden tracking-[0.16em] sm:inline">{current.id}</span>
   </button>
   <ul
     data-language-list
@@ -39,7 +41,7 @@ const path = Astro.url.pathname;
             aria-current={l.id === locale ? 'true' : undefined}
             class="state-layer flex h-12 items-center gap-3 rounded-[10px] px-2.5 text-label-l aria-[current=true]:bg-secondary-container aria-[current=true]:text-on-secondary-container"
           >
-            <span class="grid size-8 shrink-0 place-items-center rounded-full ring-2 ring-outline-variant"><Icon name={l.flag} class="size-7 rounded-full" /></span>
+            <span class="grid size-8 shrink-0 place-items-center rounded-full border border-outline-variant font-display text-title-m uppercase">{l.id}</span>
             <span class="flex-1">{l.label}</span>
             {l.id === locale && <Icon name="material-symbols:check-rounded" class="size-5" />}
           </a>

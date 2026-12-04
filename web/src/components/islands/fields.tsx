@@ -19,6 +19,8 @@ export function Reveal({ open, children, class: className = '' }: { open: boolea
     <div
       class={`grid transition-[grid-template-rows,opacity] duration-(--duration-spatial-fast) ease-(--ease-spatial) ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'} ${className}`}
       aria-hidden={!open}
+      // Closed content can't be reached by keyboard or tapped.
+      inert={!open}
     >
       <div class="min-h-0 overflow-hidden">{children}</div>
     </div>
@@ -144,6 +146,96 @@ export function Field({ id, label, value, onInput, onBlur, hint, error, valid, i
           {help}
         </p>
       </Reveal>
+    </div>
+  );
+}
+
+/**
+ * The search bar, in three looks: large (the search page) and compact
+ * (pickers) are the Material 3 pill on a raised surface; hairline is the
+ * header's luxury line that darkens and draws across on focus. A `ghost`
+ * completion shows the rest of a guessed word behind the text, in a quieter
+ * tone, aligned letter for letter. Extra props (role, aria-*, handlers) go
+ * to the input.
+ */
+export function SearchBar({
+  id,
+  label,
+  value,
+  onInput,
+  placeholder,
+  clearLabel,
+  size = 'large',
+  ghost = '',
+  inputRef,
+  ...rest
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onInput: (value: string) => void;
+  placeholder: string;
+  clearLabel: string;
+  size?: 'large' | 'compact' | 'hairline';
+  /** The whole guessed query; only the part after `value` is drawn. */
+  ghost?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  [aria: string]: unknown;
+}) {
+  const look = {
+    large: { box: 'h-14 rounded-full bg-surface-container-high', text: 'pr-14 pl-14 text-body-l', icon: 'left-5 size-6', clear: 'right-2 size-10' },
+    compact: { box: 'h-12 rounded-full bg-surface-container-high', text: 'pr-12 pl-12 text-body-m', icon: 'left-4 size-5', clear: 'right-1.5 size-9' },
+    hairline: { box: 'h-10', text: 'pr-10 pl-8 text-body-m placeholder:text-label-m placeholder:tracking-[0.22em] placeholder:uppercase', icon: 'left-0 size-5', clear: '-right-1 size-9' },
+  }[size];
+  const rest_of_guess = ghost && value && ghost.toLocaleLowerCase().startsWith(value.toLocaleLowerCase()) ? ghost.slice(value.length) : '';
+  return (
+    <div class={`group/search relative ${look.box} ${size === 'hairline' ? '' : 'focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-primary'}`}>
+      <label for={id} class="sr-only">
+        {label}
+      </label>
+      <span class={`pointer-events-none absolute top-1/2 grid -translate-y-1/2 text-on-surface-variant ${look.icon}`}>
+        <SvgIcon name="search-rounded" class="size-full" />
+      </span>
+      {rest_of_guess && (
+        <span aria-hidden="true" class={`pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre ${look.text}`}>
+          <span class="invisible">{value}</span>
+          <span class="animate-fade-in text-on-surface-variant/55">{rest_of_guess}</span>
+        </span>
+      )}
+      <input
+        id={id}
+        ref={inputRef}
+        type="search"
+        value={value}
+        onInput={(e) => onInput((e.target as HTMLInputElement).value)}
+        placeholder={placeholder}
+        maxLength={80}
+        autoComplete="off"
+        spellcheck={false}
+        class={`relative size-full bg-transparent text-on-surface caret-primary outline-none placeholder:text-on-surface-variant focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden ${look.text}`}
+        {...(rest as Record<string, unknown>)}
+      />
+      {size === 'hairline' && (
+        <>
+          <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-px bg-outline-variant" />
+          <span
+            aria-hidden="true"
+            class="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-on-surface transition-transform duration-(--duration-spatial) ease-(--ease-spatial) group-focus-within/search:scale-x-100"
+          />
+        </>
+      )}
+      {value && (
+        <button
+          type="button"
+          data-ripple
+          aria-label={clearLabel}
+          data-tooltip={clearLabel}
+          onClick={() => onInput('')}
+          class={`state-layer press-morph absolute top-1/2 grid -translate-y-1/2 animate-pop-in place-items-center rounded-full ${look.clear}`}
+        >
+          <SvgIcon name="close-rounded" class="size-5" />
+        </button>
+      )}
     </div>
   );
 }
@@ -315,5 +407,97 @@ export function LoadingIndicator({ class: className = 'size-6', label }: { class
     <span class={`inline-grid place-items-center ${className}`} role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <span class="m3-loader size-full bg-current" />
     </span>
+  );
+}
+
+/**
+ * Outlined select in the same style as Field, with its label always resting in
+ * the outline (a select always shows a value).
+ */
+export function SelectField({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  icon,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  icon?: IconName;
+  hint?: string;
+}) {
+  return (
+    <div class="group flex flex-col gap-1">
+      <div class="relative">
+        {icon && (
+          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-on-surface-variant transition-colors group-focus-within:text-primary">
+            <SvgIcon name={icon} class="size-5" />
+          </span>
+        )}
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
+          aria-describedby={hint ? `${id}-help` : undefined}
+          class={`peer h-14 w-full cursor-pointer appearance-none rounded-md bg-transparent pr-12 text-body-l text-on-surface outline-none ${icon ? 'pl-12' : 'pl-4'}`}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value} class="bg-surface text-on-surface">
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <label for={id} class="pointer-events-none absolute top-0 left-0 origin-left translate-x-3.5 -translate-y-2.5 scale-75 text-body-l whitespace-nowrap text-on-surface-variant group-focus-within:text-primary">
+          {label}
+        </label>
+        <fieldset
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-x-0 -top-1.5 bottom-0 rounded-md border border-outline px-2.5 transition-[border-color,border-width] duration-(--duration-effects) group-hover:border-on-surface group-focus-within:border-2 group-focus-within:border-primary"
+        >
+          <legend class="invisible h-3 max-w-full px-1 text-[0.75rem] leading-3 whitespace-nowrap">{label}</legend>
+        </fieldset>
+        <span class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-focus-within:rotate-180">
+          <SvgIcon name="expand-more-rounded" class="size-5" />
+        </span>
+      </div>
+      {hint && (
+        <p id={`${id}-help`} class="px-4 pt-0.5 text-body-s text-on-surface-variant">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Material 3 switch: the thumb grows when on, swells while pressed, and shows a check. */
+export function Switch({ checked, onChange, label, describedBy }: { checked: boolean; onChange: (on: boolean) => void; label: string; describedBy?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-describedby={describedBy}
+      onClick={() => {
+        onChange(!checked);
+        haptic(checked ? 6 : [6, 30, 6]);
+      }}
+      class={`group relative inline-flex h-8 w-13 shrink-0 items-center rounded-full border-2 transition-colors duration-(--duration-effects) ${
+        checked ? 'border-primary bg-primary' : 'border-outline bg-surface-container-highest'
+      }`}
+    >
+      <span
+        class={`grid place-items-center rounded-full shadow-sm transition-[translate,width,height,background-color] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-active:size-7 ${
+          checked ? 'size-6 translate-x-[1.375rem] bg-on-primary text-primary' : 'size-4 translate-x-1.5 bg-outline text-transparent'
+        }`}
+      >
+        {checked && <SvgIcon name="check-rounded" class="size-4 animate-pop-in" />}
+      </span>
+    </button>
   );
 }

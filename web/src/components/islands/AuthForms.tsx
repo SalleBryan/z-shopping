@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend } from '@/lib/account';
 import { backend, backendMode } from '@/lib/backend';
+import { pageCountry, setCountry } from '@/lib/market';
 import { createI18n } from '@/lib/i18n';
 import type { SocialProvider } from '@/lib/social-sign-in';
+import { PhotoPicker } from './avatar';
+import { CountryPicker, countryHint } from './country-picker';
 import { CodeField, LoadingIndicator, PasswordRules, haptic, passwordStrong } from './fields';
 import { SvgIcon } from './SvgIcon';
 import { Button, Field, LocalPreviewNotice, Notice, PasswordField, Spinner, nextPath } from './ui';
 
 type Mode = 'sign-in' | 'sign-up' | 'reset';
-type Step = 'form' | 'confirm' | 'totp' | 'reset-code';
+type Step = 'form' | 'password' | 'confirm' | 'totp' | 'reset-code' | 'photo';
 type Key = 'name' | 'email' | 'password' | 'confirm' | 'code';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -34,6 +37,7 @@ export default function AuthForms({
   localCode: string;
   /** Social sign-in buttons, with logos built by the page. */
   providers?: SocialProvider[];
+  /** Round flag SVGs per shipping country, for the country picker. */
 }) {
   const i18n = createI18n(locale);
   const { t, href } = i18n;
@@ -44,6 +48,9 @@ export default function AuthForms({
   const [submitted, setSubmitted] = useState(false);
   const [shake, setShake] = useState<Record<Key, number>>({ name: 0, email: 0, password: 0, confirm: 0, code: 0 });
   const [socialBusy, setSocialBusy] = useState('');
+  const [photo, setPhoto] = useState('');
+  // Detected from the time zone and languages before first paint; the shopper can change it.
+  const [country, setCountryValue] = useState(pageCountry);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -79,17 +86,19 @@ export default function AuthForms({
   if (api === undefined) return <Spinner label={t('common.loading')} />;
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
 
-  const newPassword = (mode === 'sign-up' && step === 'form') || step === 'reset-code';
+  const newPassword = (mode === 'sign-up' && step === 'password') || step === 'reset-code';
   const fields: Key[] =
     step === 'form'
       ? mode === 'sign-up'
-        ? ['name', 'email', 'password', 'confirm']
+        ? ['name', 'email']
         : mode === 'sign-in'
           ? ['email', 'password']
           : ['email']
-      : step === 'reset-code'
-        ? ['code', 'password', 'confirm']
-        : ['code'];
+      : step === 'reset-code' || step === 'password'
+        ? [...(step === 'reset-code' ? (['code'] as const) : []), 'password', 'confirm']
+        : step === 'photo'
+          ? []
+          : ['code'];
 
   const problems: Partial<Record<Key, string>> = {};
   if (fields.includes('name') && !values.name.trim()) problems.name = t('auth.error.nameRequired');
@@ -149,11 +158,29 @@ export default function AuthForms({
         const r = await api.confirmTotp(v.code);
         if (r.done) return go(nextPath(href('/account/')));
       } else if (mode === 'sign-up' && step === 'form') {
-        await api.signUp(email, v.password, v.name.trim());
+        // Details first; the password gets its own screen.
+        setBusy(false);
+        toStep('password');
+        return;
+      } else if (mode === 'sign-up' && step === 'password') {
+        await api.signUp(email, v.password, v.name.trim(), country);
+        setCountry(country, false);
         toStep('confirm');
       } else if (step === 'confirm') {
         await api.confirmSignUp(email, v.code);
+        // New accounts sign straight in and finish with an optional photo, on its own screen.
+        if (mode === 'sign-up' && api.setPicture && v.password) {
+          const signedIn = await api.signIn(email, v.password).catch(() => null);
+          if (signedIn?.done) {
+            setBusy(false);
+            toStep('photo');
+            return;
+          }
+        }
         return go(keepNext(href('/account/sign-in/?confirmed=1')));
+      } else if (step === 'photo') {
+        if (photo) await api.setPicture!(photo);
+        return go(nextPath(href('/account/')));
       } else if (mode === 'reset' && step === 'form') {
         await api.requestReset(email);
         toStep('reset-code');
@@ -201,14 +228,32 @@ export default function AuthForms({
         : mode === 'sign-up'
           ? [t('auth.eyebrow.join'), t('auth.signUpTitle'), t('auth.signUpLead')]
           : [t('auth.eyebrow.account'), t('auth.resetTitle'), t('auth.resetLead')],
+    password: [verify, t('auth.passwordTitle'), t('auth.passwordLead')],
     confirm: [verify, t('auth.confirmTitle'), t('auth.codeSent', { email: values.email.trim() })],
     'reset-code': [verify, t('auth.resetTitle'), t('auth.codeSent', { email: values.email.trim() })],
     totp: [verify, t('auth.totpTitle'), t('auth.totpLead')],
+    photo: [t('auth.eyebrow.final'), t('auth.photoTitle'), t('auth.photoLead')],
   };
+  // Account creation is a short journey: details, password, email code, photo.
+  const journey: Step[] = mode === 'sign-up' ? ['form', 'password', 'confirm', ...(api.setPicture ? (['photo'] as Step[]) : [])] : [];
+  const stage = journey.indexOf(step);
+  if (stage >= 0) titles[step][0] = t('auth.stepOf', { n: stage + 1, total: journey.length });
   const [eyebrow, title, lead] = titles[step];
   const offerSocial = step === 'form' && mode !== 'reset' && providers.length > 0;
   const submitLabel =
-    step === 'form' ? (mode === 'sign-in' ? t('auth.signIn') : mode === 'sign-up' ? t('auth.signUp') : t('auth.sendCode')) : step === 'reset-code' ? t('auth.setPassword') : t('auth.confirm');
+    step === 'form'
+      ? mode === 'sign-in'
+        ? t('auth.signIn')
+        : mode === 'sign-up'
+          ? t('common.continue')
+          : t('auth.sendCode')
+      : step === 'password'
+        ? t('auth.signUp')
+      : step === 'reset-code'
+        ? t('auth.setPassword')
+        : step === 'photo'
+          ? t('auth.photoSave')
+          : t('auth.confirm');
   const passwordProps = {
     label: step === 'reset-code' ? t('auth.newPassword') : t('auth.password'),
     value: values.password,
@@ -226,6 +271,7 @@ export default function AuthForms({
 
   return (
     <form
+      data-auth-flow
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -235,7 +281,7 @@ export default function AuthForms({
     >
       {/* Each step rises in when it replaces the last. */}
       <div key={step} class="flex animate-rise-in flex-col gap-1.5">
-        {step !== 'form' && (
+        {step !== 'form' && step !== 'photo' && (
           <button
             type="button"
             data-ripple
@@ -245,6 +291,15 @@ export default function AuthForms({
             <SvgIcon name="arrow-back-rounded" class="size-5" />
             {t('common.back')}
           </button>
+        )}
+        {stage >= 0 && (
+          <ol class="mb-2 flex gap-1.5" aria-hidden="true">
+            {journey.map((s, i) => (
+              <li key={s} class="h-1 flex-1 overflow-hidden rounded-full bg-outline-variant/60">
+                {i <= stage && <span class="lux-step block h-full rounded-full bg-on-surface" style={{ animationDelay: i === stage ? '150ms' : '0ms' }} />}
+              </li>
+            ))}
+          </ol>
         )}
         {/* Editorial heading: a hairline eyebrow, the title in the display serif, a quiet lead. */}
         <span class="flex items-center gap-3 text-label-m tracking-[0.3em] text-on-surface-variant uppercase">
@@ -291,6 +346,11 @@ export default function AuthForms({
       {error && <Notice tone="error">{error}</Notice>}
 
       <div key={`${step}-fields`} class="flex animate-rise-in flex-col gap-4">
+        {step === 'photo' && (
+          <div class="py-2">
+            <PhotoPicker picture={photo || undefined} name={values.name} email={values.email} onPick={setPhoto} t={t} />
+          </div>
+        )}
         {fields.includes('name') && (
           <Field
             label={t('auth.name')}
@@ -323,6 +383,15 @@ export default function AuthForms({
             autoComplete="email"
             maxLength={254}
             required
+          />
+        )}
+        {mode === 'sign-up' && step === 'form' && (
+          <CountryPicker
+            i18n={i18n}
+            label={t('account.country')}
+            value={country}
+            onChange={setCountryValue}
+            hint={countryHint(i18n, country, true)}
           />
         )}
         {fields.includes('code') && (
@@ -372,9 +441,22 @@ export default function AuthForms({
         )}
       </div>
 
-      <Button type="submit" variant="inverse" busy={busy} done={done} class="h-14 w-full text-label-l font-medium tracking-[0.22em] uppercase">
+      <Button
+        type="submit"
+        variant="inverse"
+        busy={busy}
+        done={done}
+        disabled={step === 'photo' && !photo}
+        class="h-14 w-full text-label-l font-medium tracking-[0.22em] uppercase"
+      >
         {submitLabel}
       </Button>
+
+      {step === 'photo' && (
+        <Button type="button" variant="text" class="text-on-surface-variant" disabled={busy || done} onClick={() => go(nextPath(href('/account/')))}>
+          {t('auth.photoSkip')}
+        </Button>
+      )}
 
       {(step === 'confirm' || step === 'reset-code') && (
         <Button

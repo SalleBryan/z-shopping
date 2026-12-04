@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
@@ -23,6 +24,7 @@
     "astro": "^7.4.13",
     "astro-icon": "^1.2.0",
     "aws-amplify": "^6.22.2",
+    "country-to-currency": "3.0.2",
     "nanostores": "^1.5.5",
     "preact": "^11.2.0"
   },
@@ -32,6 +34,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^3.2.7"
   }
 }

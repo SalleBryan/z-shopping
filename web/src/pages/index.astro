@@ -2,7 +2,6 @@
 // The bare domain: open the shop in the language chosen before, else the
 // browser's language, else the default. Plain links for anyone without scripts.
 import '@/styles/global.css';
-import { Icon } from 'astro-icon/components';
 import { SITE } from '@/config';
 import { DEFAULT_LOCALE, LOCALES, createI18n } from '@/lib/i18n';
 
@@ -34,7 +33,7 @@ const { t } = createI18n(DEFAULT_LOCALE);
       {
         LOCALES.map((l) => (
           <a href={`/${l.id}/`} lang={l.id} class="inline-flex items-center gap-3 rounded-full bg-secondary-container py-2 pr-5 pl-2 text-label-l font-medium text-on-secondary-container">
-            <span class="grid size-9 place-items-center rounded-full ring-2 ring-outline-variant"><Icon name={l.flag} class="size-8 rounded-full" /></span>
+            <span class="grid size-9 place-items-center rounded-full border border-outline-variant font-display text-title-l uppercase">{l.id}</span>
             {l.label}
           </a>
         ))

@@ -121,7 +121,8 @@ async function current(): Promise<Account | null> {
   // Instagram shares no email, so its accounts carry a placeholder on the
   // reserved .invalid domain (see infra/functions/instagram_oidc.py): never show it.
   const email = attrs.email && !attrs.email.endsWith('.invalid') ? attrs.email : '';
-  return { email, name: attrs.name ?? '', address: parseAddress(attrs.address) };
+  const country = attrs['custom:country'];
+  return { email, name: attrs.name ?? '', address: parseAddress(attrs.address), ...(country ? { country } : {}) };
 }
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -149,9 +150,9 @@ const impl: AccountBackend = {
       return new Promise<SignInResult>(() => {});
     }),
   confirmTotp: (code) => guard(async () => step(await confirmSignIn({ challengeResponse: code }))),
-  signUp: (email, password, name) =>
+  signUp: (email, password, name, country) =>
     guard(async () => {
-      await signUp({ username: email, password, options: { userAttributes: { email, name } } });
+      await signUp({ username: email, password, options: { userAttributes: { email, name, ...(country ? { 'custom:country': country } : {}) } } });
     }),
   confirmSignUp: (email, code) => guard(async () => void (await confirmSignUp({ username: email, confirmationCode: code }))),
   resendCode: (email) => guard(async () => void (await resendSignUpCode({ username: email }))),
@@ -164,6 +165,7 @@ const impl: AccountBackend = {
         userAttributes: {
           ...(patch.name !== undefined ? { name: patch.name } : {}),
           ...(patch.address !== undefined ? { address: JSON.stringify(patch.address) } : {}),
+          ...(patch.country !== undefined ? { 'custom:country': patch.country } : {}),
         },
       });
       return (await current())!;

@@ -4,6 +4,8 @@ import { persistentAtom } from '@nanostores/persistent';
 export interface Session {
   name: string;
   email: string;
+  /** Small profile photo for the header avatar. */
+  picture?: string;
 }
 
 export const $session = persistentAtom<Session | null>('z-shopping:session', null, {
@@ -11,7 +13,9 @@ export const $session = persistentAtom<Session | null>('z-shopping:session', nul
   decode: (raw) => {
     try {
       const v = JSON.parse(raw) as Partial<Session> | null;
-      return v && typeof v.email === 'string' ? { name: String(v.name ?? ''), email: v.email } : null;
+      if (!v || typeof v.email !== 'string') return null;
+      const picture = typeof v.picture === 'string' && /^(data:image\/|https:)/.test(v.picture) ? v.picture : undefined;
+      return { name: String(v.name ?? ''), email: v.email, ...(picture ? { picture } : {}) };
     } catch {
       return null;
     }
