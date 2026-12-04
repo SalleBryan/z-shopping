@@ -1,28 +1,32 @@
-// The Z-Shopping logo: a double octagon with corner brackets around a
-// calligraphic Z, in the brand's brown-to-tan gradient. One source for the
-// header, footer and the standalone files in public/ (logo.svg, favicon.svg).
+// The Z-Shopping logo, after the mark the owner supplied: gold corner brackets
+// and a double gold octagon on a night ground, around a cream serif Z with a
+// gold bevel. One source for the header, footer and the standalone files in
+// public/ (logo.svg, favicon.svg).
 
 const FRAME =
-  // Corner brackets
-  '<path d="M3 17V3h14M83 3h14v14M97 83v14H83M17 97H3V83" fill="none" stroke="url(#ID-gold)" stroke-width="3.2" stroke-linecap="square"/>' +
-  // Outer and inner octagons
-  '<path d="M33.5 8h33L92 33.5v33L66.5 92h-33L8 66.5v-33Z" fill="none" stroke="url(#ID-gold)" stroke-width="2.6" stroke-linejoin="miter"/>' +
-  '<path d="M36 14h28l22 22v28L64 86H36L14 64V36Z" fill="none" stroke="url(#ID-gold)" stroke-width="1.3"/>';
+  // Corner brackets hugging the octagon's corners
+  '<path d="M8.5 27V8.5H27M73 8.5h18.5V27M91.5 73v18.5H73M27 91.5H8.5V73" fill="none" stroke="url(#ID-gold)" stroke-width="1.8" stroke-linecap="square"/>' +
+  // Outer octagon, filled with the night ground the cream Z sits on
+  '<path d="M34 10h32l24 24v32L66 90H34L10 66V34Z" fill="#16110c" stroke="url(#ID-gold)" stroke-width="1.8" stroke-linejoin="miter"/>' +
+  // Inner octagon
+  '<path d="M36.5 15h27L85 36.5v27L63.5 85h-27L15 63.5v-27Z" fill="none" stroke="url(#ID-gold)" stroke-width="1.1"/>';
+
+// A calligraphic Z: a wavy top bar ending in a curled teardrop at the left, a
+// heavy diagonal that bows as it falls, and a swooping bottom bar that sweeps
+// out to the left and flicks up at the right.
+const Z_PATH =
+  'M37 31.5C43 27.5 51 29.5 57 30.5C62 31.3 66 30.6 69 28.5L71.5 30.5C64 41 55 52 47.5 63C45.5 66 44 68.5 43 70.5C50 69 57 71.5 63 71.8C66.5 72 69 70 70.6 66.2L72.6 66.8C72 72 70.5 75.5 68 77.2C61 79.5 53 76.5 45 76.2C39 76 34 77 29.5 79L28.6 77C36 66 46 52 56 35.2C51 34.4 46 33.6 42 34.4C38.6 35 36.8 37.4 36.6 40.6C36.4 43.4 33.6 44.4 32 42.8C30.2 41 31 37 33.6 34.4C34.6 33.2 35.8 32.2 37 31.5Z';
 
 const Z =
-  // Shadow side, offset to give the letter its engraved depth
-  '<path d="M64 31.5 72.5 30 42.5 74 34 75.5Z" fill="#6b5338" opacity=".55"/>' +
-  // Top hairline with a lifted curl
-  '<path d="M30 37c2-7 10-8.6 18-7.1 7 1.4 13 1 21-2.6l.6 2.6c-8.6 3.9-14.6 4.2-21.6 2.8-6.9-1.4-13.4-.6-15.7 4.9Z" fill="url(#ID-z)"/>' +
-  // Thick diagonal stroke
-  '<path d="M61.5 30.2 70 28.6 40 72.6 31.4 74Z" fill="url(#ID-z)"/>' +
-  // Bottom bar ending in a swash
-  '<path d="M31.4 74c9-3.6 19-3.1 27-2.1 5 .7 9-.6 12-5.6l1.6 1c-2.6 7.6-8 9.6-14 9.1-8.6-.8-17.6-2-26.6-.5Z" fill="url(#ID-z)"/>';
+  // Gold bevel: the same letter set down and to the right, so the cream face reads as raised
+  `<path d="${Z_PATH}" transform="translate(2.6 2.4)" fill="url(#ID-gold)"/>` +
+  // Cream face
+  `<path d="${Z_PATH}" fill="url(#ID-z)"/>`;
 
 const DEFS =
   '<defs>' +
-  '<linearGradient id="ID-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9bf97"/><stop offset=".55" stop-color="#a88a64"/><stop offset="1" stop-color="#8f7456"/></linearGradient>' +
-  '<linearGradient id="ID-z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdb08a"/><stop offset="1" stop-color="#8f7456"/></linearGradient>' +
+  '<linearGradient id="ID-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2c79c"/><stop offset=".5" stop-color="#c3a06c"/><stop offset="1" stop-color="#9c7a4c"/></linearGradient>' +
+  '<linearGradient id="ID-z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf6ee"/><stop offset="1" stop-color="#eadfcd"/></linearGradient>' +
   '</defs>';
 
 /** The emblem alone (square). `id` keeps gradient ids unique when it appears twice on a page. */
