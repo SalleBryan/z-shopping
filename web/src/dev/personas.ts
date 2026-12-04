@@ -9,6 +9,8 @@ const KEYS = {
   session: 'z-shopping:session',
   cart: 'z-shopping:cart:v2',
   favorites: 'z-shopping:favorites:v2',
+  history: 'z-shopping:history:v1',
+  historyOn: 'z-shopping:history:on',
 };
 
 export interface PersonaSeed {
@@ -70,7 +72,7 @@ export function applyPersona(id: string, cart: unknown[]) {
     KEYS.backend,
     JSON.stringify({
       // No password hash: preview sign-ins happen by state, not by typing one.
-      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, ...(shopper ? { address: ADDRESS } : {}) } } : {},
+      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: 'FR', ...(shopper ? { address: ADDRESS } : {}) } } : {},
       orders: shopper ? { [email]: [...ORDERS].reverse() } : {},
       signedIn: persona.signedIn ? email : null,
     }),
@@ -78,4 +80,21 @@ export function applyPersona(id: string, cart: unknown[]) {
   localStorage.setItem(KEYS.session, JSON.stringify(persona.signedIn ? { name, email } : null));
   localStorage.setItem(KEYS.cart, JSON.stringify(shopper ? cart : []));
   if (!shopper) localStorage.setItem(KEYS.favorites, '[]');
+  // History starts on; the returning shopper has looked at a few pieces lately.
+  localStorage.setItem(KEYS.historyOn, '1');
+  const viewedAgo = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
+  localStorage.setItem(
+    KEYS.history,
+    JSON.stringify(
+      shopper
+        ? [
+            { id: 'prada-lug-loafer', at: viewedAgo(25), first: viewedAgo(60 * 72), count: 4 },
+            { id: 'amiri-ma-1-low', at: viewedAgo(95), first: viewedAgo(60 * 24 * 25), count: 6 },
+            { id: 'givenchy-patent-derby', at: viewedAgo(190), first: viewedAgo(190), count: 1 },
+            { id: 'plaid-overshirt', at: viewedAgo(60 * 26), first: viewedAgo(60 * 30), count: 2 },
+            { id: 'woven-rope-tote', at: viewedAgo(60 * 50), first: viewedAgo(60 * 24 * 9), count: 3 },
+          ]
+        : [],
+    ),
+  );
 }

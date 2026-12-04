@@ -1,54 +1,80 @@
-// Brand marks: each brand's logo (or monogram) on its own Material 3 Expressive
-// shape and tone, all from src/data/brands.json. Built to SVG at build time so
-// no icon set ships to the browser; islands receive the finished markup.
+// Brand marks: every brand's own logo inside the same round badge, from
+// src/data/brands.json. Logos come from an Iconify set (drawn white on the
+// brand's tone), an official file in public/brands/ (on a light disc), or the
+// house emblem. Built to SVG at build time so no icon set ships to the
+// browser; islands receive the finished markup.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import simpleIcons from '@iconify-json/simple-icons/icons.json';
 import type { Brand } from '@/lib/catalog';
+import { emblemSvg } from '@/lib/logo';
 
 type IconSet = { icons: Record<string, { body: string; width?: number; height?: number }>; width?: number; height?: number };
 const SETS: Record<string, IconSet> = { 'simple-icons': simpleIcons as IconSet };
 
 const BOX = 48;
 const C = BOX / 2;
+const R = 23;
+/** The logo sits inside this square, centred, so long wordmarks keep clear of the rim. */
+const LOGO = 26;
 const fmt = (n: number) => Math.round(n * 100) / 100;
-
-/** A closed path from a polar radius function, for the scalloped shapes. */
-function polar(radius: (angle: number) => number, points = 144) {
-  const d: string[] = [];
-  for (let i = 0; i < points; i++) {
-    const a = (i / points) * Math.PI * 2 - Math.PI / 2;
-    const r = radius(a);
-    d.push(`${i === 0 ? 'M' : 'L'}${fmt(C + r * Math.cos(a))} ${fmt(C + r * Math.sin(a))}`);
+/** Width over height of a logo file in public/: an SVG's viewBox, or a PNG's header. */
+const aspects = new Map<string, number>();
+function aspectOf(path: string): number {
+  if (aspects.has(path)) return aspects.get(path)!;
+  const file = readFileSync(join(process.cwd(), 'public', path));
+  let ratio = 1;
+  if (path.endsWith('.webp')) throw new Error(`${path}: give WebP logos fill: true, or use SVG or PNG`);
+  if (path.endsWith('.png')) ratio = file.readUInt32BE(16) / file.readUInt32BE(20);
+  else {
+    const box = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(file.toString('utf8'));
+    if (!box) throw new Error(`${path} needs a viewBox so it can scale`);
+    ratio = Number(box[1]) / Number(box[2]);
   }
-  return `${d.join('')}Z`;
+  aspects.set(path, ratio);
+  return ratio;
 }
 
-const SHAPES: Record<Brand['shape'], string> = {
-  cookie: polar((a) => 21.5 + 1.6 * Math.cos(9 * a)),
-  clover: polar((a) => 19.5 + 3.6 * Math.cos(4 * a)),
-  burst: polar((a) => 21.8 + 1.2 * Math.cos(12 * a)),
-  // Superellipse: |x|^4 + |y|^4 = r^4.
-  squircle: polar((a) => 22.5 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4), 0.25)),
-  arch: 'M3 41V24A21 21 0 0 1 45 24V41Q45 45 41 45H7Q3 45 3 41Z',
-};
+/** The largest box of a given aspect that fits inside a circle of radius r, centred. */
+function fitInCircle(aspect: number, r: number) {
+  const h = (2 * r) / Math.sqrt(1 + aspect * aspect);
+  return { w: h * aspect, h };
+}
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
 /** Finished SVG markup for a brand's mark. `className` sizes it (for example "size-6"). */
 export function brandMarkSvg(brand: Brand, className = 'size-6'): string {
+  const mark = brand.mark;
+  let disc = brand.tone;
   let inner: string;
-  if ('icon' in brand.mark) {
-    const [prefix, name] = brand.mark.icon.split(':') as [string, string];
+  if ('icon' in mark) {
+    const [prefix, name] = mark.icon.split(':') as [string, string];
     const set = SETS[prefix];
     const icon = set?.icons[name];
-    if (!icon) throw new Error(`brand ${brand.id}: icon "${brand.mark.icon}" not found`);
+    if (!icon) throw new Error(`brand ${brand.id}: icon "${mark.icon}" not found`);
     const w = icon.width ?? set.width ?? 24;
     const h = icon.height ?? set.height ?? 24;
-    const scale = 26 / Math.max(w, h);
-    inner = `<g color="#fff" transform="translate(${fmt(C - (w * scale) / 2)} ${fmt(C - (h * scale) / 2)}) scale(${fmt(scale)})">${icon.body}</g>`;
+    const scale = LOGO / Math.max(w, h);
+    inner = `<g color="#fff" fill="#fff" transform="translate(${fmt(C - (w * scale) / 2)} ${fmt(C - (h * scale) / 2)}) scale(${fmt(scale)})">${icon.body}</g>`;
+  } else if ('image' in mark) {
+    if (mark.fill) {
+      // A square logo on its own colour: clipped to the badge, edge to edge.
+      const clip = `bm-clip-${brand.id}`;
+      inner = `<clipPath id="${clip}"><circle cx="${C}" cy="${C}" r="${R}"/></clipPath><image href="${escape(mark.image)}" x="${C - R}" y="${C - R}" width="${2 * R}" height="${2 * R}" clip-path="url(#${clip})" preserveAspectRatio="xMidYMid slice"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" class="stroke-outline-variant" stroke-width="1"/>`;
+    } else {
+      // Official files are usually dark on transparent, so they sit on a light disc.
+      disc = '#ffffff';
+      const { w, h } = fitInCircle(aspectOf(mark.image), R - 4);
+      inner = `<image href="${escape(mark.image)}" x="${fmt(C - w / 2)}" y="${fmt(C - h / 2)}" width="${fmt(w)}" height="${fmt(h)}" preserveAspectRatio="xMidYMid meet"/>`;
+    }
+  } else if ('emblem' in mark) {
+    const size = 34;
+    inner = emblemSvg(`bm-${brand.id}`, '').replace('<svg ', `<svg x="${C - size / 2}" y="${C - size / 2}" width="${size}" height="${size}" `);
   } else {
-    const text = escape(brand.mark.monogram);
-    const size = text.length === 1 ? 24 : text.length === 2 ? 19 : 15;
-    inner = `<text x="${C}" y="${C}" dy="0.35em" text-anchor="middle" font-size="${size}" font-weight="700" fill="#fff" class="font-display">${text}</text>`;
+    const text = escape(mark.monogram);
+    const size = text.length === 1 ? 22 : text.length === 2 ? 17 : 13;
+    inner = `<text x="${C}" y="${C}" dy="0.35em" text-anchor="middle" font-size="${size}" font-weight="600" letter-spacing="0.04em" fill="#fff" class="font-display">${text}</text>`;
   }
-  return `<svg viewBox="0 0 ${BOX} ${BOX}" class="${className} shrink-0" aria-hidden="true" focusable="false"><path d="${SHAPES[brand.shape]}" fill="${brand.tone}" class="stroke-outline-variant" stroke-width="1"/>${inner}</svg>`;
+  return `<svg viewBox="0 0 ${BOX} ${BOX}" class="${className} shrink-0" aria-hidden="true" focusable="false"><circle cx="${C}" cy="${C}" r="${R}" fill="${disc}" class="stroke-outline-variant" stroke-width="1"/>${inner}</svg>`;
 }
