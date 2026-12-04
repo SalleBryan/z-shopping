@@ -1,6 +1,9 @@
 ---
-// Page opener: the original sand inset card with an icon tile, title and lead,
-// and an optional right-hand slot (product peeks, brand marks, a count).
+// Page opener, set like an editorial masthead: a warm, slowly moving glow
+// instead of a boxed card, a gilt hairline that draws in beside the page's
+// icon, the title in the display serif and an optional right-hand slot
+// (product peeks, brand marks). The slot also shows on phones, under the
+// text, so small screens get the same life. Peeks use .lux-peek (global.css).
 import { Icon } from 'astro-icon/components';
 
 interface Props {
@@ -9,28 +12,41 @@ interface Props {
   lead?: string;
   eyebrow?: string;
   eyebrowHref?: string;
+  /** A short fact under the lead, such as how many pieces the page holds. */
+  meta?: string;
 }
-const { icon, title, lead, eyebrow, eyebrowHref } = Astro.props;
+const { icon, title, lead, eyebrow, eyebrowHref, meta } = Astro.props;
 const hasAside = Astro.slots.has('aside');
 ---
 
-<section class="rounded-2xl bg-sand p-2.5 text-on-sand">
-  <div class:list={['inset-frame grid items-center gap-5 p-5 sm:p-7', hasAside && 'md:grid-cols-[minmax(0,1fr)_auto]']}>
-    <div class="flex items-center gap-5">
-      <span class="hidden size-16 shrink-0 place-items-center rounded-lg-inc bg-sand-raised text-on-sand-raised sm:grid"><Icon name={icon} class="size-9" /></span>
-      <div class="flex flex-col gap-1">
+<section class="lux-banner relative isolate overflow-clip rounded-[1.75rem] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+  <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10"></div>
+  <div class:list={['grid grid-cols-[minmax(0,1fr)] items-center gap-5', hasAside && 'md:grid-cols-[minmax(0,1fr)_auto] md:gap-10']}>
+    <div class="flex min-w-0 flex-col gap-2.5">
+      <div class="flex animate-rise-in items-center gap-3 text-brand">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full border border-brand/35 bg-surface/55 backdrop-blur-sm">
+          <Icon name={icon} class="size-5" />
+        </span>
+        <span aria-hidden="true" class="lux-banner-rule h-px w-10 bg-current opacity-50 sm:w-14"></span>
         {
           eyebrow &&
             (eyebrowHref ? (
-              <a href={eyebrowHref} class="w-fit text-label-l tracking-[0.2em] uppercase opacity-75 hover:underline">{eyebrow}</a>
+              <a href={eyebrowHref} class="truncate text-label-m tracking-[0.24em] uppercase decoration-current/40 underline-offset-4 hover:underline">
+                {eyebrow}
+              </a>
             ) : (
-              <span class="text-label-l tracking-[0.2em] uppercase opacity-75">{eyebrow}</span>
+              <span class="truncate text-label-m tracking-[0.24em] uppercase">{eyebrow}</span>
             ))
         }
-        <h1 class="font-display text-headline-l text-brand sm:text-display-s">{title}</h1>
-        {lead && <p class="max-w-xl text-body-l">{lead}</p>}
       </div>
+      <h1 class="animate-rise-in font-display text-display-s leading-[1.05] text-on-surface [animation-delay:60ms] sm:text-display-m">{title}</h1>
+      {lead && <p class="max-w-xl animate-rise-in text-body-l text-pretty text-on-surface-variant [animation-delay:120ms]">{lead}</p>}
+      {meta && <p class="animate-rise-in text-label-m tracking-[0.2em] text-on-surface-variant/80 uppercase [animation-delay:160ms]">{meta}</p>}
     </div>
-    {hasAside && <div class="hidden md:block"><slot name="aside" /></div>}
+    {hasAside && (
+      <div class="min-w-0">
+        <slot name="aside" />
+      </div>
+    )}
   </div>
 </section>

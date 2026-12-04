@@ -2,7 +2,7 @@
 // Category and subcategory listing: compact banner, subcategory chips (Idea/1),
 // brand filter, sort menu and the product grid.
 import { Image } from 'astro:assets';
-import BrandMark from '@/components/BrandMark.astro';
+import { brandMarkSvg } from '@/lib/brand-marks';
 import PageBanner from '@/components/PageBanner.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import SortMenu from '@/components/SortMenu.astro';
@@ -26,9 +26,13 @@ const sorted = [...products].sort((a, b) => Number(b.data.featured) - Number(a.d
 const brands = [...new Set(sorted.map((p) => p.data.brand))].map((id) => brandMap.get(id)!).sort((a, b) => a.name.localeCompare(b.name));
 const peek = sorted.slice(0, 4);
 const categoryLabel = l(category.label);
-const chip =
-  'state-layer press-morph inline-flex h-10 shrink-0 items-center gap-2 px-4 text-label-l font-medium whitespace-nowrap bg-surface-container text-on-surface-variant aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container aria-[current=page]:bg-secondary-container aria-[current=page]:text-on-secondary-container';
-const count = (n: number) => `<span class="text-label-m opacity-70">${n}</span>`;
+const tab =
+  'lux-nav-link relative inline-flex h-12 items-center gap-1.5 px-4 text-label-m font-medium tracking-[0.18em] whitespace-nowrap text-on-surface-variant uppercase transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface';
+const allChip =
+  'state-layer press-morph inline-flex h-10 shrink-0 items-center rounded-full border border-outline-variant px-4 text-label-m font-medium tracking-[0.14em] whitespace-nowrap uppercase aria-pressed:border-inverse-surface aria-pressed:bg-inverse-surface aria-pressed:text-inverse-on-surface';
+const brandChip =
+  'grid size-11 shrink-0 place-items-center rounded-full opacity-70 outline-2 outline-offset-1 outline-transparent transition-[opacity,outline-color,scale] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:scale-105 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:outline-on-surface';
+const count = (n: number) => `<span class="text-label-s tabular-nums opacity-60">${n}</span>`;
 const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) => ({ value, label: t(`catalog.sort.${value}`) }));
 ---
 
@@ -40,23 +44,31 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
   eyebrow={subcategory ? categoryLabel : undefined}
   eyebrowHref={subcategory ? href(`/shop/${category.id}/`) : undefined}
 >
-  <div slot="aside" class="flex -space-x-4">
-    {peek.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[160]} sizes="80px" class="size-20 rounded-full object-cover ring-4 ring-sand" />)}
-  </div>
+  <ul slot="aside" class="flex -space-x-3 md:-space-x-5" aria-label={t('catalog.peek')}>
+    {
+      peek.map((p) => (
+        <li class="lux-peek">
+          <a href={href(`/products/${p.id}/`)} class="block overflow-hidden rounded-full" aria-label={l(p.data.name)} data-tooltip={l(p.data.name)}>
+            <Image src={p.data.images[0]!.src} alt="" widths={[112, 192]} sizes="(min-width: 64rem) 96px, (min-width: 48rem) 80px, 56px" class="size-14 bg-surface object-cover transition-transform duration-700 ease-(--ease-effects) hover:scale-110 md:size-20 lg:size-24" />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </PageBanner>
 
-<!-- Subcategory chips: only the ones that currently have products -->
-<nav aria-label={t('catalog.subcategories', { category: categoryLabel })}>
-  <ul class="scroll-row flex gap-2 overflow-x-auto">
-    <li>
-      <a href={href(`/shop/${category.id}/`)} data-ripple aria-current={subcategory ? undefined : 'page'} class={chip}>
+<!-- Subcategories as editorial tabs: only the ones that currently have products -->
+<nav aria-label={t('catalog.subcategories', { category: categoryLabel })} class="-mx-3 border-b border-outline-variant/60 sm:mx-0">
+  <ul class="scroll-row flex overflow-x-auto px-3 sm:px-0">
+    <li class="shrink-0">
+      <a href={href(`/shop/${category.id}/`)} aria-current={subcategory ? undefined : 'page'} class={tab}>
         {t('common.allOf', { name: categoryLabel.toLowerCase() })} <Fragment set:html={count(categoryTotal)} />
       </a>
     </li>
     {
       subcategories.map((s) => (
-        <li>
-          <a href={href(`/shop/${category.id}/${s.id}/`)} data-ripple aria-current={subcategory?.id === s.id ? 'page' : undefined} class={chip}>
+        <li class="shrink-0">
+          <a href={href(`/shop/${category.id}/${s.id}/`)} aria-current={subcategory?.id === s.id ? 'page' : undefined} class={tab}>
             {l(s.label)} <Fragment set:html={count(s.count)} />
           </a>
         </li>
@@ -65,14 +77,22 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
   </ul>
 </nav>
 
-<div data-catalog-controls data-count-one={t('common.products.one')} data-count-other={t('common.products.other')} class="flex flex-wrap items-center justify-between gap-3">
+<!-- Brand filter, count and sort stay under the header while the grid scrolls -->
+<div
+  data-catalog-controls
+  data-count-one={t('common.products.one')}
+  data-count-other={t('common.products.other')}
+  class="lux-toolbar sticky top-(--header-h,0px) z-20 -mx-3 -my-2 flex items-center justify-between gap-3 bg-surface/85 px-3 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6"
+>
   {
     brands.length > 1 ? (
-      <div class="scroll-row flex max-w-full gap-2 overflow-x-auto" role="group" aria-label={t('catalog.filterBrand')}>
-        <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={chip}>{t('catalog.allBrands')}</button>
+      <div class="scroll-row -my-1 flex min-w-0 items-center gap-1.5 overflow-x-auto py-1" role="group" aria-label={t('catalog.filterBrand')}>
+        <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={allChip}>
+          {t('catalog.allBrands')}
+        </button>
         {brands.map((b) => (
-          <button type="button" data-ripple data-brand-filter={b.id} aria-pressed="false" class:list={[chip, 'pl-1.5']}>
-            <BrandMark brand={b} size="size-7" />
+          <button type="button" data-brand-filter={b.id} aria-pressed="false" aria-label={b.name} data-tooltip={b.name} class={brandChip}>
+            <Fragment set:html={brandMarkSvg(b, 'size-9')} />
           </button>
         ))}
       </div>
@@ -80,13 +100,13 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
       <span />
     )
   }
-  <div class="ml-auto flex items-center gap-3">
-    <span class="text-label-l text-on-surface-variant" data-result-count aria-live="polite">{t('common.products', { count: sorted.length })}</span>
+  <div class="flex shrink-0 items-center gap-3">
+    <span class="hidden text-label-m tracking-[0.16em] text-on-surface-variant uppercase sm:inline" data-result-count aria-live="polite">{t('common.products', { count: sorted.length })}</span>
     <SortMenu options={sortOptions} label={t('catalog.sort')} currentLabel={t('catalog.sortCurrent')} />
   </div>
 </div>
 
-<ul data-catalog class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+<ul data-catalog class="grid scroll-mt-[calc(var(--header-h,0px)+4.5rem)] grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
   {
     sorted.map((p, i) => (
       <li class="reveal" data-brand={p.data.brand} data-price={p.data.price} data-name={l(p.data.name)} data-order={i}>
@@ -117,7 +137,12 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
       let shown = 0;
       for (const li of items) {
         li.hidden = brand !== '' && li.dataset.brand !== brand;
-        if (!li.hidden) shown++;
+        if (li.hidden) continue;
+        shown++;
+        // The pieces that stay fade back in, so the change reads as one move.
+        li.classList.remove('animate-fade-in');
+        void li.offsetWidth;
+        li.classList.add('animate-fade-in');
       }
       list.append(...[...items].sort(by[sort]));
       const template = plural.select(shown) === 'one' ? controls.dataset.countOne! : controls.dataset.countOther!;
@@ -129,6 +154,8 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
         brand = chip.dataset.brandFilter ?? '';
         chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
         render();
+        // Back to the top of the grid when it sits above the toolbar.
+        if (list.getBoundingClientRect().top < 0) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }),
     );
     controls.addEventListener('sortchange', (e) => {

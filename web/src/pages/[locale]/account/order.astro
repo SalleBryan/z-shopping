@@ -5,15 +5,15 @@ import OrderDetail from '@/components/islands/OrderDetail';
 import { iconBodies } from '@/lib/icon-body';
 import { LOCAL_CODE } from '@/lib/local-backend';
 import { localeParams, useI18n } from '@/lib/page';
+import { getReorderFacts } from '@/lib/reorder';
 import { orderStatuses } from '@/lib/site-data';
-import { getProductThumbs } from '@/lib/thumbs';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
-const thumbs = await getProductThumbs();
+const facts = await getReorderFacts();
 ---
 
 <BaseLayout title={t('order.status')} noindex>
-  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} thumbs={thumbs} localCode={LOCAL_CODE} />
+  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} facts={facts} localCode={LOCAL_CODE} />
 </BaseLayout>

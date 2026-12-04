@@ -5,7 +5,7 @@ import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { settings } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
-import { Field, LoadingIndicator } from './fields';
+import { Field, LoadingIndicator, SelectField } from './fields';
 
 export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
@@ -76,44 +76,51 @@ export function Spinner({ label }: { label: string }) {
 
 export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', postalCode: '', country: settings.shipToCountries[0]!, phone: '' });
 
-/** Address inputs; country choices come from settings.shipToCountries, named in the page's language. */
-export function AddressFields({ i18n, value, onChange, errors = {} }: { i18n: I18n; value: Address; onChange: (a: Address) => void; errors?: Partial<Record<keyof Address, string>> }) {
+/**
+ * Address inputs; country choices come from settings.shipToCountries, named
+ * in the page's language. `onLeave` runs when a field loses focus (to check
+ * it then); change `shake` to shake the fields that have errors.
+ */
+export function AddressFields({
+  i18n,
+  value,
+  onChange,
+  errors = {},
+  onLeave,
+  shake = 0,
+}: {
+  i18n: I18n;
+  value: Address;
+  onChange: (a: Address) => void;
+  errors?: Partial<Record<keyof Address, string>>;
+  onLeave?: (field: keyof Address) => void;
+  shake?: number;
+}) {
   const { t, country } = i18n;
   const set = (k: keyof Address) => (v: string) => onChange({ ...value, [k]: v });
+  const common = (k: keyof Address) => ({ onBlur: onLeave && (() => onLeave(k)), error: errors[k], shake: errors[k] ? shake : 0 });
   return (
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="sm:col-span-2">
-        <Field id="addr-name" label={t('address.name')} value={value.name} onInput={set('name')} autoComplete="name" required error={errors.name} />
+        <Field id="addr-name" label={t('address.name')} value={value.name} onInput={set('name')} autoComplete="name" required {...common('name')} />
       </div>
       <div class="sm:col-span-2">
-        <Field id="addr-line1" label={t('address.line1')} value={value.line1} onInput={set('line1')} autoComplete="address-line1" required error={errors.line1} />
+        <Field id="addr-line1" label={t('address.line1')} value={value.line1} onInput={set('line1')} autoComplete="address-line1" required {...common('line1')} />
       </div>
       <div class="sm:col-span-2">
         <Field id="addr-line2" label={t('address.line2')} value={value.line2 ?? ''} onInput={set('line2')} autoComplete="address-line2" />
       </div>
-      <Field id="addr-postal" label={t('address.postalCode')} value={value.postalCode} onInput={set('postalCode')} autoComplete="postal-code" required error={errors.postalCode} />
-      <Field id="addr-city" label={t('address.city')} value={value.city} onInput={set('city')} autoComplete="address-level2" required error={errors.city} />
-      <div class="flex flex-col gap-1.5">
-        <label for="addr-country" class="text-label-l font-medium text-on-surface-variant">
-          {t('address.country')}
-        </label>
-        <select
-          id="addr-country"
-          value={value.country}
-          onChange={(e) => set('country')((e.target as HTMLSelectElement).value)}
-          autoComplete="country"
-          class="h-14 w-full rounded-md border border-outline bg-surface px-4 text-body-l text-on-surface outline-none focus:border-primary"
-        >
-          {settings.shipToCountries
-            .map((code) => ({ code, name: country(code) }))
-            .sort((a, b) => a.name.localeCompare(b.name, i18n.intl))
-            .map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-        </select>
-      </div>
+      <Field id="addr-postal" label={t('address.postalCode')} value={value.postalCode} onInput={set('postalCode')} autoComplete="postal-code" required {...common('postalCode')} />
+      <Field id="addr-city" label={t('address.city')} value={value.city} onInput={set('city')} autoComplete="address-level2" required {...common('city')} />
+      <SelectField
+        id="addr-country"
+        label={t('address.country')}
+        value={value.country}
+        onChange={set('country')}
+        options={settings.shipToCountries
+          .map((code) => ({ value: code, label: country(code) }))
+          .sort((a, b) => a.label.localeCompare(b.label, i18n.intl))}
+      />
       <Field id="addr-phone" label={t('address.phone')} value={value.phone ?? ''} onInput={set('phone')} autoComplete="tel" type="tel" />
     </div>
   );
@@ -141,7 +148,7 @@ export function PriceBar({ label, amount, children }: { label: string; amount: s
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-inverse-surface p-3 pl-5 text-inverse-on-surface">
       <span class="flex flex-col">
         <span class="text-label-m opacity-75">{label}</span>
-        <span class="font-display text-headline-m">{amount}</span>
+        <span class="font-display text-headline-m whitespace-nowrap tabular-nums">{amount}</span>
       </span>
       {children}
     </div>

@@ -1,13 +1,18 @@
+// Checkout in three short steps, so no screen is crowded: where it goes
+// (a saved address shows as a card), how it travels, then a review with the
+// place-order button. The order summary sits beside the steps on wide screens
+// and folds into a bar above them on phones.
 import { useStore } from '@nanostores/preact';
 import { useEffect, useState } from 'preact/hooks';
 import { accountBackend, AccountError, isAddress, type Account, type AccountBackend, type Address } from '@/lib/account';
 import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
 import { shippingMethods, shippingPrice } from '@/lib/site-data';
-import { $cart, $cartSubtotal, clearCart } from '@/stores/cart';
+import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { lineProblem, useStock } from './CartView';
+import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors, IconCircle, PriceBar, priceBarAction } from './ui';
+import { AddressFields, Button, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
 
 interface Props {
   locale: string;
@@ -17,19 +22,30 @@ interface Props {
   localCode: string;
 }
 
+const STEPS = ['address', 'method', 'review'] as const;
+type Step = (typeof STEPS)[number];
+
+const complete = (a: Address | undefined): a is Address => !!a && ['name', 'line1', 'city', 'postalCode', 'country'].every((k) => String(a[k as keyof Address] ?? '').trim());
+
 export default function Checkout({ locale, availability, methodIcons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, size } = i18n;
+  const { t, l, href, price, size, country } = i18n;
   const lines = useStore($cart);
+  const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
   const stock = useStock(availability, lines.map((x) => x.id));
   const [api, setApi] = useState<AccountBackend | null>();
   const [account, setAccount] = useState<Account | null>();
   const [address, setAddress] = useState<Address>(emptyAddress());
+  const [editing, setEditing] = useState(true);
   const [saveAddress, setSaveAddress] = useState(true);
   const [method, setMethod] = useState(shippingMethods[0]!.id);
   const [errors, setErrors] = useState<Partial<Record<keyof Address, string>>>({});
+  const [shake, setShake] = useState(0);
+  const [step, setStep] = useState<Step>('address');
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -39,60 +55,96 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
       setAccount(me);
       if (me) {
         setAddress(me.address ?? emptyAddress(me.name));
+        // A complete saved address shows as a card; the form opens otherwise.
+        setEditing(!complete(me.address));
         setSaveAddress(!me.address);
       }
     });
   }, []);
 
+  // Each step starts at the top on phones.
+  useEffect(() => {
+    if (account) document.getElementById('checkout-steps')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [step]);
+
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
   if (api === undefined || account === undefined) return <Spinner label={t('common.loading')} />;
 
-  if (lines.length === 0)
+  const card = 'mx-auto flex w-full max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center';
+  const pill = 'state-layer press-morph inline-flex h-12 items-center gap-2 rounded-full px-6 text-label-l font-medium tracking-[0.16em] uppercase';
+
+  if (lines.length === 0 && !done)
     return (
-      <div class="flex flex-col items-start gap-6 rounded-xl bg-surface-container-low p-8">
-        <p class="text-body-l text-on-surface-variant">{t('checkout.empty')}</p>
-        <a href={href('/')} data-ripple class="state-layer press-morph inline-flex h-12 items-center bg-primary px-6 text-label-l font-medium text-on-primary">
+      <section class={card}>
+        <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
+          <SvgIcon name="shopping-bag-outline-rounded" class="size-8" />
+        </span>
+        <h1 class="font-display text-headline-m">{t('checkout.emptyTitle')}</h1>
+        <p class="max-w-md text-body-l text-on-surface-variant">{t('checkout.empty')}</p>
+        <a href={href('/')} data-ripple class={`${pill} mt-2 bg-inverse-surface text-inverse-on-surface`}>
           {t('common.keepShopping')}
+          <SvgIcon name="arrow-forward-rounded" class="size-5" />
         </a>
-      </div>
+      </section>
     );
 
   if (!account) {
     const next = encodeURIComponent(location.pathname);
     return (
-      <div class="mx-auto w-full max-w-lg rounded-2xl bg-sand p-2.5 text-on-sand">
-        <div class="inset-frame flex flex-col gap-4 p-6 sm:p-8">
-          <span class="grid size-14 place-items-center rounded-[18px] bg-sand-raised text-on-sand-raised">
-            <SvgIcon name="lock-outline-rounded" class="size-7" />
-          </span>
-          <h2 class="font-display text-headline-l text-brand">{t('checkout.signInFirst')}</h2>
-          <p class="text-body-l">{t('checkout.signInLead')}</p>
-          <div class="flex flex-wrap gap-2">
-            <a href={href(`/account/sign-in/?next=${next}`)} data-ripple class="state-layer press-morph inline-flex h-12 items-center bg-primary px-6 text-label-l font-medium text-on-primary">
-              {t('auth.signIn')}
-            </a>
-            <a href={href(`/account/sign-up/?next=${next}`)} data-ripple class="state-layer press-morph inline-flex h-12 items-center bg-inverse-surface px-6 text-label-l font-medium text-inverse-on-surface">
-              {t('auth.signUp')}
-            </a>
-          </div>
+      <section class={card}>
+        <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
+          <SvgIcon name="lock-outline-rounded" class="size-8" />
+        </span>
+        <h1 class="font-display text-headline-m">{t('checkout.signInFirst')}</h1>
+        <p class="max-w-md text-body-l text-on-surface-variant">{t('checkout.signInLead')}</p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <a href={href(`/account/sign-in/?next=${next}`)} data-ripple class={`${pill} bg-inverse-surface text-inverse-on-surface`}>
+            {t('auth.signIn')}
+          </a>
+          <a href={href(`/account/sign-up/?next=${next}`)} data-ripple class={`${pill} border border-outline-variant`}>
+            {t('auth.signUp')}
+          </a>
         </div>
-      </div>
+      </section>
     );
   }
 
   const chosen = shippingMethods.find((m) => m.id === method)!;
   const delivery = shippingPrice(chosen, subtotal);
   const blocked = lines.some((line) => lineProblem(line, stock));
+  const at = STEPS.indexOf(step);
 
-  const place = async (e: Event) => {
-    e.preventDefault();
+  const fail = () => {
+    setShake((n) => n + 1);
+    haptic([30, 40, 30]);
+  };
+  const checkAddress = () => {
     const missing = missingAddressFields(address, i18n);
     setErrors(missing);
     if (Object.keys(missing).length) {
-      document.getElementById(`addr-${Object.keys(missing)[0] === 'postalCode' ? 'postal' : Object.keys(missing)[0]}`)?.focus();
-      return;
+      setEditing(true);
+      fail();
+      const first = Object.keys(missing)[0]!;
+      window.setTimeout(() => document.getElementById(`addr-${first === 'postalCode' ? 'postal' : first}`)?.focus(), 50);
+      return false;
     }
-    if (blocked) return setError(t('checkout.error.blocked'));
+    return true;
+  };
+  const go = (next: Step) => {
+    if (STEPS.indexOf(next) > 0 && !checkAddress()) return setStep('address');
+    setError('');
+    haptic(6);
+    setStep(next);
+  };
+
+  const place = async (e: Event) => {
+    e.preventDefault();
+    if (step !== 'review') return go(STEPS[at + 1]!);
+    if (!checkAddress()) return setStep('address');
+    if (blocked) {
+      setError(t('checkout.error.blocked'));
+      return fail();
+    }
     setBusy(true);
     setError('');
     try {
@@ -104,115 +156,252 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
         shipping: { method, address: clean },
         locale,
       });
-      clearCart();
-      if ('vibrate' in navigator) navigator.vibrate([10, 40, 10]);
-      location.assign(href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
+      setBusy(false);
+      setDone(true);
+      haptic([10, 40, 10]);
+      // Let the tick land before the order page opens.
+      window.setTimeout(() => {
+        clearCart();
+        location.assign(href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
+      }, 700);
     } catch (err) {
       setError(t(err instanceof AccountError ? err.key : 'auth.error.generic'));
       setBusy(false);
+      fail();
     }
   };
 
-  const section = 'flex flex-col gap-4 rounded-2xl bg-surface-container-low p-5 sm:p-6';
-  const heading = (n: number, label: string) => (
-    <h2 class="flex items-center gap-3 text-title-l font-medium">
-      <span class="grid size-8 place-items-center rounded-full bg-primary text-label-l text-on-primary">{n}</span>
+  const addressLines = [address.name, address.line1, address.line2, `${address.postalCode} ${address.city}`, country(address.country)].filter((x) => x && x.trim());
+  const back = (to: Step) => (
+    <button type="button" data-ripple onClick={() => go(to)} class="state-layer press-morph inline-flex h-12 items-center gap-1.5 rounded-full pr-5 pl-3 text-label-l font-medium text-on-surface-variant">
+      <SvgIcon name="arrow-back-rounded" class="size-5" />
+      {t('common.back')}
+    </button>
+  );
+  const next = (label: string) => (
+    <button type="submit" data-ripple class="state-layer press-morph group inline-flex h-14 items-center gap-2 rounded-full bg-inverse-surface px-7 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase">
       {label}
-    </h2>
+      <SvgIcon name="arrow-forward-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+    </button>
   );
 
   return (
-    <form onSubmit={place} class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]" noValidate>
-      <div class="flex flex-col gap-3">
-        <LocalPreviewNotice i18n={i18n} code={localCode} />
-        <section class={section}>
-          {heading(1, t('checkout.contact'))}
-          <p class="flex items-center gap-3 text-body-l">
-            <SvgIcon name="mail-outline-rounded" class="text-on-surface-variant" />
-            <span class="break-all">{account.email || t('account.noEmail')}</span>
-          </p>
-        </section>
+    <form onSubmit={place} class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8" noValidate>
+      <header class="flex flex-wrap items-end justify-between gap-3 px-1 lg:col-span-2">
+        <h1 class="animate-rise-in font-display text-display-s leading-none">{t('checkout.title')}</h1>
+        <span class="inline-flex items-center gap-1.5 text-label-m tracking-[0.16em] text-on-surface-variant uppercase">
+          <SvgIcon name="lock-outline-rounded" class="size-4" />
+          {t('checkout.secure')}
+        </span>
+      </header>
 
-        <section class={section}>
-          {heading(2, t('checkout.delivery'))}
-          <AddressFields i18n={i18n} value={address} onChange={(a) => (setAddress(a), setErrors((e) => remainingErrors(e, a)))} errors={errors} />
-          <label class="flex cursor-pointer items-center gap-3 text-body-l">
-            <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress((e.target as HTMLInputElement).checked)} class="size-5 accent-primary" />
-            {t('checkout.saveAddress')}
-          </label>
-        </section>
-
-        <section class={section}>
-          {heading(3, t('checkout.method'))}
-          <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('checkout.method')}>
-            {shippingMethods.map((m) => {
-              const cost = shippingPrice(m, subtotal);
-              return (
-                <label key={m.id} class="cursor-pointer">
-                  <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => setMethod(m.id)} class="peer sr-only" />
-                  <span class="state-layer flex h-full items-center gap-3 rounded-lg-inc border border-outline-variant p-4 transition-colors peer-checked:border-primary peer-checked:bg-secondary-container peer-checked:text-on-secondary-container peer-focus-visible:outline-3 peer-focus-visible:outline-secondary">
-                    <IconCircle body={methodIcons[m.icon]} />
-                    <span class="flex flex-1 flex-col">
-                      <span class="text-title-m font-medium">{l(m.label)}</span>
-                      <span class="text-body-m opacity-80">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
-                      {m.freeOver !== undefined && cost > 0 && <span class="text-label-m opacity-80">{t('checkout.freeOver', { amount: price(m.freeOver) })}</span>}
-                    </span>
-                    <span class="text-title-m">{cost === 0 ? t('checkout.free') : price(cost)}</span>
+      <div id="checkout-steps" class="flex min-w-0 scroll-mt-24 flex-col gap-5 max-lg:order-2">
+        {/* Where you are: completed steps can be reopened */}
+        <ol class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2" aria-label={t('checkout.steps')}>
+          {STEPS.map((s, i) => {
+            const state = i < at ? 'done' : i === at ? 'now' : 'next';
+            return (
+              <li key={s} aria-current={state === 'now' ? 'step' : undefined}>
+                <button type="button" disabled={state === 'next'} onClick={() => go(s)} class="group flex w-full flex-col gap-2 text-left disabled:cursor-default">
+                  <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{state !== 'next' && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
+                  <span class={`flex items-center gap-1.5 text-label-m tracking-[0.14em] uppercase ${state === 'next' ? 'text-on-surface-variant/60' : 'text-on-surface'}`}>
+                    {state === 'done' && <SvgIcon name="check-rounded" class="size-4 shrink-0" />}
+                    <span class="truncate group-enabled:group-hover:underline">{t(`checkout.step.${s}`)}</span>
                   </span>
-                </label>
-              );
-            })}
-          </div>
-        </section>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
-        <section class={section}>
-          {heading(4, t('checkout.payment'))}
-          <p class="text-body-m text-on-surface-variant">{t('checkout.paymentNote')}</p>
+        <LocalPreviewNotice i18n={i18n} code={localCode} />
+
+        <section key={step} class="flex animate-rise-in flex-col gap-5 rounded-[1.75rem] border border-outline-variant/60 p-5 sm:p-7">
+          {step === 'address' && (
+            <>
+              <div class="flex flex-col gap-1">
+                <h2 class="font-display text-headline-s">{t('checkout.delivery')}</h2>
+                <p class="flex items-center gap-2 text-body-m text-on-surface-variant">
+                  <SvgIcon name="mail-outline-rounded" class="size-4 shrink-0" />
+                  <span class="break-all">{t('checkout.signedInAs', { email: account.email || t('account.noEmail') })}</span>
+                </p>
+              </div>
+              {editing ? (
+                <>
+                  <AddressFields
+                    i18n={i18n}
+                    value={address}
+                    onChange={(a) => (setAddress(a), setErrors((e) => remainingErrors(e, a)))}
+                    errors={errors}
+                    shake={shake}
+                    onLeave={(k) => {
+                      const missing = missingAddressFields(address, i18n);
+                      if (missing[k]) setErrors((e) => ({ ...e, [k]: missing[k] }));
+                    }}
+                  />
+                  <label class="flex cursor-pointer items-center gap-3 text-body-l">
+                    <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress((e.target as HTMLInputElement).checked)} class="size-5 accent-(--md-inverse-surface)" />
+                    {t('checkout.saveAddress')}
+                  </label>
+                </>
+              ) : (
+                <div class="flex items-start justify-between gap-4 rounded-2xl bg-surface-container-low p-4">
+                  <span class="flex gap-3">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant">
+                      <SvgIcon name="location-on-outline-rounded" class="size-5" />
+                    </span>
+                    <address class="text-body-l not-italic">
+                      {addressLines.map((x, i) => (
+                        <span key={i} class={`block ${i === 0 ? 'font-medium' : ''}`}>
+                          {x}
+                        </span>
+                      ))}
+                    </address>
+                  </span>
+                  <button type="button" data-ripple onClick={() => setEditing(true)} class="state-layer press-morph inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-outline-variant px-4 text-label-l">
+                    <SvgIcon name="edit-outline-rounded" class="size-4" />
+                    {t('common.edit')}
+                  </button>
+                </div>
+              )}
+              <div class="flex justify-end pt-1">{next(t('checkout.toMethod'))}</div>
+            </>
+          )}
+
+          {step === 'method' && (
+            <>
+              <h2 class="font-display text-headline-s">{t('checkout.method')}</h2>
+              <div class="flex flex-col gap-2.5" role="radiogroup" aria-label={t('checkout.method')}>
+                {shippingMethods.map((m) => {
+                  const cost = shippingPrice(m, subtotal);
+                  return (
+                    <label key={m.id} class="cursor-pointer">
+                      <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => (setMethod(m.id), haptic(6))} class="peer sr-only" />
+                      <span class="state-layer flex items-center gap-4 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-container text-on-surface-variant">
+                          <SvgIcon body={methodIcons[m.icon]} class="size-5" />
+                        </span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="text-title-m font-medium">{l(m.label)}</span>
+                          <span class="text-body-m text-on-surface-variant">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
+                          {m.freeOver !== undefined && cost > 0 && <span class="text-label-m text-on-surface-variant">{t('checkout.freeOver', { amount: price(m.freeOver) })}</span>}
+                        </span>
+                        <span class="font-display text-title-l whitespace-nowrap">{cost === 0 ? t('checkout.free') : price(cost)}</span>
+                        <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-outline transition-colors" aria-hidden="true">
+                          {method === m.id && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                {back('address')}
+                {next(t('checkout.toReview'))}
+              </div>
+            </>
+          )}
+
+          {step === 'review' && (
+            <>
+              <h2 class="font-display text-headline-s">{t('checkout.step.review')}</h2>
+              <dl class="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1 rounded-2xl bg-surface-container-low p-4">
+                  <dt class="flex items-center justify-between gap-2 text-label-m tracking-[0.18em] text-on-surface-variant uppercase">
+                    {t('order.deliverTo')}
+                    <button type="button" class="text-label-m tracking-normal normal-case underline underline-offset-4" onClick={() => (setEditing(true), go('address'))}>
+                      {t('common.edit')}
+                    </button>
+                  </dt>
+                  <dd class="text-body-m">{addressLines.join(', ')}</dd>
+                </div>
+                <div class="flex flex-col gap-1 rounded-2xl bg-surface-container-low p-4">
+                  <dt class="flex items-center justify-between gap-2 text-label-m tracking-[0.18em] text-on-surface-variant uppercase">
+                    {t('order.method')}
+                    <button type="button" class="text-label-m tracking-normal normal-case underline underline-offset-4" onClick={() => go('method')}>
+                      {t('common.edit')}
+                    </button>
+                  </dt>
+                  <dd class="text-body-m">
+                    {l(chosen.label)} · {t('checkout.days', { from: chosen.days[0], to: chosen.days[1] })}
+                  </dd>
+                </div>
+              </dl>
+              <div class="flex items-start gap-3 rounded-2xl border border-outline-variant/60 p-4">
+                <SvgIcon name="payments-outline-rounded" class="mt-0.5 size-5 shrink-0 text-on-surface-variant" />
+                <span class="flex flex-col gap-0.5">
+                  <span class="text-title-m">{t('checkout.payment')}</span>
+                  <span class="text-body-m text-on-surface-variant">{t('checkout.paymentNote')}</span>
+                </span>
+              </div>
+              {error && <Notice tone="error">{error}</Notice>}
+              {blocked && !error && <Notice tone="error">{t('checkout.error.blocked')}</Notice>}
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                {back('method')}
+                <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
+                  {t('checkout.place')} · {price(subtotal + delivery)}
+                </Button>
+              </div>
+              {blocked && (
+                <a href={href('/cart/')} class="text-center text-label-l font-medium underline underline-offset-4">
+                  {t('checkout.backToBag')}
+                </a>
+              )}
+            </>
+          )}
         </section>
       </div>
 
-      {/* Summary: the original sand card, sticky beside the form on wide screens */}
-      <aside class="rounded-2xl bg-sand p-2.5 text-on-sand lg:sticky lg:top-32">
-        <div class="inset-frame flex flex-col gap-4 p-3 pt-5">
-          <h2 class="px-2 font-display text-headline-s">{t('checkout.review')}</h2>
-          <ul class="flex flex-col gap-3 px-2">
+      {/* The order: beside the steps on wide screens, a fold-out bar on phones */}
+      <aside aria-labelledby="checkout-summary" class="lux-stats flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.75rem] p-4 text-on-night [animation-delay:120ms] max-lg:order-1 sm:p-6 lg:sticky lg:top-24">
+        <button type="button" class="flex items-center justify-between gap-3 text-left lg:pointer-events-none" aria-expanded={summaryOpen} aria-controls="checkout-summary-body" onClick={() => setSummaryOpen((o) => !o)}>
+          <span class="flex flex-col">
+            <span id="checkout-summary" class="font-display text-headline-s">
+              {t('checkout.review')}
+            </span>
+            <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('cart.pieces', { count })}</span>
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="font-display text-headline-s whitespace-nowrap tabular-nums lg:hidden">{price(subtotal + delivery)}</span>
+            <SvgIcon name="expand-more-rounded" class={`size-6 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) lg:hidden ${summaryOpen ? 'rotate-180' : ''}`} />
+          </span>
+        </button>
+        <div id="checkout-summary-body" class={`flex-col gap-4 lg:flex ${summaryOpen ? 'flex animate-rise-in' : 'hidden'}`}>
+          <ul class="flex max-h-72 flex-col gap-3 overflow-y-auto overscroll-contain pr-1">
             {lines.map((line) => {
               const problem = lineProblem(line, stock);
               return (
-                <li key={`${line.id}|${line.color}|${line.size}`} class="flex gap-3">
-                  <img src={line.image} alt="" width={64} height={64} class="size-16 shrink-0 rounded-md object-cover" />
-                  <span class="flex min-w-0 flex-1 flex-col">
-                    <span class="truncate text-title-s font-medium">{l(line.name)}</span>
-                    <span class="text-body-s opacity-80">
-                      {l(line.colorLabel)} · {t('cart.size', { size: size(line.size) })} · × {line.quantity}
-                    </span>
-                    {problem && <span class="text-label-m font-medium text-error">{t(problem.key, { count: problem.left })}</span>}
+                <li key={lineKey(line)} class="flex items-center gap-3">
+                  <span class="relative shrink-0">
+                    <img src={line.image} alt="" width={56} height={56} class="size-14 rounded-xl object-cover" />
+                    {line.quantity > 1 && <span class="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-on-night px-1 text-[0.6875rem] font-semibold text-night tabular-nums">{line.quantity}</span>}
                   </span>
-                  <span class="text-title-s">{price(line.unitPrice * line.quantity)}</span>
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-label-l font-medium">{l(line.name)}</span>
+                    <span class="truncate text-label-m text-on-night/70">
+                      {l(line.colorLabel)} · {t('cart.size', { size: size(line.size) })}
+                    </span>
+                    {problem && <span class="text-label-m font-medium text-[#ffb4ab]">{t(problem.key, { count: problem.left })}</span>}
+                  </span>
+                  <span class="shrink-0 text-label-l whitespace-nowrap tabular-nums">{price(line.unitPrice * line.quantity)}</span>
                 </li>
               );
             })}
           </ul>
-          <dl class="mx-2 grid grid-cols-[1fr_auto] gap-y-2 border-t border-on-sand/15 pt-4 text-body-l">
-            <dt>{t('cart.subtotal')}</dt>
-            <dd class="text-right">{price(subtotal)}</dd>
-            <dt>{t('checkout.shippingCost')}</dt>
-            <dd class="text-right">{delivery === 0 ? t('checkout.free') : price(delivery)}</dd>
+          <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-body-m">
+            <dt class="text-on-night/80">{t('cart.subtotal')}</dt>
+            <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+            <dt class="text-on-night/80">
+              {t('checkout.shippingCost')} · {l(chosen.label)}
+            </dt>
+            <dd class="text-right whitespace-nowrap tabular-nums">{delivery === 0 ? t('checkout.free') : price(delivery)}</dd>
           </dl>
-          {error && <Notice tone="error">{error}</Notice>}
-          {blocked && !error && <Notice tone="error">{t('checkout.error.blocked')}</Notice>}
-          <PriceBar label={t('checkout.total')} amount={price(subtotal + delivery)}>
-            <button type="submit" data-ripple disabled={busy || blocked} aria-busy={busy || undefined} class={priceBarAction}>
-              {busy && <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />}
-              {busy ? t('checkout.placing') : t('checkout.place')}
-              {!busy && <SvgIcon name="arrow-forward-rounded" class="size-5" />}
-            </button>
-          </PriceBar>
-          {blocked && (
-            <a href={href('/cart/')} class="pb-1 text-center text-label-l font-medium underline">
-              {t('cart.title')}
-            </a>
-          )}
+          <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
+            <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('checkout.total')}</span>
+            <span key={delivery} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">
+              {price(subtotal + delivery)}
+            </span>
+          </div>
         </div>
       </aside>
     </form>

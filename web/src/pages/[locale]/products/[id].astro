@@ -1,20 +1,21 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import { Image, getImage } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Carousel from '@/components/Carousel.astro';
 import Gallery from '@/components/Gallery.astro';
-import HowToGetIt from '@/components/HowToGetIt.astro';
 import ProductCard from '@/components/ProductCard.astro';
-import Tabs from '@/components/Tabs.astro';
 import FavoriteButton from '@/components/islands/FavoriteButton';
 import ProductPurchase from '@/components/islands/ProductPurchase';
+import ShareButton from '@/components/islands/ShareButton';
+import Price from '@/components/Price.astro';
 import BrandMark from '@/components/BrandMark.astro';
 import { getAvailability, getBrandMap, getCategory, getProducts } from '@/lib/catalog';
 import { LOCALES } from '@/lib/i18n';
 import { isSoldOut } from '@/lib/inventory';
 import { useI18n } from '@/lib/page';
+import { shippingMethods } from '@/lib/site-data';
 
 export const getStaticPaths = (async () => {
   const products = await getProducts();
@@ -49,93 +50,145 @@ const details = [
   [t('product.sizes'), p.sizes.map(size).join(', ')],
 ];
 const sizeLabels = Object.fromEntries(p.sizes.map((s) => [s, size(s)]));
+// Delivery facts come from src/data/shipping.json: the fastest to the slowest
+// method, and the lowest free-delivery threshold any method offers.
+const fastest = Math.min(...shippingMethods.map((m) => m.days[0]));
+const slowest = Math.max(...shippingMethods.map((m) => m.days[1]));
+const freeOver = Math.min(...shippingMethods.map((m) => m.freeOver ?? Infinity));
+const [freeBefore, freeAfter] = t('product.freeOver', { amount: '{amount}' }).split('{amount}');
+const title = brand.house ? name : `${brand.name} ${name}`;
+const accordion = 'group border-b border-outline-variant/60';
+const summary = 'flex h-14 cursor-pointer list-none items-center justify-between gap-3 text-label-m tracking-[0.2em] uppercase [&::-webkit-details-marker]:hidden';
 ---
 
-<BaseLayout title={brand.house ? name : `${brand.name} ${name}`} description={l(p.description)}>
-  <nav aria-label={t('product.breadcrumb')}>
-    <ol class="flex flex-wrap items-center gap-1 text-label-l text-on-surface-variant">
+<BaseLayout title={title} description={l(p.description)}>
+  <nav aria-label={t('product.breadcrumb')} class="max-lg:hidden">
+    <ol class="flex flex-wrap items-center gap-1 text-label-m tracking-[0.16em] text-on-surface-variant uppercase">
       <li>
-        <a href={localHref(`/shop/${category.id}/`)} data-ripple class="state-layer press-morph inline-flex h-9 items-center gap-1 pr-3 pl-2 hover:text-on-surface">
-          <Icon name="material-symbols:arrow-back-rounded" class="size-5" />
-          {l(category.label)}
-        </a>
+        <a href={localHref(`/shop/${category.id}/`)} class="inline-flex h-9 items-center hover:text-on-surface">{l(category.label)}</a>
       </li>
-      <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
-      <li><a href={localHref(`/shop/${category.id}/${subcategory.id}/`)} class="hover:text-on-surface hover:underline">{l(subcategory.label)}</a></li>
-      <li aria-hidden="true"><Icon name="material-symbols:chevron-right-rounded" class="size-4" /></li>
-      <li aria-current="page" class="text-on-surface">{name}</li>
+      <li aria-hidden="true" class="px-1 opacity-50">/</li>
+      <li><a href={localHref(`/shop/${category.id}/${subcategory.id}/`)} class="inline-flex h-9 items-center hover:text-on-surface">{l(subcategory.label)}</a></li>
+      <li aria-hidden="true" class="px-1 opacity-50">/</li>
+      <li aria-current="page" class="truncate text-on-surface">{name}</li>
     </ol>
   </nav>
 
-  <!-- Glass stage: frosted panels over a blurred copy of the product photo (Idea/2) -->
-  <div class="relative isolate lg:overflow-clip lg:rounded-2xl lg:p-3">
-    <Image src={main.src} alt="" widths={[640]} sizes="50vw" class="absolute inset-0 -z-20 hidden size-full scale-125 object-cover opacity-70 blur-3xl saturate-150 lg:block" />
-    <div class="absolute inset-0 -z-10 hidden bg-surface/35 lg:block"></div>
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+    <!-- The gallery stays in view while the right column scrolls -->
+    <div class="lg:sticky lg:top-28">
+      <Gallery productId={p.id} images={p.images} tag={soldOut ? t('product.soldOut') : p.tag && t(`tag.${p.tag}`)} />
+    </div>
 
-    <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <!-- The gallery stays in view while the right column scrolls -->
-      <div class="lg:sticky lg:top-32"><Gallery productId={p.id} images={p.images} tag={soldOut ? t('product.soldOut') : p.tag && t(`tag.${p.tag}`)} /></div>
+    <div class="flex min-w-0 flex-col gap-7 lg:gap-5">
+      <a href={localHref(`/shop/${category.id}/${subcategory.id}/`)} class="inline-flex w-fit animate-rise-in items-center gap-1 text-label-m tracking-[0.16em] text-on-surface-variant uppercase lg:hidden">
+        <Icon name="material-symbols:arrow-back-rounded" class="size-4" />
+        {l(subcategory.label)}
+      </a>
 
-      <div class="flex flex-col gap-3">
-        <section class="glass flex flex-col gap-5 rounded-2xl p-4 sm:p-6 lg:rounded-lg-inc">
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex flex-col gap-1">
-              <a href={localHref(`/search/?brand=${brand.id}`)} class="w-fit text-label-l tracking-[0.2em] text-on-surface-variant uppercase hover:text-on-surface">
-                <BrandMark brand={brand} size="size-8" />
-              </a>
-              <h1 class="font-display text-display-s">{name}</h1>
-            </div>
-            <!-- Heart beside the title (Idea/1) -->
+      <header class="flex flex-col gap-3 lg:gap-2">
+        <div class="flex animate-rise-in items-start justify-between gap-4">
+          <a href={localHref(`/search/?brand=${brand.id}`)} class="group inline-flex min-w-0 items-center gap-3" data-tooltip={t('common.explore', { name: brand.name })}>
+            <BrandMark brand={brand} size="size-9" />
+          </a>
+          <div class="flex shrink-0 gap-2">
+            <ShareButton client:idle locale={locale} title={title} />
             <FavoriteButton client:load locale={locale} item={{ id: p.id, name: p.name, brand: brand.name, price: p.price, image: thumb.src, alt: main.alt, path }} />
           </div>
-          <ProductPurchase
-            client:load
-            id={p.id}
-            locale={locale}
-            name={p.name}
-            brand={brand.name}
-            price={p.price}
-            colors={p.colors}
-            sizes={p.sizes}
-            sizeLabels={sizeLabels}
-            availability={availability}
-            image={thumb.src}
-            colorImages={colorImages}
-            path={path}
-          />
-        </section>
-        <HowToGetIt />
-      <!-- Details / Shipping / Reviews (Idea/3) -->
-      <Tabs variant="glass" id="product-info" label={t('product.tabs')} labels={[t('product.details'), t('product.shipping'), t('product.reviews')]}>
-        <div slot="tab-0" class="flex flex-col gap-4">
-          <p class="text-body-l text-on-surface-variant">{l(p.description)}</p>
-          <dl class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-body-m">
-            <dt class="text-on-surface-variant">{t('product.brand')}</dt><dd><BrandMark brand={brand} size="size-6" /></dd>
-            {details.map(([k, v]) => (<><dt class="text-on-surface-variant">{k}</dt><dd>{v}</dd></>))}
-          </dl>
         </div>
-        <div slot="tab-1" class="flex flex-col gap-2">
-          <div class="flex items-center gap-3 rounded-md bg-surface-container-lowest/70 p-3">
-            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
-            <span class="text-body-m">{t('product.packed')}</span>
+        <h1 class="animate-rise-in font-display text-display-s leading-[1.05] text-balance [animation-delay:60ms] sm:text-display-m lg:[@media(max-height:48rem)]:text-display-s">{name}</h1>
+        <p class="animate-rise-in font-display text-headline-m [animation-delay:120ms]"><Price amount={p.price} /></p>
+      </header>
+
+      <div class="h-px bg-outline-variant/60" aria-hidden="true"></div>
+
+      <ProductPurchase
+        client:load
+        id={p.id}
+        locale={locale}
+        name={p.name}
+        brand={brand.name}
+        price={p.price}
+        colors={p.colors}
+        sizes={p.sizes}
+        sizeLabels={sizeLabels}
+        availability={availability}
+        image={thumb.src}
+        colorImages={colorImages}
+        path={path}
+      />
+
+      <!-- What to expect, from the shipping data -->
+      <ul class="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[1.5rem] bg-surface-container-low p-4 sm:grid-cols-2">
+        <li class="flex items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
+          <span class="text-body-m">{t('product.deliveryWindow', { from: fastest, to: slowest })}</span>
+        </li>
+        {
+          Number.isFinite(freeOver) && (
+            <li class="flex items-center gap-3">
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:redeem-rounded" class="size-5" /></span>
+              <span class="text-body-m">{freeBefore}<Price amount={freeOver} />{freeAfter}</span>
+            </li>
+          )
+        }
+        <li class="flex items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
+          <span class="text-body-m">{t('product.packed')}</span>
+        </li>
+        <li class="flex items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:assignment-return-outline-rounded" class="size-5" /></span>
+          <span class="text-body-m">{t('product.returnsNote')}</span>
+        </li>
+      </ul>
+
+      <!-- Description, delivery and reviews -->
+      <div class="flex flex-col border-t border-outline-variant/60">
+        <details class={accordion} open>
+          <summary class={summary}>
+            {t('product.description')}
+            <Icon name="material-symbols:add-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-45" />
+          </summary>
+          <div class="flex flex-col gap-4 pb-6 group-open:animate-rise-in">
+            <p class="text-body-l text-pretty text-on-surface-variant">{l(p.description)}</p>
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-body-m">
+              <dt class="text-on-surface-variant">{t('product.brand')}</dt><dd>{brand.name}</dd>
+              {details.map(([k, v]) => (<><dt class="text-on-surface-variant">{k}</dt><dd>{v}</dd></>))}
+            </dl>
           </div>
-          <div class="flex items-center gap-3 rounded-md bg-surface-container-lowest/70 p-3">
-            <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
-            <span class="text-body-m">{t('product.deliveryAtCheckout')}</span>
+        </details>
+        <details class={accordion}>
+          <summary class={summary}>
+            {t('product.deliveryReturns')}
+            <Icon name="material-symbols:add-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-45" />
+          </summary>
+          <ul class="flex flex-col gap-3 pb-6 text-body-m text-on-surface-variant group-open:animate-rise-in">
+            {shippingMethods.map((m) => (
+              <li class="flex items-center justify-between gap-4">
+                <span>{l(m.label)}</span>
+                <span class="text-right">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
+              </li>
+            ))}
+            <li>{t('product.deliveryAtCheckout')}</li>
+            <li>{t('product.returnsNote')}</li>
+          </ul>
+        </details>
+        <details class={accordion}>
+          <summary class={summary}>
+            {t('product.reviewsCount')}
+            <Icon name="material-symbols:add-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-45" />
+          </summary>
+          <div class="flex items-start gap-4 pb-6 group-open:animate-rise-in">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface-container text-on-surface-variant"><Icon name="material-symbols:reviews-outline-rounded" class="size-5" /></span>
+            <span class="flex flex-col">
+              <span class="text-title-m">{t('product.noReviews')}</span>
+              <span class="text-body-m text-on-surface-variant">{t('product.noReviewsNote')}</span>
+            </span>
           </div>
-        </div>
-        <div slot="tab-2" class="flex items-center gap-4 rounded-md bg-surface-container-lowest/70 p-4">
-          <span class="grid size-12 place-items-center rounded-full bg-secondary-container text-on-secondary-container"><Icon name="material-symbols:reviews-outline-rounded" class="size-6" /></span>
-          <span class="flex flex-col">
-            <span class="text-title-m font-medium">{t('product.noReviews')}</span>
-            <span class="text-body-m text-on-surface-variant">{t('product.noReviewsNote')}</span>
-          </span>
-        </div>
-      </Tabs>
+        </details>
       </div>
     </div>
   </div>
-
 
   {
     related.length > 0 && (
@@ -144,4 +197,12 @@ const sizeLabels = Object.fromEntries(p.sizes.map((s) => [s, size(s)]));
       </Carousel>
     )
   }
+  <!-- Remember this piece in the shopper's history (only while history is on). -->
+  <div data-history-id={p.id} hidden></div>
 </BaseLayout>
+
+<script>
+  import { recordView } from '@/stores/history';
+  const id = document.querySelector<HTMLElement>('[data-history-id]')?.dataset.historyId;
+  if (id) recordView(id);
+</script>
