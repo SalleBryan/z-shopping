@@ -121,6 +121,8 @@ class BackendStack(Stack):
             standard_attributes=cognito.StandardAttributes(
                 email=cognito.StandardAttribute(required=True, mutable=True)
             ),
+            # The shopper's country (ISO code): decides the currency prices are shown in.
+            custom_attributes={"country": cognito.StringAttribute(min_len=2, max_len=2, mutable=True)},
             password_policy=cognito.PasswordPolicy(
                 min_length=12, require_lowercase=True, require_uppercase=True, require_digits=True,
                 require_symbols=False, temp_password_validity=Duration.days(3),

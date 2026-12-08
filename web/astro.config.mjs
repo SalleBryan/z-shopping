@@ -1,9 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
+import { headInit } from './src/scripts/head-init.mjs';
 
 // Backend origins come from the same PUBLIC_* variables the islands read
 // (Amplify environment variables, or web/.env.local), so the CSP only
@@ -48,6 +50,11 @@ const devPersonas = {
   },
 };
 
+// The theme and market must apply before first paint, so BaseLayout inlines
+// this small script instead of loading it; its hash lets the CSP allow exactly it.
+/** @type {`sha256-${string}`} */
+const headInitHash = `sha256-${createHash('sha256').update(headInit).digest('base64')}`;
+
 // Static output: Amplify Hosting serves the built `dist/` folder.
 export default defineConfig({
   site: 'https://z-shopping.example.com',
@@ -62,6 +69,7 @@ export default defineConfig({
     // script and style it emits, so no 'unsafe-inline' is needed. Amplify
     // cannot add response headers to a static site, so this is our CSP.
     csp: {
+      scriptDirective: { hashes: [headInitHash] },
       directives: [
         "default-src 'self'",
         "img-src 'self' data:",

@@ -26,9 +26,17 @@ const groups = categories.map((c) => ({
 <BaseLayout title={t('brands.title')} description={t('brands.lead')}>
   <!-- Overlapping brand marks, after the "Popular brands" card in Idea/3 -->
   <PageBanner icon="material-symbols:storefront-outline-rounded" title={t('brands.title')} lead={t('brands.lead')}>
-    <div slot="aside" class="flex -space-x-3">
-      {stockedBrands.slice(0, 6).map((b) => <span class="rounded-full ring-4 ring-sand"><Fragment set:html={brandMarkSvg(b, 'size-16')} /></span>)}
-    </div>
+    <ul slot="aside" class="flex -space-x-2 md:-space-x-3" aria-label={t('brands.title')}>
+      {
+        stockedBrands.slice(0, 6).map((b) => (
+          <li class="lux-peek">
+            <a href={href(`/search/?brand=${b.id}`)} class="block" aria-label={b.name} data-tooltip={b.name}>
+              <Fragment set:html={brandMarkSvg(b, 'size-12 md:size-16')} />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </PageBanner>
 
   {

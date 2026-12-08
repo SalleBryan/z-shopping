@@ -1,6 +1,7 @@
 // Languages come from src/data/locales.json and UI text from src/i18n/<locale>.json.
 // Adding a language means adding one entry and one file: nothing here changes.
 // This module runs both at build time and in the browser islands.
+import { convertAmount, convertPrice, currencyDisplay, pageCurrency } from '@/lib/market';
 import locales from '@/data/locales.json';
 import settings from '@/data/settings.json';
 
@@ -14,7 +15,7 @@ export const MESSAGES: Record<Locale, Messages> = Object.fromEntries(
   Object.entries(files).map(([path, messages]) => [path.split('/').pop()!.replace('.json', ''), messages]),
 );
 
-export const LOCALES = locales as { id: Locale; label: string; intl: string; flag: string; default?: boolean }[];
+export const LOCALES = locales as { id: Locale; label: string; intl: string; default?: boolean }[];
 export const DEFAULT_LOCALE: Locale = (LOCALES.find((l) => l.default) ?? LOCALES[0]!).id;
 export const isLocale = (value: unknown): value is Locale => LOCALES.some((l) => l.id === value);
 export const LOCALE_STORAGE_KEY = 'z-shopping:locale';
@@ -32,15 +33,22 @@ export function createI18n(requested: Locale) {
   const messages = MESSAGES[locale] ?? {};
   const fallback = MESSAGES[DEFAULT_LOCALE] ?? {};
   const plural = new Intl.PluralRules(intl);
-  const money = (digits: number) =>
+  const money = (currency: string, digits: number) =>
     new Intl.NumberFormat(intl, {
       style: 'currency',
-      currency: settings.currency,
+      currency,
+      currencyDisplay: currencyDisplay(currency),
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
-  const whole = money(0);
-  const exact = money(2);
+  // Every amount follows the shopper's market: catalogue prices round to the
+  // currency's step, order amounts convert exactly.
+  const shown = pageCurrency();
+  const whole = money(settings.currency, 0);
+  const exact = money(settings.currency, 2);
+  const shownWhole = money(shown, 0);
+  const shownExact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown) });
+  const shownCompact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown), notation: 'compact', maximumFractionDigits: 1 });
   const lookup = (key: string) => messages[key] ?? fallback[key];
 
   /** Translate a key. `{name}` placeholders are filled from vars; a numeric `count` picks the plural form. */
@@ -59,9 +67,17 @@ export function createI18n(requested: Locale) {
     /** Same path in this language; `path` starts with "/". */
     href: (path = '/') => `/${locale}${path}`,
     /** Whole currency units, as the catalogue stores prices. */
-    price: (amount: number) => (Number.isInteger(amount) ? whole : exact).format(amount),
-    /** Cents, as the order API stores totals. */
-    cents: (amount: number) => (amount % 100 === 0 ? whole : exact).format(amount / 100),
+    price: (amount: number) =>
+      shown === settings.currency ? (Number.isInteger(amount) ? whole : exact).format(amount) : shownWhole.format(convertPrice(amount, shown)),
+    /** The currency catalogue prices are shown in on this page. */
+    currency: shown,
+    /** Cents of the base currency, as the order API stores totals, shown in the page's currency. */
+    cents: (amount: number) => {
+      const value = convertAmount(amount / 100, shown);
+      return Number.isInteger(value) ? shownWhole.format(value) : shownExact.format(value);
+    },
+    /** Like cents, but short (XAF 115K, €1.2K), for chart labels where space is tight. */
+    centsShort: (amount: number) => shownCompact.format(convertAmount(amount / 100, shown)),
     date: (iso: string, withTime = false) =>
       new Intl.DateTimeFormat(intl, { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(new Date(iso)),
     /** Letter and number sizes stay as they are; word sizes such as "one-size" are translated. */

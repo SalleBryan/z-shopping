@@ -193,6 +193,133 @@
           "en": "Dresses",
           "fr": "Robes"
         }
+      },
+      {
+        "id": "jerseys",
+        "label": {
+          "en": "Football jerseys",
+          "fr": "Maillots de football"
+        }
+      }
+    ]
+  },
+  {
+    "id": "watches",
+    "label": {
+      "en": "Watches",
+      "fr": "Montres"
+    },
+    "title": {
+      "en": "Watches",
+      "fr": "Montres"
+    },
+    "order": 4,
+    "icon": "material-symbols:watch-outline-rounded",
+    "blurb": {
+      "en": "Statement chronographs, gift sets and smartwatches to wear every day.",
+      "fr": "Chronographes affirmés, coffrets cadeaux et montres connectées à porter chaque jour."
+    },
+    "subcategories": [
+      {
+        "id": "luxury-watches",
+        "label": {
+          "en": "Watches",
+          "fr": "Montres"
+        }
+      },
+      {
+        "id": "watch-sets",
+        "label": {
+          "en": "Gift sets",
+          "fr": "Coffrets"
+        }
+      },
+      {
+        "id": "smartwatches",
+        "label": {
+          "en": "Smartwatches",
+          "fr": "Montres connectées"
+        }
+      }
+    ]
+  },
+  {
+    "id": "jewellery",
+    "label": {
+      "en": "Jewellery",
+      "fr": "Bijoux"
+    },
+    "title": {
+      "en": "Jewellery",
+      "fr": "Bijoux"
+    },
+    "order": 5,
+    "icon": "material-symbols:diamond-outline-rounded",
+    "blurb": {
+      "en": "Bracelets, pendants and rings to stack, layer and give.",
+      "fr": "Bracelets, pendentifs et bagues à superposer, accumuler et offrir."
+    },
+    "subcategories": [
+      {
+        "id": "bracelets",
+        "label": {
+          "en": "Bracelets",
+          "fr": "Bracelets"
+        }
+      },
+      {
+        "id": "necklaces",
+        "label": {
+          "en": "Necklaces",
+          "fr": "Colliers"
+        }
+      },
+      {
+        "id": "rings",
+        "label": {
+          "en": "Rings",
+          "fr": "Bagues"
+        }
+      },
+      {
+        "id": "jewellery-sets",
+        "label": {
+          "en": "Sets",
+          "fr": "Parures"
+        }
+      }
+    ]
+  },
+  {
+    "id": "headwear",
+    "label": {
+      "en": "Headwear",
+      "fr": "Chapeaux"
+    },
+    "title": {
+      "en": "Caps and Beanies",
+      "fr": "Casquettes et bonnets"
+    },
+    "order": 6,
+    "icon": "material-symbols:styler-outline-rounded",
+    "blurb": {
+      "en": "Caps and beanies that finish the look.",
+      "fr": "Casquettes et bonnets pour parfaire la tenue."
+    },
+    "subcategories": [
+      {
+        "id": "caps",
+        "label": {
+          "en": "Caps",
+          "fr": "Casquettes"
+        }
+      },
+      {
+        "id": "beanies",
+        "label": {
+          "en": "Beanies",
+          "fr": "Bonnets"
+        }
       }
     ]
   }

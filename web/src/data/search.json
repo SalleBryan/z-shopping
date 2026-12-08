@@ -1,0 +1,10 @@
+{
+  "_comment": "Search ranking (src/lib/search.ts). score: what one typed word earns for each kind of match; weight: multiplier per field; typo limits by word length; completion and list sizes for the header search.",
+  "score": { "exact": 10, "prefix": 7, "inside": 4, "nearMiss": 3, "startsWithQuery": 6 },
+  "weight": { "brand": 1.2, "name": 1.1, "type": 0.9, "keyword": 0.7 },
+  "oneTypoFrom": 4,
+  "twoTyposFrom": 8,
+  "completeFrom": 2,
+  "completeFromTop": 8,
+  "header": { "pageResults": 4, "shopResults": 6, "recentSearches": 5 }
+}

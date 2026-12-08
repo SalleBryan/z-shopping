@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PageBanner from '@/components/PageBanner.astro';
 import Checkout from '@/components/islands/Checkout';
 import { getAvailability } from '@/lib/catalog';
 import { iconBodies } from '@/lib/icon-body';
@@ -14,7 +13,7 @@ const availability = await getAvailability();
 const methodIcons = iconBodies(shippingMethods.map((m) => m.icon));
 ---
 
-<BaseLayout title={t('checkout.title')} noindex>
-  <PageBanner icon="material-symbols:lock-outline-rounded" title={t('checkout.title')} lead={t('checkout.signInLead')} />
+<!-- One job on this page, so the slim header. -->
+<BaseLayout title={t('checkout.title')} noindex header="focus">
   <Checkout client:only="preact" locale={locale} availability={availability} methodIcons={methodIcons} localCode={LOCAL_CODE} />
 </BaseLayout>

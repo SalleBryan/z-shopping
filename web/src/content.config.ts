@@ -28,10 +28,17 @@ const brands = defineCollection({
     id: slug,
     name: z.string(),
     categories: z.array(slug).min(1),
-    // A logo from an Iconify set ("simple-icons:nike") or letters drawn in our type.
-    mark: z.union([z.object({ icon: z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/) }), z.object({ monogram: z.string().min(1).max(3) })]),
+    // The brand's own logo: from an Iconify set ("simple-icons:nike"), an official
+    // file in public/brands/, or the house emblem. A monogram only stands in
+    // until the brand's logo file is added.
+    mark: z.union([
+      z.object({ icon: z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/) }),
+      // fill: a square logo on its own colour that covers the whole badge.
+      z.object({ image: z.string().regex(/^\/brands\/[a-z0-9-]+\.(svg|png|webp)$/), fill: z.boolean().optional() }),
+      z.object({ emblem: z.literal(true) }),
+      z.object({ monogram: z.string().min(1).max(3) }),
+    ]),
     tone: z.string().regex(/^#[0-9a-f]{6}$/i),
-    shape: z.enum(['cookie', 'clover', 'burst', 'squircle', 'arch']),
     house: z.boolean().default(false),
   }),
 });
@@ -46,6 +53,8 @@ const products = defineCollection({
       category: slug,
       subcategory: slug,
       price: z.number().int().positive(),
+      // True while the price is a stand-in waiting for the shop to confirm it.
+      pricePlaceholder: z.boolean().default(false),
       description: localized,
       colors: z.array(z.object({ id: slug, label: localized, hex: z.string().regex(/^#[0-9a-f]{6}$/i) })).min(1),
       // Size ids: letters and numbers show as they are; word sizes are translated (size.<id>).

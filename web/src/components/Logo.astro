@@ -14,6 +14,6 @@ const { id, compact = false, class: className, wordmarkClass = 'text-brand' } = 
 ---
 
 <span class:list={['inline-flex items-center gap-2.5', className]}>
-  <Fragment set:html={emblemSvg(id, 'size-11 shrink-0')} />
+  <Fragment set:html={emblemSvg(id, compact ? 'size-10 shrink-0 sm:size-11' : 'size-11 shrink-0')} />
   <span class:list={['font-display text-title-l tracking-[0.22em]', wordmarkClass, compact && 'hidden md:inline']}>SHOPPING</span>
 </span>

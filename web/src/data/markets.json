@@ -1,0 +1,40 @@
+{
+  "_comment": "countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when it has a rate below, else the base. retired: codes that no longer name a country. currencies.*.display: \"code\" shows the ISO code (XAF 78,700) instead of the local symbol (FCFA).",
+  "base": "EUR",
+  "fallback": "FR",
+  "currencies": {
+    "EUR": {
+      "rate": 1,
+      "step": 1
+    },
+    "GBP": {
+      "rate": 0.85,
+      "note": "Indicative rate; the backend will supply live rates.",
+      "step": 1
+    },
+    "XAF": {
+      "rate": 655.957,
+      "note": "Fixed parity with the euro.",
+      "step": 100,
+      "display": "code"
+    }
+  },
+  "countries": {},
+  "retired": [
+    "AN"
+  ],
+  "timezones": {
+    "Europe/Paris": "FR",
+    "Europe/Brussels": "BE",
+    "Europe/Luxembourg": "LU",
+    "Europe/Berlin": "DE",
+    "Europe/Busingen": "DE",
+    "Europe/Amsterdam": "NL",
+    "Europe/Madrid": "ES",
+    "Africa/Ceuta": "ES",
+    "Atlantic/Canary": "ES",
+    "Europe/Rome": "IT",
+    "Europe/London": "GB",
+    "Africa/Douala": "CM"
+  }
+}

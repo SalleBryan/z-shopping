@@ -12,7 +12,7 @@ export const LOCAL_CODE = '123456';
 const KEY = 'z-shopping:local-backend';
 
 interface Store {
-  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address'] }>;
+  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
   orders: Record<string, Order[]>;
   signedIn: string | null;
 }
@@ -44,7 +44,7 @@ const impl: AccountBackend = {
   async current() {
     const s = load();
     const u = s.signedIn ? s.users[s.signedIn] : undefined;
-    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address } : null;
+    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address, picture: u.picture, country: u.country } : null;
   },
   async signIn(email, password): Promise<SignInResult> {
     await wait();
@@ -69,13 +69,13 @@ const impl: AccountBackend = {
   async confirmTotp() {
     throw new AccountError('auth.error.generic');
   },
-  async signUp(email, password, name) {
+  async signUp(email, password, name, country) {
     await wait();
     const s = load();
     const id = email.toLowerCase();
     if (s.users[id]?.confirmed) throw new AccountError('auth.error.exists');
     if (!strong(password)) throw new AccountError('auth.error.password');
-    s.users[id] = { hash: await hash(id, password), name, confirmed: false };
+    s.users[id] = { hash: await hash(id, password), name, confirmed: false, ...(country ? { country } : {}) };
     save(s);
   },
   async confirmSignUp(email, code) {
@@ -107,7 +107,17 @@ const impl: AccountBackend = {
     const u = s.users[me(s)]!;
     Object.assign(u, patch);
     save(s);
-    return { email: me(s), name: u.name, address: u.address };
+    return { email: me(s), name: u.name, address: u.address, picture: u.picture, country: u.country };
+  },
+  async setPicture(picture) {
+    await wait();
+    const s = load();
+    const u = s.users[me(s)]!;
+    if (picture === null) delete u.picture;
+    else if (/^data:image\/(webp|png|jpeg);base64,/.test(picture) && picture.length < 200_000) u.picture = picture;
+    else throw new AccountError('account.photo.unreadable');
+    save(s);
+    return { email: me(s), name: u.name, address: u.address, picture: u.picture, country: u.country };
   },
   async signOut() {
     const s = load();
