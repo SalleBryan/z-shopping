@@ -26,7 +26,7 @@
     "aws-amplify": "^6.22.2",
     "country-to-currency": "3.0.2",
     "nanostores": "^1.5.5",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "private": true,
   "devDependencies": {
