@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: astral-sh/setup-uv@v10.4.0  # full tag: setup-uv publishes no major-version tags
+      - uses: astral-sh/setup-uv@v10.4.2  # full tag: setup-uv publishes no major-version tags
       - run: pnpm install --frozen-lockfile
       - run: uv sync --locked --project infra
       - run: pnpm infra:test
