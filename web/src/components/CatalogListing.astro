@@ -1,0 +1,139 @@
+---
+// Category and subcategory listing: compact banner, subcategory chips (Idea/1),
+// brand filter, sort menu and the product grid.
+import { Image } from 'astro:assets';
+import BrandMark from '@/components/BrandMark.astro';
+import PageBanner from '@/components/PageBanner.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import SortMenu from '@/components/SortMenu.astro';
+import { getBrandMap, type Category, type Product } from '@/lib/catalog';
+import type { Localized } from '@/lib/i18n';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  category: Category;
+  /** Set on a subcategory page. */
+  subcategory?: { id: string; label: Localized };
+  products: Product[];
+  subcategories: { id: string; label: Localized; count: number }[];
+  categoryTotal: number;
+}
+
+const { category, subcategory, products, subcategories, categoryTotal } = Astro.props;
+const { t, l, href } = useI18n(Astro);
+const brandMap = await getBrandMap();
+const sorted = [...products].sort((a, b) => Number(b.data.featured) - Number(a.data.featured));
+const brands = [...new Set(sorted.map((p) => p.data.brand))].map((id) => brandMap.get(id)!).sort((a, b) => a.name.localeCompare(b.name));
+const peek = sorted.slice(0, 4);
+const categoryLabel = l(category.label);
+const chip =
+  'state-layer press-morph inline-flex h-10 shrink-0 items-center gap-2 px-4 text-label-l font-medium whitespace-nowrap bg-surface-container text-on-surface-variant aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container aria-[current=page]:bg-secondary-container aria-[current=page]:text-on-secondary-container';
+const count = (n: number) => `<span class="text-label-m opacity-70">${n}</span>`;
+const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) => ({ value, label: t(`catalog.sort.${value}`) }));
+---
+
+<!-- Compact banner with a peek at the products -->
+<PageBanner
+  icon={category.icon}
+  title={subcategory ? l(subcategory.label) : l(category.title)}
+  lead={l(category.blurb)}
+  eyebrow={subcategory ? categoryLabel : undefined}
+  eyebrowHref={subcategory ? href(`/shop/${category.id}/`) : undefined}
+>
+  <div slot="aside" class="flex -space-x-4">
+    {peek.map((p) => <Image src={p.data.images[0]!.src} alt="" widths={[160]} sizes="80px" class="size-20 rounded-full object-cover ring-4 ring-sand" />)}
+  </div>
+</PageBanner>
+
+<!-- Subcategory chips: only the ones that currently have products -->
+<nav aria-label={t('catalog.subcategories', { category: categoryLabel })}>
+  <ul class="scroll-row flex gap-2 overflow-x-auto">
+    <li>
+      <a href={href(`/shop/${category.id}/`)} data-ripple aria-current={subcategory ? undefined : 'page'} class={chip}>
+        {t('common.allOf', { name: categoryLabel.toLowerCase() })} <Fragment set:html={count(categoryTotal)} />
+      </a>
+    </li>
+    {
+      subcategories.map((s) => (
+        <li>
+          <a href={href(`/shop/${category.id}/${s.id}/`)} data-ripple aria-current={subcategory?.id === s.id ? 'page' : undefined} class={chip}>
+            {l(s.label)} <Fragment set:html={count(s.count)} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<div data-catalog-controls data-count-one={t('common.products.one')} data-count-other={t('common.products.other')} class="flex flex-wrap items-center justify-between gap-3">
+  {
+    brands.length > 1 ? (
+      <div class="scroll-row flex max-w-full gap-2 overflow-x-auto" role="group" aria-label={t('catalog.filterBrand')}>
+        <button type="button" data-ripple data-brand-filter="" aria-pressed="true" class={chip}>{t('catalog.allBrands')}</button>
+        {brands.map((b) => (
+          <button type="button" data-ripple data-brand-filter={b.id} aria-pressed="false" class:list={[chip, 'pl-1.5']}>
+            <BrandMark brand={b} size="size-7" />
+          </button>
+        ))}
+      </div>
+    ) : (
+      <span />
+    )
+  }
+  <div class="ml-auto flex items-center gap-3">
+    <span class="text-label-l text-on-surface-variant" data-result-count aria-live="polite">{t('common.products', { count: sorted.length })}</span>
+    <SortMenu options={sortOptions} label={t('catalog.sort')} currentLabel={t('catalog.sortCurrent')} />
+  </div>
+</div>
+
+<ul data-catalog class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+  {
+    sorted.map((p, i) => (
+      <li class="reveal" data-brand={p.data.brand} data-price={p.data.price} data-name={l(p.data.name)} data-order={i}>
+        <ProductCard product={p} eager={i < 4} />
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  const controls = document.querySelector<HTMLElement>('[data-catalog-controls]');
+  const list = document.querySelector<HTMLElement>('[data-catalog]');
+  if (controls && list) {
+    const items = [...list.querySelectorAll<HTMLElement>(':scope > li')];
+    const chips = [...controls.querySelectorAll<HTMLButtonElement>('[data-brand-filter]')];
+    const count = controls.querySelector<HTMLElement>('[data-result-count]')!;
+    const plural = new Intl.PluralRules(document.documentElement.lang);
+    let brand = '';
+    let sort = 'featured';
+    const by: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      featured: (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
+      'price-asc': (a, b) => Number(a.dataset.price) - Number(b.dataset.price),
+      'price-desc': (a, b) => Number(b.dataset.price) - Number(a.dataset.price),
+      name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!, document.documentElement.lang),
+    };
+
+    const render = () => {
+      let shown = 0;
+      for (const li of items) {
+        li.hidden = brand !== '' && li.dataset.brand !== brand;
+        if (!li.hidden) shown++;
+      }
+      list.append(...[...items].sort(by[sort]));
+      const template = plural.select(shown) === 'one' ? controls.dataset.countOne! : controls.dataset.countOther!;
+      count.textContent = template.replace('{count}', String(shown));
+    };
+
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        brand = chip.dataset.brandFilter ?? '';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        render();
+      }),
+    );
+    controls.addEventListener('sortchange', (e) => {
+      sort = (e as CustomEvent<string>).detail;
+      render();
+    });
+  }
+</script>

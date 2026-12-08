@@ -1,0 +1,151 @@
+---
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BrandPromo from '@/components/BrandPromo.astro';
+import Carousel from '@/components/Carousel.astro';
+import LinkButton from '@/components/LinkButton.astro';
+import ProductCard from '@/components/ProductCard.astro';
+import { getBrandMap, getCategories, getHomeMerchandising, getProducts } from '@/lib/catalog';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, l, href, price } = useI18n(Astro);
+
+// Every pick on this page comes from src/data/merchandising.json.
+const home = await getHomeMerchandising();
+const categories = await getCategories();
+const all = await getProducts();
+const byId = (id: string) => all.find((p) => p.id === id)!;
+const categoryOf = (id: string) => categories.find((c) => c.id === id)!;
+const featured = all.filter((p) => p.data.featured);
+const spotlight = byId(home.spotlight).data;
+const editorial = home.editorial.map(byId);
+const hero = categoryOf(home.heroCategory);
+const editorialCategory = categoryOf(home.editorialCategory);
+const showcase = categoryOf(home.showcaseCategory);
+const showcaseProducts = all.filter((p) => p.data.category === showcase.id).slice(0, 3);
+const count = (id: string) => all.filter((p) => p.data.category === id).length;
+const brandMap = await getBrandMap();
+const brands = [...brandMap.values()]
+  .filter((b) => !b.house)
+  .map((brand) => ({ brand, count: all.filter((p) => p.data.brand === brand.id).length }))
+  .filter((b) => b.count > 0)
+  .sort((a, b) => b.count - a.count);
+const tiles = home.tiles.map((tile) => ({ ...tile, category: categoryOf(tile.category) }));
+---
+
+<BaseLayout>
+  <!-- Hero mosaic: one large photo, two tiles and a dark price strip (Idea/1) -->
+  <section class="grid gap-3 lg:h-[min(78vh,46rem)] lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[1.1fr_1fr]">
+    <div class="relative min-h-[34rem] overflow-hidden rounded-2xl bg-surface-container lg:row-span-2 lg:min-h-0">
+      <Image
+        src={home.heroImage}
+        alt={l(home.heroAlt)}
+        widths={[640, 960, 1400]}
+        sizes="(min-width: 1024px) 57vw, 100vw"
+        loading="eager"
+        fetchpriority="high"
+        class="absolute inset-0 size-full object-cover"
+      />
+      <!-- Frosted panel (Idea/2); 32px corner minus 12px inset = 20px -->
+      <div class="glass absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-lg-inc p-6 sm:right-auto sm:max-w-lg sm:p-7">
+        <p class="text-label-l tracking-[0.25em] text-on-surface-variant uppercase">{l(home.heroEyebrow)}</p>
+        <h1 class="font-display text-headline-l text-brand sm:text-display-m">{l(hero.title)}</h1>
+        <p class="hidden text-body-l text-on-surface-variant sm:block">{l(hero.blurb)}</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <LinkButton href={href(`/shop/${hero.id}/`)}>{t('common.explore', { name: l(hero.label).toLowerCase() })}</LinkButton>
+          <LinkButton href={href('/search/?tag=new')} variant="outlined" icon="material-symbols:sell-outline-rounded">{t('nav.new')}</LinkButton>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      {
+        tiles.map((tile) => (
+          <a href={href(`/shop/${tile.category.id}/`)} data-ripple class="group relative min-h-56 overflow-hidden rounded-2xl bg-surface-container">
+            <Image
+              src={tile.image}
+              alt={l(tile.alt)}
+              widths={[320, 480, 720]}
+              sizes="(min-width: 1024px) 21vw, 50vw"
+              class="absolute inset-0 size-full object-cover transition-transform duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-105"
+            />
+            <span class="glass absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-lg-inc py-2.5 pr-2.5 pl-4">
+              <span class="flex flex-1 flex-col">
+                <span class="text-title-m font-medium">{l(tile.category.label)}</span>
+                <span class="text-label-m text-on-surface-variant">{t('common.products', { count: count(tile.category.id) })}</span>
+              </span>
+              <span class="grid size-10 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface">
+                <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+              </span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+
+    <a
+      href={href(`/products/${spotlight.id}/`)}
+      data-ripple
+      class="group state-layer grid grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] items-stretch gap-4 rounded-2xl bg-inverse-surface p-3 text-inverse-on-surface"
+    >
+      <span class="relative min-h-44 overflow-hidden rounded-lg-inc bg-white" data-vt-product={spotlight.id}>
+        <Image
+          src={spotlight.images[0]!.src}
+          alt={l(spotlight.images[0]!.alt)}
+          widths={[320, 480]}
+          sizes="(min-width: 1024px) 18vw, 45vw"
+          class="absolute inset-0 size-full object-cover transition-transform duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-105"
+        />
+      </span>
+      <span class="flex flex-col justify-between gap-3 py-2 pr-2">
+        <span class="flex flex-col gap-1">
+          <span class="text-label-m tracking-[0.2em] uppercase opacity-70">{t('home.spotlight')}</span>
+          <span class="font-display text-headline-m">{l(spotlight.name)}</span>
+          <span class="text-body-m opacity-75">{l(spotlight.description)}</span>
+        </span>
+        <span class="flex flex-wrap items-center justify-between gap-3">
+          <span class="font-display text-headline-l">{price(spotlight.price)}</span>
+          <span class="press-morph inline-flex h-12 items-center gap-2 bg-inverse-primary pr-4 pl-5 text-label-l font-medium text-on-primary-container">
+            {t('home.shopNow')}
+            <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+          </span>
+        </span>
+      </span>
+    </a>
+  </section>
+
+  <!-- Featured carousel on the original brown band, with arrows (Idea/3) -->
+  <Carousel title={l(home.featuredTitle)} id="featured-title" tone="brand" note={l(home.featuredNote)}>
+    {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
+  </Carousel>
+
+  <!-- Popular brands strip (Idea/3) -->
+  <BrandPromo brands={brands} />
+
+  <!-- Editorial cards: big photo, serif title, description (Idea/1) -->
+  <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-4 pt-2">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <h2 id="editorial-title" class="font-display text-display-s">{l(home.editorialTitle)}</h2>
+      <LinkButton href={href(`/shop/${editorialCategory.id}/`)} variant="tonal">{t('common.allOf', { name: l(editorialCategory.label).toLowerCase() })}</LinkButton>
+    </div>
+    <div class="grid gap-3 md:grid-cols-3">
+      {editorial.map((p) => <ProductCard product={p} editorial />)}
+    </div>
+  </section>
+
+  <!-- Showcase category: the original sand card, holding the products themselves -->
+  <section class="reveal rounded-2xl bg-sand p-2.5 text-on-sand">
+    <div class="inset-frame grid items-center gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)]">
+      <div class="flex flex-col gap-4">
+        <h2 class="font-display text-display-s text-brand">{l(showcase.title)}</h2>
+        <p class="text-body-l">{l(showcase.blurb)}</p>
+        <LinkButton href={href(`/shop/${showcase.id}/`)}>{t('common.explore', { name: l(showcase.label).toLowerCase() })}</LinkButton>
+      </div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {showcaseProducts.map((p) => <ProductCard product={p} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

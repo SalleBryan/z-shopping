@@ -1,0 +1,172 @@
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
+import { DEFAULT_LOCALE, LOCALES, MESSAGES } from '@/lib/i18n';
+import { variantKey, type Availability } from '@/lib/inventory';
+import { z } from 'astro/zod';
+import { orderStatuses, settings, shippingMethods } from '@/lib/site-data';
+
+const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
+/** Build-time checks for the small data files islands import directly. */
+const siteDataSchemas = {
+  settings: z.object({
+    currency: z.string().length(3),
+    maxQuantityPerLine: z.number().int().positive(),
+    lowStockThreshold: z.number().int().nonnegative(),
+    shipToCountries: z.array(z.string().length(2)).min(1),
+  }),
+  shipping: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[a-z0-9-]+$/),
+        icon: z.string(),
+        label: localized,
+        price: z.number().nonnegative(),
+        freeOver: z.number().positive().optional(),
+        days: z.tuple([z.number().int(), z.number().int()]),
+      }),
+    )
+    .min(1),
+  statuses: z.array(z.object({ id: z.string(), step: z.number().int(), icon: z.string(), label: localized, note: localized })).min(1),
+};
+
+export type Category = CollectionEntry<'categories'>['data'];
+export type Brand = CollectionEntry<'brands'>['data'];
+export type Product = CollectionEntry<'products'>;
+
+let checked: Promise<void> | undefined;
+
+/** Every localised value inside `value`, with where it sits, for the translation check. */
+function* localizedValues(value: unknown, path: string): Generator<[string, Record<string, unknown>]> {
+  if (Array.isArray(value)) {
+    for (const [i, v] of value.entries()) yield* localizedValues(v, `${path}[${i}]`);
+  } else if (value && typeof value === 'object' && !('fsPath' in value)) {
+    const obj = value as Record<string, unknown>;
+    if (DEFAULT_LOCALE in obj && Object.values(obj).every((v) => typeof v === 'string')) yield [path, obj];
+    else for (const [k, v] of Object.entries(obj)) yield* localizedValues(v, `${path}.${k}`);
+  }
+}
+
+/** Fails the build if data points at something that does not exist, or a translation is missing. */
+function validate(): Promise<void> {
+  checked ??= (async () => {
+    const [categories, brands, products, stock, home] = await Promise.all([
+      getCollection('categories'),
+      getCollection('brands'),
+      getCollection('products'),
+      getCollection('availability'),
+      getEntry('merchandising', 'home'),
+    ]);
+    const problems: string[] = [];
+    for (const [name, schema, data] of [
+      ['settings.json', siteDataSchemas.settings, settings],
+      ['shipping.json', siteDataSchemas.shipping, shippingMethods],
+      ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
+    ] as const) {
+      const result = schema.safeParse(data);
+      if (!result.success) problems.push(`${name}: ${result.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+    }
+    const byId = new Map(categories.map((c) => [c.id, c.data]));
+    const brandIds = new Set(brands.map((b) => b.id));
+    for (const { data: b } of brands)
+      for (const c of b.categories) if (!byId.has(c)) problems.push(`brand ${b.id}: unknown category "${c}"`);
+    for (const { data: p } of products) {
+      const category = byId.get(p.category);
+      if (!category) problems.push(`${p.id}: unknown category "${p.category}"`);
+      else if (!category.subcategories.some((s) => s.id === p.subcategory))
+        problems.push(`${p.id}: "${p.subcategory}" is not a subcategory of ${p.category}`);
+      if (!brandIds.has(p.brand)) problems.push(`${p.id}: unknown brand "${p.brand}" (add it to brands.json)`);
+      const colours = new Set(p.colors.map((c) => c.id));
+      for (const img of p.images)
+        if (img.color && !colours.has(img.color)) problems.push(`${p.id}: photo colour "${img.color}" is not one of its colours`);
+      if (p.tag && !MESSAGES[DEFAULT_LOCALE]?.[`tag.${p.tag}`]) problems.push(`${p.id}: tag "${p.tag}" has no tag.${p.tag} message`);
+    }
+    for (const { data: s } of stock) {
+      const p = products.find((x) => x.id === s.id)?.data;
+      if (!p) problems.push(`availability: unknown product "${s.id}"`);
+      else
+        for (const v of s.variants)
+          if (!p.colors.some((c) => c.id === v.color) || !p.sizes.includes(v.size))
+            problems.push(`availability ${s.id}: no variant ${v.color} / ${v.size}`);
+    }
+    if (home) {
+      const ids = new Set(products.map((p) => p.id));
+      for (const id of [home.data.spotlight, ...home.data.editorial])
+        if (!ids.has(id)) problems.push(`merchandising: unknown product "${id}"`);
+      for (const c of [home.data.heroCategory, home.data.editorialCategory, home.data.showcaseCategory, ...home.data.tiles.map((t) => t.category)])
+        if (!byId.has(c)) problems.push(`merchandising: unknown category "${c}"`);
+      for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`merchandising: unknown brand "${b}"`);
+      for (const s of home.data.authShowcase) {
+        const p = products.find((x) => x.id === s.product);
+        if (!p) problems.push(`merchandising: unknown showcase product "${s.product}"`);
+        else if (!p.data.images[s.image]) problems.push(`merchandising: ${s.product} has no photo ${s.image}`);
+      }
+    } else problems.push('merchandising: the "home" entry is missing');
+
+    // Every language has every catalogue translation and every UI message.
+    const sources: [string, unknown][] = [
+      ['taxonomy', categories.map((c) => c.data)],
+      ['products', products.map((p) => p.data)],
+      ['merchandising', home?.data],
+      ['shipping', shippingMethods],
+      ['order-statuses', orderStatuses],
+    ];
+    for (const [name, data] of sources)
+      for (const [path, value] of localizedValues(data, name))
+        for (const l of LOCALES) if (!value[l.id]) problems.push(`${path}: no "${l.id}" translation`);
+    const keys = Object.keys(MESSAGES[DEFAULT_LOCALE] ?? {});
+    for (const l of LOCALES) {
+      const messages = MESSAGES[l.id];
+      if (!messages) problems.push(`src/i18n/${l.id}.json is missing`);
+      else for (const k of keys) if (!(k in messages)) problems.push(`src/i18n/${l.id}.json: no "${k}"`);
+    }
+
+    if (problems.length) throw new Error(`Catalogue data has problems:\n  ${problems.join('\n  ')}`);
+  })();
+  return checked;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  await validate();
+  return (await getCollection('categories')).map((c) => c.data).sort((a, b) => a.order - b.order);
+}
+
+export async function getCategory(id: string): Promise<Category> {
+  const category = (await getCategories()).find((c) => c.id === id);
+  if (!category) throw new Error(`Unknown category "${id}"`);
+  return category;
+}
+
+export async function getBrands(): Promise<Brand[]> {
+  await validate();
+  return (await getCollection('brands')).map((b) => b.data);
+}
+
+export async function getBrandMap(): Promise<Map<string, Brand>> {
+  return new Map((await getBrands()).map((b) => [b.id, b]));
+}
+
+export async function getProducts(filter?: (p: Product) => boolean): Promise<Product[]> {
+  await validate();
+  const all = await getCollection('products');
+  return filter ? all.filter(filter) : all;
+}
+
+/** The stock snapshot per product id, in the shape islands use. */
+export async function getAvailability(): Promise<Record<string, Availability>> {
+  await validate();
+  const out: Record<string, Availability> = {};
+  for (const { data } of await getCollection('availability'))
+    out[data.id] = Object.fromEntries(data.variants.map((v) => [variantKey(v.color, v.size), v.quantity]));
+  return out;
+}
+
+export async function getHomeMerchandising() {
+  await validate();
+  return (await getEntry('merchandising', 'home'))!.data;
+}
+
+/** Subcategories that currently have products, with counts, in taxonomy order. */
+export function stockedSubcategories(category: Category, products: Product[]) {
+  return category.subcategories
+    .map((s) => ({ ...s, count: products.filter((p) => p.data.subcategory === s.id).length }))
+    .filter((s) => s.count > 0);
+}

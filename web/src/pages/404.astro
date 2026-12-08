@@ -1,0 +1,33 @@
+---
+// One 404 for every language: it reads the language from the address.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InsetCard from '@/components/InsetCard.astro';
+import { DEFAULT_LOCALE, LOCALES, createI18n } from '@/lib/i18n';
+
+const pages = LOCALES.map((l) => ({ ...l, i18n: createI18n(l.id) }));
+const { t } = createI18n(DEFAULT_LOCALE);
+---
+
+<BaseLayout title={t('notFound.title')} noindex>
+  {
+    pages.map(({ id, i18n }) => (
+      <div data-not-found={id} hidden={id !== DEFAULT_LOCALE} lang={id}>
+        <InsetCard class="mt-4 max-w-2xl">
+          <h1 class="font-display text-display-s text-brand">{i18n.t('notFound.title')}</h1>
+          <p class="text-body-l">{i18n.t('notFound.lead')}</p>
+          <a href={i18n.href('/')} data-ripple class="state-layer press-morph inline-flex h-14 w-fit items-center gap-2 bg-primary pr-5 pl-6 text-title-m font-medium text-on-primary">
+            {i18n.t('notFound.back')}
+          </a>
+        </InsetCard>
+      </div>
+    ))
+  }
+  <script>
+    import { isLocale } from '@/lib/i18n';
+    const first = location.pathname.split('/')[1];
+    if (isLocale(first)) {
+      document.querySelectorAll<HTMLElement>('[data-not-found]').forEach((el) => (el.hidden = el.dataset.notFound !== first));
+      document.documentElement.lang = first;
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,83 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import BrandMark from '@/components/BrandMark.astro';
+import FavoriteButton from '@/components/islands/FavoriteButton';
+import { getAvailability, getBrandMap } from '@/lib/catalog';
+import { isSoldOut } from '@/lib/inventory';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  product: CollectionEntry<'products'>;
+  /** Fixed width for horizontal carousels. */
+  compact?: boolean;
+  /** Larger editorial card with the description underneath (Idea/1). */
+  editorial?: boolean;
+  eager?: boolean;
+}
+
+const { product, compact = false, editorial = false, eager = false } = Astro.props;
+const { t, l, href, price, locale } = useI18n(Astro);
+const p = product.data;
+const brand = (await getBrandMap()).get(p.brand)!;
+const soldOut = isSoldOut((await getAvailability())[p.id], p.colors.map((c) => c.id), p.sizes);
+const cover = p.images[0]!;
+const path = `/products/${p.id}/`;
+const thumb = await getImage({ src: cover.src, width: 480, height: 480, fit: 'cover' });
+---
+
+<div class:list={['group relative', compact ? 'w-64 shrink-0 sm:w-72' : 'w-full']}>
+  <a
+    href={href(path)}
+    data-ripple
+    class:list={['lift state-layer flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-2 hover:rounded-2xl', editorial && 'h-full']}
+  >
+    <div class="relative overflow-hidden rounded-lg-inc bg-surface-container" data-vt-product={p.id}>
+      <Image
+        src={cover.src}
+        alt={l(cover.alt)}
+        widths={editorial ? [480, 800] : [320, 480, 640]}
+        sizes={compact ? '18rem' : editorial ? '(min-width: 1024px) 33vw, 100vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'}
+        loading={eager ? 'eager' : 'lazy'}
+        class:list={[
+          'w-full object-cover transition-transform duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-105',
+          editorial ? 'aspect-square md:aspect-[4/5]' : 'aspect-square',
+          soldOut && 'opacity-60 grayscale',
+        ]}
+      />
+      {
+        soldOut ? (
+          <span class="absolute top-3 left-3 rounded-full bg-inverse-surface px-3 py-1 text-label-m font-medium text-inverse-on-surface">{t('product.soldOut')}</span>
+        ) : (
+          p.tag && <span class="absolute top-3 left-3 rounded-full bg-surface-container-lowest px-3 py-1 text-label-m font-medium text-on-surface">{t(`tag.${p.tag}`)}</span>
+        )
+      }
+    </div>
+    {
+      editorial ? (
+        <div class="flex flex-col gap-2 px-3 pb-4">
+          <span class="font-display text-headline-m">{l(p.name)}</span>
+          <span class="text-body-m text-on-surface-variant">{l(p.description)}</span>
+          <span class="pt-1 text-title-m text-primary">{price(p.price)}</span>
+        </div>
+      ) : (
+        <div class="flex items-start justify-between gap-2 px-2 pb-2">
+          <div class="flex min-w-0 flex-col gap-1">
+            <BrandMark brand={brand} size="size-5" class="text-label-m tracking-wide text-on-surface-variant uppercase" />
+            <span class="text-title-m font-medium">{l(p.name)}</span>
+          </div>
+          <span class:list={['shrink-0 text-title-m', soldOut ? 'text-on-surface-variant line-through' : 'text-primary']}>{price(p.price)}</span>
+        </div>
+      )
+    }
+  </a>
+  <!-- Heart sits outside the link: a button cannot live inside an <a>. -->
+  <span class="absolute top-4 right-4">
+    <FavoriteButton
+      client:visible
+      size="sm"
+      locale={locale}
+      item={{ id: p.id, name: p.name, brand: brand.name, price: p.price, image: thumb.src, alt: cover.alt, path }}
+    />
+  </span>
+</div>

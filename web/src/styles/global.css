@@ -1,0 +1,560 @@
+@import "tailwindcss";
+@import "@fontsource-variable/roboto-flex";
+@import "@fontsource-variable/cormorant-garamond";
+
+/*
+ * Z-Shopping design tokens: Material 3 Expressive, seeded from the original
+ * brand brown (#8F7456). Colour roles were generated with Google's
+ * material-color-utilities (tonal spot scheme). The two brand colours keep the
+ * original site's identity: the brown accent and the sand card behind the
+ * white inset border.
+ */
+:root {
+  color-scheme: light dark;
+
+  --md-primary: #835414;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #ffddb9;
+  --md-on-primary-container: #663e00;
+  --md-secondary: #715a41;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #fdddbd;
+  --md-on-secondary-container: #58432b;
+  --md-tertiary: #55633d;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #d8e9b8;
+  --md-on-tertiary-container: #3d4b27;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-surface: #fff8f4;
+  --md-on-surface: #211a13;
+  --md-on-surface-variant: #504539;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #fff1e6;
+  --md-surface-container: #f9ebe0;
+  --md-surface-container-high: #f4e6da;
+  --md-surface-container-highest: #eee0d4;
+  --md-inverse-surface: #372f27;
+  --md-inverse-on-surface: #fceee2;
+  --md-inverse-primary: #f8bb71;
+  --md-outline: #827568;
+  --md-outline-variant: #d4c4b5;
+  --md-scrim: #000000;
+
+  --brand: #8f7456;
+  --brand-sand: #e1d1b7;
+  --brand-on-sand: #4a3a28;
+  --brand-inset: #ffffff;
+  /* Icon tiles sitting on sand: a lifted tone and an icon colour with 3:1+ contrast in both themes. */
+  --brand-sand-raised: rgb(255 255 255 / 0.6);
+  --brand-on-sand-raised: #7a5f42;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-primary: #f8bb71;
+    --md-on-primary: #472a00;
+    --md-primary-container: #663e00;
+    --md-on-primary-container: #ffddb9;
+    --md-secondary: #dfc1a2;
+    --md-on-secondary: #3f2d17;
+    --md-secondary-container: #58432b;
+    --md-on-secondary-container: #fdddbd;
+    --md-tertiary: #bccd9d;
+    --md-on-tertiary: #273513;
+    --md-tertiary-container: #3d4b27;
+    --md-on-tertiary-container: #d8e9b8;
+    --md-error: #ffb4ab;
+    --md-on-error: #690005;
+    --md-surface: #18120c;
+    --md-on-surface: #eee0d4;
+    --md-on-surface-variant: #d4c4b5;
+    --md-surface-container-lowest: #130d07;
+    --md-surface-container-low: #211a13;
+    --md-surface-container: #251e17;
+    --md-surface-container-high: #302921;
+    --md-surface-container-highest: #3b332c;
+    --md-inverse-surface: #eee0d4;
+    --md-inverse-on-surface: #372f27;
+    --md-inverse-primary: #835414;
+    --md-outline: #9d8e81;
+    --md-outline-variant: #504539;
+
+    --brand: #c9a982;
+    --brand-sand: #3b3024;
+    --brand-on-sand: #f1e2cc;
+    --brand-inset: rgb(255 255 255 / 0.55);
+    --brand-sand-raised: #54442f;
+    --brand-on-sand-raised: #ecd0a6;
+  }
+}
+
+@theme inline {
+  --color-primary: var(--md-primary);
+  --color-on-primary: var(--md-on-primary);
+  --color-primary-container: var(--md-primary-container);
+  --color-on-primary-container: var(--md-on-primary-container);
+  --color-secondary: var(--md-secondary);
+  --color-on-secondary: var(--md-on-secondary);
+  --color-secondary-container: var(--md-secondary-container);
+  --color-on-secondary-container: var(--md-on-secondary-container);
+  --color-tertiary: var(--md-tertiary);
+  --color-on-tertiary: var(--md-on-tertiary);
+  --color-tertiary-container: var(--md-tertiary-container);
+  --color-on-tertiary-container: var(--md-on-tertiary-container);
+  --color-error: var(--md-error);
+  --color-on-error: var(--md-on-error);
+  --color-surface: var(--md-surface);
+  --color-on-surface: var(--md-on-surface);
+  --color-on-surface-variant: var(--md-on-surface-variant);
+  --color-surface-container-lowest: var(--md-surface-container-lowest);
+  --color-surface-container-low: var(--md-surface-container-low);
+  --color-surface-container: var(--md-surface-container);
+  --color-surface-container-high: var(--md-surface-container-high);
+  --color-surface-container-highest: var(--md-surface-container-highest);
+  --color-inverse-surface: var(--md-inverse-surface);
+  --color-inverse-on-surface: var(--md-inverse-on-surface);
+  --color-inverse-primary: var(--md-inverse-primary);
+  --color-outline: var(--md-outline);
+  --color-outline-variant: var(--md-outline-variant);
+  --color-scrim: var(--md-scrim);
+  --color-brand: var(--brand);
+  --color-sand: var(--brand-sand);
+  --color-on-sand: var(--brand-on-sand);
+  --color-inset: var(--brand-inset);
+  --color-sand-raised: var(--brand-sand-raised);
+  /* A near-black brown that stays dark in both themes, for the sign-in welcome panel. */
+  --color-night: #16110c;
+  --color-on-night: #f3eadf;
+  --color-on-sand-raised: var(--brand-on-sand-raised);
+}
+
+@theme {
+  /* Roboto Flex for UI text; the original site's serif stays for display type. */
+  --font-sans: "Roboto Flex Variable", "Roboto Flex", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Cormorant Garamond", Cambria, Georgia, serif;
+
+  /* M3 type scale */
+  --text-display-l: 3.5625rem;
+  --text-display-l--line-height: 4rem;
+  --text-display-m: 2.8125rem;
+  --text-display-m--line-height: 3.25rem;
+  --text-display-s: 2.25rem;
+  --text-display-s--line-height: 2.75rem;
+  --text-headline-l: 2rem;
+  --text-headline-l--line-height: 2.5rem;
+  --text-headline-m: 1.75rem;
+  --text-headline-m--line-height: 2.25rem;
+  --text-headline-s: 1.5rem;
+  --text-headline-s--line-height: 2rem;
+  --text-title-l: 1.375rem;
+  --text-title-l--line-height: 1.75rem;
+  --text-title-m: 1rem;
+  --text-title-m--line-height: 1.5rem;
+  --text-title-s: 0.875rem;
+  --text-title-s--line-height: 1.25rem;
+  --text-body-l: 1rem;
+  --text-body-l--line-height: 1.5rem;
+  --text-body-m: 0.875rem;
+  --text-body-m--line-height: 1.25rem;
+  --text-label-l: 0.875rem;
+  --text-label-l--line-height: 1.25rem;
+  --text-label-m: 0.75rem;
+  --text-label-m--line-height: 1rem;
+
+  /*
+   * M3 Expressive shape scale. Nested corners stay concentric:
+   * inner radius = outer radius - padding. Sections use 2xl (32px); a card
+   * inside a section with 12px padding uses lg-inc (20px); an image inside a
+   * 28px card with 8px padding also uses lg-inc (20px).
+   */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-lg-inc: 20px;
+  --radius-xl: 28px;
+  --radius-xl-inc: 32px;
+  --radius-2xl: 32px;
+
+  /* M3 Expressive motion */
+  --ease-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --ease-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --ease-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --duration-spatial-fast: 350ms;
+  --duration-spatial: 500ms;
+  --duration-effects: 200ms;
+
+  /* Form feedback: a short spring shake for errors, and a pop for icons that appear. */
+  --animate-field-shake: field-shake 420ms var(--ease-spatial-fast);
+  --animate-pop-in: pop-in var(--duration-spatial-fast) var(--ease-spatial-fast) both;
+  --animate-rise-in: rise-in var(--duration-spatial) var(--ease-spatial) both;
+}
+
+@layer base {
+  :root {
+    /* Height of the slim (focus) header: py-3 twice plus an h-11 row. */
+    --header-focus-h: 4.25rem;
+  }
+  /*
+   * Platform scale. Everything is sized in rem, so the root size scales the
+   * whole interface. Phones and tablets keep 16px (inputs under 16px make iOS
+   * zoom). Laptop screens with little height, such as 1080p at 150% scaling
+   * (1280x551 of viewport), step down so a page's main task fits above the fold.
+   */
+  @media (min-width: 64rem) and (max-height: 50rem) {
+    html { font-size: 93.75%; }
+  }
+  @media (min-width: 64rem) and (max-height: 40rem) {
+    html { font-size: 87.5%; }
+  }
+  html {
+    background: var(--md-surface);
+    color: var(--md-on-surface);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Cormorant's old-style figures read as typos in prices: use lining ones. */
+  .font-display {
+    font-variant-numeric: lining-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--md-secondary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* State layer: hover, focus and press tints using the content colour. */
+  .state-layer {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .state-layer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--duration-effects) var(--ease-effects);
+    pointer-events: none;
+  }
+  .state-layer:hover::before {
+    opacity: 0.08;
+  }
+  .state-layer:focus-visible::before,
+  .state-layer:active::before {
+    opacity: 0.1;
+  }
+
+  /* Press shape morph: round buttons square off slightly while pressed. */
+  .press-morph {
+    border-radius: 9999px;
+    transition:
+      border-radius var(--duration-spatial-fast) var(--ease-spatial-fast),
+      transform var(--duration-spatial-fast) var(--ease-spatial-fast);
+  }
+  .press-morph:active {
+    border-radius: var(--radius-md);
+    transform: scale(0.97);
+  }
+
+  /* Touch-point ripple, added by src/scripts/ripple.ts. */
+  .ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.16;
+    transform: scale(0);
+    pointer-events: none;
+    animation: ripple 550ms var(--ease-effects) forwards;
+  }
+
+  /* The original site's signature: a white border inset inside the card. */
+  .inset-frame {
+    border: 2px solid var(--brand-inset);
+    border-radius: calc(var(--radius-2xl) - 10px);
+  }
+
+  .scroll-row {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-row > * {
+    scroll-snap-align: start;
+  }
+
+  /* Frosted glass panel, after the translucent cards in Idea/2. */
+  .glass {
+    background: color-mix(in oklab, var(--md-surface-container-lowest) 74%, transparent);
+    border: 1px solid color-mix(in oklab, var(--brand-inset) 55%, transparent);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  }
+  .glass-dark {
+    background: color-mix(in oklab, var(--md-inverse-surface) 74%, transparent);
+    color: var(--md-inverse-on-surface);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  }
+
+  /* Elevation that lifts on hover, M3 levels 1 to 3. */
+  .lift {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 3px 1px rgb(0 0 0 / 0.05);
+    transition:
+      box-shadow var(--duration-spatial) var(--ease-spatial),
+      translate var(--duration-spatial) var(--ease-spatial),
+      border-radius var(--duration-spatial) var(--ease-spatial);
+  }
+  .lift:hover {
+    box-shadow: 0 4px 8px 3px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.12);
+    translate: 0 -4px;
+  }
+
+  /* Product photo that morphs between the card and the product page. */
+  .vt-hero {
+    view-transition-name: product-hero;
+  }
+}
+
+/* Sections fade and rise into view as you scroll (browsers that support it). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Smooth cross-page transitions, no client router needed. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(product-hero) {
+  animation-duration: var(--duration-spatial);
+  animation-timing-function: var(--ease-spatial);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-effects);
+  animation-timing-function: var(--ease-effects);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@keyframes field-shake {
+  0%, 100% { translate: 0; }
+  20% { translate: -7px; }
+  40% { translate: 6px; }
+  60% { translate: -4px; }
+  80% { translate: 2px; }
+}
+@keyframes pop-in {
+  from { scale: 0.4; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+@keyframes rise-in {
+  from { translate: 0 14px; opacity: 0; }
+  to { translate: 0; opacity: 1; }
+}
+
+/* M3 Expressive loading indicator: the shape morphs through the expressive
+   shape set while it turns (cookie, clover, pill, soft square). */
+.m3-loader {
+  animation:
+    m3-morph 1.8s var(--ease-spatial) infinite,
+    m3-turn 1.2s linear infinite;
+}
+@keyframes m3-morph {
+  0%, 100% { border-radius: 42% 58% 46% 54% / 54% 44% 56% 46%; scale: 0.82; }
+  25% { border-radius: 50% 50% 22% 78% / 78% 22% 78% 22%; scale: 0.9; }
+  50% { border-radius: 30%; scale: 0.76; }
+  75% { border-radius: 62% 38% 62% 38% / 38% 62% 38% 62%; scale: 0.92; }
+}
+@keyframes m3-turn {
+  to { rotate: 1turn; }
+}
+
+/* Sign-in showcase, set like a lookbook page (AuthShowcase.astro). */
+.lux {
+  --px: 0;
+  --py: 0;
+  --lux-ease: cubic-bezier(0.7, 0, 0.2, 1);
+  --lux-rise: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Curtain wipe: the incoming piece is unveiled over the outgoing one. */
+.lux-slide {
+  clip-path: inset(100% 0 0 0);
+}
+.lux[data-dir="prev"] .lux-slide {
+  clip-path: inset(0 0 100% 0);
+}
+.lux .lux-slide[data-leaving] {
+  z-index: 1;
+  clip-path: inset(0);
+}
+.lux-slide[data-leaving] img {
+  filter: brightness(0.55);
+  scale: 1.04;
+  transition: filter 1.2s var(--lux-ease), scale 1.2s var(--lux-ease);
+}
+.lux .lux-slide[data-active] {
+  z-index: 2;
+  clip-path: inset(0);
+  transition: clip-path 1.25s var(--lux-ease);
+}
+.lux-slide[data-active] img {
+  animation: lux-settle 9s var(--lux-rise) both;
+}
+@keyframes lux-settle {
+  from { scale: 1.32; }
+  to { scale: 1.04; }
+}
+/* Ambient colour wash and outline brand type. */
+.lux-ambient {
+  opacity: 0;
+  filter: blur(64px) saturate(1.3);
+  translate: calc(var(--px) * -24px) calc(var(--py) * -16px);
+  transition: opacity 1.6s var(--ease-effects), translate 0.8s ease-out;
+}
+.lux-ambient[data-active] {
+  opacity: 0.55;
+}
+.lux-ghost {
+  font-size: clamp(5rem, 11vw, 11rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(243 234 223 / 0.3);
+  translate: calc(var(--px) * 18px) calc(var(--py) * 8px);
+  transition: translate 0.8s ease-out;
+}
+.lux-ghost > span {
+  display: inline-block;
+  opacity: 0;
+  translate: 0 60%;
+  transition: opacity 0.5s var(--ease-effects), translate 0.5s var(--lux-ease);
+}
+.lux-ghost[data-active] > span {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 0.9s var(--ease-effects), translate 1.1s var(--lux-rise);
+  transition-delay: calc(0.3s + var(--d, 0) * 45ms);
+}
+.lux-parallax-frame {
+  translate: calc(var(--px) * -8px) calc(var(--py) * -6px);
+  transition: translate 0.8s ease-out;
+}
+/* Caption lines rise from behind their own masks, one after another. */
+.lux-line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.08em;
+}
+.lux-line > span {
+  display: block;
+  translate: 0 115%;
+  transition: translate 0.45s var(--lux-ease);
+}
+.lux-caption[data-active] .lux-line > span {
+  translate: 0;
+  transition: translate 1s var(--lux-rise);
+}
+.lux-caption[data-active] .lux-line:nth-child(1) > span { transition-delay: 0.35s; }
+.lux-caption[data-active] .lux-line:nth-child(2) > span { transition-delay: 0.43s; }
+.lux-caption[data-active] .lux-line:nth-child(3) > span { transition-delay: 0.51s; }
+.lux-caption[data-active] .lux-line:nth-child(4) > span { transition-delay: 0.59s; }
+.lux-caption[data-active] .lux-line:nth-child(5) > span { transition-delay: 0.67s; }
+.lux-caption:not([data-active]) {
+  visibility: hidden;
+  transition: visibility 0s 0.45s;
+}
+/* The link's underline draws in on hover. */
+.lux-link > span:first-child::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 1px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.5s var(--lux-ease);
+}
+.lux-link:hover > span:first-child::after,
+.lux-link:focus-visible > span:first-child::after {
+  scale: 1 1;
+  transform-origin: left;
+}
+/* Rolling folio number. */
+.lux-folio-roll {
+  translate: 0 calc(var(--i, 0) * -1lh);
+  transition: translate 0.9s var(--lux-rise);
+}
+/* Timing hairline and thumbnails. */
+.lux-progress[data-run] > span {
+  animation: showcase-fill 7s linear forwards;
+}
+.lux[data-paused] .lux-progress > span,
+.lux[data-paused] .lux-slide img {
+  animation-play-state: paused;
+}
+@keyframes showcase-fill {
+  to { width: 100%; }
+}
+.lux-thumb {
+  opacity: 0.4;
+  transition: opacity 0.4s var(--ease-effects), flex-grow 0.7s var(--lux-rise);
+}
+.lux-thumb:hover {
+  opacity: 0.75;
+}
+.lux-thumb[aria-current="true"] {
+  opacity: 1;
+  flex-grow: 1.8;
+}
+.lux-thumb img {
+  transition: scale 0.6s var(--lux-rise);
+}
+.lux-thumb:hover img {
+  scale: 1.12;
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

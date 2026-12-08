@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
+import Checkout from '@/components/islands/Checkout';
+import { getAvailability } from '@/lib/catalog';
+import { iconBodies } from '@/lib/icon-body';
+import { LOCAL_CODE } from '@/lib/local-backend';
+import { localeParams, useI18n } from '@/lib/page';
+import { shippingMethods } from '@/lib/site-data';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const availability = await getAvailability();
+const methodIcons = iconBodies(shippingMethods.map((m) => m.icon));
+---
+
+<BaseLayout title={t('checkout.title')} noindex>
+  <PageBanner icon="material-symbols:lock-outline-rounded" title={t('checkout.title')} lead={t('checkout.signInLead')} />
+  <Checkout client:only="preact" locale={locale} availability={availability} methodIcons={methodIcons} localCode={LOCAL_CODE} />
+</BaseLayout>

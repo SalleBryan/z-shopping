@@ -1,0 +1,13 @@
+---
+// The original Z-Shopping card: a sand panel with a white border inset inside it.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<div class:list={['flex rounded-2xl bg-sand p-2.5 text-on-sand', className]}>
+  <div class="inset-frame flex w-full flex-col justify-center gap-4 p-6 sm:p-10">
+    <slot />
+  </div>
+</div>

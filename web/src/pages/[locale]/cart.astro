@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
+import CartView from '@/components/islands/CartView';
+import { getAvailability } from '@/lib/catalog';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const availability = await getAvailability();
+---
+
+<BaseLayout title={t('cart.title')}>
+  <PageBanner icon="material-symbols:local-mall-outline-rounded" title={t('cart.title')} lead={t('cart.note')} />
+  <CartView client:only="preact" locale={locale} availability={availability} />
+</BaseLayout>

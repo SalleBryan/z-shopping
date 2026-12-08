@@ -1,0 +1,199 @@
+[
+  {
+    "id": "shoes",
+    "label": {
+      "en": "Shoes",
+      "fr": "Chaussures"
+    },
+    "title": {
+      "en": "Shoes and Sneakers",
+      "fr": "Chaussures et baskets"
+    },
+    "order": 1,
+    "icon": "material-symbols:steps-outline-rounded",
+    "blurb": {
+      "en": "Discover our collection of footwear, which brings new definitions to comfort and reliability.",
+      "fr": "Découvrez notre collection de chaussures, qui redéfinit le confort et la fiabilité."
+    },
+    "subcategories": [
+      {
+        "id": "sneakers",
+        "label": {
+          "en": "Sneakers",
+          "fr": "Baskets"
+        }
+      },
+      {
+        "id": "boots",
+        "label": {
+          "en": "Boots",
+          "fr": "Bottes"
+        }
+      },
+      {
+        "id": "loafers",
+        "label": {
+          "en": "Loafers",
+          "fr": "Mocassins"
+        }
+      },
+      {
+        "id": "formal",
+        "label": {
+          "en": "Formal shoes",
+          "fr": "Chaussures habillées"
+        }
+      },
+      {
+        "id": "sandals-slides",
+        "label": {
+          "en": "Sandals and slides",
+          "fr": "Sandales et claquettes"
+        }
+      },
+      {
+        "id": "heels",
+        "label": {
+          "en": "Heels",
+          "fr": "Talons"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bags",
+    "label": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
+    "title": {
+      "en": "Bags",
+      "fr": "Sacs"
+    },
+    "order": 2,
+    "icon": "material-symbols:shopping-bag-outline-rounded",
+    "blurb": {
+      "en": "Woven totes and crossbody bags made for everyday carry.",
+      "fr": "Cabas tressés et sacs bandoulière pensés pour le quotidien."
+    },
+    "subcategories": [
+      {
+        "id": "totes",
+        "label": {
+          "en": "Totes",
+          "fr": "Cabas"
+        }
+      },
+      {
+        "id": "crossbody",
+        "label": {
+          "en": "Crossbody bags",
+          "fr": "Sacs bandoulière"
+        }
+      },
+      {
+        "id": "shoulder",
+        "label": {
+          "en": "Shoulder bags",
+          "fr": "Sacs portés épaule"
+        }
+      },
+      {
+        "id": "backpacks",
+        "label": {
+          "en": "Backpacks",
+          "fr": "Sacs à dos"
+        }
+      },
+      {
+        "id": "clutches",
+        "label": {
+          "en": "Clutches",
+          "fr": "Pochettes"
+        }
+      },
+      {
+        "id": "travel",
+        "label": {
+          "en": "Travel bags",
+          "fr": "Sacs de voyage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "clothing",
+    "label": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
+    "title": {
+      "en": "Clothing",
+      "fr": "Vêtements"
+    },
+    "order": 3,
+    "icon": "material-symbols:apparel-outline-rounded",
+    "blurb": {
+      "en": "Knitwear, overshirts and polos with a relaxed, tailored feel.",
+      "fr": "Maille, surchemises et polos à la coupe décontractée et ajustée."
+    },
+    "subcategories": [
+      {
+        "id": "t-shirts-polos",
+        "label": {
+          "en": "T-shirts and polos",
+          "fr": "T-shirts et polos"
+        }
+      },
+      {
+        "id": "shirts",
+        "label": {
+          "en": "Shirts",
+          "fr": "Chemises"
+        }
+      },
+      {
+        "id": "knitwear",
+        "label": {
+          "en": "Knitwear",
+          "fr": "Maille"
+        }
+      },
+      {
+        "id": "tops",
+        "label": {
+          "en": "Tops",
+          "fr": "Hauts"
+        }
+      },
+      {
+        "id": "jackets-coats",
+        "label": {
+          "en": "Jackets and coats",
+          "fr": "Vestes et manteaux"
+        }
+      },
+      {
+        "id": "sets",
+        "label": {
+          "en": "Matching sets",
+          "fr": "Ensembles"
+        }
+      },
+      {
+        "id": "trousers-shorts",
+        "label": {
+          "en": "Trousers and shorts",
+          "fr": "Pantalons et shorts"
+        }
+      },
+      {
+        "id": "dresses",
+        "label": {
+          "en": "Dresses",
+          "fr": "Robes"
+        }
+      }
+    ]
+  }
+]

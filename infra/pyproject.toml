@@ -1,0 +1,16 @@
+[project]
+name = "z-shopping-infra"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "aws-cdk-lib>=2.278.0",
+    "constructs>=10.8.1",
+]
+
+[dependency-groups]
+dev = [
+    "boto3>=1.44.16",
+    "cryptography>=51.0.0",
+    "pytest>=9.2.0",
+]

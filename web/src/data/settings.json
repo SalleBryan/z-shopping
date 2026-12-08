@@ -1,0 +1,6 @@
+{
+  "currency": "EUR",
+  "maxQuantityPerLine": 10,
+  "lowStockThreshold": 3,
+  "shipToCountries": ["FR", "BE", "LU", "DE", "NL", "ES", "IT", "GB", "CM"]
+}

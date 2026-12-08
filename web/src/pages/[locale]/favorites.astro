@@ -1,0 +1,14 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageBanner from '@/components/PageBanner.astro';
+import FavoritesView from '@/components/islands/FavoritesView';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+---
+
+<BaseLayout title={t('favorites.title')}>
+  <PageBanner icon="material-symbols:favorite-outline-rounded" title={t('favorites.title')} lead={t('favorites.lead')} />
+  <FavoritesView client:only="preact" locale={locale} />
+</BaseLayout>

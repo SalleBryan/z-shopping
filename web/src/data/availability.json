@@ -1,0 +1,18 @@
+[
+  { "id": "jordan-4-sail", "variants": [
+    { "color": "sail", "size": "39", "quantity": 0 }, { "color": "sail", "size": "40", "quantity": 0 },
+    { "color": "sail", "size": "41", "quantity": 0 }, { "color": "sail", "size": "42", "quantity": 0 },
+    { "color": "sail", "size": "43", "quantity": 0 }, { "color": "sail", "size": "44", "quantity": 0 },
+    { "color": "sail", "size": "45", "quantity": 0 }
+  ] },
+  { "id": "jordan-11-cool-grey", "variants": [
+    { "color": "cool-grey", "size": "39", "quantity": 6 }, { "color": "cool-grey", "size": "40", "quantity": 4 },
+    { "color": "cool-grey", "size": "41", "quantity": 3 }, { "color": "cool-grey", "size": "42", "quantity": 0 },
+    { "color": "cool-grey", "size": "43", "quantity": 0 }, { "color": "cool-grey", "size": "44", "quantity": 2 },
+    { "color": "cool-grey", "size": "45", "quantity": 8 }
+  ] },
+  { "id": "tipped-johnny-collar-polo", "variants": [
+    { "color": "black", "size": "S", "quantity": 0 }, { "color": "black", "size": "M", "quantity": 1 },
+    { "color": "white", "size": "XL", "quantity": 0 }
+  ] }
+]

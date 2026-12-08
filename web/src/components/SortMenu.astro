@@ -1,0 +1,99 @@
+---
+// Material 3 menu for sorting, replacing the browser's native <select> popup.
+// Emits a bubbling "sortchange" event with the chosen value as `detail`.
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  options: { value: string; label: string }[];
+  /** Accessible names: the list, and the button with "{label}" for the current choice. */
+  label: string;
+  currentLabel: string;
+}
+const { options, label, currentLabel } = Astro.props;
+const first = options[0]!;
+---
+
+<div data-sort-menu class="relative">
+  <button
+    type="button"
+    data-sort-button
+    data-ripple
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-label={currentLabel.replace('{label}', first.label)}
+    data-current-label={currentLabel}
+    class="state-layer press-morph inline-flex h-10 items-center gap-2 bg-surface-container-high pr-2.5 pl-3 text-label-l font-medium"
+  >
+    <Icon name="material-symbols:sort-rounded" class="size-5" />
+    <span data-sort-label>{first.label}</span>
+    <Icon name="material-symbols:expand-more-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) [[aria-expanded=true]>&]:rotate-180" />
+  </button>
+  <!-- 16px menu corner with 6px padding, so options use 10px to stay concentric -->
+  <ul
+    role="listbox"
+    tabindex="-1"
+    data-sort-list
+    aria-label={label}
+    class="invisible absolute top-12 right-0 z-30 min-w-56 origin-top-right scale-90 rounded-lg bg-surface-container p-1.5 opacity-0 shadow-[0_4px_8px_3px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.18)] transition-[opacity,scale,visibility] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) data-[open]:visible data-[open]:scale-100 data-[open]:opacity-100"
+  >
+    {
+      options.map((o, i) => (
+        <li
+          role="option"
+          data-value={o.value}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex="-1"
+          class="state-layer flex h-11 cursor-pointer items-center justify-between gap-6 rounded-[10px] px-3 text-label-l outline-none focus-visible:bg-secondary-container/60 aria-selected:bg-secondary-container aria-selected:text-on-secondary-container"
+        >
+          {o.label}
+          <Icon name="material-symbols:check-rounded" class="size-5 opacity-0 [[aria-selected=true]>&]:opacity-100" />
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sort-menu]').forEach((root) => {
+    const button = root.querySelector<HTMLButtonElement>('[data-sort-button]')!;
+    const list = root.querySelector<HTMLElement>('[data-sort-list]')!;
+    const label = root.querySelector<HTMLElement>('[data-sort-label]')!;
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+
+    const isOpen = () => list.hasAttribute('data-open');
+    const open = () => {
+      list.setAttribute('data-open', '');
+      button.setAttribute('aria-expanded', 'true');
+      (options.find((o) => o.getAttribute('aria-selected') === 'true') ?? options[0])!.focus();
+    };
+    const close = (refocus = true) => {
+      list.removeAttribute('data-open');
+      button.setAttribute('aria-expanded', 'false');
+      if (refocus) button.focus();
+    };
+    const choose = (option: HTMLElement) => {
+      options.forEach((o) => o.setAttribute('aria-selected', String(o === option)));
+      label.textContent = option.textContent!.trim();
+      button.setAttribute('aria-label', button.dataset.currentLabel!.replace('{label}', label.textContent));
+      root.dispatchEvent(new CustomEvent('sortchange', { detail: option.dataset.value, bubbles: true }));
+      close();
+    };
+
+    button.addEventListener('click', () => (isOpen() ? close() : open()));
+    options.forEach((o) => o.addEventListener('click', () => choose(o)));
+    list.addEventListener('keydown', (e) => {
+      const i = options.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'ArrowDown') options[(i + 1) % options.length]!.focus();
+      else if (e.key === 'ArrowUp') options[(i - 1 + options.length) % options.length]!.focus();
+      else if (e.key === 'Home') options[0]!.focus();
+      else if (e.key === 'End') options.at(-1)!.focus();
+      else if (e.key === 'Enter' || e.key === ' ') i >= 0 && choose(options[i]!);
+      else if (e.key === 'Escape' || e.key === 'Tab') close(e.key === 'Escape');
+      else return;
+      e.preventDefault();
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (isOpen() && !root.contains(e.target as Node)) close(false);
+    });
+  });
+</script>

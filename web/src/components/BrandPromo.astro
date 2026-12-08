@@ -1,0 +1,42 @@
+---
+// "Popular brands" strip (Idea/3), framed with the original inset border.
+import { Icon } from 'astro-icon/components';
+import BrandMark from '@/components/BrandMark.astro';
+import type { Brand } from '@/lib/catalog';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  brands: { brand: Brand; count: number }[];
+}
+const { brands } = Astro.props;
+const { t, href } = useI18n(Astro);
+---
+
+<section class="reveal rounded-2xl bg-sand p-2.5 text-on-sand">
+  <div class="inset-frame grid items-center gap-5 p-5 sm:p-7 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-8">
+    <div class="flex flex-col gap-1">
+      <h2 class="font-display text-headline-l">{t('brands.popular')}</h2>
+      <p class="text-body-m opacity-85">{t('brands.popularNote')}</p>
+    </div>
+    <ul class="flex flex-wrap gap-2 lg:justify-center">
+      {
+        brands.map(({ brand, count }) => (
+          <li>
+            <a
+              href={href(`/search/?brand=${brand.id}`)}
+              data-ripple
+              class="state-layer press-morph inline-flex h-12 items-center gap-2 bg-surface-container-lowest/85 pr-2 pl-2 text-label-l font-medium text-on-surface"
+            >
+              <BrandMark brand={brand} size="size-8" />
+              <span class="grid h-6 min-w-6 place-items-center rounded-full bg-sand px-1.5 text-label-m text-on-sand">{count}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a href={href('/brands/')} data-ripple class="state-layer press-morph inline-flex h-11 w-fit items-center gap-2 bg-inverse-surface pr-4 pl-5 text-label-l font-medium text-inverse-on-surface">
+      {t('common.viewAll')}
+      <Icon name="material-symbols:arrow-forward-rounded" class="size-5" />
+    </a>
+  </div>
+</section>
