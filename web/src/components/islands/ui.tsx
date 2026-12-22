@@ -1,11 +1,9 @@
 // Small Material 3 building blocks shared by the account, checkout and order islands.
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { backendMode } from '@/lib/backend';
-import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
-import { settings } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
-import { Field, LoadingIndicator, SelectField } from './fields';
+import { haptic, LoadingIndicator } from './fields';
 
 export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
@@ -36,6 +34,43 @@ export function Button({
       {busy && <LoadingIndicator class="absolute size-7 animate-pop-in" />}
       {done && <SvgIcon name="check-rounded" class="absolute size-7 animate-pop-in" />}
     </button>
+  );
+}
+
+/** One of several options to pick from, as a card: icon, title, two lines, what it costs. */
+export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, note, amount }: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onPick: () => void;
+  /** Icon paths. */
+  icon?: string;
+  title: string;
+  detail?: string;
+  note?: string;
+  amount: string;
+}) {
+  return (
+    <label class="cursor-pointer">
+      <input type="radio" name={name} value={value} checked={checked} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
+      <span class="state-layer flex items-center gap-x-4 gap-y-1 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
+        <span class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-surface-container text-on-surface-variant sm:self-center">
+          <SvgIcon body={icon} class="size-5" />
+        </span>
+        {/* The amount moves under the text on narrow screens, so neither is squeezed. */}
+        <span class="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+          <span class="flex min-w-0 flex-col">
+            <span class="text-title-m font-medium">{title}</span>
+            {detail && <span class="text-body-m text-on-surface-variant">{detail}</span>}
+            {note && <span class="text-label-m text-on-surface-variant">{note}</span>}
+          </span>
+          <span class="shrink-0 font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{amount}</span>
+        </span>
+        <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-outline transition-colors" aria-hidden="true">
+          {checked && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -72,68 +107,6 @@ export function Spinner({ label }: { label: string }) {
       {label}
     </p>
   );
-}
-
-export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', postalCode: '', country: settings.shipToCountries[0]!, phone: '' });
-
-/**
- * Address inputs; country choices come from settings.shipToCountries, named
- * in the page's language. `onLeave` runs when a field loses focus (to check
- * it then); change `shake` to shake the fields that have errors.
- */
-export function AddressFields({
-  i18n,
-  value,
-  onChange,
-  errors = {},
-  onLeave,
-  shake = 0,
-}: {
-  i18n: I18n;
-  value: Address;
-  onChange: (a: Address) => void;
-  errors?: Partial<Record<keyof Address, string>>;
-  onLeave?: (field: keyof Address) => void;
-  shake?: number;
-}) {
-  const { t, country } = i18n;
-  const set = (k: keyof Address) => (v: string) => onChange({ ...value, [k]: v });
-  const common = (k: keyof Address) => ({ onBlur: onLeave && (() => onLeave(k)), error: errors[k], shake: errors[k] ? shake : 0 });
-  return (
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div class="sm:col-span-2">
-        <Field id="addr-name" label={t('address.name')} value={value.name} onInput={set('name')} autoComplete="name" required {...common('name')} />
-      </div>
-      <div class="sm:col-span-2">
-        <Field id="addr-line1" label={t('address.line1')} value={value.line1} onInput={set('line1')} autoComplete="address-line1" required {...common('line1')} />
-      </div>
-      <div class="sm:col-span-2">
-        <Field id="addr-line2" label={t('address.line2')} value={value.line2 ?? ''} onInput={set('line2')} autoComplete="address-line2" />
-      </div>
-      <Field id="addr-postal" label={t('address.postalCode')} value={value.postalCode} onInput={set('postalCode')} autoComplete="postal-code" required {...common('postalCode')} />
-      <Field id="addr-city" label={t('address.city')} value={value.city} onInput={set('city')} autoComplete="address-level2" required {...common('city')} />
-      <SelectField
-        id="addr-country"
-        label={t('address.country')}
-        value={value.country}
-        onChange={set('country')}
-        options={settings.shipToCountries
-          .map((code) => ({ value: code, label: country(code) }))
-          .sort((a, b) => a.label.localeCompare(b.label, i18n.intl))}
-      />
-      <Field id="addr-phone" label={t('address.phone')} value={value.phone ?? ''} onInput={set('phone')} autoComplete="tel" type="tel" />
-    </div>
-  );
-}
-
-/** Errors that still apply after an edit: a field's error clears once it is filled. */
-export const remainingErrors = (errors: Partial<Record<keyof Address, string>>, a: Address) =>
-  Object.fromEntries(Object.entries(errors).filter(([k]) => !String(a[k as keyof Address] ?? '').trim())) as Partial<Record<keyof Address, string>>;
-
-export function missingAddressFields(a: Address, i18n: I18n) {
-  const errors: Partial<Record<keyof Address, string>> = {};
-  for (const k of ['name', 'line1', 'city', 'postalCode'] as const) if (!a[k].trim()) errors[k] = i18n.t('checkout.required');
-  return errors;
 }
 
 /** A same-site path from ?next=, or the fallback. Rejects other origins. */

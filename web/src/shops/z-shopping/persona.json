@@ -1,0 +1,132 @@
+{
+  "address": {
+    "name": "Amina Ngo",
+    "line1": "12 rue de la Paix",
+    "city": "Paris",
+    "postalCode": "75002",
+    "country": "FR"
+  },
+  "cart": [
+    {
+      "id": "tipped-johnny-collar-polo",
+      "size": "M"
+    },
+    {
+      "id": "jordan-11-cool-grey",
+      "size": "44"
+    }
+  ],
+  "orders": [
+    {
+      "code": "a1b2c3d4e5f6",
+      "daysAgo": 21,
+      "steps": [
+        "PENDING_PAYMENT",
+        "PAID",
+        "PACKED",
+        "SHIPPED",
+        "DELIVERED"
+      ],
+      "items": [
+        {
+          "id": "amiri-ma-1-low",
+          "size": "42",
+          "color": "white-black",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "code": "b2c3d4e5f6a1",
+      "daysAgo": 4,
+      "steps": [
+        "PENDING_PAYMENT",
+        "PAID",
+        "PACKED",
+        "SHIPPED"
+      ],
+      "items": [
+        {
+          "id": "tipped-johnny-collar-polo",
+          "size": "M",
+          "color": "black",
+          "quantity": 2
+        },
+        {
+          "id": "woven-rope-tote",
+          "size": "one-size",
+          "color": "cream",
+          "quantity": 1
+        }
+      ],
+      "tracking": {
+        "carrier": "Colissimo",
+        "number": "6A12345678901",
+        "url": "https://www.laposte.fr/outils/suivre-vos-envois"
+      }
+    },
+    {
+      "code": "c3d4e5f6a1b2",
+      "daysAgo": 0,
+      "steps": [
+        "PENDING_PAYMENT"
+      ],
+      "items": [
+        {
+          "id": "jordan-11-cool-grey",
+          "size": "44",
+          "color": "cool-grey",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "code": "d4e5f6a1b2c3",
+      "daysAgo": 30,
+      "steps": [
+        "PENDING_PAYMENT",
+        "CANCELLED"
+      ],
+      "items": [
+        {
+          "id": "gucci-tassel-loafer",
+          "size": "41",
+          "color": "black",
+          "quantity": 1
+        }
+      ]
+    }
+  ],
+  "viewed": [
+    {
+      "id": "prada-lug-loafer",
+      "minutesAgo": 25,
+      "firstMinutesAgo": 4320,
+      "count": 4
+    },
+    {
+      "id": "amiri-ma-1-low",
+      "minutesAgo": 95,
+      "firstMinutesAgo": 36000,
+      "count": 6
+    },
+    {
+      "id": "givenchy-patent-derby",
+      "minutesAgo": 190,
+      "firstMinutesAgo": 190,
+      "count": 1
+    },
+    {
+      "id": "plaid-overshirt",
+      "minutesAgo": 1560,
+      "firstMinutesAgo": 1800,
+      "count": 2
+    },
+    {
+      "id": "woven-rope-tote",
+      "minutesAgo": 3000,
+      "firstMinutesAgo": 12960,
+      "count": 3
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+[
+  { "id": "jacquard-band-knit-polo", "variants": [
+    { "color": "cream", "size": "XS", "quantity": 4 },
+    { "color": "cream", "size": "S", "quantity": 3 },
+    { "color": "cream", "size": "M", "quantity": 2 },
+    { "color": "cream", "size": "L", "quantity": 4 },
+    { "color": "cream", "size": "XL", "quantity": 3 }
+  ] },
+  { "id": "tipped-johnny-collar-polo", "variants": [
+    { "color": "cream", "size": "XS", "quantity": 5 },
+    { "color": "cream", "size": "S", "quantity": 4 },
+    { "color": "cream", "size": "M", "quantity": 3 },
+    { "color": "cream", "size": "L", "quantity": 5 },
+    { "color": "cream", "size": "XL", "quantity": 4 },
+    { "color": "black", "size": "XS", "quantity": 5 },
+    { "color": "black", "size": "S", "quantity": 4 },
+    { "color": "black", "size": "M", "quantity": 3 },
+    { "color": "black", "size": "L", "quantity": 5 },
+    { "color": "black", "size": "XL", "quantity": 4 },
+    { "color": "white", "size": "XS", "quantity": 5 },
+    { "color": "white", "size": "S", "quantity": 4 },
+    { "color": "white", "size": "M", "quantity": 3 },
+    { "color": "white", "size": "L", "quantity": 5 },
+    { "color": "white", "size": "XL", "quantity": 4 }
+  ] },
+  { "id": "textured-knit-polo", "variants": [
+    { "color": "white", "size": "XS", "quantity": 3 },
+    { "color": "white", "size": "S", "quantity": 2 },
+    { "color": "white", "size": "M", "quantity": 1 },
+    { "color": "white", "size": "L", "quantity": 3 },
+    { "color": "white", "size": "XL", "quantity": 2 },
+    { "color": "burgundy", "size": "XS", "quantity": 3 },
+    { "color": "burgundy", "size": "S", "quantity": 2 },
+    { "color": "burgundy", "size": "M", "quantity": 1 },
+    { "color": "burgundy", "size": "L", "quantity": 3 },
+    { "color": "burgundy", "size": "XL", "quantity": 2 },
+    { "color": "brown", "size": "XS", "quantity": 3 },
+    { "color": "brown", "size": "S", "quantity": 2 },
+    { "color": "brown", "size": "M", "quantity": 1 },
+    { "color": "brown", "size": "L", "quantity": 3 },
+    { "color": "brown", "size": "XL", "quantity": 2 },
+    { "color": "beige", "size": "XS", "quantity": 3 },
+    { "color": "beige", "size": "S", "quantity": 2 },
+    { "color": "beige", "size": "M", "quantity": 1 },
+    { "color": "beige", "size": "L", "quantity": 3 },
+    { "color": "beige", "size": "XL", "quantity": 2 }
+  ] },
+  { "id": "heavyweight-oversized-tee", "variants": [
+    { "color": "oat", "size": "XS", "quantity": 8 },
+    { "color": "oat", "size": "S", "quantity": 7 },
+    { "color": "oat", "size": "M", "quantity": 6 },
+    { "color": "oat", "size": "L", "quantity": 8 },
+    { "color": "oat", "size": "XL", "quantity": 7 },
+    { "color": "red", "size": "XS", "quantity": 8 },
+    { "color": "red", "size": "S", "quantity": 7 },
+    { "color": "red", "size": "M", "quantity": 6 },
+    { "color": "red", "size": "L", "quantity": 8 },
+    { "color": "red", "size": "XL", "quantity": 7 },
+    { "color": "butter", "size": "XS", "quantity": 8 },
+    { "color": "butter", "size": "S", "quantity": 7 },
+    { "color": "butter", "size": "M", "quantity": 6 },
+    { "color": "butter", "size": "L", "quantity": 8 },
+    { "color": "butter", "size": "XL", "quantity": 7 },
+    { "color": "tan", "size": "XS", "quantity": 8 },
+    { "color": "tan", "size": "S", "quantity": 7 },
+    { "color": "tan", "size": "M", "quantity": 6 },
+    { "color": "tan", "size": "L", "quantity": 8 },
+    { "color": "tan", "size": "XL", "quantity": 7 }
+  ] },
+  { "id": "contrast-collar-cardigan", "variants": [
+    { "color": "navy", "size": "XS", "quantity": 3 },
+    { "color": "navy", "size": "S", "quantity": 2 },
+    { "color": "navy", "size": "M", "quantity": 1 },
+    { "color": "navy", "size": "L", "quantity": 3 },
+    { "color": "navy", "size": "XL", "quantity": 2 }
+  ] },
+  { "id": "striped-knit-sweater", "variants": [
+    { "color": "multi", "size": "XS", "quantity": 2 },
+    { "color": "multi", "size": "S", "quantity": 1 },
+    { "color": "multi", "size": "M", "quantity": 0 },
+    { "color": "multi", "size": "L", "quantity": 2 },
+    { "color": "multi", "size": "XL", "quantity": 1 },
+    { "color": "black-multi", "size": "XS", "quantity": 2 },
+    { "color": "black-multi", "size": "S", "quantity": 1 },
+    { "color": "black-multi", "size": "M", "quantity": 0 },
+    { "color": "black-multi", "size": "L", "quantity": 2 },
+    { "color": "black-multi", "size": "XL", "quantity": 1 }
+  ] },
+  { "id": "plaid-overshirt", "variants": [
+    { "color": "black-white", "size": "XS", "quantity": 4 },
+    { "color": "black-white", "size": "S", "quantity": 3 },
+    { "color": "black-white", "size": "M", "quantity": 2 },
+    { "color": "black-white", "size": "L", "quantity": 4 },
+    { "color": "black-white", "size": "XL", "quantity": 3 }
+  ] },
+  { "id": "square-neck-crop-top", "variants": [
+    { "color": "black", "size": "XS", "quantity": 6 },
+    { "color": "black", "size": "S", "quantity": 5 },
+    { "color": "black", "size": "M", "quantity": 4 },
+    { "color": "black", "size": "L", "quantity": 6 },
+    { "color": "black", "size": "XL", "quantity": 5 }
+  ] },
+  { "id": "check-tailored-trousers", "variants": [
+    { "color": "grey-check", "size": "XS", "quantity": 4 },
+    { "color": "grey-check", "size": "S", "quantity": 3 },
+    { "color": "grey-check", "size": "M", "quantity": 2 },
+    { "color": "grey-check", "size": "L", "quantity": 4 },
+    { "color": "grey-check", "size": "XL", "quantity": 3 },
+    { "color": "black-check", "size": "XS", "quantity": 4 },
+    { "color": "black-check", "size": "S", "quantity": 3 },
+    { "color": "black-check", "size": "M", "quantity": 2 },
+    { "color": "black-check", "size": "L", "quantity": 4 },
+    { "color": "black-check", "size": "XL", "quantity": 3 },
+    { "color": "red-tartan", "size": "XS", "quantity": 4 },
+    { "color": "red-tartan", "size": "S", "quantity": 3 },
+    { "color": "red-tartan", "size": "M", "quantity": 2 },
+    { "color": "red-tartan", "size": "L", "quantity": 4 },
+    { "color": "red-tartan", "size": "XL", "quantity": 3 },
+    { "color": "brown-check", "size": "XS", "quantity": 4 },
+    { "color": "brown-check", "size": "S", "quantity": 3 },
+    { "color": "brown-check", "size": "M", "quantity": 2 },
+    { "color": "brown-check", "size": "L", "quantity": 4 },
+    { "color": "brown-check", "size": "XL", "quantity": 3 }
+  ] },
+  { "id": "lounge-sweat-set-grey", "variants": [
+    { "color": "grey", "size": "XS", "quantity": 3 },
+    { "color": "grey", "size": "S", "quantity": 2 },
+    { "color": "grey", "size": "M", "quantity": 1 },
+    { "color": "grey", "size": "L", "quantity": 3 },
+    { "color": "grey", "size": "XL", "quantity": 2 }
+  ] },
+  { "id": "woven-rope-tote", "variants": [
+    { "color": "cream", "size": "one-size", "quantity": 5 }
+  ] },
+  { "id": "woven-rope-tote-tan", "variants": [
+    { "color": "cream-tan", "size": "one-size", "quantity": 2 }
+  ] },
+  { "id": "woven-crossbody", "variants": [
+    { "color": "cream-black", "size": "one-size", "quantity": 6 }
+  ] },
+  { "id": "iridescent-cloud-tote", "variants": [
+    { "color": "iridescent", "size": "one-size", "quantity": 4 }
+  ] },
+  { "id": "butterfly-mesh-tote", "variants": [
+    { "color": "grey", "size": "one-size", "quantity": 0 }
+  ] },
+  { "id": "pearl-coin-bracelet-stack", "variants": [
+    { "color": "gold-pearl", "size": "one-size", "quantity": 9 }
+  ] },
+  { "id": "sparkle-bangle-stack", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 7 }
+  ] },
+  { "id": "heart-chain-bracelet-stack", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 5 }
+  ] },
+  { "id": "gold-ring-set", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 10 }
+  ] },
+  { "id": "puffy-heart-pendant", "variants": [
+    { "color": "gold", "size": "one-size", "quantity": 6 }
+  ] },
+  { "id": "crystal-cross-pendant", "variants": [
+    { "color": "multi", "size": "one-size", "quantity": 2 },
+    { "color": "pink", "size": "one-size", "quantity": 2 }
+  ] },
+  { "id": "black-bead-bow-bracelet", "variants": [
+    { "color": "black", "size": "one-size", "quantity": 8 }
+  ] },
+  { "id": "rhinestone-layered-necklace-set", "variants": [
+    { "color": "silver", "size": "one-size", "quantity": 3 }
+  ] }
+]

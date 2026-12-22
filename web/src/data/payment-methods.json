@@ -1,0 +1,8 @@
+{
+  "_comment": "The ways to pay the platform knows. online: the shopper pays at once, on the provider's own page. A shop picks from these in its payments.json.",
+  "methods": [
+    { "id": "mobile_money", "online": true, "icon": "phone-android-outline-rounded", "label": { "en": "Mobile Money", "fr": "Mobile Money" } },
+    { "id": "card", "online": true, "icon": "credit-card-outline", "label": { "en": "Bank card", "fr": "Carte bancaire" } },
+    { "id": "cash", "online": false, "icon": "payments-outline-rounded", "label": { "en": "Cash on delivery", "fr": "Paiement à la livraison" } }
+  ]
+}

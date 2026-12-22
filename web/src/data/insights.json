@@ -1,0 +1,9 @@
+{
+  "halfLifeDays": 180,
+  "categoryShare": 0.4,
+  "categoryMinPieces": 2,
+  "sizeShare": 0.6,
+  "sizeMinPieces": 2,
+  "brandShare": 0.4,
+  "brandMinPieces": 2
+}

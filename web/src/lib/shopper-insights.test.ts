@@ -23,7 +23,7 @@ function order(status: string, daysAgo: number, items: [keyof typeof PIECES, str
 describe('shopperInsights', () => {
   it('says nothing about a fresh account but its starting tier', () => {
     const r = shopperInsights([], PIECES, NOW);
-    expect(r.tier.id).toBe('member');
+    expect(r.tier?.id).toBe('member');
     expect(r.insights).toEqual([]);
     expect(r.next).toEqual({ tier: expect.objectContaining({ id: 'insider' }), remainingCents: 50_000 });
   });
@@ -35,7 +35,7 @@ describe('shopperInsights', () => {
   });
 
   it('reaches a tier by lifetime spend', () => {
-    expect(shopperInsights([order('DELIVERED', 10, [['sneaker', '42', 1, 600]])], PIECES, NOW).tier.id).toBe('insider');
+    expect(shopperInsights([order('DELIVERED', 10, [['sneaker', '42', 1, 600]])], PIECES, NOW).tier?.id).toBe('insider');
   });
 
   it('needs enough pieces before naming a category, brand or size', () => {
@@ -72,5 +72,17 @@ describe('shopperInsights', () => {
       NOW,
     );
     expect(r.insights.find((i) => i.kind === 'category')).toEqual(expect.objectContaining({ id: 'clothing' }));
+  });
+  it('says nothing about tiers when the shop has none, and still reads the style notes', () => {
+    const r = shopperInsights([order('DELIVERED', 10, [['sneaker', '42', 2, 600]])], PIECES, NOW, undefined, []);
+    expect(r.tier).toBeUndefined();
+    expect(r.next).toBeUndefined();
+    expect(r.insights.length).toBeGreaterThan(0);
+  });
+  it('notes a favourite brand only in a shop that sells several', () => {
+    const orders = [order('DELIVERED', 10, [['polo', 'M', 2, 100]])];
+    const brands = (pieces: typeof PIECES) => shopperInsights(orders, pieces, NOW).insights.filter((n) => n.kind === 'brand').length;
+    expect(brands(PIECES)).toBe(1);
+    expect(brands({ polo: PIECES.polo, tote: PIECES.tote } as typeof PIECES)).toBe(0);
   });
 });

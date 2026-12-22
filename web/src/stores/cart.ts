@@ -1,7 +1,7 @@
 import { persistentAtom } from '@nanostores/persistent';
 import { computed } from 'nanostores';
 import type { Localized } from '@/lib/i18n';
-import { settings } from '@/lib/site-data';
+import { shop } from '@/lib/shop';
 
 export interface CartLine {
   id: string; // product id
@@ -20,7 +20,7 @@ export interface CartLine {
   path: string;
 }
 
-export const MAX_QUANTITY = settings.maxQuantityPerLine;
+export const MAX_QUANTITY = shop.maxQuantityPerLine;
 
 const lineKey = (l: Pick<CartLine, 'id' | 'color' | 'size'>) => `${l.id}|${l.color}|${l.size}`;
 
@@ -39,7 +39,7 @@ function isCartLine(value: unknown): value is CartLine {
 }
 
 // v2: colour and size are ids, names are per language.
-export const $cart = persistentAtom<CartLine[]>('z-shopping:cart:v2', [], {
+export const $cart = persistentAtom<CartLine[]>('shop:cart:v2', [], {
   encode: JSON.stringify,
   // Ignore anything in localStorage that is not a well-formed cart line.
   decode: (raw) => {
