@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, deliveryEstimate } from '@/lib/delivery';
+import { addWorkingDays, deliveryEstimate, weekendOf } from '@/lib/delivery';
 
 const statuses = [
   { id: 'PENDING_PAYMENT', step: 0 },
   { id: 'PAID', step: 1 },
+  { id: 'CONFIRMED', step: 1 },
   { id: 'SHIPPED', step: 3 },
   { id: 'DELIVERED', step: 4 },
   { id: 'CANCELLED', step: -1 },
@@ -18,6 +19,14 @@ describe('delivery estimate', () => {
     expect(ymd(addWorkingDays(day('2026-12-04'), 1))).toBe('2026-12-07');
   });
 
+  it('uses the weekend of the country it goes to', () => {
+    expect(weekendOf('CM')).toEqual([6, 0]);
+    expect(weekendOf('EG')).toEqual([5, 6]);
+    expect(weekendOf('not a country')).toEqual([6, 0]);
+    // Thursday 3 Dec 2026 plus one working day in Egypt is Sunday.
+    expect(ymd(addWorkingDays(day('2026-12-03'), 1, weekendOf('EG')))).toBe('2026-12-06');
+  });
+
   it('counts the window from when payment was confirmed', () => {
     const e = deliveryEstimate(
       { status: 'SHIPPED', createdAt: day('2026-11-30').toISOString(), history: [{ status: 'PAID', at: day('2026-12-01').toISOString() }] },
@@ -29,6 +38,11 @@ describe('delivery estimate', () => {
       expect(ymd(e.from)).toBe('2026-12-04');
       expect(ymd(e.to)).toBe('2026-12-08');
     }
+  });
+
+  it('counts from the confirmation of an order paid on delivery', () => {
+    const e = deliveryEstimate({ status: 'CONFIRMED', createdAt: day('2026-11-20').toISOString(), history: [{ status: 'CONFIRMED', at: day('2026-12-01').toISOString() }] }, statuses, [1, 2]);
+    expect(e?.kind === 'window' && ymd(e.from)).toBe('2026-12-02');
   });
 
   it('gives only the number of days while payment is pending', () => {

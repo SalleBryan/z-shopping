@@ -1,0 +1,48 @@
+/* Maison Sanaga's colours, generated from #1F5C4D by pnpm shop:theme. */
+:root {
+  --md-primary: light-dark(#0e6b58, #86d6be);
+  --md-on-primary: light-dark(#ffffff, #00382c);
+  --md-primary-container: light-dark(#a2f2da, #005141);
+  --md-on-primary-container: light-dark(#005141, #a2f2da);
+  --md-secondary: light-dark(#4b635b, #b2ccc2);
+  --md-on-secondary: light-dark(#ffffff, #1d352e);
+  --md-secondary-container: light-dark(#cde9de, #344c44);
+  --md-on-secondary-container: light-dark(#344c44, #cde9de);
+  --md-tertiary: light-dark(#416277, #a9cbe3);
+  --md-on-tertiary: light-dark(#ffffff, #0e3447);
+  --md-tertiary-container: light-dark(#c5e7ff, #294a5e);
+  --md-on-tertiary-container: light-dark(#294a5e, #c5e7ff);
+  --md-error: light-dark(#ba1a1a, #ffb4ab);
+  --md-on-error: light-dark(#ffffff, #690005);
+  --md-surface: light-dark(#f5fbf7, #0f1512);
+  --md-on-surface: light-dark(#171d1b, #dee4e0);
+  --md-on-surface-variant: light-dark(#3f4945, #bfc9c4);
+  --md-surface-container-lowest: light-dark(#ffffff, #090f0d);
+  --md-surface-container-low: light-dark(#eff5f1, #171d1b);
+  --md-surface-container: light-dark(#e9efeb, #1b211f);
+  --md-surface-container-high: light-dark(#e3eae5, #252b29);
+  --md-surface-container-highest: light-dark(#dee4e0, #303634);
+  --md-inverse-surface: light-dark(#2b322f, #dee4e0);
+  --md-inverse-on-surface: light-dark(#ecf2ee, #2b322f);
+  --md-inverse-primary: light-dark(#86d6be, #0e6b58);
+  --md-outline: light-dark(#6f7975, #89938e);
+  --md-outline-variant: light-dark(#bfc9c4, #3f4945);
+  --md-scrim: #000000;
+  --brand: light-dark(#57796e, #92b5a9);
+  --brand-sand: light-dark(#ceded7, #273531);
+  --brand-on-sand: light-dark(#2f413b, #d5eae1);
+  --brand-inset: light-dark(#ffffff, rgb(255 255 255 / 0.55));
+  --brand-sand-raised: light-dark(rgb(255 255 255 / 0.6), #374b44);
+  --brand-on-sand-raised: light-dark(#48645b, #bcdbd0);
+  --night: #0d1210;
+  --on-night: #e8ece8;
+  --panel-1: #131e1a;
+  --panel-2: #182e28;
+  --panel-3: #205145;
+  --panel-glow: #347e6b;
+  --panel-chart-1: #71d6ba;
+  --panel-chart-2: #bfded2;
+  --panel-chart-3: #d7c775;
+  --panel-chart-4: #7daad9;
+  --panel-chart-5: #e8ece8;
+}

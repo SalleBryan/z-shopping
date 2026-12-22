@@ -1,0 +1,53 @@
+---
+// Dev server only: stands in for a payment company's own page, so the way
+// there and back can be tried without an account or any money. It answers to
+// src/lib/local-backend.ts the way a provider answers to the order API.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Test payment page</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { display: grid; min-height: 100dvh; margin: 0; padding: 1rem; box-sizing: border-box; place-items: center; background: light-dark(#eef1f5, #14171c); }
+      main { display: grid; gap: 0.75rem; width: 100%; max-width: 24rem; padding: 1.5rem; box-sizing: border-box; border-radius: 1.5rem; background: light-dark(#fff, #1f242c); }
+      h1, p { margin: 0; }
+      h1 { font-size: 1.25rem; }
+      strong { font-size: 2rem; }
+      button { min-height: 3rem; border: 1px solid light-dark(#c5cad3, #4a515e); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+      button:first-of-type { border: 0; background: #1d4ed8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Test payment page</h1>
+      <p>This stands in for the payment company's page. No money moves and nothing leaves this browser.</p>
+      <strong></strong>
+      <p id="way"></p>
+      <button type="button" data-state="paid">Approve</button>
+      <button type="button" data-state="processing">Approve, but slowly</button>
+      <button type="button" data-state="failed" data-reason="declined">Decline</button>
+      <button type="button" data-state="failed" data-reason="balance">Not enough money</button>
+      <button type="button" data-state="open">Go back without paying</button>
+    </main>
+    <script>
+      import { LOCAL_PAYMENTS } from '@/lib/local-backend';
+      const query = new URLSearchParams(location.search);
+      document.querySelector('strong')!.textContent = `${query.get('currency')} ${Number(query.get('amount')).toLocaleString('en')}`;
+      document.getElementById('way')!.textContent = query.get('method') ?? '';
+      for (const button of document.querySelectorAll('button'))
+        button.addEventListener('click', () => {
+          const all = JSON.parse(localStorage.getItem(LOCAL_PAYMENTS) ?? '{}');
+          all[query.get('id')!] = { state: button.dataset.state, reason: button.dataset.reason, at: Date.now() };
+          localStorage.setItem(LOCAL_PAYMENTS, JSON.stringify(all));
+          // Only ever back into this site.
+          const back = new URL(query.get('back')!, location.origin);
+          if (back.origin === location.origin) location.assign(back);
+        });
+    </script>
+  </body>
+</html>

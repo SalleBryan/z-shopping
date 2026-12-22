@@ -2,21 +2,23 @@
 // tracking), then the pieces with "Buy again", the money, delivery details
 // and every step with its time.
 import { useEffect, useState } from 'preact/hooks';
-import { accountBackend, AccountError, type Order, type OrderLine } from '@/lib/account';
+import { accountBackend, AccountError, type AccountBackend, type Order, type OrderLine } from '@/lib/account';
 import { deliveryEstimate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
-import { orderStatuses, shippingMethods, statusById } from '@/lib/site-data';
+import { deliveryMethods } from '@/lib/delivery-areas';
+import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
+import { addressText } from './address-form';
+import { PaymentPanel } from './PaymentPanel';
 import { SvgIcon } from './SvgIcon';
 import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
 type Facts = Record<string, ReorderFacts>;
 
-const STEPS = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
 
 /** The line as it can go back in the bag today, or why it cannot. */
 function reorderable(item: OrderLine, facts: Facts) {
@@ -156,19 +158,22 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
   );
 }
 
-export default function OrderDetail({ locale, statusIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; facts: Facts; localCode: string }) {
+export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; facts: Facts; localCode: string }) {
   const i18n = createI18n(locale);
-  const { t, l, href, cents, date, country, intl } = i18n;
+  const { t, l, href, cents, charged, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [allAdded, flashAll] = useDone(2200);
-  const placed = typeof location !== 'undefined' && new URLSearchParams(location.search).has('placed');
+  const [api, setApi] = useState<AccountBackend>();
+  const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  const returned = query.has('paid');
 
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('id') ?? '';
     accountBackend().then(async (b) => {
       if (!b) return setUnavailable(true);
+      setApi(b);
       if (!(await b.current())) {
         location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
         return;
@@ -203,13 +208,16 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
 
   const number = orderNumber(order.orderId);
   const status = statusById(order.status);
+  const steps = orderSteps(order.history);
+  // Thanked once it is really in: placed to be paid later, or paid for on the way back.
+  const placed = query.has('placed') || (returned && (status?.step ?? 0) > 0);
   const cancelled = !!status && status.step < 0;
   const reached = status?.step ?? 0;
-  const method = shippingMethods.find((m) => m.id === order.shipping?.method);
+  const method = deliveryMethods.find((m) => m.id === order.shipping?.method);
   const a = order.shipping?.address;
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
-  const estimate = deliveryEstimate(order, orderStatuses, method?.days as [number, number] | undefined);
+  const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, a?.country);
   const dayMonth = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
   const lines = order.items.map((item) => ({ item, r: reorderable(item, facts) }));
   const ready = lines.filter((x) => x.r.ok);
@@ -220,7 +228,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
     when = {
       title: t('order.expected'),
       text: dayMonth.formatRange(estimate.from, estimate.to),
-      tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: method!.days[0], to: method!.days[1], date: date(estimate.since.toISOString()) }),
+      tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: order.shipping!.days![0], to: order.shipping!.days![1], date: date(estimate.since.toISOString()) }),
     };
   else if (estimate?.kind === 'afterPayment') when = { title: t('order.expected'), text: t('order.afterPayment', { from: estimate.from, to: estimate.to }) };
   else if (estimate?.kind === 'delivered' && estimate.at) when = { title: t('order.deliveredOn'), text: dayMonth.format(estimate.at) };
@@ -264,7 +272,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                 const f = facts[item.productId];
                 const src = f ? (f.colorImages[item.color] ?? f.image) : undefined;
                 return src ? (
-                  <img key={`${item.productId}-${i}`} src={src} alt="" width={56} height={56} class="size-12 animate-pop-in rounded-full object-cover ring-2 ring-[#3a2615] @[22rem]:size-14" style={{ animationDelay: `${200 + i * 90}ms` }} />
+                  <img key={`${item.productId}-${i}`} src={src} alt="" width={56} height={56} class="size-12 animate-pop-in rounded-full object-cover ring-2 ring-(--panel-2) @[22rem]:size-14" style={{ animationDelay: `${200 + i * 90}ms` }} />
                 ) : null;
               })}
             </span>
@@ -279,8 +287,8 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
           </div>
 
           {!cancelled && (
-            <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': STEPS.length }} aria-label={t('order.progress')}>
-              {STEPS.map((s, i) => {
+            <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': steps.length }} aria-label={t('order.progress')}>
+              {steps.map((s, i) => {
                 const done = s.step <= reached;
                 return (
                   <li key={s.id} class="flex min-w-0 flex-col gap-2" aria-current={s.step === reached ? 'step' : undefined} data-tooltip={l(s.label)}>
@@ -337,6 +345,8 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
         </section>
 
         <div class="flex min-w-0 flex-col gap-4">
+          {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
+
           {/* The pieces */}
           <section aria-labelledby="items-title" class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-3 px-1">
@@ -383,6 +393,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
               )}
             </dl>
             <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
+            {charged(0) && order.payment?.currency !== i18n.currency && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
           </section>
 
           {/* Delivery */}
@@ -398,19 +409,12 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                 <div class="flex min-w-0 flex-col gap-1">
                   <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.deliverTo')}</h3>
                   <address class="text-body-l not-italic">
-                    <span class="font-medium">{a.name}</span>
-                    <br />
-                    {a.line1}
-                    {a.line2 && (
-                      <>
-                        <br />
-                        {a.line2}
-                      </>
-                    )}
-                    <br />
-                    {a.postalCode} {a.city}
-                    <br />
-                    {country(a.country)}
+                    <span class="block font-medium">{a.name}</span>
+                    {[...addressText(a, i18n), ...(a.phone ? [a.phone] : [])].map((line) => (
+                      <span key={line} class="block">
+                        {line}
+                      </span>
+                    ))}
                   </address>
                 </div>
               </div>
@@ -422,7 +426,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                   <div class="flex min-w-0 flex-col gap-1">
                     <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.method')}</h3>
                     <p class="text-body-l">{l(method.label)}</p>
-                    <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: method.days[0], to: method.days[1] })}</p>
+                    {order.shipping?.days && <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: order.shipping.days[0], to: order.shipping.days[1] })}</p>}
                     {order.tracking && (
                       <p class="text-body-m break-all text-on-surface-variant">
                         {order.tracking.carrier} · {order.tracking.number}

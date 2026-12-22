@@ -1,14 +1,13 @@
 """Signed-in customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
 
 Prices always come from the products table and delivery prices from the
-shop's delivery methods (web/src/data/shipping.json, passed in by the stack).
+shop's delivery areas (its shipping.json, see delivery.py).
 Whatever price the browser shows or sends is ignored, so a customer cannot
 change what they pay.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import uuid
@@ -18,28 +17,20 @@ from typing import Any, Protocol
 import boto3
 from boto3.dynamodb.conditions import Key
 
+from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
+from delivery import delivery_rules, quote
+from payment_rules import choose, shop_methods
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
 ORDER_ID = re.compile(r"^[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$")
-COUNTRY = re.compile(r"^[A-Z]{2}$")
 MAX_LINES = 20
 MAX_QUANTITY = 10
-ADDRESS_REQUIRED = ("name", "line1", "city", "postalCode", "country")
-ADDRESS_OPTIONAL = ("line2", "phone")
-MAX_FIELD = 200
 
 
 class ProductLookup(Protocol):
     def __call__(self, product_ids: list[str]) -> dict[str, dict[str, Any]]: ...
-
-
-def delivery_config() -> tuple[dict[str, dict[str, Any]], set[str]]:
-    """Delivery methods by id and the countries the shop ships to, from the stack's environment."""
-    methods = {m["id"]: m for m in json.loads(os.environ.get("SHIPPING_METHODS", "[]"))}
-    countries = set(json.loads(os.environ.get("SHIP_TO_COUNTRIES", "[]")))
-    return methods, countries
 
 
 def _colour_ids(product: dict[str, Any]) -> set[str]:
@@ -47,30 +38,7 @@ def _colour_ids(product: dict[str, Any]) -> set[str]:
     return {c.get("id") or c.get("name") for c in product.get("colors", [])}
 
 
-def _address(raw: Any, countries: set[str]) -> dict[str, str]:
-    if not isinstance(raw, dict):
-        raise BadRequest("Send a delivery address.")
-    address: dict[str, str] = {}
-    for key in ADDRESS_REQUIRED + ADDRESS_OPTIONAL:
-        value = raw.get(key)
-        if value is None or value == "":
-            if key in ADDRESS_REQUIRED:
-                raise BadRequest(f"The delivery address needs '{key}'.")
-            continue
-        if not isinstance(value, str) or len(value.strip()) == 0 or len(value) > MAX_FIELD:
-            raise BadRequest(f"Address field '{key}' is not valid.")
-        address[key] = value.strip()
-    if not COUNTRY.match(address["country"]) or (countries and address["country"] not in countries):
-        raise BadRequest("We do not deliver to that country yet.")
-    return address
-
-
-def build_order(
-    body: Any,
-    lookup: ProductLookup,
-    methods: dict[str, dict[str, Any]],
-    countries: set[str] | frozenset[str] = frozenset(),
-) -> dict[str, Any]:
+def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict[str, Any]:
     """Validate the requested lines and delivery, and price them from the catalogue."""
     if not isinstance(body, dict) or not isinstance(body.get("items"), list):
         raise BadRequest("Send an object with an 'items' list.")
@@ -95,10 +63,7 @@ def build_order(
     shipping = body.get("shipping")
     if not isinstance(shipping, dict):
         raise BadRequest("Send a 'shipping' object with a method and an address.")
-    method = methods.get(shipping.get("method")) if isinstance(shipping.get("method"), str) else None
-    if method is None:
-        raise BadRequest("Choose one of the delivery methods.")
-    address = _address(shipping.get("address"), set(countries))
+    address = check_address(shipping.get("address"))
 
     products = lookup(sorted({r[0] for r in requested}))
     lines, items_cents, currencies = [], 0, set()
@@ -124,18 +89,26 @@ def build_order(
 
     if len(currencies) != 1:
         raise BadRequest("All items must share one currency.")
-    free_over = method.get("freeOver")
-    shipping_cents = 0 if free_over is not None and items_cents >= free_over * 100 else int(round(method["price"] * 100))
+    delivery = quote(shipping.get("method"), address, items_cents, rules)
     locale = body.get("locale")
     return {
         "items": lines,
         "itemsCents": items_cents,
-        "shippingCents": shipping_cents,
-        "totalCents": items_cents + shipping_cents,
+        "shippingCents": delivery["cents"],
+        "totalCents": items_cents + delivery["cents"],
         "currency": currencies.pop(),
-        "shipping": {"method": method["id"], "address": address},
+        # The days are kept as promised, whatever the shop changes later.
+        "shipping": {"method": shipping["method"], "area": delivery["area"], "days": delivery["days"], "address": address},
         **({"locale": locale} if isinstance(locale, str) and SLUG.match(locale) else {}),
     }
+
+
+def choose_payment(choice: Any, order: dict[str, Any]) -> dict[str, Any]:
+    """The way an order will be paid, checked against the shop's rules for that order."""
+    return choose(
+        choice, shop_methods(), receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
+        cents=int(order["totalCents"]), currency=order["currency"],
+    )
 
 
 def _resource():
@@ -173,17 +146,22 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, {"orders": page.get("Items", [])})
 
         if method == "POST":
-            methods, countries = delivery_config()
-            priced = build_order(parse_json_body(event), _lookup_products, methods, countries)
+            body = parse_json_body(event)
+            priced = build_order(body, _lookup_products, delivery_rules())
+            # An order can be saved before a way to pay is picked; one paid on
+            # delivery is confirmed at once, any other waits for its payment.
+            payment = choose_payment(body["payment"], priced) if body.get("payment") is not None else None
+            steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
             now = datetime.now(UTC)
             order = {
                 "userId": customer,
                 # Sortable by time, unique by the random suffix.
                 "orderId": f"{now.strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:12]}",
-                "status": "PENDING_PAYMENT",
+                "status": steps[-1],
                 "createdAt": now.isoformat(),
-                "history": [{"status": "PENDING_PAYMENT", "at": now.isoformat()}],
+                "history": [{"status": s, "at": now.isoformat()} for s in steps],
                 **priced,
+                **({"payment": payment} if payment else {}),
             }
             orders.put_item(Item=order, ConditionExpression="attribute_not_exists(orderId)")
             return response(201, order)

@@ -1,6 +1,8 @@
 # Z-Shopping
 
-A storefront for shoes, bags and clothing. The site is built with Astro and
+A shop template: one codebase that serves many shops, each with its own name,
+look, languages, currency, catalogue and plan. Z-Shopping is the first shop
+made with it. The site is built with Astro and
 TypeScript and hosted on AWS Amplify; the backend is Python on AWS (CDK, Lambda,
 DynamoDB, Cognito, API Gateway).
 
@@ -9,7 +11,8 @@ DynamoDB, Cognito, API Gateway).
 | Folder | What it holds |
 |---|---|
 | `web/` | The Astro site: pages, components, the Material 3 Expressive design tokens and the product catalogue |
-| `web/src/data/` | Everything the shop shows, as data: products, categories, brands, stock snapshot, home-page picks, delivery methods, order statuses, languages and shop settings. The site and the backend both read these files, and the build fails with a list of problems if one points at something missing or lacks a translation |
+| `web/src/shops/<shop>/` | All that is particular to one shop: `shop.json` (name, plan, country, currency, languages), theme, emblem, products, brands, stock snapshot, home-page picks, delivery methods and public files. The site and the backend both read these files, and the build fails with a list of problems if one points at something missing or lacks a translation |
+| `web/src/data/` | What every shop shares: categories, order statuses, languages, exchange rates, search tuning and the plans |
 | `web/src/i18n/` | Interface text, one file per language (`en.json`, `fr.json`) |
 | `web/src/assets/products/` | Product photos, optimised to WebP at build time |
 | `web/src/assets/library/` | The original photo library, kept for future products. Nothing here ships unless a page imports it |
@@ -30,20 +33,144 @@ Run everything from the repo root with pnpm:
 |---|---|
 | `pnpm install` | Install the web and CDK dependencies |
 | `pnpm dev` | Start the site at http://localhost:4321 |
+| `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
+| `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
+| `pnpm address:data` | Refresh the address and phone rules of every country |
+| `pnpm market:data` | Refresh the exchange rates and the country of every time zone |
 | `pnpm check` | Type-check the site |
 | `pnpm build` | Build the static site into `web/dist` |
 | `pnpm preview` | Serve the built site, with the production CSP |
 | `pnpm infra:test` | Run the Python tests (uv installs the Python dependencies) |
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
-| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB |
+| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB (`--shop <shop>` for another one) |
+
+## Shops
+
+`SHOP` names the folder in `web/src/shops/` a build is for; without it, the
+build is Z-Shopping's, in its own name and colours. `maison-sanaga` is only a
+test shop, never to be published: an invented boutique in Douala, French
+first, with prices in XAF and the Essential plan. It proves that a second
+shop goes up from its settings alone.
+
+To add a shop, with no change to the code:
+
+1. Copy `web/src/shops/maison-sanaga/` to a folder named after the shop, and
+   fill in its `shop.json`. The first language listed is the default.
+2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
+3. Fill in `products.json`, `availability.json`, `brands.json`,
+   `shipping.json`, `payments.json` and `merchandising.json`. Prices are whole units of the
+   shop's currency. Only departments with products are shown, and a shop that
+   sells just its own label has no brands page.
+4. Set `persona.json`, the shopper used to review pages on the dev server
+   (`?as=shopper`, `?as=new` or `?as=guest`).
+5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
+   Astro keeps its work in progress in `web/.astro/`, so building or checking
+   one shop breaks a dev server running for another until it restarts.
+
+Every shop is deployed on its own: set `SHOP=<shop>` in its Amplify app, and
+deploy its backend with `-c shop=<shop>`.
+
+## Prices and currencies
+
+A shop writes its prices in one currency and is paid in it. Shoppers see them
+in their own country's currency, rounded the way prices in it are written, and
+checkout and the order page state the amount really charged. The country comes
+from the account, the shopper's choice, or the device's time zone and
+languages; nothing is looked up over the network.
+
+`pnpm market:data` writes the rates and the time zones into `web/src/data/`,
+so run it before a release. It compares two sources, and leaves out a currency
+they disagree on: those countries see the shop's own currency. Our own rules
+are in `markets.json`: official parities with the euro such as the CFA francs,
+and which currencies are written as a code.
+
+## Addresses
+
+The address form follows the country it is for: which fields there are, their
+order and names (ZIP code, PIN code, Eircode, prefecture, emirate), which are
+compulsory, and what a postcode and a phone number look like. The rules for
+every country are generated by `pnpm address:data` from Google's address data
+(CC BY 4.0) and libphonenumber (Apache 2.0) into `web/src/data/address/`, and
+the order API checks against the same file, shipped to it as a Lambda layer.
+
+Our own rules are in `rules.json` there. Where a postcode is compulsory, the
+street address finds the door and the phone is optional. Elsewhere the phone is
+compulsory and a landmark is asked for; with no postcodes at all, as in
+Cameroon, the quarter and the landmark are compulsory and the street is not.
+`streetAddressed` lists the exceptions.
+
+## Delivery areas
+
+A shop's `shipping.json` lists its delivery methods, then its areas: where each
+one is, and what every method costs there, from what amount it is free, and how
+many working days it takes. An area is a list of countries, or `"*"` for the
+rest of the world with `except` for the ones left out, and can be narrowed to
+some `cities`, `regions` (codes as in `subdivisions.json`) or `postcodes`
+(their first characters). An address belongs to the first area that covers it,
+so narrow areas come before wide ones. An area with no methods is a place the
+shop does not deliver to, and so is anywhere no area covers.
+
+Checkout prices delivery once the address is known, and the order API prices it
+again from the same file, shipped to it as a Lambda layer. The bag and product
+pages say only what holds for the shopper's whole country. An order keeps the
+days it was promised, so a later change to the file does not move its dates.
+The build refuses an area that is never reached, or that names an unknown
+country, region or method.
+
+## Payments
+
+A shop's `payments.json` lists the ways to pay it accepts, in order:
+
+| Way | Offered when | Paid |
+| --- | --- | --- |
+| `mobile_money` | the shopper's country, else the one it goes to, has wallets | on the provider's page |
+| `card` | always | on the provider's page |
+| `cash` | the delivery area is in `areas`, up to `upTo` | to the courier |
+
+Mobile money and cash are asked for in the money of the country, so they are
+offered only where that is the shop's own currency or at an official parity
+with it (`fixed` in `markets.json`): the shop never carries an exchange risk.
+Cash is rounded to coins in use (`cash` in the same file). `pnpm wallets:data`
+rewrites `wallets.json`, the countries, operators and currencies pawaPay
+reaches. The site and the order API apply the same rules, and are tested with
+the same examples (`web/src/lib/payments.cases.json`).
+
+An order can be paid at checkout or later from its page, and another way can be
+picked after a failure. An order paid in cash is confirmed at once.
+
+The providers are pawaPay (mobile money) and Stripe (cards), each behind the
+same small interface in `infra/functions/payment_providers.py`, so another
+company can be added there. Both are off until you switch them on:
+
+1. Open an account with the provider and store its key by hand in Secrets
+   Manager as `<shop>/pawapay-key` or `<shop>/stripe-key`.
+2. Deploy with `-c pawapay=sandbox` and `-c stripe=sandbox` to test, and
+   `live` for real money. Sandbox mode refuses a live Stripe key.
+3. In the provider's dashboard, send notifications to
+   `<ApiUrl>/payments/pawapay` (deposits) or `<ApiUrl>/payments/stripe`
+   (`checkout.session.completed`, `.async_payment_succeeded`, `.expired`).
+4. Build the site with `PUBLIC_PAYMENT_PROVIDERS`, such as `pawapay,stripe`.
+
+Stripe does not open accounts in every country, Cameroon among them, so a shop
+registered there needs another card provider or sells without cards. Money is
+given back in the provider's dashboard: refunds are not built yet. The function
+logs an error with the payment to give back if an order is ever paid twice.
+On the dev server, a test page stands in for both providers.
+
+## Plans
+
+`web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
+that has each feature; code asks `hasFeature()` (`web/src/lib/plan.ts`).
+Loyalty tiers are the first feature gated this way. A feature with an API
+must be refused there too, since hiding it on the site is not a lock.
 
 ## Languages
 
 Every page exists once per language under `/<language>/` (`/en/`, `/fr/`).
 The bare domain sends visitors to the language they chose before, or their
-browser's language. To add a language, add it to `web/src/data/locales.json`,
-add `web/src/i18n/<id>.json`, and add its translation to every translated
+browser's language. To add a language, add it to `web/src/data/locales.json`
+and to the shop's `shop.json`, add `web/src/i18n/<id>.json`, and add its translation to every translated
 field in the data files; the build lists anything still missing.
 
 ## Accounts, checkout and orders
@@ -61,10 +188,11 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_USER_POOL_CLIENT_ID` | `UserPoolClientId` |
 | `PUBLIC_AUTH_DOMAIN` | `AuthDomain` (social sign-in only) |
 | `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
+| `PUBLIC_PAYMENT_PROVIDERS` | `PaymentProviders` (once a payment provider is on) |
 
 Social sign-in (Google, Facebook and Instagram) is optional. Store each
-app secret in Secrets Manager (`z-shopping/google-client-secret`,
-`z-shopping/facebook-app-secret`, `z-shopping/instagram-app-secret`), then
+app secret in Secrets Manager (`<shop>/google-client-secret`,
+`<shop>/facebook-app-secret`, `<shop>/instagram-app-secret`), then
 deploy with `-c authDomainPrefix=<name>` plus `-c googleClientId=<id>`,
 `-c facebookAppId=<id>` and `-c instagramAppId=<id>` for the providers you
 want. In the Google and Facebook consoles, allow
@@ -85,15 +213,15 @@ The same settings add the API and Cognito origins to the CSP. Without them,
 browser (every confirmation code is `123456`, and a banner says so), and a
 production build shows accounts as unavailable.
 
-Payment is not connected yet: orders are saved as awaiting payment, with the
-delivery address and method, and priced by the API.
+How orders are paid is described under "Payments"; with no provider switched
+on, an order is saved as awaiting payment.
 
 ## Stock
 
-`web/src/data/availability.json` is a snapshot of units left per colour and
+`availability.json` in the shop's folder is a snapshot of units left per colour and
 size. Products or variants that are not listed count as available. Sold-out
 sizes are disabled, low stock shows "only N left" (the threshold is in
-`settings.json`), and the cart and checkout block lines that cannot be
+`shop.json`), and the cart and checkout block lines that cannot be
 fulfilled. Setting `PUBLIC_LIVE_STOCK=true` makes the islands refresh stock
 from `GET /availability?ids=` once the inventory service provides it.
 
@@ -121,13 +249,18 @@ from `GET /availability?ids=` once the inventory service provides it.
   ignores any price the browser sends.
 - **Accounts:** Cognito handles passwords and email verification; the web
   client has no secret, and order routes need a valid Cognito token.
-- **Secrets:** none belong in the repo. Put future keys (Stripe, for example)
-  in AWS Secrets Manager or Systems Manager Parameter Store.
+- **Secrets:** none belong in the repo. Payment and sign-in keys are kept in
+  AWS Secrets Manager, and only the function that needs one can read it.
+- **Payments:** card numbers and wallet PINs are only ever typed on the payment
+  company's own page. An order becomes paid on that company's answer to our
+  server, for the exact amount and currency asked; never on what a
+  notification or a page address says. Only the payments function can change
+  an order.
 
 ## Content
 
 Brand marks come from Simple Icons where the brand has one, or are monograms
-on the brand's shape and colour (`web/src/data/brands.json`). Brand names and
+on the brand's shape and colour (`brands.json` in the shop's folder). Brand names and
 logos are trademarks of their owners and are shown only to identify the
 brands sold.
 

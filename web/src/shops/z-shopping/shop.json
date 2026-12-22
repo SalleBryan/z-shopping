@@ -1,0 +1,25 @@
+{
+  "id": "z-shopping",
+  "name": "Z-Shopping",
+  "wordmark": "SHOPPING",
+  "description": {
+    "en": "Shoes, bags, clothing, watches and jewellery, curated by Z-Shopping.",
+    "fr": "Chaussures, sacs, vêtements, montres et bijoux, sélectionnés par Z-Shopping."
+  },
+  "url": "https://z-shopping.example.com",
+  "plan": "prestige",
+  "themeSeed": "#8F7456",
+  "country": "FR",
+  "currency": "EUR",
+  "locales": [
+    { "id": "en", "intl": "en-GB" },
+    { "id": "fr", "intl": "fr-FR" }
+  ],
+  "maxQuantityPerLine": 10,
+  "lowStockThreshold": 3,
+  "loyaltyTiers": [
+    { "id": "member", "minSpend": 0, "label": { "en": "Member", "fr": "Membre" } },
+    { "id": "insider", "minSpend": 500, "label": { "en": "Insider", "fr": "Initié" } },
+    { "id": "prive", "minSpend": 2500, "label": { "en": "Privé", "fr": "Privé" } }
+  ]
+}

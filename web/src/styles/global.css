@@ -3,11 +3,10 @@
 @import "@fontsource-variable/cormorant-garamond";
 
 /*
- * Z-Shopping design tokens: Material 3 Expressive, seeded from the original
- * brand brown (#8F7456). Colour roles were generated with Google's
- * material-color-utilities (tonal spot scheme). The two brand colours keep the
- * original site's identity: the brown accent and the sand card behind the
- * white inset border.
+ * Design tokens: Material 3 Expressive. Each shop's colour roles are in its
+ * theme.css, generated from the one colour it chose (pnpm shop:theme). Pages
+ * import that file beside this one, not from here: Astro resolves an @import
+ * through tsconfig.json, which always names the default shop.
  */
 :root {
   /*
@@ -16,41 +15,6 @@
    * <html> to force one, or removes it to follow the system.
    */
   color-scheme: light dark;
-
-  --md-primary: light-dark(#835414, #f8bb71);
-  --md-on-primary: light-dark(#ffffff, #472a00);
-  --md-primary-container: light-dark(#ffddb9, #663e00);
-  --md-on-primary-container: light-dark(#663e00, #ffddb9);
-  --md-secondary: light-dark(#715a41, #dfc1a2);
-  --md-on-secondary: light-dark(#ffffff, #3f2d17);
-  --md-secondary-container: light-dark(#fdddbd, #58432b);
-  --md-on-secondary-container: light-dark(#58432b, #fdddbd);
-  --md-tertiary: light-dark(#55633d, #bccd9d);
-  --md-on-tertiary: light-dark(#ffffff, #273513);
-  --md-tertiary-container: light-dark(#d8e9b8, #3d4b27);
-  --md-on-tertiary-container: light-dark(#3d4b27, #d8e9b8);
-  --md-error: light-dark(#ba1a1a, #ffb4ab);
-  --md-on-error: light-dark(#ffffff, #690005);
-  --md-surface: light-dark(#fff8f4, #18120c);
-  --md-on-surface: light-dark(#211a13, #eee0d4);
-  --md-on-surface-variant: light-dark(#504539, #d4c4b5);
-  --md-surface-container-lowest: light-dark(#ffffff, #130d07);
-  --md-surface-container-low: light-dark(#fff1e6, #211a13);
-  --md-surface-container: light-dark(#f9ebe0, #251e17);
-  --md-surface-container-high: light-dark(#f4e6da, #302921);
-  --md-surface-container-highest: light-dark(#eee0d4, #3b332c);
-  --md-inverse-surface: light-dark(#372f27, #eee0d4);
-  --md-inverse-on-surface: light-dark(#fceee2, #372f27);
-  --md-inverse-primary: light-dark(#f8bb71, #835414);
-  --md-outline: light-dark(#827568, #9d8e81);
-  --md-outline-variant: light-dark(#d4c4b5, #504539);
-  --md-scrim: #000000;
-  --brand: light-dark(#8f7456, #c9a982);
-  --brand-sand: light-dark(#e1d1b7, #3b3024);
-  --brand-on-sand: light-dark(#4a3a28, #f1e2cc);
-  --brand-inset: light-dark(#ffffff, rgb(255 255 255 / 0.55));
-  --brand-sand-raised: light-dark(rgb(255 255 255 / 0.6), #54442f);
-  --brand-on-sand-raised: light-dark(#7a5f42, #ecd0a6);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -93,9 +57,9 @@
   --color-on-sand: var(--brand-on-sand);
   --color-inset: var(--brand-inset);
   --color-sand-raised: var(--brand-sand-raised);
-  /* A near-black brown that stays dark in both themes, for the sign-in welcome panel. */
-  --color-night: #16110c;
-  --color-on-night: #f3eadf;
+  /* A near-black of the shop's hue that stays dark in both themes, for the sign-in welcome panel. */
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
   --color-on-sand-raised: var(--brand-on-sand-raised);
 }
 
@@ -372,19 +336,19 @@
 
 /* Account profile (AccountDashboard.tsx). */
 .lux-stats {
-  /* Chart colours for the dark cognac panel, in both themes. */
-  --chart-1: #f5b259;
-  --chart-2: #e8c9a4;
-  --chart-3: #b9cc94;
-  --chart-4: #d98b62;
-  --chart-5: #f3eadf;
+  /* Chart colours for the dark panel, in both themes. */
+  --chart-1: var(--panel-chart-1);
+  --chart-2: var(--panel-chart-2);
+  --chart-3: var(--panel-chart-3);
+  --chart-4: var(--panel-chart-4);
+  --chart-5: var(--panel-chart-5);
   background:
-    radial-gradient(120% 70% at 100% 0%, rgb(245 178 89 / 0.28), transparent 60%),
-    radial-gradient(90% 60% at 0% 100%, rgb(168 105 42 / 0.45), transparent 70%),
-    linear-gradient(165deg, #241911, #3a2615 55%, #6a3f17);
+    radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--panel-chart-1) 28%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in srgb, var(--panel-glow) 45%, transparent), transparent 70%),
+    linear-gradient(165deg, var(--panel-1), var(--panel-2) 55%, var(--panel-3));
 }
 .lux-hero-panel {
-  --chart-1: #f5b259;
+  --chart-1: var(--panel-chart-1);
 }
 /* The featured piece fades in and settles from a slow zoom. */
 .lux-hero {
@@ -576,7 +540,7 @@ html[data-pricing] [data-money] {
   line-height: 1;
   letter-spacing: 0.02em;
   color: transparent;
-  -webkit-text-stroke: 1px rgb(243 234 223 / 0.3);
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--on-night) 30%, transparent);
   translate: calc(var(--px) * 18px) calc(var(--py) * 8px);
   transition: translate 0.8s ease-out;
 }
@@ -901,7 +865,7 @@ html:has(.lux-sheet[open]) {
   mask-image: none;
 }
 
-/* Product cards on the dark cognac panel (Carousel.astro, brand tone): the text under the photo turns cream. */
+/* Product cards on the dark panel (Carousel.astro, brand tone): the text under the photo turns cream. */
 .lux-stats .lux-card-text {
   --md-on-surface: var(--color-on-night);
   --md-on-surface-variant: color-mix(in oklab, var(--color-on-night) 68%, transparent);

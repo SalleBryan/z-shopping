@@ -1,0 +1,11 @@
+{
+  "_comment": "Our own delivery rules, applied by scripts/address-data.mjs on top of Google's address data. A country whose postcode is compulsory is delivered by street address, and the phone is optional. Everywhere else the courier needs help finding the door: the phone is compulsory and a landmark is asked for (compulsory where the country has no postcodes at all, and there the street becomes optional and the quarter compulsory). streetAddressed: countries where a street address is enough even though a postcode is not compulsory. overrides: corrections to the source for one country.",
+  "streetAddressed": [
+    "AD", "AE", "AI", "AL", "AR", "AW", "BA", "BG", "BM", "BQ", "BY", "CL", "CW", "CY", "FO", "GE", "GI", "HK", "HR", "IE", "IL", "IS", "KY", "MC", "ME", "MK", "MO", "MT", "QA", "RS", "SI", "SX", "UY", "VA", "XK"
+  ],
+  "overrides": {
+    "CI": { "fmt": "%N%n%O%n%A%n%C", "note": "The source puts the street and city on one line with a sorting code." },
+    "IN": { "fmt": "%N%n%O%n%A%n%D%n%C %Z%n%S", "note": "The source uses field codes no other country has." },
+    "MY": { "zip": "\\d{5}", "zipex": "43000", "note": "Missing from the source's web copy." }
+  }
+}

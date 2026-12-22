@@ -1,9 +1,11 @@
-// Languages come from src/data/locales.json and UI text from src/i18n/<locale>.json.
-// Adding a language means adding one entry and one file: nothing here changes.
+// The languages we have are in src/data/locales.json, with UI text in
+// src/i18n/<locale>.json; each shop picks the ones it offers, and its default,
+// in its shop.json. Adding a language means one entry and one file: nothing
+// here changes.
 // This module runs both at build time and in the browser islands.
 import { convertAmount, convertPrice, currencyDisplay, pageCurrency } from '@/lib/market';
 import locales from '@/data/locales.json';
-import settings from '@/data/settings.json';
+import { shop } from '@/lib/shop';
 
 export type Locale = string;
 /** A string that is the same in every language, or one string per language. */
@@ -15,10 +17,13 @@ export const MESSAGES: Record<Locale, Messages> = Object.fromEntries(
   Object.entries(files).map(([path, messages]) => [path.split('/').pop()!.replace('.json', ''), messages]),
 );
 
-export const LOCALES = locales as { id: Locale; label: string; intl: string; default?: boolean }[];
-export const DEFAULT_LOCALE: Locale = (LOCALES.find((l) => l.default) ?? LOCALES[0]!).id;
+export const LOCALES: { id: Locale; label: string; intl: string }[] = shop.locales.map((l) => ({
+  ...l,
+  label: locales.find((x) => x.id === l.id)?.label ?? l.id,
+}));
+export const DEFAULT_LOCALE: Locale = LOCALES[0]!.id;
 export const isLocale = (value: unknown): value is Locale => LOCALES.some((l) => l.id === value);
-export const LOCALE_STORAGE_KEY = 'z-shopping:locale';
+export const LOCALE_STORAGE_KEY = 'shop:locale';
 
 /** Pick the right language from a localised value, falling back to the default language. */
 export function pick(value: Localized | undefined, locale: Locale): string {
@@ -44,18 +49,22 @@ export function createI18n(requested: Locale) {
   // Every amount follows the shopper's market: catalogue prices round to the
   // currency's step, order amounts convert exactly.
   const shown = pageCurrency();
-  const whole = money(settings.currency, 0);
-  const exact = money(settings.currency, 2);
+  const whole = money(shop.currency, 0);
+  const exact = money(shop.currency, 2);
   const shownWhole = money(shown, 0);
   const shownExact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown) });
   const shownCompact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown), notation: 'compact', maximumFractionDigits: 1 });
+  const charged = (amount: number) => (Number.isInteger(amount) ? whole : exact).format(amount);
   const lookup = (key: string) => messages[key] ?? fallback[key];
 
-  /** Translate a key. `{name}` placeholders are filled from vars; a numeric `count` picks the plural form. */
+  /**
+   * Translate a key. `{name}` placeholders are filled from vars, and `{shop}`
+   * always with the shop's name; a numeric `count` picks the plural form.
+   */
   function t(key: string, vars: Record<string, string | number> = {}): string {
     const form = typeof vars.count === 'number' ? lookup(`${key}.${plural.select(vars.count)}`) : undefined;
     const text = form ?? lookup(key) ?? lookup(`${key}.other`) ?? key;
-    return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
+    return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? (name === 'shop' ? shop.name : `{${name}}`)));
   }
 
   return {
@@ -67,8 +76,13 @@ export function createI18n(requested: Locale) {
     /** Same path in this language; `path` starts with "/". */
     href: (path = '/') => `/${locale}${path}`,
     /** Whole currency units, as the catalogue stores prices. */
-    price: (amount: number) =>
-      shown === settings.currency ? (Number.isInteger(amount) ? whole : exact).format(amount) : shownWhole.format(convertPrice(amount, shown)),
+    price: (amount: number) => {
+      if (shown === shop.currency) return charged(amount);
+      const value = convertPrice(amount, shown);
+      return (Number.isInteger(value) ? shownWhole : shownExact).format(value);
+    },
+    /** The same in the shop's own currency, when prices are shown in another: what is really charged. */
+    charged: (amount: number) => (shown === shop.currency ? undefined : charged(amount)),
     /** The currency catalogue prices are shown in on this page. */
     currency: shown,
     /** Cents of the base currency, as the order API stores totals, shown in the page's currency. */
@@ -76,6 +90,8 @@ export function createI18n(requested: Locale) {
       const value = convertAmount(amount / 100, shown);
       return Number.isInteger(value) ? shownWhole.format(value) : shownExact.format(value);
     },
+    /** An amount exactly as it is asked for, in the currency it is asked in. */
+    money: (amount: string, currency: string) => money(currency, /\.\d*[1-9]/.test(amount) ? 2 : 0).format(Number(amount)),
     /** Like cents, but short (XAF 115K, €1.2K), for chart labels where space is tight. */
     centsShort: (amount: number) => shownCompact.format(convertAmount(amount / 100, shown)),
     date: (iso: string, withTime = false) =>

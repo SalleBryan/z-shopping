@@ -2,9 +2,11 @@
 import { defineConfig } from 'astro/config';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
+import { SHOP_DIR, SHOP_ID, shop } from './shop.mjs';
 import { headInit } from './src/scripts/head-init.mjs';
 
 // Backend origins come from the same PUBLIC_* variables the islands read
@@ -39,12 +41,13 @@ const backendOrigins = [
  * exactly as the platform looks. Nothing of this reaches a production build.
  */
 const devPersonas = {
-  name: 'z-shopping-dev-personas',
+  name: 'dev-personas',
   hooks: {
     /** @param {{ command: string, injectRoute: (route: { pattern: string, entrypoint: string, prerender?: boolean }) => void, injectScript: (stage: 'page', content: string) => void }} options */
     'astro:config:setup': ({ command, injectRoute, injectScript }) => {
       if (command !== 'dev') return;
-      injectRoute({ pattern: '/__dev/cart.json', entrypoint: './src/dev/cart.json.ts' });
+      injectRoute({ pattern: '/__dev/persona.json', entrypoint: './src/dev/persona.json.ts' });
+      injectRoute({ pattern: '/__dev/pay', entrypoint: './src/dev/pay.astro' });
       injectScript('page', "import '/src/dev/persona-switch.ts';");
     },
   },
@@ -53,16 +56,20 @@ const devPersonas = {
 // The theme and market must apply before first paint, so BaseLayout inlines
 // this small script instead of loading it; its hash lets the CSP allow exactly it.
 /** @type {`sha256-${string}`} */
-const headInitHash = `sha256-${createHash('sha256').update(headInit).digest('base64')}`;
+const headInitHash = `sha256-${createHash('sha256').update(headInit(shop)).digest('base64')}`;
 
 // Static output: Amplify Hosting serves the built `dist/` folder.
 export default defineConfig({
-  site: 'https://z-shopping.example.com',
+  site: shop.url,
+  // Each shop has its own logos and files, and its own build cache.
+  publicDir: `./${SHOP_DIR}/public`,
+  cacheDir: `./node_modules/.astro/${SHOP_ID}`,
   integrations: [preact(), icon(), devPersonas],
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
     plugins: [tailwindcss()],
+    resolve: { alias: { '@shop': fileURLToPath(new URL(`./${SHOP_DIR}`, import.meta.url)) } },
   },
   security: {
     // Astro writes a <meta> Content-Security-Policy with hashes for every
