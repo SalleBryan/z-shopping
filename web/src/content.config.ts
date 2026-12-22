@@ -1,12 +1,13 @@
 import { defineCollection } from 'astro:content';
 import { file } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { SHOP_DIR } from '../shop.mjs';
 
-// All catalogue data lives in src/data/*.json, not in code, so it can later be
-// served by the backend and edited by staff. The backend seed script reads the
-// same files. Cross-references and translations are checked in src/lib/catalog.ts.
+// All catalogue data lives in JSON, not in code, so it can later be served by
+// the backend and edited by staff: the shop's own in src/shops/<shop>/, what
+// every shop shares in src/data/. The backend seed script reads the same files. Cross-references and translations are checked in src/lib/catalog.ts.
 const slug = z.string().regex(/^[a-z0-9-]+$/);
-/** Same text in every language, or one entry per language in src/data/locales.json. */
+/** Same text in every language, or one entry per language the shop offers. */
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
 
 const categories = defineCollection({
@@ -23,13 +24,13 @@ const categories = defineCollection({
 });
 
 const brands = defineCollection({
-  loader: file('src/data/brands.json'),
+  loader: file(`${SHOP_DIR}/brands.json`),
   schema: z.object({
     id: slug,
     name: z.string(),
     categories: z.array(slug).min(1),
     // The brand's own logo: from an Iconify set ("simple-icons:nike"), an official
-    // file in public/brands/, or the house emblem. A monogram only stands in
+    // file in the shop's public/brands/, or the house emblem. A monogram only stands in
     // until the brand's logo file is added.
     mark: z.union([
       z.object({ icon: z.string().regex(/^[a-z0-9-]+:[a-z0-9-]+$/) }),
@@ -44,7 +45,7 @@ const brands = defineCollection({
 });
 
 const products = defineCollection({
-  loader: file('src/data/products.json'),
+  loader: file(`${SHOP_DIR}/products.json`),
   schema: ({ image }) =>
     z.object({
       id: slug,
@@ -68,7 +69,7 @@ const products = defineCollection({
 
 // Build-time stock snapshot; the inventory service will publish the same shape.
 const availability = defineCollection({
-  loader: file('src/data/availability.json'),
+  loader: file(`${SHOP_DIR}/availability.json`),
   schema: z.object({
     id: slug,
     variants: z.array(z.object({ color: slug, size: z.string(), quantity: z.number().int().nonnegative() })),
@@ -76,7 +77,7 @@ const availability = defineCollection({
 });
 
 const merchandising = defineCollection({
-  loader: file('src/data/merchandising.json'),
+  loader: file(`${SHOP_DIR}/merchandising.json`),
   schema: ({ image }) =>
     z.object({
       id: z.literal('home'),
@@ -84,6 +85,8 @@ const merchandising = defineCollection({
       heroEyebrow: localized,
       heroImage: image(),
       heroAlt: localized,
+      // Which part of the photo stays in view when the frame is wider than it.
+      heroFocus: z.enum(['top', 'center', 'bottom']).default('center'),
       tiles: z.array(z.object({ category: slug, image: image(), alt: localized })).length(2),
       spotlight: slug,
       featuredTitle: localized,

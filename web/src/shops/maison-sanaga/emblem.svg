@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd9a8"/><stop offset=".5" stop-color="#c9a55c"/><stop offset="1" stop-color="#94743a"/></linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="46" fill="#0b2620" stroke="url(#brass)" stroke-width="2"/>
+  <circle cx="50" cy="50" r="40.5" fill="none" stroke="url(#brass)" stroke-width="1"/>
+  <!-- An S drawn as a river bending between its banks -->
+  <path d="M65 30C58 22 38 22 37 35C36 49 64 48 64 63C64 77 42 79 34 69" fill="none" stroke="url(#brass)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M73 38C68 48 77 56 74 67M27 34C24 45 33 52 27 62" fill="none" stroke="url(#brass)" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+</svg>

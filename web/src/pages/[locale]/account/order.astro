@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import OrderDetail from '@/components/islands/OrderDetail';
 import { iconBodies } from '@/lib/icon-body';
 import { LOCAL_CODE } from '@/lib/local-backend';
+import { paymentMethods } from '@/lib/payments';
 import { localeParams, useI18n } from '@/lib/page';
 import { getReorderFacts } from '@/lib/reorder';
 import { orderStatuses } from '@/lib/site-data';
@@ -11,9 +12,10 @@ import { orderStatuses } from '@/lib/site-data';
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
+const paymentIcons = iconBodies(paymentMethods.map((m) => m.icon));
 const facts = await getReorderFacts();
 ---
 
 <BaseLayout title={t('order.status')} noindex>
-  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} facts={facts} localCode={LOCAL_CODE} />
+  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} paymentIcons={paymentIcons} facts={facts} localCode={LOCAL_CODE} />
 </BaseLayout>

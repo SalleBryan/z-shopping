@@ -4,10 +4,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useStore } from '@nanostores/preact';
-import { accountBackend, AccountError, type Account, type AccountBackend, type Address, type Order } from '@/lib/account';
+import { accountBackend, AccountError, type Account, type AccountBackend, type Order } from '@/lib/account';
+import { cleanAddress, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
-import { orderStatuses, statusById } from '@/lib/site-data';
+import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { $cartCount } from '@/stores/cart';
 import { $favoriteCount } from '@/stores/favorites';
 import { $history, $historyOn, clearHistory, forgetView, setHistoryOn } from '@/stores/history';
@@ -20,12 +21,13 @@ import { haptic, Reveal, Switch } from './fields';
 import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, Button, Field, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
+import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
+import { Button, Field, LocalPreviewNotice, Notice, Spinner } from './ui';
 
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
 const FINAL_STEP = Math.max(...orderStatuses.map((s) => s.step));
-const STEPS = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
+const STEPS = orderSteps();
 
 function group(order: Order): Exclude<Filter, 'all'> {
   const step = statusById(order.status)?.step ?? 0;
@@ -197,7 +199,8 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const historyOn = useStore($historyOn);
   const [name, setName] = useState('');
   const [address, setAddress] = useState<Address>(emptyAddress());
-  const [errors, setErrors] = useState<Partial<Record<keyof Address, string>>>({});
+  const [errors, setErrors] = useState<AddressErrors>({});
+  const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -294,9 +297,10 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
     .slice(-5)
     .map((o) => ({ id: o.orderId, value: o.totalCents, display: i18n.centsShort(o.totalCents), label: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(o.createdAt)) }));
 
-  // Tier and style notes, from the rules in membership.json (see shopper-insights.ts).
+  // Tier and style notes, from the rules in shopper-insights.ts; no tier when the
+  // shop's plan leaves loyalty out.
   const profile = shopperInsights(list, pieces);
-  const tierLabel = l(profile.tier.label);
+  const tierLabel = l(profile.tier?.label);
   const tierTip = profile.next
     ? t('account.tier.next', { spent: cents(profile.spentCents), tier: l(profile.next.tier.label), left: cents(profile.next.remainingCents) })
     : t('account.tier.top', { spent: cents(profile.spentCents) });
@@ -376,12 +380,15 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <p class="flex items-center gap-2 font-display text-headline-m">
                 {greeting}
                 {first && <>, {first}</>}
-                <span tabIndex={0} data-tooltip={tierTip} class="text-brand">
-                  <SvgIcon name="verified-rounded" class="size-6" />
-                </span>
+                {profile.tier && (
+                  <span tabIndex={0} data-tooltip={tierTip} class="text-brand">
+                    <SvgIcon name="verified-rounded" class="size-6" />
+                  </span>
+                )}
               </p>
               <p class="text-body-m text-on-surface-variant">
-                {tierLabel} · {a ? `${a.city}, ` : ''}
+                {tierLabel && `${tierLabel} · `}
+                {a ? `${a.city}, ` : ''}
                 {country(shopCountry)}
               </p>
             </div>
@@ -395,9 +402,11 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
           </div>
 
           <ul class="flex flex-wrap justify-center gap-2" aria-label={t('account.tags')}>
-            <li tabIndex={0} data-tooltip={tierTip} class="animate-pop-in rounded-full bg-inverse-surface px-4 py-1.5 text-label-l font-medium text-inverse-on-surface">
-              {tierLabel}
-            </li>
+            {profile.tier && (
+              <li tabIndex={0} data-tooltip={tierTip} class="animate-pop-in rounded-full bg-inverse-surface px-4 py-1.5 text-label-l font-medium text-inverse-on-surface">
+                {tierLabel}
+              </li>
+            )}
             {notes.map((n, i) => (
               <li key={n.key} tabIndex={0} data-tooltip={n.tip} class="animate-pop-in rounded-full border border-outline-variant px-4 py-1.5 text-label-l text-on-surface" style={{ animationDelay: `${(i + 1) * 60}ms` }}>
                 {n.label}
@@ -435,22 +444,34 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <DetailRow
                 icon="location-on-outline-rounded"
                 label={t('account.address')}
-                value={a ? `${a.line1}, ${a.postalCode} ${a.city}` : t('account.noAddressShort')}
+                value={a ? addressText(a, i18n).slice(0, -1).join(', ') : t('account.noAddressShort')}
                 delay={220}
                 open={editing === 'address'}
-                action={pencil('address', () => setAddress(a ?? emptyAddress(account.name)))}
+                action={pencil('address', () => (setErrors({}), setAddress(a ?? emptyAddress(account.name))))}
               >
                 <form
                   class="flex flex-col gap-3 pt-1 pb-3"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const missing = missingAddressFields(address, i18n);
-                    setErrors(missing);
-                    if (Object.keys(missing).length === 0) void save({ address });
-                    else haptic([14, 50, 14]);
+                    const wrong = addressErrors(address, i18n);
+                    setErrors(wrong);
+                    if (Object.keys(wrong).length === 0) return void save({ address: cleanAddress(address) });
+                    setShake((n) => n + 1);
+                    haptic([14, 50, 14]);
+                    document.getElementById(`addr-${Object.keys(wrong)[0]}`)?.focus();
                   }}
                 >
-                  <AddressFields i18n={i18n} value={address} onChange={(next) => (setAddress(next), setErrors((e) => remainingErrors(e, next)))} errors={errors} />
+                  <AddressFields
+                    i18n={i18n}
+                    value={address}
+                    onChange={(next) => (setAddress(next), setErrors((e) => remainingErrors(e, next, i18n)))}
+                    errors={errors}
+                    shake={shake}
+                    onLeave={(k) => {
+                      const wrong = addressErrors(address, i18n)[k];
+                      if (wrong) setErrors((e) => ({ ...e, [k]: wrong }));
+                    }}
+                  />
                   {formButtons}
                 </form>
               </DetailRow>
@@ -520,7 +541,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <img src={heroPiece?.image ?? fallbackImage} alt={heroItem ? l(heroItem.name) : ''} class="size-full object-cover" />
             </div>
           )}
-          <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(22_17_12/0.55),transparent_28%,transparent_45%,rgb(22_17_12/0.9))]" />
+          <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--night)_55%,transparent),transparent_28%,transparent_45%,color-mix(in_srgb,var(--night)_90%,transparent))]" />
 
           <div class="flex justify-end">
             {list.length > 1 && (
@@ -610,7 +631,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
                   [
                     ['payments-outline-rounded', 'account.statsEmpty.spend'],
                     ['checkroom-rounded', 'account.statsEmpty.categories'],
-                    ['workspace-premium-outline-rounded', 'account.statsEmpty.tier'],
+                    ...(profile.next ? ([['workspace-premium-outline-rounded', 'account.statsEmpty.tier']] as const) : []),
                   ] as const
                 ).map(([icon, key], i) => (
                   <li key={key} class="flex animate-rise-in items-center gap-4 rounded-2xl border border-dashed border-white/20 p-4 text-body-m text-on-night/80" style={{ animationDelay: `${150 + i * 80}ms` }}>

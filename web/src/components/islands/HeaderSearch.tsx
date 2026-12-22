@@ -23,7 +23,7 @@ import { SvgIcon } from './SvgIcon';
 /** Where the page-first results come from. */
 export type SearchScope = { kind: 'none' } | { kind: 'cart' } | { kind: 'favorites' } | { kind: 'history' } | { kind: 'category'; id: string; label: string };
 
-const $recent = persistentAtom<string[]>('z-shopping:recent-searches', [], {
+const $recent = persistentAtom<string[]>('shop:recent-searches', [], {
   encode: JSON.stringify,
   decode: (v) => {
     try {

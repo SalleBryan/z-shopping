@@ -1,0 +1,30 @@
+{
+  "_comment": "Examples of finding the area an address is in and pricing delivery there. The site (delivery-areas.test.ts) and the order API (infra/tests/test_delivery.py) are both tested with them. quote: [area, price in whole units, days] or null when the shop does not deliver there that way.",
+  "rules": {
+    "methods": [{ "id": "home" }, { "id": "bus" }],
+    "areas": [
+      { "id": "capital", "countries": ["CM"], "cities": ["Yaoundé", "Mvog-Ada"], "methods": { "home": { "price": 1500, "freeOver": 50000, "days": [1, 1] } } },
+      { "id": "cameroon", "countries": ["CM"], "methods": { "bus": { "price": 3000, "days": [2, 4] } } },
+      { "id": "canaries", "countries": ["ES"], "postcodes": ["35", "38"], "methods": { "home": { "price": 22.5, "days": [6, 10] } } },
+      { "id": "highlands", "countries": ["GB"], "postcodes": ["IV", "KW1"], "methods": {} },
+      { "id": "hawaii", "countries": ["US"], "regions": ["HI", "AK"], "methods": { "home": { "price": 40, "days": [5, 9] } } },
+      { "id": "near", "countries": ["ES", "GB"], "methods": { "home": { "price": 9, "freeOver": 150, "days": [3, 5] } } },
+      { "id": "world", "countries": "*", "except": ["KP"], "methods": { "home": { "price": 35, "days": [5, 10] } } }
+    ]
+  },
+  "cases": [
+    { "why": "a city, however it is typed", "address": { "country": "CM", "city": " yaounde " }, "method": "home", "items": 20000, "quote": ["capital", 1500, [1, 1]] },
+    { "why": "punctuation in a city", "address": { "country": "CM", "city": "Mvog Ada" }, "method": "home", "items": 20000, "quote": ["capital", 1500, [1, 1]] },
+    { "why": "free from the threshold", "address": { "country": "CM", "city": "Yaoundé" }, "method": "home", "items": 50000, "quote": ["capital", 0, [1, 1]] },
+    { "why": "the rest of the country", "address": { "country": "CM", "city": "Garoua" }, "method": "bus", "items": 90000, "quote": ["cameroon", 3000, [2, 4]] },
+    { "why": "a method that area does not have", "address": { "country": "CM", "city": "Garoua" }, "method": "home", "items": 20000, "quote": null },
+    { "why": "a postcode area", "address": { "country": "ES", "city": "Arrecife", "postalCode": "35500" }, "method": "home", "items": 200, "quote": ["canaries", 22.5, [6, 10]] },
+    { "why": "outside the postcode area", "address": { "country": "ES", "city": "Madrid", "postalCode": "28013" }, "method": "home", "items": 149, "quote": ["near", 9, [3, 5]] },
+    { "why": "an area marked as not served", "address": { "country": "GB", "city": "Inverness", "postalCode": "IV1 1AA" }, "method": "home", "items": 20, "quote": null },
+    { "why": "a prefix across the space of a postcode", "address": { "country": "GB", "city": "Wick", "postalCode": "KW1 4AB" }, "method": "home", "items": 20, "quote": null },
+    { "why": "a region", "address": { "country": "US", "city": "Hilo", "region": "HI", "postalCode": "96720" }, "method": "home", "items": 20, "quote": ["hawaii", 40, [5, 9]] },
+    { "why": "anywhere else", "address": { "country": "JP", "city": "Osaka", "postalCode": "530-0001" }, "method": "home", "items": 900, "quote": ["world", 35, [5, 10]] },
+    { "why": "a city of the same name elsewhere", "address": { "country": "TD", "city": "Yaoundé" }, "method": "home", "items": 20, "quote": ["world", 35, [5, 10]] },
+    { "why": "a country left out of the rest of the world", "address": { "country": "KP", "city": "Pyongyang" }, "method": "home", "items": 20, "quote": null }
+  ]
+}

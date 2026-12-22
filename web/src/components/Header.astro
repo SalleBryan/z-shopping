@@ -10,7 +10,7 @@ import LanguageMenu from '@/components/LanguageMenu.astro';
 import Logo from '@/components/Logo.astro';
 import MobileMenu from '@/components/MobileMenu.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
-import { getCategories, getProducts } from '@/lib/catalog';
+import { getCategories, getProducts, sellsBrands } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
 interface Props {
@@ -45,7 +45,7 @@ const searchScope: SearchScope = /^\/(cart|checkout)\//.test(rest)
 const links = [
   ...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label), active: path.startsWith(href(`/shop/${c.id}`)) })),
   { href: href('/search/?tag=new'), label: t('nav.new'), active: false },
-  { href: href('/brands/'), label: t('nav.brands'), active: path.startsWith(href('/brands')) },
+  ...((await sellsBrands()) ? [{ href: href('/brands/'), label: t('nav.brands'), active: path.startsWith(href('/brands')) }] : []),
 ];
 // Phones (store header) keep only the essentials: the logo alone on the far
 // left, then search, bag, menu and the account last on the far right.

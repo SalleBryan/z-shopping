@@ -20,7 +20,8 @@ import 'aws-amplify/auth/enable-oauth-listener';
 import { Hub } from 'aws-amplify/utils';
 import { backend } from '@/lib/backend';
 import { LOCALES } from '@/lib/i18n';
-import { AccountError, isAddress, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { isAddress } from '@/lib/address';
 
 // Social sign-in returns to the sign-in page of the language it started in;
 // the stack registers every language's page as a callback URL.
@@ -134,6 +135,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (res.status === 404) throw new AccountError('order.error.not-found');
   if (res.status === 400) throw new AccountError('checkout.error.rejected');
+  if (res.status === 502) throw new AccountError('payment.error.provider');
   if (!res.ok) throw new AccountError('auth.error.generic');
   return (await res.json()) as T;
 }
@@ -177,6 +179,8 @@ const impl: AccountBackend = {
     throw e;
   }),
   placeOrder: (order) => api<Order>('/orders', { method: 'POST', body: JSON.stringify(order) }),
+  startPayment: (id, payment) => api<{ order: Order; url?: string }>(`/orders/${encodeURIComponent(id)}/payment`, { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
+  checkPayment: (id) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/payment`).then((r) => r.order),
 };
 
 export default impl;

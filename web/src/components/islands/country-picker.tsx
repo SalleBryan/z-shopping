@@ -34,7 +34,17 @@ const fold = (s: string, locale: string) => s.normalize('NFD').replace(/\p{M}/gu
  * panel or animated parent can clip it or paint over it; it opens upwards
  * when there is more room above.
  */
-export function CountryPicker({ i18n, value, onChange, label, hint }: { i18n: I18n; value: string; onChange: (code: string) => void; label: string; hint?: string }) {
+export function CountryPicker({ i18n, value, onChange, label, hint, codes = COUNTRIES, currencies = true }: {
+  i18n: I18n;
+  value: string;
+  onChange: (code: string) => void;
+  label: string;
+  hint?: string;
+  /** The countries to offer. */
+  codes?: string[];
+  /** Show each country's currency, where the choice decides it. */
+  currencies?: boolean;
+}) {
   const { t } = i18n;
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -50,10 +60,10 @@ export function CountryPicker({ i18n, value, onChange, label, hint }: { i18n: I1
 
   const options = useMemo(
     () =>
-      COUNTRIES.map((code) => ({ code, name: i18n.country(code), currency: ownCurrency(code) }))
+      codes.map((code) => ({ code, name: i18n.country(code), currency: ownCurrency(code) }))
         .filter((o) => o.name !== o.code)
         .sort((a, b) => a.name.localeCompare(b.name, i18n.intl)),
-    [i18n.intl],
+    [i18n.intl, codes],
   );
   const shown = useMemo(() => {
     const q = fold(query.trim(), i18n.intl);
@@ -163,7 +173,7 @@ export function CountryPicker({ i18n, value, onChange, label, hint }: { i18n: I1
         <span id={`${id}-value`} class="flex-1 truncate text-body-l text-on-surface">
           {current?.name ?? value}
         </span>
-        <span class="rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-m font-medium tracking-[0.12em] text-on-surface-variant">{currencyFor(value)}</span>
+        {currencies && <span class="rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-m font-medium tracking-[0.12em] text-on-surface-variant">{currencyFor(value)}</span>}
         <span class={`pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${open ? 'rotate-180' : ''}`}>
           <SvgIcon name="expand-more-rounded" class="size-5" />
         </span>
@@ -238,7 +248,7 @@ export function CountryPicker({ i18n, value, onChange, label, hint }: { i18n: I1
                     >
                       <Flag code={o.code} size="size-7" />
                       <span class="flex-1 truncate text-body-l">{o.name}</span>
-                      <span class="text-label-m tracking-[0.12em] text-on-surface-variant">{o.currency}</span>
+                      {currencies && <span class="text-label-m tracking-[0.12em] text-on-surface-variant">{o.currency}</span>}
                       <span class="grid size-5 place-items-center text-primary">{o.code === value && <SvgIcon name="check-rounded" class="size-5 animate-pop-in" />}</span>
                     </li>
                   ))}

@@ -15,7 +15,7 @@ import { getAvailability, getBrandMap, getCategory, getProducts } from '@/lib/ca
 import { LOCALES } from '@/lib/i18n';
 import { isSoldOut } from '@/lib/inventory';
 import { useI18n } from '@/lib/page';
-import { shippingMethods } from '@/lib/site-data';
+import DeliveryFacts from '@/components/islands/DeliveryFacts';
 
 export const getStaticPaths = (async () => {
   const products = await getProducts();
@@ -50,12 +50,6 @@ const details = [
   [t('product.sizes'), p.sizes.map(size).join(', ')],
 ];
 const sizeLabels = Object.fromEntries(p.sizes.map((s) => [s, size(s)]));
-// Delivery facts come from src/data/shipping.json: the fastest to the slowest
-// method, and the lowest free-delivery threshold any method offers.
-const fastest = Math.min(...shippingMethods.map((m) => m.days[0]));
-const slowest = Math.max(...shippingMethods.map((m) => m.days[1]));
-const freeOver = Math.min(...shippingMethods.map((m) => m.freeOver ?? Infinity));
-const [freeBefore, freeAfter] = t('product.freeOver', { amount: '{amount}' }).split('{amount}');
 const title = brand.house ? name : `${brand.name} ${name}`;
 const accordion = 'group border-b border-outline-variant/60';
 const summary = 'flex h-14 cursor-pointer list-none items-center justify-between gap-3 text-label-m tracking-[0.2em] uppercase [&::-webkit-details-marker]:hidden';
@@ -118,20 +112,10 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
         path={path}
       />
 
-      <!-- What to expect, from the shipping data -->
-      <ul class="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[1.5rem] bg-surface-container-low p-4 sm:grid-cols-2">
-        <li class="flex items-center gap-3">
-          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:local-shipping-outline-rounded" class="size-5" /></span>
-          <span class="text-body-m">{t('product.deliveryWindow', { from: fastest, to: slowest })}</span>
-        </li>
-        {
-          Number.isFinite(freeOver) && (
-            <li class="flex items-center gap-3">
-              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:redeem-rounded" class="size-5" /></span>
-              <span class="text-body-m">{freeBefore}<Price amount={freeOver} />{freeAfter}</span>
-            </li>
-          )
-        }
+      <!-- What to expect: delivery to the shopper's country, then what every order gets -->
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-[1.5rem] bg-surface-container-low p-4 sm:grid-cols-2">
+        <DeliveryFacts client:load locale={locale} view="glance" />
+        <ul class="contents">
         <li class="flex items-center gap-3">
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
           <span class="text-body-m">{t('product.packed')}</span>
@@ -140,7 +124,8 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:assignment-return-outline-rounded" class="size-5" /></span>
           <span class="text-body-m">{t('product.returnsNote')}</span>
         </li>
-      </ul>
+        </ul>
+      </div>
 
       <!-- Description, delivery and reviews -->
       <div class="flex flex-col border-t border-outline-variant/60">
@@ -162,16 +147,10 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
             {t('product.deliveryReturns')}
             <Icon name="material-symbols:add-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-open:rotate-45" />
           </summary>
-          <ul class="flex flex-col gap-3 pb-6 text-body-m text-on-surface-variant group-open:animate-rise-in">
-            {shippingMethods.map((m) => (
-              <li class="flex items-center justify-between gap-4">
-                <span>{l(m.label)}</span>
-                <span class="text-right">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
-              </li>
-            ))}
-            <li>{t('product.deliveryAtCheckout')}</li>
-            <li>{t('product.returnsNote')}</li>
-          </ul>
+          <div class="flex flex-col gap-3 pb-6 text-body-m text-on-surface-variant group-open:animate-rise-in">
+            <DeliveryFacts client:load locale={locale} view="methods" />
+            <p>{t('product.returnsNote')}</p>
+          </div>
         </details>
         <details class={accordion}>
           <summary class={summary}>

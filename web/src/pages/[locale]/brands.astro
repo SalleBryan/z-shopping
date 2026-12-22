@@ -4,10 +4,10 @@ import { Icon } from 'astro-icon/components';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageBanner from '@/components/PageBanner.astro';
 import { brandMarkSvg } from '@/lib/brand-marks';
-import { getBrands, getCategories, getProducts } from '@/lib/catalog';
+import { getBrands, getCategories, getProducts, sellsBrands } from '@/lib/catalog';
 import { localeParams, useI18n } from '@/lib/page';
 
-export const getStaticPaths = localeParams;
+export const getStaticPaths = async () => ((await sellsBrands()) ? localeParams() : []);
 const { t, l, href } = useI18n(Astro);
 const [brands, categories, products] = await Promise.all([getBrands(), getCategories(), getProducts()]);
 const stocked = (brandId: string, categoryId: string) =>

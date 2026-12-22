@@ -3,6 +3,7 @@
 // outputs. Without them, `astro dev` uses a local stand-in (src/lib/local-backend.ts)
 // and a production build shows accounts and checkout as unavailable.
 const env = import.meta.env;
+const list = (value = ''): string[] => value.split(',').map((s) => s.trim()).filter(Boolean);
 
 export const backend = {
   apiUrl: env.PUBLIC_API_URL?.replace(/\/$/, '') || undefined,
@@ -13,7 +14,9 @@ export const backend = {
   /** Cognito domain for social sign-in (the stack's AuthDomain output), e.g. z-shop.auth.eu-west-3.amazoncognito.com. */
   authDomain: env.PUBLIC_AUTH_DOMAIN || undefined,
   /** Social providers the user pool offers (the stack's AuthProviders output), comma-separated ids such as google,facebook. */
-  authProviders: (env.PUBLIC_AUTH_PROVIDERS ?? '').split(',').map((s: string) => s.trim()).filter(Boolean) as string[],
+  authProviders: list(env.PUBLIC_AUTH_PROVIDERS),
+  /** Payment companies the order API can use (the stack's PaymentProviders output), such as pawapay,stripe. */
+  paymentProviders: list(env.PUBLIC_PAYMENT_PROVIDERS),
 };
 
 export type BackendMode = 'aws' | 'local' | 'off';
