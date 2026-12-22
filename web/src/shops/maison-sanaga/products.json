@@ -1,0 +1,1199 @@
+[
+  {
+    "id": "jacquard-band-knit-polo",
+    "name": {
+      "en": "Jacquard Band Knit Polo",
+      "fr": "Polo en maille à bande jacquard"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 18500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A cream knit polo with a black geometric band across the chest.",
+      "fr": "Polo en maille crème, bande géométrique noire sur la poitrine."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "./assets/jacquard-band-knit-polo.jpg",
+        "alt": {
+          "en": "Jacquard Band Knit Polo",
+          "fr": "Polo en maille à bande jacquard"
+        }
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "tipped-johnny-collar-polo",
+    "name": {
+      "en": "Tipped Johnny Collar Polo",
+      "fr": "Polo col Johnny à liserés"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 17000,
+    "description": {
+      "en": "A ribbed knit polo with an open Johnny collar and contrast tipping.",
+      "fr": "Un polo en maille côtelée avec col Johnny ouvert et liserés contrastés."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe7d6"
+      },
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      },
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#fafafa"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-cream.png",
+        "alt": {
+          "en": "Cream ribbed knit polo with black tipping",
+          "fr": "Polo en maille côtelée crème à liserés noirs"
+        },
+        "color": "cream"
+      },
+      {
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-black.png",
+        "alt": {
+          "en": "Black ribbed knit polo with white tipping",
+          "fr": "Polo en maille côtelée noir à liserés blancs"
+        },
+        "color": "black"
+      },
+      {
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-white.png",
+        "alt": {
+          "en": "White knit polo with an open collar",
+          "fr": "Polo en maille blanc à col ouvert"
+        },
+        "color": "white"
+      }
+    ],
+    "pricePlaceholder": true,
+    "featured": true
+  },
+  {
+    "id": "textured-knit-polo",
+    "name": {
+      "en": "Textured Knit Polo",
+      "fr": "Polo en maille texturée"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 16500,
+    "description": {
+      "en": "A diamond-texture knit polo in white with a black collar.",
+      "fr": "Un polo en maille à motif losange, blanc avec col noir."
+    },
+    "colors": [
+      {
+        "id": "white",
+        "label": {
+          "en": "White",
+          "fr": "Blanc"
+        },
+        "hex": "#fafafa"
+      },
+      {
+        "id": "burgundy",
+        "label": {
+          "en": "Burgundy",
+          "fr": "Bordeaux"
+        },
+        "hex": "#6e1f24"
+      },
+      {
+        "id": "brown",
+        "label": {
+          "en": "Brown",
+          "fr": "Marron"
+        },
+        "hex": "#4a3a26"
+      },
+      {
+        "id": "beige",
+        "label": {
+          "en": "Beige",
+          "fr": "Beige"
+        },
+        "hex": "#c8b38c"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/textured-knit-polo.jpg",
+        "alt": {
+          "en": "White diamond-texture knit polo with a black collar",
+          "fr": "Polo blanc en maille losange à col noir"
+        }
+      },
+      {
+        "src": "../../assets/products/clothing/textured-knit-polo-burgundy-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Burgundy",
+          "fr": "Polo en maille texturée, Bordeaux"
+        },
+        "color": "burgundy"
+      },
+      {
+        "src": "../../assets/products/clothing/textured-knit-polo-brown-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Brown",
+          "fr": "Polo en maille texturée, Marron"
+        },
+        "color": "brown"
+      },
+      {
+        "src": "../../assets/products/clothing/textured-knit-polo-beige-1.jpg",
+        "alt": {
+          "en": "Textured Knit Polo, Beige",
+          "fr": "Polo en maille texturée, Beige"
+        },
+        "color": "beige"
+      },
+      {
+        "src": "../../assets/products/clothing/textured-knit-polo-beige-2.jpg",
+        "alt": {
+          "en": "Textured Knit Polo",
+          "fr": "Polo en maille texturée"
+        }
+      }
+    ],
+    "pricePlaceholder": true
+  },
+  {
+    "id": "heavyweight-oversized-tee",
+    "name": {
+      "en": "Heavyweight Oversized Tee",
+      "fr": "T-shirt oversize épais"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "t-shirts-polos",
+    "price": 9500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A boxy heavyweight cotton tee with dropped shoulders.",
+      "fr": "T-shirt ample en coton épais, épaules tombantes."
+    },
+    "colors": [
+      {
+        "id": "oat",
+        "label": {
+          "en": "Oat",
+          "fr": "Avoine"
+        },
+        "hex": "#e6dfd2"
+      },
+      {
+        "id": "red",
+        "label": {
+          "en": "Red",
+          "fr": "Rouge"
+        },
+        "hex": "#d0202a"
+      },
+      {
+        "id": "butter",
+        "label": {
+          "en": "Butter",
+          "fr": "Beurre"
+        },
+        "hex": "#f3e7a6"
+      },
+      {
+        "id": "tan",
+        "label": {
+          "en": "Tan",
+          "fr": "Camel"
+        },
+        "hex": "#a8673d"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-1.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Oat",
+          "fr": "T-shirt oversize épais, Avoine"
+        },
+        "color": "oat"
+      },
+      {
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-2.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Red",
+          "fr": "T-shirt oversize épais, Rouge"
+        },
+        "color": "red"
+      },
+      {
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-3.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Butter",
+          "fr": "T-shirt oversize épais, Beurre"
+        },
+        "color": "butter"
+      },
+      {
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-4.jpg",
+        "alt": {
+          "en": "Heavyweight Oversized Tee, Tan",
+          "fr": "T-shirt oversize épais, Camel"
+        },
+        "color": "tan"
+      }
+    ]
+  },
+  {
+    "id": "contrast-collar-cardigan",
+    "name": {
+      "en": "Contrast Collar Cardigan",
+      "fr": "Cardigan à col contrasté"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "knitwear",
+    "price": 24500,
+    "description": {
+      "en": "Navy knit cardigan with a cream collar and placket.",
+      "fr": "Cardigan en maille marine avec col et patte de boutonnage crème."
+    },
+    "colors": [
+      {
+        "id": "navy",
+        "label": {
+          "en": "Navy",
+          "fr": "Marine"
+        },
+        "hex": "#1c2233"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/contrast-collar-cardigan.jpg",
+        "alt": {
+          "en": "Navy knit cardigan with a cream collar",
+          "fr": "Cardigan en maille marine à col crème"
+        }
+      }
+    ],
+    "pricePlaceholder": true,
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "striped-knit-sweater",
+    "name": {
+      "en": "Striped Knit Sweater",
+      "fr": "Pull en maille rayé"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "knitwear",
+    "price": 19500,
+    "description": {
+      "en": "A chunky knit with soft pastel stripes.",
+      "fr": "Un pull en grosse maille aux rayures pastel douces."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Multi",
+          "fr": "Multicolore"
+        },
+        "hex": "#f3a9b6"
+      },
+      {
+        "id": "black-multi",
+        "label": {
+          "en": "Black Multi",
+          "fr": "Noir multicolore"
+        },
+        "hex": "#1a1a1a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/striped-knit-sweater.jpg",
+        "alt": {
+          "en": "Chunky knit sweater with pastel stripes",
+          "fr": "Pull en grosse maille à rayures pastel"
+        }
+      },
+      {
+        "src": "../../assets/products/clothing/striped-knit-sweater-black-multi-1.jpg",
+        "alt": {
+          "en": "Striped Knit Sweater, Black Multi",
+          "fr": "Pull en maille rayé, Noir multicolore"
+        },
+        "color": "black-multi"
+      }
+    ],
+    "pricePlaceholder": true
+  },
+  {
+    "id": "plaid-overshirt",
+    "name": {
+      "en": "Plaid Overshirt",
+      "fr": "Surchemise à carreaux"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "shirts",
+    "price": 21000,
+    "description": {
+      "en": "A brushed black and white plaid overshirt to layer over anything.",
+      "fr": "Une surchemise à carreaux noirs et blancs brossée, à superposer sur tout."
+    },
+    "colors": [
+      {
+        "id": "black-white",
+        "label": {
+          "en": "Black / White",
+          "fr": "Noir / Blanc"
+        },
+        "hex": "#2a2a2a"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/plaid-overshirt-1.jpg",
+        "alt": {
+          "en": "Black and white plaid overshirt on a hanger",
+          "fr": "Surchemise à carreaux noirs et blancs sur un cintre"
+        }
+      },
+      {
+        "src": "../../assets/products/clothing/plaid-overshirt-2.jpg",
+        "alt": {
+          "en": "Plaid overshirt worn open over a white tee",
+          "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
+        }
+      },
+      {
+        "src": "../../assets/products/clothing/plaid-overshirt-3.jpg",
+        "alt": {
+          "en": "Plaid overshirt laid flat",
+          "fr": "Surchemise à carreaux posée à plat"
+        }
+      },
+      {
+        "src": "../../assets/products/clothing/plaid-overshirt-extra-4.jpg",
+        "alt": {
+          "en": "Plaid Overshirt",
+          "fr": "Surchemise à carreaux"
+        }
+      }
+    ],
+    "pricePlaceholder": true
+  },
+  {
+    "id": "square-neck-crop-top",
+    "name": {
+      "en": "Square Neck Crop Top",
+      "fr": "Top court à col carré"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "tops",
+    "price": 8500,
+    "description": {
+      "en": "Fitted black long-sleeve top with a square neckline.",
+      "fr": "Top noir ajusté à manches longues et encolure carrée."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#111111"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/square-neck-crop-top.jpg",
+        "alt": {
+          "en": "Black long-sleeve square neck crop top",
+          "fr": "Top court noir à manches longues et col carré"
+        }
+      }
+    ],
+    "pricePlaceholder": true,
+    "tag": "new"
+  },
+  {
+    "id": "check-tailored-trousers",
+    "name": {
+      "en": "Check Tailored Trousers",
+      "fr": "Pantalon tailleur à carreaux"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "trousers-shorts",
+    "price": 17500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Slim tailored trousers in bold checks.",
+      "fr": "Pantalon tailleur slim à carreaux affirmés."
+    },
+    "colors": [
+      {
+        "id": "grey-check",
+        "label": {
+          "en": "Grey Check",
+          "fr": "Carreaux gris"
+        },
+        "hex": "#a3a3a3"
+      },
+      {
+        "id": "black-check",
+        "label": {
+          "en": "Black Check",
+          "fr": "Carreaux noirs"
+        },
+        "hex": "#2a2a2a"
+      },
+      {
+        "id": "red-tartan",
+        "label": {
+          "en": "Red Tartan",
+          "fr": "Tartan rouge"
+        },
+        "hex": "#a3263a"
+      },
+      {
+        "id": "brown-check",
+        "label": {
+          "en": "Brown Check",
+          "fr": "Carreaux marron"
+        },
+        "hex": "#4a3a2e"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/check-tailored-trousers-1.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Grey Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux gris"
+        },
+        "color": "grey-check"
+      },
+      {
+        "src": "../../assets/products/clothing/check-tailored-trousers-2.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Black Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
+        },
+        "color": "black-check"
+      },
+      {
+        "src": "../../assets/products/clothing/check-tailored-trousers-3.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Black Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
+        },
+        "color": "black-check"
+      },
+      {
+        "src": "../../assets/products/clothing/check-tailored-trousers-4.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Red Tartan",
+          "fr": "Pantalon tailleur à carreaux, Tartan rouge"
+        },
+        "color": "red-tartan"
+      },
+      {
+        "src": "../../assets/products/clothing/check-tailored-trousers-5.jpg",
+        "alt": {
+          "en": "Check Tailored Trousers, Brown Check",
+          "fr": "Pantalon tailleur à carreaux, Carreaux marron"
+        },
+        "color": "brown-check"
+      }
+    ]
+  },
+  {
+    "id": "lounge-sweat-set-grey",
+    "name": {
+      "en": "Lounge Sweat Set",
+      "fr": "Ensemble molleton détente"
+    },
+    "brand": "maison-sanaga",
+    "category": "clothing",
+    "subcategory": "sets",
+    "price": 26000,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A grey crew-neck sweatshirt and matching joggers.",
+      "fr": "Sweat col rond gris et jogging assorti."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#8d8780"
+      }
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/clothing/lounge-sweat-set-grey-1.jpg",
+        "alt": {
+          "en": "Lounge Sweat Set",
+          "fr": "Ensemble molleton détente"
+        }
+      }
+    ]
+  },
+  {
+    "id": "woven-rope-tote",
+    "name": {
+      "en": "Woven Rope Tote",
+      "fr": "Cabas tressé à anses en corde"
+    },
+    "brand": "maison-sanaga",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 22000,
+    "description": {
+      "en": "A roomy woven tote with thick rope handles.",
+      "fr": "Un cabas tressé spacieux avec d'épaisses anses en corde."
+    },
+    "colors": [
+      {
+        "id": "cream",
+        "label": {
+          "en": "Cream",
+          "fr": "Crème"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/bags/woven-rope-tote-1.jpg",
+        "alt": {
+          "en": "Cream woven tote bag with rope handles",
+          "fr": "Cabas tressé crème à anses en corde"
+        }
+      },
+      {
+        "src": "../../assets/products/bags/woven-rope-tote-2.jpg",
+        "alt": {
+          "en": "Woven rope tote carried by hand",
+          "fr": "Cabas tressé à anses en corde porté à la main"
+        }
+      }
+    ],
+    "pricePlaceholder": true,
+    "featured": true
+  },
+  {
+    "id": "woven-rope-tote-tan",
+    "name": {
+      "en": "Woven Rope Tote, Tan Trim",
+      "fr": "Cabas tressé, finitions fauves"
+    },
+    "brand": "maison-sanaga",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 22000,
+    "description": {
+      "en": "The woven rope tote with tan leather-look trim.",
+      "fr": "Le cabas tressé à anses en corde, avec des finitions effet cuir fauve."
+    },
+    "colors": [
+      {
+        "id": "cream-tan",
+        "label": {
+          "en": "Cream / Tan",
+          "fr": "Crème / Fauve"
+        },
+        "hex": "#c58e5b"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/bags/woven-rope-tote-tan.jpg",
+        "alt": {
+          "en": "Woven tote with tan trim and rope handles",
+          "fr": "Cabas tressé à finitions fauves et anses en corde"
+        }
+      }
+    ],
+    "pricePlaceholder": true
+  },
+  {
+    "id": "woven-crossbody",
+    "name": {
+      "en": "Woven Crossbody",
+      "fr": "Sac bandoulière tressé"
+    },
+    "brand": "maison-sanaga",
+    "category": "bags",
+    "subcategory": "crossbody",
+    "price": 18000,
+    "description": {
+      "en": "A compact woven crossbody with black trim and rope handles.",
+      "fr": "Un sac bandoulière tressé compact, finitions noires et anses en corde."
+    },
+    "colors": [
+      {
+        "id": "cream-black",
+        "label": {
+          "en": "Cream / Black",
+          "fr": "Crème / Noir"
+        },
+        "hex": "#efe6d2"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/bags/woven-crossbody.webp",
+        "alt": {
+          "en": "Cream and black woven crossbody bag",
+          "fr": "Sac bandoulière tressé crème et noir"
+        }
+      }
+    ],
+    "pricePlaceholder": true,
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "iridescent-cloud-tote",
+    "name": {
+      "en": "Iridescent Tote with Cloud Charm",
+      "fr": "Cabas irisé et breloque nuage"
+    },
+    "brand": "maison-sanaga",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 19500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A pearly iridescent tote with leather handles and a fluffy cloud charm.",
+      "fr": "Cabas irisé nacré, anses en cuir et breloque nuage duveteuse."
+    },
+    "colors": [
+      {
+        "id": "iridescent",
+        "label": {
+          "en": "Iridescent",
+          "fr": "Irisé"
+        },
+        "hex": "#e9e3ef"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/bags/iridescent-cloud-tote-1.jpg",
+        "alt": {
+          "en": "Iridescent Tote with Cloud Charm",
+          "fr": "Cabas irisé et breloque nuage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "butterfly-mesh-tote",
+    "name": {
+      "en": "Butterfly Mesh Tote",
+      "fr": "Cabas en maille papillon"
+    },
+    "brand": "maison-sanaga",
+    "category": "bags",
+    "subcategory": "totes",
+    "price": 16000,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A sheer grey mesh tote finished with a silver butterfly.",
+      "fr": "Cabas en maille grise transparente, papillon argenté."
+    },
+    "colors": [
+      {
+        "id": "grey",
+        "label": {
+          "en": "Grey",
+          "fr": "Gris"
+        },
+        "hex": "#b7bcc3"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/bags/butterfly-mesh-tote-1.jpg",
+        "alt": {
+          "en": "Butterfly Mesh Tote",
+          "fr": "Cabas en maille papillon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pearl-coin-bracelet-stack",
+    "name": {
+      "en": "Pearl and Coin Bracelet Stack",
+      "fr": "Ensemble bracelets perles et médaille"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 9500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Pearls, curb chain and a coin pendant on a toggle clasp.",
+      "fr": "Perles, gourmette et médaille sur fermoir à bâtonnet."
+    },
+    "colors": [
+      {
+        "id": "gold-pearl",
+        "label": {
+          "en": "Gold / Pearl",
+          "fr": "Or / Perle"
+        },
+        "hex": "#e9dcc0"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/pearl-coin-bracelet-stack-1.jpg",
+        "alt": {
+          "en": "Pearl and Coin Bracelet Stack",
+          "fr": "Ensemble bracelets perles et médaille"
+        }
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "sparkle-bangle-stack",
+    "name": {
+      "en": "Sparkle Bangle Stack",
+      "fr": "Ensemble de joncs scintillants"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 9000,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Herringbone, rhinestone and textured gold-tone bracelets.",
+      "fr": "Bracelets dorés à chevrons, strass et texturés."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/sparkle-bangle-stack-1.jpg",
+        "alt": {
+          "en": "Sparkle Bangle Stack",
+          "fr": "Ensemble de joncs scintillants"
+        }
+      }
+    ]
+  },
+  {
+    "id": "heart-chain-bracelet-stack",
+    "name": {
+      "en": "Heart Chain Bracelet Stack",
+      "fr": "Ensemble de bracelets chaîne cœur"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 8500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Four gold-tone chain bracelets with a heart charm.",
+      "fr": "Quatre bracelets chaîne dorés avec breloque cœur."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/heart-chain-bracelet-stack-1.jpg",
+        "alt": {
+          "en": "Heart Chain Bracelet Stack",
+          "fr": "Ensemble de bracelets chaîne cœur"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gold-ring-set",
+    "name": {
+      "en": "Gold Ring Set",
+      "fr": "Ensemble de bagues dorées"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "rings",
+    "price": 6500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A set of stacking gold-tone rings in mixed widths.",
+      "fr": "Un ensemble de bagues dorées empilables de largeurs variées."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/gold-ring-set-1.jpg",
+        "alt": {
+          "en": "Gold Ring Set",
+          "fr": "Ensemble de bagues dorées"
+        }
+      }
+    ],
+    "featured": true
+  },
+  {
+    "id": "puffy-heart-pendant",
+    "name": {
+      "en": "Puffy Heart Pendant",
+      "fr": "Pendentif cœur bombé"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "necklaces",
+    "price": 7500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A polished gold-tone puffy heart on a fine chain.",
+      "fr": "Un cœur bombé doré poli sur une chaîne fine."
+    },
+    "colors": [
+      {
+        "id": "gold",
+        "label": {
+          "en": "Gold",
+          "fr": "Or"
+        },
+        "hex": "#d4af37"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-1.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      },
+      {
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-2.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      },
+      {
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-3.jpg",
+        "alt": {
+          "en": "Puffy Heart Pendant",
+          "fr": "Pendentif cœur bombé"
+        }
+      }
+    ],
+    "featured": true,
+    "tag": "new"
+  },
+  {
+    "id": "crystal-cross-pendant",
+    "name": {
+      "en": "Crystal Cross Pendant",
+      "fr": "Pendentif croix en cristal"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "necklaces",
+    "price": 8000,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A crystal-set cross pendant in four colours.",
+      "fr": "Pendentif croix serti de cristaux, en quatre coloris."
+    },
+    "colors": [
+      {
+        "id": "multi",
+        "label": {
+          "en": "Assorted",
+          "fr": "Assortis"
+        },
+        "hex": "#c0c0c0"
+      },
+      {
+        "id": "pink",
+        "label": {
+          "en": "Pink",
+          "fr": "Rose"
+        },
+        "hex": "#e3a1b5"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/crystal-cross-pendant-1.jpg",
+        "alt": {
+          "en": "Crystal Cross Pendant, Assorted",
+          "fr": "Pendentif croix en cristal, Assortis"
+        },
+        "color": "multi"
+      },
+      {
+        "src": "../../assets/products/jewellery/crystal-cross-pendant-2.jpg",
+        "alt": {
+          "en": "Crystal Cross Pendant, Pink",
+          "fr": "Pendentif croix en cristal, Rose"
+        },
+        "color": "pink"
+      }
+    ]
+  },
+  {
+    "id": "black-bead-bow-bracelet",
+    "name": {
+      "en": "Black Bead Bow Bracelet",
+      "fr": "Bracelet perles noires à nœud"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "bracelets",
+    "price": 5500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "Black and crystal beads with a satin bow and tree-of-life heart.",
+      "fr": "Perles noires et cristal, nœud satiné et cœur arbre de vie."
+    },
+    "colors": [
+      {
+        "id": "black",
+        "label": {
+          "en": "Black",
+          "fr": "Noir"
+        },
+        "hex": "#151515"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/black-bead-bow-bracelet-1.jpg",
+        "alt": {
+          "en": "Black Bead Bow Bracelet",
+          "fr": "Bracelet perles noires à nœud"
+        }
+      }
+    ]
+  },
+  {
+    "id": "rhinestone-layered-necklace-set",
+    "name": {
+      "en": "Rhinestone Layered Necklace Set",
+      "fr": "Parure collier strass multirangs"
+    },
+    "brand": "maison-sanaga",
+    "category": "jewellery",
+    "subcategory": "jewellery-sets",
+    "price": 14500,
+    "pricePlaceholder": true,
+    "description": {
+      "en": "A three-row rhinestone necklace with matching bracelet and earrings.",
+      "fr": "Collier strass à trois rangs, bracelet et boucles assortis."
+    },
+    "colors": [
+      {
+        "id": "silver",
+        "label": {
+          "en": "Silver",
+          "fr": "Argent"
+        },
+        "hex": "#d9d9d9"
+      }
+    ],
+    "sizes": [
+      "one-size"
+    ],
+    "images": [
+      {
+        "src": "../../assets/products/jewellery/rhinestone-layered-necklace-set-1.jpg",
+        "alt": {
+          "en": "Rhinestone Layered Necklace Set",
+          "fr": "Parure collier strass multirangs"
+        }
+      }
+    ]
+  }
+]

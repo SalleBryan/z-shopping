@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_LIVE_STOCK?: string;
   readonly PUBLIC_AUTH_DOMAIN?: string;
   readonly PUBLIC_AUTH_PROVIDERS?: string;
+  readonly PUBLIC_PAYMENT_PROVIDERS?: string;
 }
 
 interface ImportMeta {

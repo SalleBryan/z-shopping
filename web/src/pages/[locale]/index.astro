@@ -59,9 +59,9 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
         sizes="(min-width: 1024px) 58vw, 100vw"
         loading="eager"
         fetchpriority="high"
-        class="lux-hero-photo absolute inset-0 -z-10 size-full object-cover"
+        class:list={['lux-hero-photo absolute inset-0 -z-10 size-full object-cover', { top: 'object-top', center: 'object-center', bottom: 'object-bottom' }[home.heroFocus]]}
       />
-      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(22_17_12/0.85),rgb(22_17_12/0.35)_45%,transparent_70%)]"></div>
+      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--night)_85%,transparent),color-mix(in_srgb,var(--night)_35%,transparent)_45%,transparent_70%)]"></div>
       <div class="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 sm:max-w-xl sm:p-9">
         <p class="flex animate-rise-in items-center gap-3 text-label-m tracking-[0.28em] uppercase">
           <span aria-hidden="true" class="lux-banner-rule h-px w-10 bg-current opacity-70"></span>
@@ -92,7 +92,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
               sizes="(min-width: 1024px) 21vw, 50vw"
               class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-(--ease-effects) group-hover:scale-105"
             />
-            <span aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(22_17_12/0.75),transparent_60%)]"></span>
+            <span aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--night)_75%,transparent),transparent_60%)]"></span>
             <span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 sm:p-5">
               <span class="flex min-w-0 flex-col">
                 <span class="truncate font-display text-headline-s">{l(tile.category.label)}</span>
@@ -124,7 +124,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
           <span class="line-clamp-2 text-body-m text-on-night/70">{l(spotlight.description)}</span>
         </span>
         <span class="flex flex-wrap items-center justify-between gap-2">
-          <Price amount={spotlight.price} class="font-display text-headline-m" />
+          <Price amount={spotlight.price} class="font-display text-title-l sm:text-headline-m" />
           <span class="inline-flex items-center gap-1.5 text-label-m tracking-[0.16em] uppercase">
             {t('home.shopNow')}
             <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
@@ -137,7 +137,8 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
   <!-- Shop by department: round photos, like the banner peeks -->
   <nav aria-labelledby="departments-title" class="reveal flex flex-col gap-5 pt-4">
     <h2 id="departments-title" class="px-1 font-display text-display-s leading-none">{t('home.departments')}</h2>
-    <ul class="scroll-row -mx-3 flex gap-5 overflow-x-auto px-3 py-2 sm:mx-0 sm:px-1 md:gap-8 lg:justify-between">
+    <!-- A full set of departments spans the row; a few keep together at its start -->
+    <ul class:list={['scroll-row -mx-3 flex gap-5 overflow-x-auto px-3 py-2 sm:mx-0 sm:px-1 md:gap-8', departments.length > 4 ? 'lg:justify-between' : 'lg:gap-14']}>
       {
         departments.map(({ category, count: n, cover }) => (
           <li class="shrink-0">
@@ -160,7 +161,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
     {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
   </Carousel>
 
-  <BrandPromo brands={brands} />
+  {brands.length > 0 && <BrandPromo brands={brands} />}
 
   <!-- Editorial: three larger pieces with their stories -->
   <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-5 pt-2">

@@ -9,7 +9,7 @@
     "tiles": [
       {
         "category": "bags",
-        "image": "../assets/editorial/bags-feature.jpg",
+        "image": "../../assets/editorial/bags-feature.jpg",
         "alt": {
           "en": "Cream woven tote bag with rope handles",
           "fr": "Cabas tressé crème à anses en corde"
@@ -17,14 +17,14 @@
       },
       {
         "category": "clothing",
-        "image": "../assets/products/clothing/plaid-overshirt-2.jpg",
+        "image": "../../assets/products/clothing/plaid-overshirt-2.jpg",
         "alt": {
           "en": "Plaid overshirt worn open over a white tee",
           "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
         }
       }
     ],
-    "heroImage": "../assets/editorial/hero-sneakers.jpg",
+    "heroImage": "../../assets/editorial/hero-sneakers.jpg",
     "heroAlt": {
       "en": "Olive and white low-top sneakers being worn",
       "fr": "Baskets basses olive et blanches portées"

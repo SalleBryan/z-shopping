@@ -8,7 +8,7 @@ export interface Session {
   picture?: string;
 }
 
-export const $session = persistentAtom<Session | null>('z-shopping:session', null, {
+export const $session = persistentAtom<Session | null>('shop:session', null, {
   encode: JSON.stringify,
   decode: (raw) => {
     try {
