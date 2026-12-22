@@ -40,17 +40,6 @@ def shop_data(shop: str, name: str) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def delivery_environment(shop: str) -> dict[str, str]:
-    methods = shop_data(shop, "shipping.json")
-    settings = shop_data(shop, "shop.json")
-    # Only what pricing needs; labels stay in the web app.
-    slim = [{k: m[k] for k in ("id", "price", "freeOver") if k in m} for m in methods]
-    return {
-        "SHIPPING_METHODS": json.dumps(slim, separators=(",", ":")),
-        "SHIP_TO_COUNTRIES": json.dumps(settings["shipToCountries"], separators=(",", ":")),
-    }
-
-
 # Client secrets for social sign-in live in Secrets Manager under these names,
 # after the shop's id (z-shopping/google-client-secret), created by hand before
 # deploying; they never appear in this repository.
@@ -102,6 +91,7 @@ class BackendStack(Stack):
         shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None, **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
 
         # Data. Encrypted at rest by default; point-in-time recovery for mistakes.
         products = dynamodb.TableV2(
@@ -173,13 +163,18 @@ class BackendStack(Stack):
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
         orders_fn = python_function(
             "OrdersFunction", "orders.handler",
-            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, **delivery_environment(shop)},
+            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name},
         )
         orders_fn.add_layers(lambda_.LayerVersion(
             self, "AddressRules",
             # Lands at /opt/formats.json; the other files there are only for the site.
             code=lambda_.Code.from_asset(str(ADDRESS_RULES), exclude=["*", "!formats.json"]),
             description="Address and phone rules by country",
+        ), lambda_.LayerVersion(
+            self, "DeliveryRules",
+            # Lands at /opt/shipping.json; the rest of the folder is for the site.
+            code=lambda_.Code.from_asset(str(SHOPS / shop), exclude=["*", "!shipping.json"]),
+            description=f"Where {shop} delivers and for how much",
         ))
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)

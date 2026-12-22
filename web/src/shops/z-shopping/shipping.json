@@ -1,17 +1,18 @@
-[
-  {
-    "id": "standard",
-    "icon": "local-shipping-outline-rounded",
-    "label": { "en": "Standard delivery", "fr": "Livraison standard" },
-    "price": 6,
-    "freeOver": 150,
-    "days": [3, 5]
-  },
-  {
-    "id": "express",
-    "icon": "bolt-outline-rounded",
-    "label": { "en": "Express delivery", "fr": "Livraison express" },
-    "price": 15,
-    "days": [1, 2]
-  }
-]
+{
+  "_comment": "Where the shop delivers, how and for how much, in the shop's currency; days are working days after payment. An address belongs to the first area that covers it, so narrow areas come before wide ones. See \"Delivery areas\" in the README. EU rules forbid sending luxury goods to Russia, Belarus and North Korea; check the current list before trading. The other exceptions have nobody to deliver to.",
+  "methods": [
+    { "id": "standard", "icon": "local-shipping-outline-rounded", "label": { "en": "Standard delivery", "fr": "Livraison standard" } },
+    { "id": "express", "icon": "bolt-outline-rounded", "label": { "en": "Express delivery", "fr": "Livraison express" } }
+  ],
+  "areas": [
+    { "id": "corsica", "countries": ["FR"], "postcodes": ["20"], "methods": { "standard": { "price": 9, "freeOver": 150, "days": [4, 6] } } },
+    { "id": "france", "countries": ["FR", "MC"], "methods": { "standard": { "price": 6, "freeOver": 150, "days": [3, 5] }, "express": { "price": 15, "days": [1, 2] } } },
+    { "id": "canaries", "countries": ["ES"], "postcodes": ["35", "38", "51", "52"], "methods": { "standard": { "price": 24, "days": [6, 10] } } },
+    { "id": "neighbours", "countries": ["BE", "LU", "DE", "NL", "ES", "IT"], "methods": { "standard": { "price": 9, "freeOver": 200, "days": [3, 6] }, "express": { "price": 22, "days": [1, 3] } } },
+    { "id": "europe", "countries": ["AT", "BG", "CY", "CZ", "DK", "EE", "FI", "GR", "HR", "HU", "IE", "LT", "LV", "MT", "PL", "PT", "RO", "SE", "SI", "SK"], "methods": { "standard": { "price": 14, "freeOver": 250, "days": [4, 8] }, "express": { "price": 29, "days": [2, 4] } } },
+    { "id": "beyond-eu", "countries": ["GB", "CH", "NO", "IS", "LI"], "methods": { "standard": { "price": 18, "freeOver": 300, "days": [4, 8] }, "express": { "price": 35, "days": [2, 4] } } },
+    { "id": "cameroon-cities", "countries": ["CM"], "cities": ["Douala", "Yaoundé"], "methods": { "standard": { "price": 25, "freeOver": 400, "days": [6, 9] }, "express": { "price": 45, "days": [3, 5] } } },
+    { "id": "cameroon", "countries": ["CM"], "methods": { "standard": { "price": 32, "freeOver": 400, "days": [8, 12] } } },
+    { "id": "world", "countries": "*", "except": ["AQ", "BV", "BY", "GS", "HM", "KP", "PN", "RU", "TF", "UM"], "methods": { "standard": { "price": 35, "freeOver": 500, "days": [7, 14] }, "express": { "price": 60, "days": [4, 7] } } }
+  ]
+}

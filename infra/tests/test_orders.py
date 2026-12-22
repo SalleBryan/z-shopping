@@ -12,11 +12,12 @@ CATALOGUE = {
     "tote": {"id": "tote", "name": "Tote", "price_cents": Decimal(4500), "currency": "EUR",
              "sizes": ["one-size"], "colors": [{"id": "cream", "label": {"en": "Cream"}, "hex": "#eeeeee"}]},
 }
-METHODS = {
-    "standard": {"id": "standard", "price": 6, "freeOver": 150, "days": [3, 5]},
-    "express": {"id": "express", "price": 15, "days": [1, 2]},
+RULES = {
+    "areas": [{"id": "near", "countries": ["FR", "BE"], "methods": {
+        "standard": {"price": 6, "freeOver": 150, "days": [3, 5]},
+        "express": {"price": 15, "days": [1, 2]},
+    }}],
 }
-COUNTRIES = {"FR", "BE"}
 ADDRESS = {"name": "Camille Test", "line1": "12 rue de la Paix", "city": "Paris", "postalCode": "75002", "country": "FR"}
 
 
@@ -33,7 +34,7 @@ def body(items=None, method="express", address=None, **extra):
 
 
 def build(payload):
-    return orders.build_order(payload, lookup, METHODS, COUNTRIES)
+    return orders.build_order(payload, lookup, RULES)
 
 
 def test_prices_come_from_the_catalogue_not_the_request():
@@ -57,7 +58,7 @@ def test_delivery_is_free_over_the_methods_threshold():
 
 def test_address_and_method_are_kept_and_trimmed():
     order = build(body(address=ADDRESS | {"line1": "  12 rue de la Paix  ", "phone": ""}, locale="fr"))
-    assert order["shipping"] == {"method": "express", "address": ADDRESS}
+    assert order["shipping"] == {"method": "express", "area": "near", "days": [1, 2], "address": ADDRESS}
     assert order["locale"] == "fr"
 
 
@@ -65,6 +66,7 @@ def test_address_and_method_are_kept_and_trimmed():
     "payload",
     [
         body(method="drone"),
+        body(method=None),
         body(address=ADDRESS | {"country": "US"}),
         body(address=ADDRESS | {"country": "fr"}),
         body(address={k: v for k, v in ADDRESS.items() if k != "city"}),
@@ -137,8 +139,7 @@ def orders_table(monkeypatch):
     monkeypatch.setenv("PRODUCTS_TABLE", "products")
     monkeypatch.setattr(orders, "_resource", lambda: FakeResource(table))
     monkeypatch.setattr(orders, "_lookup_products", lookup)
-    monkeypatch.setenv("SHIPPING_METHODS", json.dumps(list(METHODS.values())))
-    monkeypatch.setenv("SHIP_TO_COUNTRIES", json.dumps(sorted(COUNTRIES)))
+    monkeypatch.setattr(orders, "delivery_rules", lambda: RULES)
     return table
 
 

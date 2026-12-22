@@ -1,17 +1,12 @@
-[
-  {
-    "id": "standard",
-    "icon": "local-shipping-outline-rounded",
-    "label": { "fr": "Livraison en ville", "en": "City delivery" },
-    "price": 1500,
-    "freeOver": 50000,
-    "days": [1, 2]
-  },
-  {
-    "id": "intercity",
-    "icon": "directions-bus-outline-rounded",
-    "label": { "fr": "Expédition par agence de voyage", "en": "Shipping by travel agency" },
-    "price": 3000,
-    "days": [2, 4]
-  }
-]
+{
+  "_comment": "Where the shop delivers, how and for how much, in the shop's currency; days are working days after payment. An address belongs to the first area that covers it, so narrow areas come before wide ones. See \"Delivery areas\" in the README.",
+  "methods": [
+    { "id": "standard", "icon": "local-shipping-outline-rounded", "label": { "fr": "Livraison en ville", "en": "City delivery" } },
+    { "id": "intercity", "icon": "directions-bus-outline-rounded", "label": { "fr": "Expédition par agence de voyage", "en": "Shipping by travel agency" } }
+  ],
+  "areas": [
+    { "id": "douala", "countries": ["CM"], "cities": ["Douala"], "methods": { "standard": { "price": 1500, "freeOver": 50000, "days": [1, 2] } } },
+    { "id": "yaounde", "countries": ["CM"], "cities": ["Yaoundé"], "methods": { "standard": { "price": 2500, "freeOver": 75000, "days": [2, 3] }, "intercity": { "price": 2000, "days": [1, 2] } } },
+    { "id": "cameroon", "countries": ["CM"], "methods": { "intercity": { "price": 3000, "days": [2, 4] } } }
+  ]
+}

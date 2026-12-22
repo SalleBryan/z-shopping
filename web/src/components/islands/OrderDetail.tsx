@@ -7,7 +7,8 @@ import { deliveryEstimate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
-import { orderStatuses, shippingMethods, statusById } from '@/lib/site-data';
+import { deliveryMethods } from '@/lib/delivery-areas';
+import { orderStatuses, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
@@ -206,11 +207,11 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
   const status = statusById(order.status);
   const cancelled = !!status && status.step < 0;
   const reached = status?.step ?? 0;
-  const method = shippingMethods.find((m) => m.id === order.shipping?.method);
+  const method = deliveryMethods.find((m) => m.id === order.shipping?.method);
   const a = order.shipping?.address;
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
-  const estimate = deliveryEstimate(order, orderStatuses, method?.days as [number, number] | undefined);
+  const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, a?.country);
   const dayMonth = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
   const lines = order.items.map((item) => ({ item, r: reorderable(item, facts) }));
   const ready = lines.filter((x) => x.r.ok);
@@ -221,7 +222,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
     when = {
       title: t('order.expected'),
       text: dayMonth.formatRange(estimate.from, estimate.to),
-      tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: method!.days[0], to: method!.days[1], date: date(estimate.since.toISOString()) }),
+      tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: order.shipping!.days![0], to: order.shipping!.days![1], date: date(estimate.since.toISOString()) }),
     };
   else if (estimate?.kind === 'afterPayment') when = { title: t('order.expected'), text: t('order.afterPayment', { from: estimate.from, to: estimate.to }) };
   else if (estimate?.kind === 'delivered' && estimate.at) when = { title: t('order.deliveredOn'), text: dayMonth.format(estimate.at) };
@@ -417,7 +418,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                   <div class="flex min-w-0 flex-col gap-1">
                     <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.method')}</h3>
                     <p class="text-body-l">{l(method.label)}</p>
-                    <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: method.days[0], to: method.days[1] })}</p>
+                    {order.shipping?.days && <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: order.shipping.days[0], to: order.shipping.days[1] })}</p>}
                     {order.tracking && (
                       <p class="text-body-m break-all text-on-surface-variant">
                         {order.tracking.carrier} · {order.tracking.number}

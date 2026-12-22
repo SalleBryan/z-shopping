@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addressFields, addressFormat, addressLines, addressProblems, parsePhone, parsePostcode, type Address, type AddressField, type AddressPart } from '@/lib/address';
 import type { I18n } from '@/lib/i18n';
-import { deliveryCountry, pageCountry } from '@/lib/market';
-import { shop } from '@/lib/shop';
-import { Field, SelectField } from './fields';
+import { coversCountry, deliveryCountries, deliveryCountry, namedCities } from '@/lib/delivery-areas';
+import { pageCountry } from '@/lib/market';
+import { CountryPicker } from './country-picker';
+import { Field, haptic, SelectField } from './fields';
 
 export type AddressErrors = Partial<Record<AddressField, string>>;
 
@@ -114,17 +115,20 @@ export function AddressFields({
     return (i - run) % 2 === 0 && !(next && HALF.includes(next.field));
   };
   const home = pageCountry();
+  // Cities with a delivery of their own, one tap away so their name is typed as the shop knows it.
+  const cities = namedCities(value.country);
+  const everywhere = coversCountry(value.country);
 
   return (
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-      <SelectField
-        id="addr-country"
+      <CountryPicker
+        i18n={i18n}
         label={t('address.country')}
         value={value.country}
         onChange={moveTo}
-        hint={shop.shipToCountries.includes(home) ? undefined : t('address.notDelivered', { country: country(home) })}
-        autoComplete="country"
-        options={shop.shipToCountries.map((code) => ({ value: code, label: country(code) })).sort((a, b) => a.label.localeCompare(b.label, i18n.intl))}
+        hint={deliveryCountries.includes(home) ? undefined : t('address.notDelivered', { country: country(home) })}
+        codes={deliveryCountries}
+        currencies={false}
       />
       <Field id="addr-name" label={t('address.name')} value={value.name} onInput={set('name')} autoComplete="name" required maxLength={200} {...common('name')} />
       {fields.map(({ field, required }, i) => {
@@ -146,6 +150,23 @@ export function AddressFields({
               <Field {...props} onInput={set('postalCode')} maxLength={20} valid={!!format.postcode && props.value !== '' && parsePostcode(props.value, value.country) !== null} />
             ) : (
               <Field {...props} onInput={set(field)} maxLength={200} hint={field === 'landmark' ? t('address.landmarkHint') : undefined} />
+            )}
+            {field === 'city' && cities.length > 0 && (
+              <div class="flex flex-wrap items-center gap-2 px-1 pt-2.5" role="group" aria-label={t(everywhere ? 'address.cities' : 'address.citiesOnly')}>
+                <span class="text-body-s text-on-surface-variant">{t(everywhere ? 'address.cities' : 'address.citiesOnly')}</span>
+                {cities.map((city) => (
+                  <button
+                    key={city}
+                    type="button"
+                    data-ripple
+                    aria-pressed={value.city === city}
+                    onClick={() => (set('city')(city), haptic(6))}
+                    class={`state-layer press-morph inline-flex h-9 items-center rounded-full border px-3.5 text-label-l transition-colors duration-(--duration-effects) ${value.city === city ? 'border-inverse-surface bg-inverse-surface text-inverse-on-surface' : 'border-outline-variant text-on-surface'}`}
+                  >
+                    {city}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         );

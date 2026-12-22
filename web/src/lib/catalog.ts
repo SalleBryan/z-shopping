@@ -4,11 +4,15 @@ import { variantKey, type Availability } from '@/lib/inventory';
 import { z } from 'astro/zod';
 import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
-import { orderStatuses, shippingMethods } from '@/lib/site-data';
+import { areaProblems, deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
+import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
+import subdivisions from '@/data/address/subdivisions.json';
 import { rates } from '@/data/rates.json';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
+const slug = z.string().regex(/^[a-z0-9-]+$/);
+const countryCodes = z.array(z.string().regex(/^[A-Z]{2}$/)).min(1);
 /** Build-time checks for the small data files islands import directly. */
 const siteDataSchemas = {
   shop: z.strictObject({
@@ -24,23 +28,33 @@ const siteDataSchemas = {
     // Prices are converted from it, so it needs a rate.
     currency: z.enum(Object.keys(rates)),
     locales: z.array(z.strictObject({ id: z.enum(locales.map((l) => l.id)), intl: z.string() })).min(1),
-    shipToCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
     maxQuantityPerLine: z.number().int().positive(),
     lowStockThreshold: z.number().int().nonnegative(),
     loyaltyTiers: z.array(z.object({ id: z.string(), label: localized, minSpend: z.number().nonnegative() })).min(1).optional(),
   }),
-  shipping: z
-    .array(
-      z.object({
-        id: z.string().regex(/^[a-z0-9-]+$/),
-        icon: z.string(),
-        label: localized,
-        price: z.number().nonnegative(),
-        freeOver: z.number().positive().optional(),
-        days: z.tuple([z.number().int(), z.number().int()]),
-      }),
-    )
-    .min(1),
+  shipping: z.strictObject({
+    methods: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized })).min(1),
+    areas: z
+      .array(
+        z.strictObject({
+          id: slug,
+          countries: z.union([z.literal('*'), countryCodes]),
+          except: countryCodes.optional(),
+          regions: z.array(z.string().min(1)).min(1).optional(),
+          cities: z.array(z.string().min(1)).min(1).optional(),
+          postcodes: z.array(z.string().regex(/^[A-Z0-9]+$/, 'must be capitals and digits without spaces')).min(1).optional(),
+          methods: z.record(
+            z.string(),
+            z.strictObject({
+              price: z.number().nonnegative(),
+              freeOver: z.number().positive().optional(),
+              days: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).refine(([from, to]) => from <= to, 'must go from the shortest to the longest'),
+            }),
+          ),
+        }),
+      )
+      .min(1),
+  }),
   statuses: z.array(z.object({ id: z.string(), step: z.number().int(), icon: z.string(), label: localized, note: localized })).min(1),
 };
 
@@ -74,12 +88,14 @@ function validate(): Promise<void> {
     const problems: string[] = [];
     for (const [name, schema, data] of [
       ['shop.json', siteDataSchemas.shop, shop],
-      ['shipping.json', siteDataSchemas.shipping, shippingMethods],
+      ['shipping.json', siteDataSchemas.shipping, { methods: deliveryMethods, areas: deliveryAreas }],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
     ] as const) {
       const result = schema.safeParse(data);
       if (!result.success) problems.push(`${name}: ${result.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
     }
+    const regionCodes = Object.fromEntries(Object.entries(subdivisions.countries).map(([c, list]) => [c, list.map(([code]) => code!)]));
+    if (!problems.length) problems.push(...areaProblems(deliveryAreas, deliveryMethods, regionCodes));
     const byId = new Map(categories.map((c) => [c.id, c.data]));
     const brandIds = new Set(brands.map((b) => b.id));
     for (const { data: b } of brands)
@@ -123,7 +139,7 @@ function validate(): Promise<void> {
       ['taxonomy', categories.map((c) => c.data)],
       ['products', products.map((p) => p.data)],
       ['merchandising', home?.data],
-      ['shipping', shippingMethods],
+      ['shipping', deliveryMethods],
       ['order-statuses', orderStatuses],
     ];
     for (const [name, data] of sources)

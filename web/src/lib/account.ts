@@ -38,7 +38,8 @@ export interface Order {
   shippingCents?: number;
   totalCents: number;
   currency: string;
-  shipping?: { method: string; address: Address };
+  /** `days`: the working days promised when it was placed. */
+  shipping?: { method: string; area?: string; days?: [number, number]; address: Address };
   /** Status changes, oldest first. */
   history?: { status: string; at: string }[];
   tracking?: { carrier: string; number: string; url?: string };

@@ -98,8 +98,25 @@ Our own rules are in `rules.json` there. Where a postcode is compulsory, the
 street address finds the door and the phone is optional. Elsewhere the phone is
 compulsory and a landmark is asked for; with no postcodes at all, as in
 Cameroon, the quarter and the landmark are compulsory and the street is not.
-`streetAddressed` lists the exceptions. A shop delivers to the countries in its
-`shipToCountries`.
+`streetAddressed` lists the exceptions.
+
+## Delivery areas
+
+A shop's `shipping.json` lists its delivery methods, then its areas: where each
+one is, and what every method costs there, from what amount it is free, and how
+many working days it takes. An area is a list of countries, or `"*"` for the
+rest of the world with `except` for the ones left out, and can be narrowed to
+some `cities`, `regions` (codes as in `subdivisions.json`) or `postcodes`
+(their first characters). An address belongs to the first area that covers it,
+so narrow areas come before wide ones. An area with no methods is a place the
+shop does not deliver to, and so is anywhere no area covers.
+
+Checkout prices delivery once the address is known, and the order API prices it
+again from the same file, shipped to it as a Lambda layer. The bag and product
+pages say only what holds for the shopper's whole country. An order keeps the
+days it was promised, so a later change to the file does not move its dates.
+The build refuses an area that is never reached, or that names an unknown
+country, region or method.
 
 ## Plans
 

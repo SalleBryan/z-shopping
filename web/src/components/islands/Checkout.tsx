@@ -8,8 +8,7 @@ import { accountBackend, AccountError, type Account, type AccountBackend } from 
 import { cleanAddress, isComplete, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
-import { shop } from '@/lib/shop';
-import { shippingMethods, shippingPrice } from '@/lib/site-data';
+import { coversCountry, deliveryCountries, deliveryOptions, namedCities } from '@/lib/delivery-areas';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem, useStock } from './CartView';
@@ -40,7 +39,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
   const [address, setAddress] = useState<Address>(emptyAddress());
   const [editing, setEditing] = useState(true);
   const [saveAddress, setSaveAddress] = useState(true);
-  const [method, setMethod] = useState(shippingMethods[0]!.id);
+  const [method, setMethod] = useState('');
   const [errors, setErrors] = useState<AddressErrors>({});
   const [shake, setShake] = useState(0);
   const [step, setStep] = useState<Step>('address');
@@ -55,7 +54,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
       const me = b ? await b.current() : null;
       setAccount(me);
       if (me) {
-        const saved = me.address && shop.shipToCountries.includes(me.address.country) ? me.address : undefined;
+        const saved = me.address && deliveryCountries.includes(me.address.country) ? me.address : undefined;
         setAddress(saved ?? emptyAddress(me.name));
         // A saved address its country can deliver to shows as a card; the form opens otherwise.
         setEditing(!isComplete(saved));
@@ -111,8 +110,11 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
     );
   }
 
-  const chosen = shippingMethods.find((m) => m.id === method)!;
-  const delivery = shippingPrice(chosen, subtotal);
+  // What the address can be delivered by; the price is not known before it is complete.
+  const options = deliveryOptions(address, subtotal);
+  const chosen = options.find((o) => o.method.id === method) ?? options[0];
+  const known = chosen && isComplete(address) ? chosen : undefined;
+  const total = subtotal + (known?.cost ?? 0);
   const blocked = lines.some((line) => lineProblem(line, stock));
   const at = STEPS.indexOf(step);
 
@@ -130,11 +132,19 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
       window.setTimeout(() => document.getElementById(`addr-${first}`)?.focus(), 50);
       return false;
     }
+    if (!options.length) {
+      const cities = new Intl.ListFormat(i18n.intl).format(namedCities(address.country));
+      const place = cleanAddress(address).city ?? i18n.country(address.country);
+      setError(cities && !coversCountry(address.country) ? t('checkout.error.areaCities', { place, cities }) : t('checkout.error.area', { place }));
+      setEditing(true);
+      fail();
+      return false;
+    }
     return true;
   };
   const go = (next: Step) => {
-    if (STEPS.indexOf(next) > 0 && !checkAddress()) return setStep('address');
     setError('');
+    if (STEPS.indexOf(next) > 0 && !checkAddress()) return setStep('address');
     haptic(6);
     setStep(next);
   };
@@ -142,7 +152,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
   const place = async (e: Event) => {
     e.preventDefault();
     if (step !== 'review') return go(STEPS[at + 1]!);
-    if (!checkAddress()) return setStep('address');
+    if (!checkAddress() || !chosen) return setStep('address');
     if (blocked) {
       setError(t('checkout.error.blocked'));
       return fail();
@@ -154,7 +164,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
       if (saveAddress) await api.updateAccount({ address: clean });
       const order = await api.placeOrder({
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
-        shipping: { method, address: clean },
+        shipping: { method: chosen.method.id, address: clean },
         locale,
       });
       setBusy(false);
@@ -233,7 +243,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                   <AddressFields
                     i18n={i18n}
                     value={address}
-                    onChange={(a) => (setAddress(a), setErrors((e) => remainingErrors(e, a, i18n)))}
+                    onChange={(a) => (setAddress(a), setError(''), setErrors((e) => remainingErrors(e, a, i18n)))}
                     errors={errors}
                     shake={shake}
                     onLeave={(k) => {
@@ -266,31 +276,38 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                   </button>
                 </div>
               )}
+              {error && <Notice tone="error">{error}</Notice>}
               <div class="flex justify-end pt-1">{next(t('checkout.toMethod'))}</div>
             </>
           )}
 
           {step === 'method' && (
             <>
-              <h2 class="font-display text-headline-s">{t('checkout.method')}</h2>
+              <div class="flex flex-col gap-1">
+                <h2 class="font-display text-headline-s">{t('checkout.method')}</h2>
+                <p class="flex items-center gap-2 text-body-m text-on-surface-variant">
+                  <SvgIcon name="location-on-outline-rounded" class="size-4 shrink-0" />
+                  {[kept.city, i18n.country(kept.country)].filter(Boolean).join(', ')}
+                </p>
+              </div>
               <div class="flex flex-col gap-2.5" role="radiogroup" aria-label={t('checkout.method')}>
-                {shippingMethods.map((m) => {
-                  const cost = shippingPrice(m, subtotal);
+                {options.map(({ method: m, days, freeOver, cost }) => {
+                  const picked = m.id === chosen?.method.id;
                   return (
                     <label key={m.id} class="cursor-pointer">
-                      <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => (setMethod(m.id), haptic(6))} class="peer sr-only" />
+                      <input type="radio" name="method" value={m.id} checked={picked} onChange={() => (setMethod(m.id), haptic(6))} class="peer sr-only" />
                       <span class="state-layer flex items-center gap-4 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
                         <span class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-container text-on-surface-variant">
                           <SvgIcon body={methodIcons[m.icon]} class="size-5" />
                         </span>
                         <span class="flex min-w-0 flex-1 flex-col">
                           <span class="text-title-m font-medium">{l(m.label)}</span>
-                          <span class="text-body-m text-on-surface-variant">{t('checkout.days', { from: m.days[0], to: m.days[1] })}</span>
-                          {m.freeOver !== undefined && cost > 0 && <span class="text-label-m text-on-surface-variant">{t('checkout.freeOver', { amount: price(m.freeOver) })}</span>}
+                          <span class="text-body-m text-on-surface-variant">{t('checkout.days', { from: days[0], to: days[1] })}</span>
+                          {freeOver !== undefined && cost > 0 && <span class="text-label-m text-on-surface-variant">{t('checkout.freeOver', { amount: price(freeOver) })}</span>}
                         </span>
                         <span class="font-display text-title-l whitespace-nowrap">{cost === 0 ? t('checkout.free') : price(cost)}</span>
                         <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-outline transition-colors" aria-hidden="true">
-                          {method === m.id && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
+                          {picked && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
                         </span>
                       </span>
                     </label>
@@ -325,7 +342,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                     </button>
                   </dt>
                   <dd class="text-body-m">
-                    {l(chosen.label)} · {t('checkout.days', { from: chosen.days[0], to: chosen.days[1] })}
+                    {chosen && [l(chosen.method.label), t('checkout.days', { from: chosen.days[0], to: chosen.days[1] })].join(' · ')}
                   </dd>
                 </div>
               </dl>
@@ -341,7 +358,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 {back('method')}
                 <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
-                  {t('checkout.place')} · {price(subtotal + delivery)}
+                  {t('checkout.place')} · {price(total)}
                 </Button>
               </div>
               {blocked && (
@@ -364,7 +381,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
             <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('cart.pieces', { count })}</span>
           </span>
           <span class="flex items-center gap-2">
-            <span class="font-display text-headline-s whitespace-nowrap tabular-nums lg:hidden">{price(subtotal + delivery)}</span>
+            <span class="font-display text-headline-s whitespace-nowrap tabular-nums lg:hidden">{price(total)}</span>
             <SvgIcon name="expand-more-rounded" class={`size-6 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) lg:hidden ${summaryOpen ? 'rotate-180' : ''}`} />
           </span>
         </button>
@@ -394,17 +411,18 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
             <dt class="text-on-night/80">{t('cart.subtotal')}</dt>
             <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
             <dt class="text-on-night/80">
-              {t('checkout.shippingCost')} · {l(chosen.label)}
+              {t('checkout.shippingCost')}
+              {known && ` · ${l(known.method.label)}`}
             </dt>
-            <dd class="text-right whitespace-nowrap tabular-nums">{delivery === 0 ? t('checkout.free') : price(delivery)}</dd>
+            <dd class="text-right tabular-nums">{!known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : price(known.cost)}</dd>
           </dl>
           <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
-            <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('checkout.total')}</span>
-            <span key={delivery} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">
-              {price(subtotal + delivery)}
+            <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t(known ? 'checkout.total' : 'cart.subtotal')}</span>
+            <span key={total} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">
+              {price(total)}
             </span>
           </div>
-          {charged(0) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(subtotal + delivery)!, currency: i18n.currency })}</p>}
+          {charged(0) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(total)!, currency: i18n.currency })}</p>}
         </div>
       </aside>
     </form>

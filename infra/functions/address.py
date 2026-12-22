@@ -93,7 +93,7 @@ def parse_phone(value: str, country: str) -> str | None:
     return _with_code(digits) if digits.startswith(rule["code"]) else None
 
 
-def check_address(raw: Any, countries: set[str]) -> dict[str, str]:
+def check_address(raw: Any) -> dict[str, str]:
     """The address as it is kept: complete, tidied, and with only what its country uses."""
     if not isinstance(raw, dict):
         raise BadRequest("Send a delivery address.")
@@ -108,8 +108,8 @@ def check_address(raw: Any, countries: set[str]) -> dict[str, str]:
         return tidy
 
     country = read("country", True)
-    if not COUNTRY.match(country) or (countries and country not in countries):
-        raise BadRequest("We do not deliver to that country yet.")
+    if not COUNTRY.match(country):
+        raise BadRequest("The country must be a two-letter code.")
     address = {"name": read("name", True), "country": country}
     for field in _formats().get(country, ANYWHERE)["fields"]:
         key = field.removesuffix("?")

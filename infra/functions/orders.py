@@ -1,14 +1,13 @@
 """Signed-in customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
 
 Prices always come from the products table and delivery prices from the
-shop's delivery methods (its shipping.json, passed in by the stack).
+shop's delivery areas (its shipping.json, see delivery.py).
 Whatever price the browser shows or sends is ignored, so a customer cannot
 change what they pay.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import uuid
@@ -20,6 +19,7 @@ from boto3.dynamodb.conditions import Key
 
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
+from delivery import delivery_rules, quote
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
@@ -32,24 +32,12 @@ class ProductLookup(Protocol):
     def __call__(self, product_ids: list[str]) -> dict[str, dict[str, Any]]: ...
 
 
-def delivery_config() -> tuple[dict[str, dict[str, Any]], set[str]]:
-    """Delivery methods by id and the countries the shop ships to, from the stack's environment."""
-    methods = {m["id"]: m for m in json.loads(os.environ.get("SHIPPING_METHODS", "[]"))}
-    countries = set(json.loads(os.environ.get("SHIP_TO_COUNTRIES", "[]")))
-    return methods, countries
-
-
 def _colour_ids(product: dict[str, Any]) -> set[str]:
     # Colours carry an id; older rows used the name as the key.
     return {c.get("id") or c.get("name") for c in product.get("colors", [])}
 
 
-def build_order(
-    body: Any,
-    lookup: ProductLookup,
-    methods: dict[str, dict[str, Any]],
-    countries: set[str] | frozenset[str] = frozenset(),
-) -> dict[str, Any]:
+def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict[str, Any]:
     """Validate the requested lines and delivery, and price them from the catalogue."""
     if not isinstance(body, dict) or not isinstance(body.get("items"), list):
         raise BadRequest("Send an object with an 'items' list.")
@@ -74,10 +62,7 @@ def build_order(
     shipping = body.get("shipping")
     if not isinstance(shipping, dict):
         raise BadRequest("Send a 'shipping' object with a method and an address.")
-    method = methods.get(shipping.get("method")) if isinstance(shipping.get("method"), str) else None
-    if method is None:
-        raise BadRequest("Choose one of the delivery methods.")
-    address = check_address(shipping.get("address"), set(countries))
+    address = check_address(shipping.get("address"))
 
     products = lookup(sorted({r[0] for r in requested}))
     lines, items_cents, currencies = [], 0, set()
@@ -103,16 +88,16 @@ def build_order(
 
     if len(currencies) != 1:
         raise BadRequest("All items must share one currency.")
-    free_over = method.get("freeOver")
-    shipping_cents = 0 if free_over is not None and items_cents >= free_over * 100 else int(round(method["price"] * 100))
+    delivery = quote(shipping.get("method"), address, items_cents, rules)
     locale = body.get("locale")
     return {
         "items": lines,
         "itemsCents": items_cents,
-        "shippingCents": shipping_cents,
-        "totalCents": items_cents + shipping_cents,
+        "shippingCents": delivery["cents"],
+        "totalCents": items_cents + delivery["cents"],
         "currency": currencies.pop(),
-        "shipping": {"method": method["id"], "address": address},
+        # The days are kept as promised, whatever the shop changes later.
+        "shipping": {"method": shipping["method"], "area": delivery["area"], "days": delivery["days"], "address": address},
         **({"locale": locale} if isinstance(locale, str) and SLUG.match(locale) else {}),
     }
 
@@ -152,8 +137,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, {"orders": page.get("Items", [])})
 
         if method == "POST":
-            methods, countries = delivery_config()
-            priced = build_order(parse_json_body(event), _lookup_products, methods, countries)
+            priced = build_order(parse_json_body(event), _lookup_products, delivery_rules())
             now = datetime.now(UTC)
             order = {
                 "userId": customer,

@@ -14,15 +14,15 @@ FORMATS = address._formats()
 
 @pytest.mark.parametrize("case", CASES["good"], ids=lambda c: c["name"])
 def test_keeps(case):
-    kept = address.check_address(case["address"], set())
+    kept = address.check_address(case["address"])
     assert kept == case["clean"]
-    assert address.check_address(kept, set()) == kept
+    assert address.check_address(kept) == kept
 
 
 @pytest.mark.parametrize("case", CASES["bad"], ids=lambda c: c["name"])
 def test_refuses(case):
     with pytest.raises(BadRequest) as refusal:
-        address.check_address(case["address"], set())
+        address.check_address(case["address"])
     assert any(f"'{field}'" in str(refusal.value) for field in case["problems"])
 
 
@@ -36,11 +36,9 @@ def test_every_country_can_be_delivered_to(country):
             "postalCode": rules.get("postcode", {}).get("example", "12345"),
             "phone": rules.get("phone", {}).get("example", "+237671234567"),
         }.get(key, f"My {key}")
-    kept = address.check_address(filled, {country})
+    kept = address.check_address(filled)
     assert kept.keys() == filled.keys()
     assert kept["phone"].startswith("+" + rules.get("phone", {}).get("code", "237"))
-    with pytest.raises(BadRequest, match="do not deliver"):
-        address.check_address(filled, {"ZZ"})
 
 
 @pytest.mark.parametrize(("typed", "country", "kept"), [

@@ -15,7 +15,6 @@
     { "id": "fr", "intl": "fr-CM" },
     { "id": "en", "intl": "en-CM" }
   ],
-  "shipToCountries": ["CM"],
   "maxQuantityPerLine": 10,
   "lowStockThreshold": 3
 }

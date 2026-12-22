@@ -7,7 +7,7 @@ import { getImage } from 'astro:assets';
 import type { Order } from '@/lib/account';
 import { getBrandMap, getProducts } from '@/lib/catalog';
 import { shop } from '@/lib/shop';
-import { shippingMethods, shippingPrice } from '@/lib/site-data';
+import { deliveryOptions } from '@/lib/delivery-areas';
 import picks from '@shop/persona.json';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -40,11 +40,11 @@ export const GET: APIRoute = async () => {
     }),
   );
 
-  const method = shippingMethods[0]!;
   const orders = picks.orders.map(({ code, daysAgo, steps, items, ...rest }): Order => {
     const lines = items.map(({ id, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
     const itemsCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
-    const shippingCents = shippingPrice(method, itemsCents / 100) * 100;
+    const delivery = deliveryOptions(picks.address, itemsCents / 100)[0]!;
+    const shippingCents = delivery.cost * 100;
     const createdAt = ago(daysAgo * DAY);
     return {
       orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
@@ -55,7 +55,7 @@ export const GET: APIRoute = async () => {
       shippingCents,
       totalCents: itemsCents + shippingCents,
       currency: shop.currency,
-      shipping: { method: method.id, address: picks.address },
+      shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address: picks.address },
       history: steps.map((status, i) => ({ status, at: ago((daysAgo - i * 0.6) * DAY) })),
       ...rest,
     };

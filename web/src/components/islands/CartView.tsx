@@ -1,15 +1,16 @@
 // The bag: each piece as an editorial card (photo, brand, name, colour and
 // size, quantity), with "Save for later" (moves it to favourites) and remove
 // with undo. Beside it, a summary with how far the bag is from free delivery
-// (the lowest threshold in src/data/shipping.json) and the way to checkout;
+// (the shop's shipping.json, for the shopper's country) and the way to checkout;
 // on phones a slim checkout bar stays at the bottom while the summary is out
 // of view.
 import { useStore } from '@nanostores/preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createI18n } from '@/lib/i18n';
+import { pageCountry } from '@/lib/market';
 import { fetchAvailability, variantStock, type Availability } from '@/lib/inventory';
-import { shippingMethods } from '@/lib/site-data';
+import { countryDelivery } from '@/lib/delivery-areas';
 import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, setQuantity, type CartLine } from '@/stores/cart';
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
 import { haptic } from './fields';
@@ -32,9 +33,6 @@ export function useStock(snapshot: Record<string, Availability>, ids: string[]) 
   return stock;
 }
 
-/** Free delivery starts at the lowest threshold any method offers; delivery costs at least the cheapest method. */
-const FREE_OVER = Math.min(...shippingMethods.map((m) => m.freeOver ?? Infinity));
-const FROM_PRICE = Math.min(...shippingMethods.map((m) => m.price));
 const UNDO_MS = 6000;
 
 interface Props {
@@ -43,7 +41,7 @@ interface Props {
 }
 
 export default function CartView({ locale, availability }: Props) {
-  const { t, l, price, href, size } = createI18n(locale);
+  const { t, l, price, href, size, country } = createI18n(locale);
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -126,8 +124,10 @@ export default function CartView({ locale, availability }: Props) {
     );
   }
 
-  const left = Math.max(0, FREE_OVER - subtotal);
-  const progress = Number.isFinite(FREE_OVER) ? Math.min(1, subtotal / FREE_OVER) : 0;
+  const delivery = countryDelivery(pageCountry());
+  const freeOver = delivery?.freeOver;
+  const left = freeOver === undefined ? Infinity : Math.max(0, freeOver - subtotal);
+  const progress = freeOver === undefined ? 0 : Math.min(1, subtotal / freeOver);
 
   return (
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
@@ -213,7 +213,7 @@ export default function CartView({ locale, availability }: Props) {
           {t('cart.summary')}
         </h2>
 
-        {Number.isFinite(FREE_OVER) && (
+        {freeOver !== undefined && (
           <div class="flex flex-col gap-2.5 rounded-2xl bg-white/8 p-4">
             <p class="flex items-center gap-2.5 text-body-m">
               <SvgIcon name={left === 0 ? 'check-circle-rounded' : 'local-shipping-outline-rounded'} class="size-5 shrink-0 text-(--chart-1)" />
@@ -229,7 +229,7 @@ export default function CartView({ locale, availability }: Props) {
           <dt class="text-on-night/80">{t('order.subtotalItems', { count })}</dt>
           <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
           <dt class="text-on-night/80">{t('checkout.shippingCost')}</dt>
-          <dd class="text-right whitespace-nowrap">{left === 0 && Number.isFinite(FREE_OVER) ? t('checkout.free') : t('cart.deliveryFrom', { amount: price(FROM_PRICE) })}</dd>
+          <dd class="text-right">{!delivery ? t('cart.deliveryNone', { country: country(pageCountry()) }) : left === 0 ? t('checkout.free') : t('cart.deliveryFrom', { amount: price(delivery.from) })}</dd>
         </dl>
 
         <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">

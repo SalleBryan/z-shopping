@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, deliveryEstimate } from '@/lib/delivery';
+import { addWorkingDays, deliveryEstimate, weekendOf } from '@/lib/delivery';
 
 const statuses = [
   { id: 'PENDING_PAYMENT', step: 0 },
@@ -16,6 +16,14 @@ describe('delivery estimate', () => {
     // Thursday 3 Dec 2026 plus 3 working days is Tuesday 8 Dec.
     expect(ymd(addWorkingDays(day('2026-12-03'), 3))).toBe('2026-12-08');
     expect(ymd(addWorkingDays(day('2026-12-04'), 1))).toBe('2026-12-07');
+  });
+
+  it('uses the weekend of the country it goes to', () => {
+    expect(weekendOf('CM')).toEqual([6, 0]);
+    expect(weekendOf('EG')).toEqual([5, 6]);
+    expect(weekendOf('not a country')).toEqual([6, 0]);
+    // Thursday 3 Dec 2026 plus one working day in Egypt is Sunday.
+    expect(ymd(addWorkingDays(day('2026-12-03'), 1, weekendOf('EG')))).toBe('2026-12-06');
   });
 
   it('counts the window from when payment was confirmed', () => {

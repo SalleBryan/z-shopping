@@ -79,40 +79,21 @@ def test_no_function_can_delete_update_or_wildcard_dynamodb(template):
     assert "dynamodb:PutItem" in actions
 
 
-def test_orders_function_prices_delivery_from_the_storefront_data(template):
+def test_orders_function_carries_the_address_and_delivery_rules(template):
+    template.resource_count_is("AWS::Lambda::LayerVersion", 2)
     template.has_resource_properties(
-        "AWS::Lambda::Function",
-        {
-            "Handler": "orders.handler",
-            "Environment": {
-                "Variables": Match.object_like({
-                    "SHIPPING_METHODS": Match.string_like_regexp('"id":"standard"'),
-                    "SHIP_TO_COUNTRIES": Match.string_like_regexp('"FR"'),
-                })
-            },
-        },
+        "AWS::Lambda::Function", {"Handler": "orders.handler", "Layers": [Match.any_value(), Match.any_value()]},
     )
 
 
-def test_orders_function_carries_the_address_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 1)
-    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "orders.handler", "Layers": [Match.any_value()]})
-
-
-def test_another_shop_gets_its_own_delivery_countries_and_languages():
+def test_another_shop_gets_its_own_delivery_rules_and_languages():
     app = cdk.App()
     stack = BackendStack(
         app, "Sanaga", shop="maison-sanaga", site_origins=["https://sanaga.example.com"],
         social=SocialSignIn(domain_prefix="sanaga-test", google_client_id="g-id"),
     )
     other = Template.from_stack(stack)
-    other.has_resource_properties(
-        "AWS::Lambda::Function",
-        {"Handler": "orders.handler", "Environment": {"Variables": Match.object_like({
-            "SHIPPING_METHODS": Match.string_like_regexp('"id":"intercity"'),
-            "SHIP_TO_COUNTRIES": '["CM"]',
-        })}},
-    )
+    other.has_resource_properties("AWS::Lambda::LayerVersion", {"Description": "Where maison-sanaga delivers and for how much"})
     other.has_resource_properties(
         "AWS::Cognito::UserPoolClient",
         {"CallbackURLs": ["https://sanaga.example.com/fr/account/sign-in/", "https://sanaga.example.com/en/account/sign-in/"]},

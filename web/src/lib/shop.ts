@@ -32,7 +32,6 @@ export interface Shop {
   currency: string;
   /** Languages offered, the first one being the default. */
   locales: { id: string; intl: string }[];
-  shipToCountries: string[];
   maxQuantityPerLine: number;
   lowStockThreshold: number;
   loyaltyTiers?: LoyaltyTier[];
