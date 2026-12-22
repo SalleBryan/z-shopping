@@ -17,7 +17,7 @@ export interface Viewed {
 const LIMIT = 24;
 const ID = /^[a-z0-9-]{1,80}$/;
 
-export const $history = persistentAtom<Viewed[]>('z-shopping:history:v1', [], {
+export const $history = persistentAtom<Viewed[]>('shop:history:v1', [], {
   encode: JSON.stringify,
   decode: (raw) => {
     try {
@@ -30,7 +30,7 @@ export const $history = persistentAtom<Viewed[]>('z-shopping:history:v1', [], {
 });
 
 /** On unless the shopper switched it off. */
-export const $historyOn = persistentAtom<boolean>('z-shopping:history:on', true, {
+export const $historyOn = persistentAtom<boolean>('shop:history:on', true, {
   encode: (v) => (v ? '1' : '0'),
   decode: (raw) => raw !== '0',
 });

@@ -1,7 +1,7 @@
 // Order summaries and the status timeline, driven by src/data/order-statuses.json.
 import type { Order } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
-import { orderStatuses, statusById } from '@/lib/site-data';
+import { orderSteps, statusById } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
 
 /** Paths for the icons named in order-statuses.json, passed in by the page. */
@@ -75,7 +75,7 @@ export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18
       </div>
     );
   }
-  const steps = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
+  const steps = orderSteps(order.history);
   const reached = current?.step ?? 0;
   return (
     <ol class="flex flex-col">

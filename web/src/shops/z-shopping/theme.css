@@ -1,0 +1,53 @@
+/*
+ * Z-Shopping's colours, from the original brand brown (#8F7456). The Material
+ * roles are what pnpm shop:theme generates from it; the brand, night and panel
+ * colours are hand-picked: the brown accent and sand card of the original
+ * site, and a dark cognac panel.
+ */
+:root {
+  --md-primary: light-dark(#835414, #f8bb71);
+  --md-on-primary: light-dark(#ffffff, #472a00);
+  --md-primary-container: light-dark(#ffddb9, #663e00);
+  --md-on-primary-container: light-dark(#663e00, #ffddb9);
+  --md-secondary: light-dark(#715a41, #dfc1a2);
+  --md-on-secondary: light-dark(#ffffff, #3f2d17);
+  --md-secondary-container: light-dark(#fdddbd, #58432b);
+  --md-on-secondary-container: light-dark(#58432b, #fdddbd);
+  --md-tertiary: light-dark(#55633d, #bccd9d);
+  --md-on-tertiary: light-dark(#ffffff, #273513);
+  --md-tertiary-container: light-dark(#d8e9b8, #3d4b27);
+  --md-on-tertiary-container: light-dark(#3d4b27, #d8e9b8);
+  --md-error: light-dark(#ba1a1a, #ffb4ab);
+  --md-on-error: light-dark(#ffffff, #690005);
+  --md-surface: light-dark(#fff8f4, #18120c);
+  --md-on-surface: light-dark(#211a13, #eee0d4);
+  --md-on-surface-variant: light-dark(#504539, #d4c4b5);
+  --md-surface-container-lowest: light-dark(#ffffff, #130d07);
+  --md-surface-container-low: light-dark(#fff1e6, #211a13);
+  --md-surface-container: light-dark(#f9ebe0, #251e17);
+  --md-surface-container-high: light-dark(#f4e6da, #302921);
+  --md-surface-container-highest: light-dark(#eee0d4, #3b332c);
+  --md-inverse-surface: light-dark(#372f27, #eee0d4);
+  --md-inverse-on-surface: light-dark(#fceee2, #372f27);
+  --md-inverse-primary: light-dark(#f8bb71, #835414);
+  --md-outline: light-dark(#827568, #9d8e81);
+  --md-outline-variant: light-dark(#d4c4b5, #504539);
+  --md-scrim: #000000;
+  --brand: light-dark(#8f7456, #c9a982);
+  --brand-sand: light-dark(#e1d1b7, #3b3024);
+  --brand-on-sand: light-dark(#4a3a28, #f1e2cc);
+  --brand-inset: light-dark(#ffffff, rgb(255 255 255 / 0.55));
+  --brand-sand-raised: light-dark(rgb(255 255 255 / 0.6), #54442f);
+  --brand-on-sand-raised: light-dark(#7a5f42, #ecd0a6);
+  --night: #16110c;
+  --on-night: #f3eadf;
+  --panel-1: #241911;
+  --panel-2: #3a2615;
+  --panel-3: #6a3f17;
+  --panel-glow: #a8692a;
+  --panel-chart-1: #f5b259;
+  --panel-chart-2: #e8c9a4;
+  --panel-chart-3: #b9cc94;
+  --panel-chart-4: #d98b62;
+  --panel-chart-5: #f3eadf;
+}

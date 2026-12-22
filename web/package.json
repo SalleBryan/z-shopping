@@ -10,7 +10,12 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "shop": "node scripts/shop-run.mjs",
+    "shop:theme": "node scripts/shop-theme.mjs",
+    "address:data": "node scripts/address-data.mjs",
+    "market:data": "node scripts/market-data.mjs",
+    "wallets:data": "node scripts/wallet-data.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",
@@ -31,8 +36,10 @@
   "private": true,
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@material/material-color-utilities": "0.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",
+    "libphonenumber-js": "1.13.19",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^3.2.7"

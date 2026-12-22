@@ -16,7 +16,7 @@ type Key = 'name' | 'email' | 'password' | 'confirm' | 'code';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Where to go after a social sign-in, kept across the trip to the provider. */
-const NEXT_KEY = 'z-shopping:auth-next';
+const NEXT_KEY = 'shop:auth-next';
 
 /**
  * Sign in, create an account, or reset a password: one island, three pages.

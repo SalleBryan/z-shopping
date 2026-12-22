@@ -1,0 +1,7 @@
+{
+  "_comment": "The tiers the template is sold in, cheapest first; each one includes everything below it. features: the lowest tier that has each feature. Code asks hasFeature(id) in src/lib/plan.ts, so moving a feature to another tier is a change here only. A shop can also be given single features with \"extras\" in its shop.json.",
+  "plans": ["essential", "pro", "prestige"],
+  "features": {
+    "loyalty": "prestige"
+  }
+}

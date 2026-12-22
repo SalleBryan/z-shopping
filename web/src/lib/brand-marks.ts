@@ -1,6 +1,6 @@
 // Brand marks: every brand's own logo inside the same round badge, from
-// src/data/brands.json. Logos come from an Iconify set (drawn white on the
-// brand's tone), an official file in public/brands/ (on a light disc), or the
+// the shop's brands.json. Logos come from an Iconify set (drawn white on the
+// brand's tone), an official file in its public/brands/ (on a light disc), or the
 // house emblem. Built to SVG at build time so no icon set ships to the
 // browser; islands receive the finished markup.
 import { readFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import simpleIcons from '@iconify-json/simple-icons/icons.json';
 import type { Brand } from '@/lib/catalog';
 import { emblemSvg } from '@/lib/logo';
+import { SHOP_DIR } from '../../shop.mjs';
 
 type IconSet = { icons: Record<string, { body: string; width?: number; height?: number }>; width?: number; height?: number };
 const SETS: Record<string, IconSet> = { 'simple-icons': simpleIcons as IconSet };
@@ -18,11 +19,11 @@ const R = 23;
 /** The logo sits inside this square, centred, so long wordmarks keep clear of the rim. */
 const LOGO = 26;
 const fmt = (n: number) => Math.round(n * 100) / 100;
-/** Width over height of a logo file in public/: an SVG's viewBox, or a PNG's header. */
+/** Width over height of a logo file in the shop's public/: an SVG's viewBox, or a PNG's header. */
 const aspects = new Map<string, number>();
 function aspectOf(path: string): number {
   if (aspects.has(path)) return aspects.get(path)!;
-  const file = readFileSync(join(process.cwd(), 'public', path));
+  const file = readFileSync(join(process.cwd(), SHOP_DIR, 'public', path));
   let ratio = 1;
   if (path.endsWith('.webp')) throw new Error(`${path}: give WebP logos fill: true, or use SVG or PNG`);
   if (path.endsWith('.png')) ratio = file.readUInt32BE(16) / file.readUInt32BE(20);

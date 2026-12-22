@@ -2,8 +2,9 @@
 // The bare domain: open the shop in the language chosen before, else the
 // browser's language, else the default. Plain links for anyone without scripts.
 import '@/styles/global.css';
-import { SITE } from '@/config';
+import '@shop/theme.css';
 import { DEFAULT_LOCALE, LOCALES, createI18n } from '@/lib/i18n';
+import { shop } from '@/lib/shop';
 
 const { t } = createI18n(DEFAULT_LOCALE);
 ---
@@ -16,7 +17,7 @@ const { t } = createI18n(DEFAULT_LOCALE);
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {LOCALES.map((l) => <link rel="alternate" hreflang={l.id} href={new URL(`/${l.id}/`, Astro.site)} />)}
-    <title>{SITE.name}</title>
+    <title>{shop.name}</title>
     <script>
       import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY, LOCALES, isLocale } from '@/lib/i18n';
       let saved: string | null = null;

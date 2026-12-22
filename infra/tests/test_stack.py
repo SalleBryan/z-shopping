@@ -4,7 +4,7 @@ import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
-from z_shopping.backend_stack import BackendStack, SocialSignIn
+from z_shopping.backend_stack import BackendStack, Payments, SocialSignIn
 
 
 @pytest.fixture(scope="module")
@@ -69,29 +69,74 @@ def test_user_pool_uses_strong_passwords_and_no_client_secret(template):
     )
 
 
-def test_no_function_can_delete_update_or_wildcard_dynamodb(template):
+def _dynamodb_actions(template, handler):
+    """What the function behind a handler may do to the tables."""
+    role = next(
+        f["Properties"]["Role"]["Fn::GetAtt"][0] for f in template.find_resources("AWS::Lambda::Function").values()
+        if f["Properties"]["Handler"] == handler
+    )
     actions = set()
     for policy in template.find_resources("AWS::IAM::Policy").values():
+        if {"Ref": role} not in policy["Properties"]["Roles"]:
+            continue
         for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
             listed = statement["Action"]
             actions.update(listed if isinstance(listed, list) else [listed])
-    assert actions & {"dynamodb:DeleteItem", "dynamodb:UpdateItem", "dynamodb:*"} == set()
-    assert "dynamodb:PutItem" in actions
+    return {a for a in actions if a.startswith("dynamodb:")}
 
 
-def test_orders_function_prices_delivery_from_the_storefront_data(template):
+def test_only_payments_can_change_an_order_and_nothing_can_delete_one(template):
+    can = {h: _dynamodb_actions(template, h) for h in ("products.handler", "orders.handler", "payments.handler")}
+    assert "dynamodb:PutItem" in can["orders.handler"]
+    assert [h for h, actions in can.items() if "dynamodb:UpdateItem" in actions] == ["payments.handler"]
+    assert set().union(*can.values()) & {"dynamodb:DeleteItem", "dynamodb:*"} == set()
+
+
+def test_functions_carry_the_sites_rules(template):
+    template.resource_count_is("AWS::Lambda::LayerVersion", 3)
+    for handler in ("orders.handler", "payments.handler"):
+        template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * 3})
+
+
+def test_payment_providers_are_off_unless_configured(template):
+    template.resource_properties_count_is("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /payments/{provider}"}, 0)
     template.has_resource_properties(
         "AWS::Lambda::Function",
-        {
-            "Handler": "orders.handler",
-            "Environment": {
-                "Variables": Match.object_like({
-                    "SHIPPING_METHODS": Match.string_like_regexp('"id":"standard"'),
-                    "SHIP_TO_COUNTRIES": Match.string_like_regexp('"FR"'),
-                })
-            },
-        },
+        {"Handler": "payments.handler", "Environment": {"Variables": Match.object_like({"PAYMENT_PROVIDERS": "{}"})}},
     )
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route", {"RouteKey": "POST /orders/{orderId}/payment", "AuthorizationType": "JWT"}
+    )
+
+
+def test_a_misspelt_payment_mode_is_refused():
+    with pytest.raises(ValueError, match="sandbox"):
+        Payments(pawapay="test").modes()
+
+
+def test_another_shop_gets_its_own_delivery_rules_and_languages():
+    app = cdk.App()
+    stack = BackendStack(
+        app, "Sanaga", shop="maison-sanaga", site_origins=["https://sanaga.example.com"],
+        social=SocialSignIn(domain_prefix="sanaga-test", google_client_id="g-id"),
+        payments=Payments(pawapay="sandbox"),
+    )
+    other = Template.from_stack(stack)
+    other.has_resource_properties("AWS::Lambda::LayerVersion", {"Description": "How maison-sanaga delivers and is paid"})
+    other.has_resource_properties(
+        "AWS::Cognito::UserPoolClient",
+        {"CallbackURLs": ["https://sanaga.example.com/fr/account/sign-in/", "https://sanaga.example.com/en/account/sign-in/"]},
+    )
+    other.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /payments/{provider}", "AuthorizationType": "NONE"})
+    assert "maison-sanaga/pawapay-key" in json.dumps(other.find_resources("AWS::IAM::Policy"))
+    other.has_output("PaymentProviders", {"Value": "pawapay"})
+    secrets = json.dumps(other.find_resources("AWS::Cognito::UserPoolIdentityProvider"))
+    assert "resolve:secretsmanager:maison-sanaga/google-client-secret" in secrets
+
+
+def test_an_unknown_shop_is_refused():
+    with pytest.raises(ValueError, match="No shipping.json for shop 'nowhere'"):
+        BackendStack(cdk.App(), "Nowhere", shop="nowhere", site_origins=["https://x.example.com"])
 
 
 @pytest.fixture(scope="module")

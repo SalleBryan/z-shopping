@@ -2,7 +2,7 @@ import os
 
 import aws_cdk as cdk
 
-from z_shopping.backend_stack import BackendStack, SocialSignIn
+from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Payments, SocialSignIn
 
 app = cdk.App()
 
@@ -11,10 +11,14 @@ app = cdk.App()
 #   cdk deploy -c siteOrigins=https://main.d123.amplifyapp.com
 origins = app.node.try_get_context("siteOrigins") or "http://localhost:4321"
 
+# Which shop to deploy: a folder in web/src/shops, with a stack of its own.
+#   cdk deploy -c shop=maison-sanaga -c siteOrigins=...
+shop = app.node.try_get_context("shop") or DEFAULT_SHOP
+
 # Social sign-in (optional). authDomainPrefix names the Cognito domain; each
 # provider is added when its id is given, with its secret in Secrets Manager
-# (z-shopping/google-client-secret, z-shopping/facebook-app-secret,
-# z-shopping/instagram-app-secret):
+# (<shop>/google-client-secret, <shop>/facebook-app-secret,
+# <shop>/instagram-app-secret):
 #   cdk deploy -c authDomainPrefix=z-shopping -c googleClientId=... \
 #     -c facebookAppId=... -c instagramAppId=...
 ctx = app.node.try_get_context
@@ -29,11 +33,19 @@ social = (
     else None
 )
 
+# Payments (optional): each provider is "sandbox" (test mode) or "live", with its
+# key in Secrets Manager (<shop>/pawapay-key, <shop>/stripe-key):
+#   cdk deploy -c pawapay=sandbox -c stripe=sandbox
+payments = Payments(pawapay=ctx("pawapay"), stripe=ctx("stripe"))
+
 BackendStack(
     app,
-    "ZShoppingBackend",
+    # z-shopping is ZShoppingBackend.
+    "".join(part.capitalize() for part in shop.split("-")) + "Backend",
+    shop=shop,
     site_origins=[o.strip() for o in origins.split(",") if o.strip()],
     social=social,
+    payments=payments,
     env=cdk.Environment(
         account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
         region=os.environ.get("CDK_DEFAULT_REGION"),

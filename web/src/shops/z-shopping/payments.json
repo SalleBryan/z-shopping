@@ -1,0 +1,8 @@
+{
+  "_comment": "The ways to pay, in the order they are offered. provider: who takes the payment (infra/functions/payment_providers.py). areas: only for these delivery areas (shipping.json). upTo: the highest order total, in the shop's currency. See \"Payments\" in the README.",
+  "methods": [
+    { "id": "mobile_money", "provider": "pawapay" },
+    { "id": "card", "provider": "stripe" },
+    { "id": "cash", "areas": ["cameroon-cities"], "upTo": 300 }
+  ]
+}

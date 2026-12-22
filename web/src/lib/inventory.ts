@@ -2,7 +2,7 @@
 // snapshot the inventory service will produce; when PUBLIC_LIVE_STOCK is set,
 // islands refresh it from the API. A product that is not listed is not
 // tracked yet and counts as available; so does an unlisted variant.
-import { settings } from '@/lib/site-data';
+import { shop } from '@/lib/shop';
 import { backend } from '@/lib/backend';
 
 /** Units left per "color|size" for the variants that are tracked. */
@@ -15,7 +15,7 @@ export function variantStock(availability: Availability | undefined, color: stri
   const left = availability?.[variantKey(color, size)];
   if (left === undefined) return { state: 'in_stock' };
   if (left <= 0) return { state: 'out_of_stock', left: 0 };
-  if (left <= settings.lowStockThreshold) return { state: 'low_stock', left };
+  if (left <= shop.lowStockThreshold) return { state: 'low_stock', left };
   return { state: 'in_stock', left };
 }
 
