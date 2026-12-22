@@ -10,6 +10,8 @@
     "build": "pnpm --filter web build",
     "preview": "pnpm --filter web preview",
     "check": "pnpm --filter web check",
+    "shop": "pnpm --filter web shop",
+    "shop:theme": "pnpm --filter web shop:theme",
     "infra:test": "uv run --project infra pytest infra/tests",
     "infra:synth": "cd infra && cdk synth --quiet",
     "infra:diff": "cd infra && cdk diff",

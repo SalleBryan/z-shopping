@@ -264,7 +264,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                 const f = facts[item.productId];
                 const src = f ? (f.colorImages[item.color] ?? f.image) : undefined;
                 return src ? (
-                  <img key={`${item.productId}-${i}`} src={src} alt="" width={56} height={56} class="size-12 animate-pop-in rounded-full object-cover ring-2 ring-[#3a2615] @[22rem]:size-14" style={{ animationDelay: `${200 + i * 90}ms` }} />
+                  <img key={`${item.productId}-${i}`} src={src} alt="" width={56} height={56} class="size-12 animate-pop-in rounded-full object-cover ring-2 ring-(--panel-2) @[22rem]:size-14" style={{ animationDelay: `${200 + i * 90}ms` }} />
                 ) : null;
               })}
             </span>

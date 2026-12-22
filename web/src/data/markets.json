@@ -1,7 +1,5 @@
 {
-  "_comment": "countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when it has a rate below, else the base. retired: codes that no longer name a country. currencies.*.display: \"code\" shows the ISO code (XAF 78,700) instead of the local symbol (FCFA).",
-  "base": "EUR",
-  "fallback": "FR",
+  "_comment": "countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when it has a rate below, else the shop's own (shop.json). rate: units per euro. retired: codes that no longer name a country. currencies.*.display: \"code\" shows the ISO code (XAF 78,700) instead of the local symbol (FCFA).",
   "currencies": {
     "EUR": {
       "rate": 1,

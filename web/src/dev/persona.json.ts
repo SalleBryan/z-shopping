@@ -1,0 +1,66 @@
+// What the returning shopper has done in this shop, for the dev personas: the
+// picks are in the shop's persona.json, and names, prices and photos come from
+// its real catalogue. Served at /__dev/persona.json on the dev server only
+// (astro.config.mjs injects it).
+import type { APIRoute } from 'astro';
+import { getImage } from 'astro:assets';
+import type { Order } from '@/lib/account';
+import { getBrandMap, getProducts } from '@/lib/catalog';
+import { shop } from '@/lib/shop';
+import { shippingMethods, shippingPrice } from '@/lib/site-data';
+import picks from '@shop/persona.json';
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const DAY = 24 * 60;
+
+export const GET: APIRoute = async () => {
+  const [products, brands] = await Promise.all([getProducts(), getBrandMap()]);
+  const piece = (id: string) => {
+    const found = products.find((p) => p.id === id);
+    if (!found) throw new Error(`persona.json: unknown product "${id}"`);
+    return found.data;
+  };
+
+  const cart = await Promise.all(
+    picks.cart.map(async ({ id, size }) => {
+      const data = piece(id);
+      return {
+        id,
+        name: data.name,
+        // The name, as the product page puts it in the cart.
+        brand: brands.get(data.brand)?.name ?? data.brand,
+        color: data.colors[0]!.id,
+        colorLabel: data.colors[0]!.label,
+        size,
+        quantity: 1,
+        unitPrice: data.price,
+        image: (await getImage({ src: data.images[0]!.src, width: 480, height: 480, fit: 'cover' })).src,
+        path: `/products/${id}/`,
+      };
+    }),
+  );
+
+  const method = shippingMethods[0]!;
+  const orders = picks.orders.map(({ code, daysAgo, steps, items, ...rest }): Order => {
+    const lines = items.map(({ id, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
+    const itemsCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
+    const shippingCents = shippingPrice(method, itemsCents / 100) * 100;
+    const createdAt = ago(daysAgo * DAY);
+    return {
+      orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
+      status: steps.at(-1)!,
+      createdAt,
+      items: lines,
+      itemsCents,
+      shippingCents,
+      totalCents: itemsCents + shippingCents,
+      currency: shop.currency,
+      shipping: { method: method.id, address: picks.address },
+      history: steps.map((status, i) => ({ status, at: ago((daysAgo - i * 0.6) * DAY) })),
+      ...rest,
+    };
+  });
+
+  const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed }), { headers: { 'content-type': 'application/json' } });
+};

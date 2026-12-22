@@ -22,7 +22,7 @@ function isFavorite(value: unknown): value is FavoriteItem {
 }
 
 // v2: names are per language and links carry no language.
-export const $favorites = persistentAtom<FavoriteItem[]>('z-shopping:favorites:v2', [], {
+export const $favorites = persistentAtom<FavoriteItem[]>('shop:favorites:v2', [], {
   encode: JSON.stringify,
   decode: (raw) => {
     try {

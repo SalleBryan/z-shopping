@@ -5,10 +5,12 @@
 // it before first paint and writes data-country and data-currency on <html>.
 import countryToCurrency from 'country-to-currency';
 import markets from '@/data/markets.json';
+import { shop } from '@/lib/shop';
 
 export type Currency = keyof typeof markets.currencies;
-export const BASE_CURRENCY = markets.base as Currency;
-export const COUNTRY_KEY = 'z-shopping:country';
+/** What the shop's own prices are written in. */
+export const BASE_CURRENCY = shop.currency as Currency;
+export const COUNTRY_KEY = 'shop:country';
 const OVERRIDES = markets.countries as Record<string, string>;
 const isCurrency = (c: string | undefined): c is Currency => !!c && c in markets.currencies;
 
@@ -38,16 +40,20 @@ export const nonBaseCountries = (): Record<string, Currency> =>
 export const currencyDisplay = (currency: string): 'symbol' | 'code' =>
   (markets.currencies as Record<string, { display?: string }>)[currency]?.display === 'code' ? 'code' : 'symbol';
 
+// markets.json holds each currency's rate against the euro, so going from the
+// shop's currency to another passes through it.
+const rateTo = (currency: Currency) => markets.currencies[currency].rate / markets.currencies[BASE_CURRENCY].rate;
+
 /** An amount in base-currency units in another currency, unrounded (order totals). */
 export function convertAmount(amount: number, currency: Currency): number {
-  return currency === BASE_CURRENCY ? amount : amount * (markets.currencies[currency]?.rate ?? 1);
+  return currency === BASE_CURRENCY ? amount : amount * rateTo(currency);
 }
 
 /** A catalogue price (whole base-currency units) in another currency, rounded to that currency's step (e.g. 100 FCFA). */
 export function convertPrice(amount: number, currency: Currency): number {
   if (currency === BASE_CURRENCY) return amount;
-  const { rate, step } = markets.currencies[currency] ?? { rate: 1, step: 1 };
-  return Math.round((amount * rate) / step) * step;
+  const { step } = markets.currencies[currency];
+  return Math.round((amount * rateTo(currency)) / step) * step;
 }
 
 /** The currency this page shows prices in (base currency on the server). */
@@ -58,8 +64,8 @@ export function pageCurrency(): Currency {
 }
 
 export function pageCountry(): string {
-  if (typeof document === 'undefined') return markets.fallback;
-  return document.documentElement.dataset.country ?? markets.fallback;
+  if (typeof document === 'undefined') return shop.country;
+  return document.documentElement.dataset.country ?? shop.country;
 }
 
 /** Remember a country (chosen, or from the account) and reload so every price follows. */

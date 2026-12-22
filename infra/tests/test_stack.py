@@ -94,6 +94,33 @@ def test_orders_function_prices_delivery_from_the_storefront_data(template):
     )
 
 
+def test_another_shop_gets_its_own_delivery_countries_and_languages():
+    app = cdk.App()
+    stack = BackendStack(
+        app, "Sanaga", shop="maison-sanaga", site_origins=["https://sanaga.example.com"],
+        social=SocialSignIn(domain_prefix="sanaga-test", google_client_id="g-id"),
+    )
+    other = Template.from_stack(stack)
+    other.has_resource_properties(
+        "AWS::Lambda::Function",
+        {"Handler": "orders.handler", "Environment": {"Variables": Match.object_like({
+            "SHIPPING_METHODS": Match.string_like_regexp('"id":"intercity"'),
+            "SHIP_TO_COUNTRIES": '["CM"]',
+        })}},
+    )
+    other.has_resource_properties(
+        "AWS::Cognito::UserPoolClient",
+        {"CallbackURLs": ["https://sanaga.example.com/fr/account/sign-in/", "https://sanaga.example.com/en/account/sign-in/"]},
+    )
+    secrets = json.dumps(other.find_resources("AWS::Cognito::UserPoolIdentityProvider"))
+    assert "resolve:secretsmanager:maison-sanaga/google-client-secret" in secrets
+
+
+def test_an_unknown_shop_is_refused():
+    with pytest.raises(ValueError, match="No shipping.json for shop 'nowhere'"):
+        BackendStack(cdk.App(), "Nowhere", shop="nowhere", site_origins=["https://x.example.com"])
+
+
 @pytest.fixture(scope="module")
 def social_template():
     app = cdk.App()

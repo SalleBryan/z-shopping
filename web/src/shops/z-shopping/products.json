@@ -31,35 +31,35 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/amiri-ma-1-low-1.webp",
+        "src": "../../assets/products/shoes/amiri-ma-1-low-1.webp",
         "alt": {
           "en": "White and black Amiri MA-1 low-top sneaker on a grey sofa",
           "fr": "Basket basse Amiri MA-1 blanche et noire sur un canapé gris"
         }
       },
       {
-        "src": "../assets/products/shoes/amiri-ma-1-low-2.webp",
+        "src": "../../assets/products/shoes/amiri-ma-1-low-2.webp",
         "alt": {
           "en": "Pair of Amiri MA-1 sneakers on their box",
           "fr": "Paire de baskets Amiri MA-1 posées sur leur boîte"
         }
       },
       {
-        "src": "../assets/products/shoes/amiri-ma-1-low-3.webp",
+        "src": "../../assets/products/shoes/amiri-ma-1-low-3.webp",
         "alt": {
           "en": "Amiri MA-1 sneakers from the side on a white background",
           "fr": "Baskets Amiri MA-1 de profil sur fond blanc"
         }
       },
       {
-        "src": "../assets/products/shoes/amiri-ma-1-low-4.webp",
+        "src": "../../assets/products/shoes/amiri-ma-1-low-4.webp",
         "alt": {
           "en": "Close-up of an Amiri MA-1 sneaker with a cream sole",
           "fr": "Gros plan d'une basket Amiri MA-1 à semelle crème"
         }
       },
       {
-        "src": "../assets/products/shoes/amiri-ma-1-low-5.jpg",
+        "src": "../../assets/products/shoes/amiri-ma-1-low-5.jpg",
         "alt": {
           "en": "Pair of Amiri MA-1 sneakers, front and side",
           "fr": "Paire de baskets Amiri MA-1, de face et de profil"
@@ -101,7 +101,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-low-black-white.avif",
+        "src": "../../assets/products/shoes/jordan-1-low-black-white.avif",
         "alt": {
           "en": "Black and white Air Jordan 1 Low sneaker",
           "fr": "Basket Air Jordan 1 Low noire et blanche"
@@ -142,14 +142,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/air-force-1-07-white.avif",
+        "src": "../../assets/products/shoes/air-force-1-07-white.avif",
         "alt": {
           "en": "All-white Nike Air Force 1 '07 sneaker",
           "fr": "Basket Nike Air Force 1 '07 entièrement blanche"
         }
       },
       {
-        "src": "../assets/products/shoes/air-force-1-07-white-extra-2.jpg",
+        "src": "../../assets/products/shoes/air-force-1-07-white-extra-2.jpg",
         "alt": {
           "en": "Nike Air Force 1 '07",
           "fr": "Air Force 1 '07 Nike"
@@ -190,7 +190,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/air-force-1-black-white.avif",
+        "src": "../../assets/products/shoes/air-force-1-black-white.avif",
         "alt": {
           "en": "White Nike Air Force 1 with black swoosh and overlays",
           "fr": "Nike Air Force 1 blanche avec swoosh et empiècements noirs"
@@ -231,7 +231,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-high-black-gold.jpg",
+        "src": "../../assets/products/shoes/jordan-1-high-black-gold.jpg",
         "alt": {
           "en": "Black patent Air Jordan 1 High with gold swoosh",
           "fr": "Air Jordan 1 High vernie noire avec swoosh doré"
@@ -272,7 +272,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-mid-black-white.jpg",
+        "src": "../../assets/products/shoes/jordan-1-mid-black-white.jpg",
         "alt": {
           "en": "Black and white Air Jordan 1 Mid sneaker",
           "fr": "Basket Air Jordan 1 Mid noire et blanche"
@@ -313,7 +313,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-4-white-blue.avif",
+        "src": "../../assets/products/shoes/jordan-4-white-blue.avif",
         "alt": {
           "en": "White Air Jordan 4 with blue and red accents",
           "fr": "Air Jordan 4 blanche avec détails bleus et rouges"
@@ -354,7 +354,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-4-sail.webp",
+        "src": "../../assets/products/shoes/jordan-4-sail.webp",
         "alt": {
           "en": "Cream and sail Air Jordan 4 sneaker",
           "fr": "Basket Air Jordan 4 crème et écru"
@@ -395,7 +395,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-11-cool-grey-1.webp",
+        "src": "../../assets/products/shoes/jordan-11-cool-grey-1.webp",
         "alt": {
           "en": "Pair of grey Air Jordan 11 sneakers with icy soles",
           "fr": "Paire d'Air Jordan 11 grises à semelles glacées"
@@ -436,7 +436,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-courtside-23-green.jpg",
+        "src": "../../assets/products/shoes/jordan-courtside-23-green.jpg",
         "alt": {
           "en": "Military green Jordan Courtside 23 high-top",
           "fr": "Jordan Courtside 23 montante vert militaire"
@@ -477,14 +477,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/balenciaga-speed-1.webp",
+        "src": "../../assets/products/shoes/balenciaga-speed-1.webp",
         "alt": {
           "en": "Black Balenciaga Speed sock trainer",
           "fr": "Basket chaussette Balenciaga Speed noire"
         }
       },
       {
-        "src": "../assets/products/shoes/balenciaga-speed-2.avif",
+        "src": "../../assets/products/shoes/balenciaga-speed-2.avif",
         "alt": {
           "en": "Pair of black Balenciaga Speed trainers",
           "fr": "Paire de baskets Balenciaga Speed noires"
@@ -528,7 +528,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/dior-oblique-sneaker.webp",
+        "src": "../../assets/products/shoes/dior-oblique-sneaker.webp",
         "alt": {
           "en": "Dior Oblique canvas low-top sneaker",
           "fr": "Basket basse Dior en toile Oblique"
@@ -572,14 +572,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/dior-buckle-sandal.jpg",
+        "src": "../../assets/products/shoes/dior-buckle-sandal.jpg",
         "alt": {
           "en": "Black Dior buckle sandals with their box",
           "fr": "Sandales à boucle Dior noires avec leur boîte"
         }
       },
       {
-        "src": "../assets/products/shoes/dior-buckle-sandal-extra-2.jpg",
+        "src": "../../assets/products/shoes/dior-buckle-sandal-extra-2.jpg",
         "alt": {
           "en": "Dior Buckle Sandal",
           "fr": "Sandale à boucle Dior"
@@ -623,7 +623,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/gucci-tassel-loafer.webp",
+        "src": "../../assets/products/shoes/gucci-tassel-loafer.webp",
         "alt": {
           "en": "Black patent Gucci loafers with gold tassels",
           "fr": "Mocassins Gucci vernis noirs à pampilles dorées"
@@ -667,14 +667,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/givenchy-patent-derby-1.jpg",
+        "src": "../../assets/products/shoes/givenchy-patent-derby-1.jpg",
         "alt": {
           "en": "Black patent Givenchy derby shoes beside their box",
           "fr": "Derbies Givenchy vernies noires à côté de leur boîte"
         }
       },
       {
-        "src": "../assets/products/shoes/givenchy-patent-derby-2.png",
+        "src": "../../assets/products/shoes/givenchy-patent-derby-2.png",
         "alt": {
           "en": "Pair of Givenchy patent derbies on a lug sole",
           "fr": "Paire de derbies Givenchy vernies sur semelle crantée"
@@ -718,7 +718,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/prada-lug-loafer.jpeg",
+        "src": "../../assets/products/shoes/prada-lug-loafer.jpeg",
         "alt": {
           "en": "Black Prada loafers with the triangle logo",
           "fr": "Mocassins Prada noirs avec le logo triangle"
@@ -762,7 +762,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/navy-canvas-high-top.jpg",
+        "src": "../../assets/products/shoes/navy-canvas-high-top.jpg",
         "alt": {
           "en": "Navy canvas high-top sneakers on their box",
           "fr": "Baskets montantes en toile marine sur leur boîte"
@@ -806,7 +806,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/timberland-6-inch-grey.webp",
+        "src": "../../assets/products/shoes/timberland-6-inch-grey.webp",
         "alt": {
           "en": "Grey Timberland 6-inch nubuck boot",
           "fr": "Botte Timberland 6 pouces en nubuck gris"
@@ -864,7 +864,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/tipped-johnny-collar-polo-cream.png",
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-cream.png",
         "alt": {
           "en": "Cream ribbed knit polo with black tipping",
           "fr": "Polo en maille côtelée crème à liserés noirs"
@@ -872,7 +872,7 @@
         "color": "cream"
       },
       {
-        "src": "../assets/products/clothing/tipped-johnny-collar-polo-black.png",
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-black.png",
         "alt": {
           "en": "Black ribbed knit polo with white tipping",
           "fr": "Polo en maille côtelée noir à liserés blancs"
@@ -880,7 +880,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/clothing/tipped-johnny-collar-polo-white.png",
+        "src": "../../assets/products/clothing/tipped-johnny-collar-polo-white.png",
         "alt": {
           "en": "White knit polo with an open collar",
           "fr": "Polo en maille blanc à col ouvert"
@@ -948,14 +948,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/textured-knit-polo.jpg",
+        "src": "../../assets/products/clothing/textured-knit-polo.jpg",
         "alt": {
           "en": "White diamond-texture knit polo with a black collar",
           "fr": "Polo blanc en maille losange à col noir"
         }
       },
       {
-        "src": "../assets/products/clothing/textured-knit-polo-burgundy-1.jpg",
+        "src": "../../assets/products/clothing/textured-knit-polo-burgundy-1.jpg",
         "alt": {
           "en": "Textured Knit Polo, Burgundy",
           "fr": "Polo en maille texturée, Bordeaux"
@@ -963,7 +963,7 @@
         "color": "burgundy"
       },
       {
-        "src": "../assets/products/clothing/textured-knit-polo-brown-1.jpg",
+        "src": "../../assets/products/clothing/textured-knit-polo-brown-1.jpg",
         "alt": {
           "en": "Textured Knit Polo, Brown",
           "fr": "Polo en maille texturée, Marron"
@@ -971,7 +971,7 @@
         "color": "brown"
       },
       {
-        "src": "../assets/products/clothing/textured-knit-polo-beige-1.jpg",
+        "src": "../../assets/products/clothing/textured-knit-polo-beige-1.jpg",
         "alt": {
           "en": "Textured Knit Polo, Beige",
           "fr": "Polo en maille texturée, Beige"
@@ -979,7 +979,7 @@
         "color": "beige"
       },
       {
-        "src": "../assets/products/clothing/textured-knit-polo-beige-2.jpg",
+        "src": "../../assets/products/clothing/textured-knit-polo-beige-2.jpg",
         "alt": {
           "en": "Textured Knit Polo",
           "fr": "Polo en maille texturée"
@@ -1021,28 +1021,28 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/plaid-overshirt-1.jpg",
+        "src": "../../assets/products/clothing/plaid-overshirt-1.jpg",
         "alt": {
           "en": "Black and white plaid overshirt on a hanger",
           "fr": "Surchemise à carreaux noirs et blancs sur un cintre"
         }
       },
       {
-        "src": "../assets/products/clothing/plaid-overshirt-2.jpg",
+        "src": "../../assets/products/clothing/plaid-overshirt-2.jpg",
         "alt": {
           "en": "Plaid overshirt worn open over a white tee",
           "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc"
         }
       },
       {
-        "src": "../assets/products/clothing/plaid-overshirt-3.jpg",
+        "src": "../../assets/products/clothing/plaid-overshirt-3.jpg",
         "alt": {
           "en": "Plaid overshirt laid flat",
           "fr": "Surchemise à carreaux posée à plat"
         }
       },
       {
-        "src": "../assets/products/clothing/plaid-overshirt-extra-4.jpg",
+        "src": "../../assets/products/clothing/plaid-overshirt-extra-4.jpg",
         "alt": {
           "en": "Plaid Overshirt",
           "fr": "Surchemise à carreaux"
@@ -1084,7 +1084,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/printed-hooded-puffer.jpg",
+        "src": "../../assets/products/clothing/printed-hooded-puffer.jpg",
         "alt": {
           "en": "Dark printed puffer jacket with a fur-trimmed hood",
           "fr": "Doudoune imprimée foncée à capuche bordée de fourrure"
@@ -1126,7 +1126,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/contrast-collar-cardigan.jpg",
+        "src": "../../assets/products/clothing/contrast-collar-cardigan.jpg",
         "alt": {
           "en": "Navy knit cardigan with a cream collar",
           "fr": "Cardigan en maille marine à col crème"
@@ -1176,14 +1176,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/striped-knit-sweater.jpg",
+        "src": "../../assets/products/clothing/striped-knit-sweater.jpg",
         "alt": {
           "en": "Chunky knit sweater with pastel stripes",
           "fr": "Pull en grosse maille à rayures pastel"
         }
       },
       {
-        "src": "../assets/products/clothing/striped-knit-sweater-black-multi-1.jpg",
+        "src": "../../assets/products/clothing/striped-knit-sweater-black-multi-1.jpg",
         "alt": {
           "en": "Striped Knit Sweater, Black Multi",
           "fr": "Pull en maille rayé, Noir multicolore"
@@ -1226,7 +1226,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/printed-shirt-set.jpg",
+        "src": "../../assets/products/clothing/printed-shirt-set.jpg",
         "alt": {
           "en": "Monochrome printed shirt and shorts set",
           "fr": "Ensemble chemise et short à imprimé monochrome"
@@ -1268,7 +1268,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/square-neck-crop-top.jpg",
+        "src": "../../assets/products/clothing/square-neck-crop-top.jpg",
         "alt": {
           "en": "Black long-sleeve square neck crop top",
           "fr": "Top court noir à manches longues et col carré"
@@ -1306,14 +1306,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/woven-rope-tote-1.jpg",
+        "src": "../../assets/products/bags/woven-rope-tote-1.jpg",
         "alt": {
           "en": "Cream woven tote bag with rope handles",
           "fr": "Cabas tressé crème à anses en corde"
         }
       },
       {
-        "src": "../assets/products/bags/woven-rope-tote-2.jpg",
+        "src": "../../assets/products/bags/woven-rope-tote-2.jpg",
         "alt": {
           "en": "Woven rope tote carried by hand",
           "fr": "Cabas tressé à anses en corde porté à la main"
@@ -1352,7 +1352,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/woven-rope-tote-tan.jpg",
+        "src": "../../assets/products/bags/woven-rope-tote-tan.jpg",
         "alt": {
           "en": "Woven tote with tan trim and rope handles",
           "fr": "Cabas tressé à finitions fauves et anses en corde"
@@ -1390,7 +1390,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/woven-crossbody.webp",
+        "src": "../../assets/products/bags/woven-crossbody.webp",
         "alt": {
           "en": "Cream and black woven crossbody bag",
           "fr": "Sac bandoulière tressé crème et noir"
@@ -1435,7 +1435,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-dunk-low-fat-lace-navy-1.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-fat-lace-navy-1.jpg",
         "alt": {
           "en": "Nike Dunk Low Fat Lace Navy",
           "fr": "Dunk Low lacets larges marine Nike"
@@ -1480,14 +1480,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-dunk-low-panda-fat-lace-1.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-panda-fat-lace-1.jpg",
         "alt": {
           "en": "Nike Dunk Low Panda Fat Lace",
           "fr": "Dunk Low Panda lacets larges Nike"
         }
       },
       {
-        "src": "../assets/products/shoes/nike-dunk-low-panda-fat-lace-2.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-panda-fat-lace-2.jpg",
         "alt": {
           "en": "Nike Dunk Low Panda Fat Lace",
           "fr": "Dunk Low Panda lacets larges Nike"
@@ -1532,28 +1532,28 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-1.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-neutral-olive-1.jpg",
         "alt": {
           "en": "Nike Dunk Low Neutral Olive",
           "fr": "Dunk Low olive neutre Nike"
         }
       },
       {
-        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-2.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-neutral-olive-2.jpg",
         "alt": {
           "en": "Nike Dunk Low Neutral Olive",
           "fr": "Dunk Low olive neutre Nike"
         }
       },
       {
-        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-3.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-neutral-olive-3.jpg",
         "alt": {
           "en": "Nike Dunk Low Neutral Olive",
           "fr": "Dunk Low olive neutre Nike"
         }
       },
       {
-        "src": "../assets/products/shoes/nike-dunk-low-neutral-olive-4.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-neutral-olive-4.jpg",
         "alt": {
           "en": "Nike Dunk Low Neutral Olive",
           "fr": "Dunk Low olive neutre Nike"
@@ -1597,7 +1597,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-sb-dunk-low-orange-navy-1.jpg",
+        "src": "../../assets/products/shoes/nike-sb-dunk-low-orange-navy-1.jpg",
         "alt": {
           "en": "Nike SB Dunk Low Orange Navy",
           "fr": "SB Dunk Low orange marine Nike"
@@ -1641,7 +1641,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-dunk-low-wheat-1.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-wheat-1.jpg",
         "alt": {
           "en": "Nike Dunk Low Wheat",
           "fr": "Dunk Low blé Nike"
@@ -1685,7 +1685,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-dunk-low-team-red-pink-1.jpg",
+        "src": "../../assets/products/shoes/nike-dunk-low-team-red-pink-1.jpg",
         "alt": {
           "en": "Nike Dunk Low Team Red Pink",
           "fr": "Dunk Low rouge et rose Nike"
@@ -1729,14 +1729,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-mid-canyon-rust-1.jpg",
+        "src": "../../assets/products/shoes/jordan-1-mid-canyon-rust-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 1 Mid Canyon Rust",
           "fr": "Air Jordan 1 Mid Canyon Rust Jordan"
         }
       },
       {
-        "src": "../assets/products/shoes/jordan-1-mid-canyon-rust-2.jpg",
+        "src": "../../assets/products/shoes/jordan-1-mid-canyon-rust-2.jpg",
         "alt": {
           "en": "Jordan Air Jordan 1 Mid Canyon Rust",
           "fr": "Air Jordan 1 Mid Canyon Rust Jordan"
@@ -1780,7 +1780,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/puma-suede-xl-black-white-1.jpg",
+        "src": "../../assets/products/shoes/puma-suede-xl-black-white-1.jpg",
         "alt": {
           "en": "Puma Suede XL Black White",
           "fr": "Suede XL noir et blanc Puma"
@@ -1824,7 +1824,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/gucci-patent-horsebit-loafer-1.jpg",
+        "src": "../../assets/products/shoes/gucci-patent-horsebit-loafer-1.jpg",
         "alt": {
           "en": "Gucci Patent Horsebit Platform Loafer",
           "fr": "Mocassin Horsebit verni à plateforme Gucci"
@@ -1868,7 +1868,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-4-grey-blue-1.jpg",
+        "src": "../../assets/products/shoes/jordan-4-grey-blue-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 4 Grey Blue",
           "fr": "Air Jordan 4 gris et bleu Jordan"
@@ -1912,7 +1912,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/denim-platform-slide-1.jpg",
+        "src": "../../assets/products/shoes/denim-platform-slide-1.jpg",
         "alt": {
           "en": "Denim Platform Slide",
           "fr": "Claquette plateforme en denim"
@@ -1956,7 +1956,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/adidas-adimatic-grey-1.jpg",
+        "src": "../../assets/products/shoes/adidas-adimatic-grey-1.jpg",
         "alt": {
           "en": "Adidas Adimatic Grey White",
           "fr": "Adimatic gris et blanc Adidas"
@@ -2000,7 +2000,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jewelled-cross-slide-1.jpg",
+        "src": "../../assets/products/shoes/jewelled-cross-slide-1.jpg",
         "alt": {
           "en": "Jewelled Cross Strap Slide",
           "fr": "Claquette à bride croisée bijou"
@@ -2044,7 +2044,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-4-off-white-sail-1.jpg",
+        "src": "../../assets/products/shoes/jordan-4-off-white-sail-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 4 x Off-White Sail",
           "fr": "Air Jordan 4 x Off-White Sail Jordan"
@@ -2088,7 +2088,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-low-travis-scott-mocha-1.jpg",
+        "src": "../../assets/products/shoes/jordan-1-low-travis-scott-mocha-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 1 Low x Travis Scott Mocha",
           "fr": "Air Jordan 1 Low x Travis Scott Mocha Jordan"
@@ -2132,7 +2132,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-air-max-95-midnight-navy-1.jpg",
+        "src": "../../assets/products/shoes/nike-air-max-95-midnight-navy-1.jpg",
         "alt": {
           "en": "Nike Air Max 95 Midnight Navy",
           "fr": "Air Max 95 bleu nuit Nike"
@@ -2176,14 +2176,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/vans-old-skool-black-white-1.jpg",
+        "src": "../../assets/products/shoes/vans-old-skool-black-white-1.jpg",
         "alt": {
           "en": "Vans Old Skool Black White",
           "fr": "Old Skool noir et blanc Vans"
         }
       },
       {
-        "src": "../assets/products/shoes/vans-old-skool-black-white-2.jpg",
+        "src": "../../assets/products/shoes/vans-old-skool-black-white-2.jpg",
         "alt": {
           "en": "Vans Old Skool Black White",
           "fr": "Old Skool noir et blanc Vans"
@@ -2227,7 +2227,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-air-force-1-07-black-1.jpg",
+        "src": "../../assets/products/shoes/nike-air-force-1-07-black-1.jpg",
         "alt": {
           "en": "Nike Air Force 1 '07 Black",
           "fr": "Air Force 1 '07 noire Nike"
@@ -2271,7 +2271,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-nocta-glide-red-1.jpg",
+        "src": "../../assets/products/shoes/nike-nocta-glide-red-1.jpg",
         "alt": {
           "en": "Nike NOCTA Glide University Red",
           "fr": "NOCTA Glide rouge Nike"
@@ -2315,7 +2315,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/louis-vuitton-damier-slide-1.jpg",
+        "src": "../../assets/products/shoes/louis-vuitton-damier-slide-1.jpg",
         "alt": {
           "en": "Louis Vuitton Damier Pool Slide",
           "fr": "Claquette Damier Louis Vuitton"
@@ -2359,7 +2359,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-4-grey-black-1.jpg",
+        "src": "../../assets/products/shoes/jordan-4-grey-black-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 4 Grey Black",
           "fr": "Air Jordan 4 gris et noir Jordan"
@@ -2403,7 +2403,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-air-force-1-tiffany-blue-1.jpg",
+        "src": "../../assets/products/shoes/nike-air-force-1-tiffany-blue-1.jpg",
         "alt": {
           "en": "Nike Air Force 1 Low Tiffany Blue",
           "fr": "Air Force 1 Low bleu Tiffany Nike"
@@ -2448,7 +2448,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-high-black-patent-1.jpg",
+        "src": "../../assets/products/shoes/jordan-1-high-black-patent-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 1 High Black Patent",
           "fr": "Air Jordan 1 High noir verni Jordan"
@@ -2492,7 +2492,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/nike-air-force-1-olive-stripe-1.jpg",
+        "src": "../../assets/products/shoes/nike-air-force-1-olive-stripe-1.jpg",
         "alt": {
           "en": "Nike Air Force 1 Low Olive Stripe",
           "fr": "Air Force 1 Low olive rayée Nike"
@@ -2536,7 +2536,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/jordan-1-high-pink-black-1.jpg",
+        "src": "../../assets/products/shoes/jordan-1-high-pink-black-1.jpg",
         "alt": {
           "en": "Jordan Air Jordan 1 High Pink Black",
           "fr": "Air Jordan 1 High rose et noir Jordan"
@@ -2580,7 +2580,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/strap-court-sneaker-grey-1.jpg",
+        "src": "../../assets/products/shoes/strap-court-sneaker-grey-1.jpg",
         "alt": {
           "en": "Strap Court Sneaker",
           "fr": "Basket de court à bride"
@@ -2632,7 +2632,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/shoes/adidas-campus-00s-1.jpg",
+        "src": "../../assets/products/shoes/adidas-campus-00s-1.jpg",
         "alt": {
           "en": "Adidas Campus 00s, Grey / White",
           "fr": "Campus 00s Adidas, Gris / Blanc"
@@ -2640,7 +2640,7 @@
         "color": "grey-white"
       },
       {
-        "src": "../assets/products/shoes/adidas-campus-00s-2.jpg",
+        "src": "../../assets/products/shoes/adidas-campus-00s-2.jpg",
         "alt": {
           "en": "Adidas Campus 00s, Black / White",
           "fr": "Campus 00s Adidas, Noir / Blanc"
@@ -2680,7 +2680,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/caged-chain-flap-bag-1.jpg",
+        "src": "../../assets/products/bags/caged-chain-flap-bag-1.jpg",
         "alt": {
           "en": "Caged Chain Flap Bag",
           "fr": "Sac à rabat grillagé"
@@ -2718,14 +2718,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/quilted-denim-chain-bag-1.jpg",
+        "src": "../../assets/products/bags/quilted-denim-chain-bag-1.jpg",
         "alt": {
           "en": "Quilted Denim Chain Bag",
           "fr": "Sac matelassé en denim"
         }
       },
       {
-        "src": "../assets/products/bags/quilted-denim-chain-bag-2.jpg",
+        "src": "../../assets/products/bags/quilted-denim-chain-bag-2.jpg",
         "alt": {
           "en": "Quilted Denim Chain Bag",
           "fr": "Sac matelassé en denim"
@@ -2763,14 +2763,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-1.jpg",
+        "src": "../../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-1.jpg",
         "alt": {
           "en": "Louis Vuitton Monogram Embossed Messenger",
           "fr": "Messenger Monogram embossé Louis Vuitton"
         }
       },
       {
-        "src": "../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-2.jpg",
+        "src": "../../assets/products/bags/louis-vuitton-monogram-eclipse-messenger-2.jpg",
         "alt": {
           "en": "Louis Vuitton Monogram Embossed Messenger",
           "fr": "Messenger Monogram embossé Louis Vuitton"
@@ -2808,7 +2808,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/louis-vuitton-monogram-pochette-grey-1.jpg",
+        "src": "../../assets/products/bags/louis-vuitton-monogram-pochette-grey-1.jpg",
         "alt": {
           "en": "Louis Vuitton Monogram Pochette Grey",
           "fr": "Pochette Monogram grise Louis Vuitton"
@@ -2846,7 +2846,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/louis-vuitton-messenger-blue-1.jpg",
+        "src": "../../assets/products/bags/louis-vuitton-messenger-blue-1.jpg",
         "alt": {
           "en": "Louis Vuitton Leather Messenger Blue",
           "fr": "Messenger en cuir bleu Louis Vuitton"
@@ -2884,7 +2884,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/iridescent-cloud-tote-1.jpg",
+        "src": "../../assets/products/bags/iridescent-cloud-tote-1.jpg",
         "alt": {
           "en": "Iridescent Tote with Cloud Charm",
           "fr": "Cabas irisé et breloque nuage"
@@ -2930,14 +2930,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/signature-horseshoe-chain-bag-1.jpg",
+        "src": "../../assets/products/bags/signature-horseshoe-chain-bag-1.jpg",
         "alt": {
           "en": "Signature Horseshoe Chain Bag",
           "fr": "Sac chaîne à fermoir fer à cheval"
         }
       },
       {
-        "src": "../assets/products/bags/signature-horseshoe-chain-bag-2.jpg",
+        "src": "../../assets/products/bags/signature-horseshoe-chain-bag-2.jpg",
         "alt": {
           "en": "Signature Horseshoe Chain Bag, Pink",
           "fr": "Sac chaîne à fermoir fer à cheval, Rose"
@@ -2976,7 +2976,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/leather-camera-pouch-1.jpg",
+        "src": "../../assets/products/bags/leather-camera-pouch-1.jpg",
         "alt": {
           "en": "Leather Camera Pouch",
           "fr": "Pochette appareil photo en cuir"
@@ -3014,7 +3014,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/butterfly-mesh-tote-1.jpg",
+        "src": "../../assets/products/bags/butterfly-mesh-tote-1.jpg",
         "alt": {
           "en": "Butterfly Mesh Tote",
           "fr": "Cabas en maille papillon"
@@ -3052,7 +3052,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/crochet-rope-tote-1.jpg",
+        "src": "../../assets/products/bags/crochet-rope-tote-1.jpg",
         "alt": {
           "en": "Crochet Rope Tote",
           "fr": "Cabas crochet à anses corde"
@@ -3090,7 +3090,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/check-buckle-backpack-1.jpg",
+        "src": "../../assets/products/bags/check-buckle-backpack-1.jpg",
         "alt": {
           "en": "Check Buckle Backpack",
           "fr": "Sac à dos à carreaux"
@@ -3128,7 +3128,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/gucci-gg-embossed-crossbody-1.jpg",
+        "src": "../../assets/products/bags/gucci-gg-embossed-crossbody-1.jpg",
         "alt": {
           "en": "Gucci GG Embossed Crossbody",
           "fr": "Sac bandoulière GG embossé Gucci"
@@ -3166,7 +3166,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/embossed-monogram-crossbody-1.jpg",
+        "src": "../../assets/products/bags/embossed-monogram-crossbody-1.jpg",
         "alt": {
           "en": "Embossed Monogram Crossbody",
           "fr": "Sac bandoulière monogramme embossé"
@@ -3204,7 +3204,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/bags/lacoste-embossed-crossbody-1.jpg",
+        "src": "../../assets/products/bags/lacoste-embossed-crossbody-1.jpg",
         "alt": {
           "en": "Lacoste Embossed Logo Crossbody",
           "fr": "Sac bandoulière logo embossé Lacoste"
@@ -3242,7 +3242,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/richard-mille-iced-skeleton-blue-1.jpg",
+        "src": "../../assets/products/watches/richard-mille-iced-skeleton-blue-1.jpg",
         "alt": {
           "en": "Richard Mille Iced Skeleton Chronograph Blue",
           "fr": "Chronographe squelette serti bleu Richard Mille"
@@ -3280,7 +3280,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/casio-gold-gift-set-1.jpg",
+        "src": "../../assets/products/watches/casio-gold-gift-set-1.jpg",
         "alt": {
           "en": "Casio Gold Watch Gift Set",
           "fr": "Coffret montre doré Casio"
@@ -3318,7 +3318,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/casio-black-gift-set-1.jpg",
+        "src": "../../assets/products/watches/casio-black-gift-set-1.jpg",
         "alt": {
           "en": "Casio Black Watch Gift Set",
           "fr": "Coffret montre noir Casio"
@@ -3356,7 +3356,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/gold-statement-chronograph-1.jpg",
+        "src": "../../assets/products/watches/gold-statement-chronograph-1.jpg",
         "alt": {
           "en": "Gold Statement Chronograph",
           "fr": "Chronographe doré statement"
@@ -3394,7 +3394,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/hublot-big-bang-black-1.jpg",
+        "src": "../../assets/products/watches/hublot-big-bang-black-1.jpg",
         "alt": {
           "en": "Hublot Big Bang Black Skeleton",
           "fr": "Big Bang squelette noire Hublot"
@@ -3432,7 +3432,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/hublot-big-bang-tan-strap-1.jpg",
+        "src": "../../assets/products/watches/hublot-big-bang-tan-strap-1.jpg",
         "alt": {
           "en": "Hublot Big Bang Chronograph Tan Strap",
           "fr": "Big Bang chronographe bracelet camel Hublot"
@@ -3470,7 +3470,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/hublot-spirit-of-big-bang-steel-1.jpg",
+        "src": "../../assets/products/watches/hublot-spirit-of-big-bang-steel-1.jpg",
         "alt": {
           "en": "Hublot Spirit of Big Bang Steel",
           "fr": "Spirit of Big Bang acier Hublot"
@@ -3508,7 +3508,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/hublot-big-bang-rose-gold-1.jpg",
+        "src": "../../assets/products/watches/hublot-big-bang-rose-gold-1.jpg",
         "alt": {
           "en": "Hublot Big Bang Unico Rose Gold",
           "fr": "Big Bang Unico or rose Hublot"
@@ -3546,7 +3546,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/smartwatch-strap-set-1.jpg",
+        "src": "../../assets/products/watches/smartwatch-strap-set-1.jpg",
         "alt": {
           "en": "Smartwatch Strap Collection",
           "fr": "Collection de bracelets connectés"
@@ -3584,7 +3584,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/t55-pro-max-smartwatch-set-1.jpg",
+        "src": "../../assets/products/watches/t55-pro-max-smartwatch-set-1.jpg",
         "alt": {
           "en": "T55 Pro Max Smartwatch Set",
           "fr": "Coffret montre connectée T55 Pro Max"
@@ -3622,7 +3622,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/chronograph-bracelet-set-brown-1.jpg",
+        "src": "../../assets/products/watches/chronograph-bracelet-set-brown-1.jpg",
         "alt": {
           "en": "Chronograph and Bracelet Set",
           "fr": "Coffret chronographe et bracelets"
@@ -3660,14 +3660,14 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/minimal-watch-bead-set-1.jpg",
+        "src": "../../assets/products/watches/minimal-watch-bead-set-1.jpg",
         "alt": {
           "en": "Minimal Watch and Bead Set",
           "fr": "Coffret montre minimaliste et perles"
         }
       },
       {
-        "src": "../assets/products/watches/minimal-watch-bead-set-2.jpg",
+        "src": "../../assets/products/watches/minimal-watch-bead-set-2.jpg",
         "alt": {
           "en": "Minimal Watch and Bead Set",
           "fr": "Coffret montre minimaliste et perles"
@@ -3705,7 +3705,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/leather-strap-chronograph-1.jpg",
+        "src": "../../assets/products/watches/leather-strap-chronograph-1.jpg",
         "alt": {
           "en": "Leather Strap Chronograph",
           "fr": "Chronographe bracelet cuir"
@@ -3743,7 +3743,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/watches/two-tone-couple-watches-1.jpg",
+        "src": "../../assets/products/watches/two-tone-couple-watches-1.jpg",
         "alt": {
           "en": "Two-Tone Couple Watches",
           "fr": "Montres de couple bicolores"
@@ -3781,7 +3781,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/heart-chain-bracelet-stack-1.jpg",
+        "src": "../../assets/products/jewellery/heart-chain-bracelet-stack-1.jpg",
         "alt": {
           "en": "Heart Chain Bracelet Stack",
           "fr": "Ensemble de bracelets chaîne cœur"
@@ -3819,7 +3819,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/star-heart-chain-stack-1.jpg",
+        "src": "../../assets/products/jewellery/star-heart-chain-stack-1.jpg",
         "alt": {
           "en": "Star and Heart Chain Stack",
           "fr": "Ensemble chaînes étoile et cœur"
@@ -3857,7 +3857,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/pearl-coin-bracelet-stack-1.jpg",
+        "src": "../../assets/products/jewellery/pearl-coin-bracelet-stack-1.jpg",
         "alt": {
           "en": "Pearl and Coin Bracelet Stack",
           "fr": "Ensemble bracelets perles et médaille"
@@ -3895,7 +3895,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/sparkle-bangle-stack-1.jpg",
+        "src": "../../assets/products/jewellery/sparkle-bangle-stack-1.jpg",
         "alt": {
           "en": "Sparkle Bangle Stack",
           "fr": "Ensemble de joncs scintillants"
@@ -3933,7 +3933,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/gold-ring-set-1.jpg",
+        "src": "../../assets/products/jewellery/gold-ring-set-1.jpg",
         "alt": {
           "en": "Gold Ring Set",
           "fr": "Ensemble de bagues dorées"
@@ -3979,7 +3979,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/crystal-cross-pendant-1.jpg",
+        "src": "../../assets/products/jewellery/crystal-cross-pendant-1.jpg",
         "alt": {
           "en": "Crystal Cross Pendant, Assorted",
           "fr": "Pendentif croix en cristal, Assortis"
@@ -3987,7 +3987,7 @@
         "color": "multi"
       },
       {
-        "src": "../assets/products/jewellery/crystal-cross-pendant-2.jpg",
+        "src": "../../assets/products/jewellery/crystal-cross-pendant-2.jpg",
         "alt": {
           "en": "Crystal Cross Pendant, Pink",
           "fr": "Pendentif croix en cristal, Rose"
@@ -4026,7 +4026,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/beaded-charm-bracelet-stack-1.jpg",
+        "src": "../../assets/products/jewellery/beaded-charm-bracelet-stack-1.jpg",
         "alt": {
           "en": "Beaded Charm Bracelet Stack",
           "fr": "Ensemble bracelets perlés à breloque"
@@ -4064,7 +4064,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/black-bead-bow-bracelet-1.jpg",
+        "src": "../../assets/products/jewellery/black-bead-bow-bracelet-1.jpg",
         "alt": {
           "en": "Black Bead Bow Bracelet",
           "fr": "Bracelet perles noires à nœud"
@@ -4102,7 +4102,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/rhinestone-layered-necklace-set-1.jpg",
+        "src": "../../assets/products/jewellery/rhinestone-layered-necklace-set-1.jpg",
         "alt": {
           "en": "Rhinestone Layered Necklace Set",
           "fr": "Parure collier strass multirangs"
@@ -4156,7 +4156,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/cross-chain-set-1.jpg",
+        "src": "../../assets/products/jewellery/cross-chain-set-1.jpg",
         "alt": {
           "en": "Cross Chain Set, Black",
           "fr": "Parure chaîne et croix, Noir"
@@ -4164,7 +4164,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/jewellery/cross-chain-set-2.jpg",
+        "src": "../../assets/products/jewellery/cross-chain-set-2.jpg",
         "alt": {
           "en": "Cross Chain Set, Gold",
           "fr": "Parure chaîne et croix, Or"
@@ -4172,7 +4172,7 @@
         "color": "gold"
       },
       {
-        "src": "../assets/products/jewellery/cross-chain-set-3.jpg",
+        "src": "../../assets/products/jewellery/cross-chain-set-3.jpg",
         "alt": {
           "en": "Cross Chain Set, Silver",
           "fr": "Parure chaîne et croix, Argent"
@@ -4180,7 +4180,7 @@
         "color": "silver"
       },
       {
-        "src": "../assets/products/jewellery/cross-chain-set-4.jpg",
+        "src": "../../assets/products/jewellery/cross-chain-set-4.jpg",
         "alt": {
           "en": "Cross Chain Set",
           "fr": "Parure chaîne et croix"
@@ -4218,21 +4218,21 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/puffy-heart-pendant-1.jpg",
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-1.jpg",
         "alt": {
           "en": "Puffy Heart Pendant",
           "fr": "Pendentif cœur bombé"
         }
       },
       {
-        "src": "../assets/products/jewellery/puffy-heart-pendant-2.jpg",
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-2.jpg",
         "alt": {
           "en": "Puffy Heart Pendant",
           "fr": "Pendentif cœur bombé"
         }
       },
       {
-        "src": "../assets/products/jewellery/puffy-heart-pendant-3.jpg",
+        "src": "../../assets/products/jewellery/puffy-heart-pendant-3.jpg",
         "alt": {
           "en": "Puffy Heart Pendant",
           "fr": "Pendentif cœur bombé"
@@ -4270,7 +4270,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/jewellery/magnetic-couple-pendants-1.jpg",
+        "src": "../../assets/products/jewellery/magnetic-couple-pendants-1.jpg",
         "alt": {
           "en": "Magnetic Couple Pendants",
           "fr": "Pendentifs de couple magnétiques"
@@ -4308,7 +4308,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/headwear/balenciaga-logo-cap-1.jpg",
+        "src": "../../assets/products/headwear/balenciaga-logo-cap-1.jpg",
         "alt": {
           "en": "Balenciaga Logo Baseball Cap",
           "fr": "Casquette logo Balenciaga"
@@ -4362,7 +4362,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/headwear/m-logo-cap-1.jpg",
+        "src": "../../assets/products/headwear/m-logo-cap-1.jpg",
         "alt": {
           "en": "M Logo Cap, Black",
           "fr": "Casquette logo M, Noir"
@@ -4370,7 +4370,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/headwear/m-logo-cap-2.jpg",
+        "src": "../../assets/products/headwear/m-logo-cap-2.jpg",
         "alt": {
           "en": "M Logo Cap, Brown",
           "fr": "Casquette logo M, Marron"
@@ -4378,7 +4378,7 @@
         "color": "brown"
       },
       {
-        "src": "../assets/products/headwear/m-logo-cap-3.jpg",
+        "src": "../../assets/products/headwear/m-logo-cap-3.jpg",
         "alt": {
           "en": "M Logo Cap, White",
           "fr": "Casquette logo M, Blanc"
@@ -4425,7 +4425,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/headwear/ny-script-cap-1.jpg",
+        "src": "../../assets/products/headwear/ny-script-cap-1.jpg",
         "alt": {
           "en": "NY Script Cap, Black",
           "fr": "Casquette NY script, Noir"
@@ -4433,7 +4433,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/headwear/ny-script-cap-2.jpg",
+        "src": "../../assets/products/headwear/ny-script-cap-2.jpg",
         "alt": {
           "en": "NY Script Cap, Brown",
           "fr": "Casquette NY script, Marron"
@@ -4480,7 +4480,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/headwear/script-logo-cap-1.jpg",
+        "src": "../../assets/products/headwear/script-logo-cap-1.jpg",
         "alt": {
           "en": "Script Logo Cap, Black",
           "fr": "Casquette logo script, Noir"
@@ -4488,7 +4488,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/headwear/script-logo-cap-2.jpg",
+        "src": "../../assets/products/headwear/script-logo-cap-2.jpg",
         "alt": {
           "en": "Script Logo Cap, Beige",
           "fr": "Casquette logo script, Beige"
@@ -4527,7 +4527,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/headwear/chrome-hearts-cross-beanie-1.jpg",
+        "src": "../../assets/products/headwear/chrome-hearts-cross-beanie-1.jpg",
         "alt": {
           "en": "Chrome Hearts Cross Patch Beanie",
           "fr": "Bonnet patch croix Chrome Hearts"
@@ -4585,7 +4585,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/side-stripe-track-trousers-1.jpg",
+        "src": "../../assets/products/clothing/side-stripe-track-trousers-1.jpg",
         "alt": {
           "en": "Side Stripe Track Trousers, Black",
           "fr": "Pantalon de survêtement à bande, Noir"
@@ -4593,7 +4593,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/clothing/side-stripe-track-trousers-2.jpg",
+        "src": "../../assets/products/clothing/side-stripe-track-trousers-2.jpg",
         "alt": {
           "en": "Side Stripe Track Trousers, Black",
           "fr": "Pantalon de survêtement à bande, Noir"
@@ -4601,7 +4601,7 @@
         "color": "black"
       },
       {
-        "src": "../assets/products/clothing/side-stripe-track-trousers-3.jpg",
+        "src": "../../assets/products/clothing/side-stripe-track-trousers-3.jpg",
         "alt": {
           "en": "Side Stripe Track Trousers, Olive",
           "fr": "Pantalon de survêtement à bande, Olive"
@@ -4609,7 +4609,7 @@
         "color": "olive"
       },
       {
-        "src": "../assets/products/clothing/side-stripe-track-trousers-4.jpg",
+        "src": "../../assets/products/clothing/side-stripe-track-trousers-4.jpg",
         "alt": {
           "en": "Side Stripe Track Trousers, Olive",
           "fr": "Pantalon de survêtement à bande, Olive"
@@ -4617,7 +4617,7 @@
         "color": "olive"
       },
       {
-        "src": "../assets/products/clothing/side-stripe-track-trousers-5.jpg",
+        "src": "../../assets/products/clothing/side-stripe-track-trousers-5.jpg",
         "alt": {
           "en": "Side Stripe Track Trousers, Charcoal",
           "fr": "Pantalon de survêtement à bande, Anthracite"
@@ -4660,7 +4660,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/adidas-real-madrid-dragon-jersey-1.jpg",
+        "src": "../../assets/products/clothing/adidas-real-madrid-dragon-jersey-1.jpg",
         "alt": {
           "en": "Adidas Real Madrid Dragon Jersey",
           "fr": "Maillot Real Madrid Dragon Adidas"
@@ -4703,7 +4703,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/nike-fc-barcelona-mint-jersey-1.jpg",
+        "src": "../../assets/products/clothing/nike-fc-barcelona-mint-jersey-1.jpg",
         "alt": {
           "en": "Nike FC Barcelona Mint Jersey",
           "fr": "Maillot FC Barcelone menthe Nike"
@@ -4745,7 +4745,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/nike-fc-barcelona-coral-jersey-1.jpg",
+        "src": "../../assets/products/clothing/nike-fc-barcelona-coral-jersey-1.jpg",
         "alt": {
           "en": "Nike FC Barcelona Coral Jersey",
           "fr": "Maillot FC Barcelone corail Nike"
@@ -4787,7 +4787,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/nike-fc-barcelona-pink-jersey-1.jpg",
+        "src": "../../assets/products/clothing/nike-fc-barcelona-pink-jersey-1.jpg",
         "alt": {
           "en": "Nike FC Barcelona Pink Jersey",
           "fr": "Maillot FC Barcelone rose Nike"
@@ -4829,7 +4829,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/adidas-real-madrid-home-jersey-1.jpg",
+        "src": "../../assets/products/clothing/adidas-real-madrid-home-jersey-1.jpg",
         "alt": {
           "en": "Adidas Real Madrid Home Jersey",
           "fr": "Maillot domicile Real Madrid Adidas"
@@ -4871,7 +4871,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/adidas-real-madrid-black-jersey-1.jpg",
+        "src": "../../assets/products/clothing/adidas-real-madrid-black-jersey-1.jpg",
         "alt": {
           "en": "Adidas Real Madrid Black Jersey",
           "fr": "Maillot noir Real Madrid Adidas"
@@ -4913,7 +4913,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/jordan-psg-blue-jersey-1.jpg",
+        "src": "../../assets/products/clothing/jordan-psg-blue-jersey-1.jpg",
         "alt": {
           "en": "Jordan Paris Saint-Germain Jersey",
           "fr": "Maillot Paris Saint-Germain Jordan"
@@ -4979,7 +4979,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/check-tailored-trousers-1.jpg",
+        "src": "../../assets/products/clothing/check-tailored-trousers-1.jpg",
         "alt": {
           "en": "Check Tailored Trousers, Grey Check",
           "fr": "Pantalon tailleur à carreaux, Carreaux gris"
@@ -4987,7 +4987,7 @@
         "color": "grey-check"
       },
       {
-        "src": "../assets/products/clothing/check-tailored-trousers-2.jpg",
+        "src": "../../assets/products/clothing/check-tailored-trousers-2.jpg",
         "alt": {
           "en": "Check Tailored Trousers, Black Check",
           "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
@@ -4995,7 +4995,7 @@
         "color": "black-check"
       },
       {
-        "src": "../assets/products/clothing/check-tailored-trousers-3.jpg",
+        "src": "../../assets/products/clothing/check-tailored-trousers-3.jpg",
         "alt": {
           "en": "Check Tailored Trousers, Black Check",
           "fr": "Pantalon tailleur à carreaux, Carreaux noirs"
@@ -5003,7 +5003,7 @@
         "color": "black-check"
       },
       {
-        "src": "../assets/products/clothing/check-tailored-trousers-4.jpg",
+        "src": "../../assets/products/clothing/check-tailored-trousers-4.jpg",
         "alt": {
           "en": "Check Tailored Trousers, Red Tartan",
           "fr": "Pantalon tailleur à carreaux, Tartan rouge"
@@ -5011,7 +5011,7 @@
         "color": "red-tartan"
       },
       {
-        "src": "../assets/products/clothing/check-tailored-trousers-5.jpg",
+        "src": "../../assets/products/clothing/check-tailored-trousers-5.jpg",
         "alt": {
           "en": "Check Tailored Trousers, Brown Check",
           "fr": "Pantalon tailleur à carreaux, Carreaux marron"
@@ -5118,7 +5118,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-1.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-1.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Blue Bear",
           "fr": "Pull jacquard à personnage, Ours bleu"
@@ -5126,7 +5126,7 @@
         "color": "blue-bear"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-2.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-2.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Green Bears",
           "fr": "Pull jacquard à personnage, Oursons verts"
@@ -5134,7 +5134,7 @@
         "color": "green-bears"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-3.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-3.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Grey Cat",
           "fr": "Pull jacquard à personnage, Chat gris"
@@ -5142,7 +5142,7 @@
         "color": "grey-cat"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-4.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-4.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Blue Shark",
           "fr": "Pull jacquard à personnage, Requin bleu"
@@ -5150,7 +5150,7 @@
         "color": "blue-shark"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-5.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-5.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Grey Shark",
           "fr": "Pull jacquard à personnage, Requin gris"
@@ -5158,7 +5158,7 @@
         "color": "grey-shark"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-6.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-6.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Polar Bear",
           "fr": "Pull jacquard à personnage, Ours polaire"
@@ -5166,7 +5166,7 @@
         "color": "polar-bear"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-7.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-7.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Grey Bear",
           "fr": "Pull jacquard à personnage, Ours gris"
@@ -5174,7 +5174,7 @@
         "color": "grey-bear"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-8.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-8.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Striped Bears",
           "fr": "Pull jacquard à personnage, Oursons rayés"
@@ -5182,7 +5182,7 @@
         "color": "striped-bears"
       },
       {
-        "src": "../assets/products/clothing/character-jacquard-sweater-9.jpg",
+        "src": "../../assets/products/clothing/character-jacquard-sweater-9.jpg",
         "alt": {
           "en": "Character Jacquard Sweater, Smile",
           "fr": "Pull jacquard à personnage, Sourire"
@@ -5249,7 +5249,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/heavyweight-oversized-tee-1.jpg",
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-1.jpg",
         "alt": {
           "en": "Heavyweight Oversized Tee, Oat",
           "fr": "T-shirt oversize épais, Avoine"
@@ -5257,7 +5257,7 @@
         "color": "oat"
       },
       {
-        "src": "../assets/products/clothing/heavyweight-oversized-tee-2.jpg",
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-2.jpg",
         "alt": {
           "en": "Heavyweight Oversized Tee, Red",
           "fr": "T-shirt oversize épais, Rouge"
@@ -5265,7 +5265,7 @@
         "color": "red"
       },
       {
-        "src": "../assets/products/clothing/heavyweight-oversized-tee-3.jpg",
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-3.jpg",
         "alt": {
           "en": "Heavyweight Oversized Tee, Butter",
           "fr": "T-shirt oversize épais, Beurre"
@@ -5273,7 +5273,7 @@
         "color": "butter"
       },
       {
-        "src": "../assets/products/clothing/heavyweight-oversized-tee-4.jpg",
+        "src": "../../assets/products/clothing/heavyweight-oversized-tee-4.jpg",
         "alt": {
           "en": "Heavyweight Oversized Tee, Tan",
           "fr": "T-shirt oversize épais, Camel"
@@ -5316,7 +5316,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/rhude-colour-block-set-1.jpg",
+        "src": "../../assets/products/clothing/rhude-colour-block-set-1.jpg",
         "alt": {
           "en": "Rhude Colour Block Track Set",
           "fr": "Ensemble survêtement color block Rhude"
@@ -5366,7 +5366,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/letter-print-hooded-puffer-1.jpg",
+        "src": "../../assets/products/clothing/letter-print-hooded-puffer-1.jpg",
         "alt": {
           "en": "Letter Print Hooded Puffer, Green Print",
           "fr": "Doudoune à capuche imprimé lettres, Imprimé vert"
@@ -5374,7 +5374,7 @@
         "color": "green-print"
       },
       {
-        "src": "../assets/products/clothing/letter-print-hooded-puffer-2.jpg",
+        "src": "../../assets/products/clothing/letter-print-hooded-puffer-2.jpg",
         "alt": {
           "en": "Letter Print Hooded Puffer, Brown Print",
           "fr": "Doudoune à capuche imprimé lettres, Imprimé marron"
@@ -5417,7 +5417,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/adidas-aston-villa-jersey-1.jpg",
+        "src": "../../assets/products/clothing/adidas-aston-villa-jersey-1.jpg",
         "alt": {
           "en": "Adidas Aston Villa Third Jersey",
           "fr": "Maillot third Aston Villa Adidas"
@@ -5459,7 +5459,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/sketch-print-sweatshirt-1.jpg",
+        "src": "../../assets/products/clothing/sketch-print-sweatshirt-1.jpg",
         "alt": {
           "en": "Sketch Print Sweatshirt",
           "fr": "Sweat imprimé croquis"
@@ -5501,7 +5501,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/lounge-sweat-set-grey-1.jpg",
+        "src": "../../assets/products/clothing/lounge-sweat-set-grey-1.jpg",
         "alt": {
           "en": "Lounge Sweat Set",
           "fr": "Ensemble molleton détente"
@@ -5543,7 +5543,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/jacquard-band-knit-polo-1.jpg",
+        "src": "../../assets/products/clothing/jacquard-band-knit-polo-1.jpg",
         "alt": {
           "en": "Jacquard Band Knit Polo",
           "fr": "Polo en maille à bande jacquard"
@@ -5585,7 +5585,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/wide-leg-stripe-trousers-1.jpg",
+        "src": "../../assets/products/clothing/wide-leg-stripe-trousers-1.jpg",
         "alt": {
           "en": "Wide Leg Stripe Trousers",
           "fr": "Pantalon large à bande"
@@ -5627,7 +5627,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/printed-shirt-distressed-jeans-set-1.jpg",
+        "src": "../../assets/products/clothing/printed-shirt-distressed-jeans-set-1.jpg",
         "alt": {
           "en": "Printed Shirt and Distressed Jeans",
           "fr": "Chemise imprimée et jean destroy"
@@ -5685,7 +5685,7 @@
     ],
     "images": [
       {
-        "src": "../assets/products/clothing/striped-knit-polo-set-1.jpg",
+        "src": "../../assets/products/clothing/striped-knit-polo-set-1.jpg",
         "alt": {
           "en": "Striped Knit Polo Set, Beige",
           "fr": "Ensemble polo en maille rayé, Beige"
@@ -5693,7 +5693,7 @@
         "color": "beige"
       },
       {
-        "src": "../assets/products/clothing/striped-knit-polo-set-2.jpg",
+        "src": "../../assets/products/clothing/striped-knit-polo-set-2.jpg",
         "alt": {
           "en": "Striped Knit Polo Set, Olive",
           "fr": "Ensemble polo en maille rayé, Olive"
@@ -5701,7 +5701,7 @@
         "color": "olive"
       },
       {
-        "src": "../assets/products/clothing/striped-knit-polo-set-3.jpg",
+        "src": "../../assets/products/clothing/striped-knit-polo-set-3.jpg",
         "alt": {
           "en": "Striped Knit Polo Set, Black",
           "fr": "Ensemble polo en maille rayé, Noir"

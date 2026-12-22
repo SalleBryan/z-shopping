@@ -1,6 +1,8 @@
 # Z-Shopping
 
-A storefront for shoes, bags and clothing. The site is built with Astro and
+A shop template: one codebase that serves many shops, each with its own name,
+look, languages, currency, catalogue and plan. Z-Shopping is the first shop
+made with it. The site is built with Astro and
 TypeScript and hosted on AWS Amplify; the backend is Python on AWS (CDK, Lambda,
 DynamoDB, Cognito, API Gateway).
 
@@ -9,7 +11,8 @@ DynamoDB, Cognito, API Gateway).
 | Folder | What it holds |
 |---|---|
 | `web/` | The Astro site: pages, components, the Material 3 Expressive design tokens and the product catalogue |
-| `web/src/data/` | Everything the shop shows, as data: products, categories, brands, stock snapshot, home-page picks, delivery methods, order statuses, languages and shop settings. The site and the backend both read these files, and the build fails with a list of problems if one points at something missing or lacks a translation |
+| `web/src/shops/<shop>/` | All that is particular to one shop: `shop.json` (name, plan, country, currency, languages), theme, emblem, products, brands, stock snapshot, home-page picks, delivery methods and public files. The site and the backend both read these files, and the build fails with a list of problems if one points at something missing or lacks a translation |
+| `web/src/data/` | What every shop shares: categories, order statuses, languages, exchange rates, search tuning and the plans |
 | `web/src/i18n/` | Interface text, one file per language (`en.json`, `fr.json`) |
 | `web/src/assets/products/` | Product photos, optimised to WebP at build time |
 | `web/src/assets/library/` | The original photo library, kept for future products. Nothing here ships unless a page imports it |
@@ -30,20 +33,55 @@ Run everything from the repo root with pnpm:
 |---|---|
 | `pnpm install` | Install the web and CDK dependencies |
 | `pnpm dev` | Start the site at http://localhost:4321 |
+| `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
+| `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm check` | Type-check the site |
 | `pnpm build` | Build the static site into `web/dist` |
 | `pnpm preview` | Serve the built site, with the production CSP |
 | `pnpm infra:test` | Run the Python tests (uv installs the Python dependencies) |
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
-| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB |
+| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB (`--shop <shop>` for another one) |
+
+## Shops
+
+`SHOP` names the folder in `web/src/shops/` a build is for; without it, the
+build is Z-Shopping's, in its own name and colours. `maison-sanaga` is only a
+test shop, never to be published: an invented boutique in Douala, French
+first, with prices in XAF and the Essential plan. It proves that a second
+shop goes up from its settings alone.
+
+To add a shop, with no change to the code:
+
+1. Copy `web/src/shops/maison-sanaga/` to a folder named after the shop, and
+   fill in its `shop.json`. The first language listed is the default.
+2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
+3. Fill in `products.json`, `availability.json`, `brands.json`,
+   `shipping.json` and `merchandising.json`. Prices are whole units of the
+   shop's currency. Only departments with products are shown, and a shop that
+   sells just its own label has no brands page.
+4. Set `persona.json`, the shopper used to review pages on the dev server
+   (`?as=shopper`, `?as=new` or `?as=guest`).
+5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
+   Astro keeps its work in progress in `web/.astro/`, so building or checking
+   one shop breaks a dev server running for another until it restarts.
+
+Every shop is deployed on its own: set `SHOP=<shop>` in its Amplify app, and
+deploy its backend with `-c shop=<shop>`.
+
+## Plans
+
+`web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
+that has each feature; code asks `hasFeature()` (`web/src/lib/plan.ts`).
+Loyalty tiers are the first feature gated this way. A feature with an API
+must be refused there too, since hiding it on the site is not a lock.
 
 ## Languages
 
 Every page exists once per language under `/<language>/` (`/en/`, `/fr/`).
 The bare domain sends visitors to the language they chose before, or their
-browser's language. To add a language, add it to `web/src/data/locales.json`,
-add `web/src/i18n/<id>.json`, and add its translation to every translated
+browser's language. To add a language, add it to `web/src/data/locales.json`
+and to the shop's `shop.json`, add `web/src/i18n/<id>.json`, and add its translation to every translated
 field in the data files; the build lists anything still missing.
 
 ## Accounts, checkout and orders
@@ -63,8 +101,8 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
 
 Social sign-in (Google, Facebook and Instagram) is optional. Store each
-app secret in Secrets Manager (`z-shopping/google-client-secret`,
-`z-shopping/facebook-app-secret`, `z-shopping/instagram-app-secret`), then
+app secret in Secrets Manager (`<shop>/google-client-secret`,
+`<shop>/facebook-app-secret`, `<shop>/instagram-app-secret`), then
 deploy with `-c authDomainPrefix=<name>` plus `-c googleClientId=<id>`,
 `-c facebookAppId=<id>` and `-c instagramAppId=<id>` for the providers you
 want. In the Google and Facebook consoles, allow
@@ -90,10 +128,10 @@ delivery address and method, and priced by the API.
 
 ## Stock
 
-`web/src/data/availability.json` is a snapshot of units left per colour and
+`availability.json` in the shop's folder is a snapshot of units left per colour and
 size. Products or variants that are not listed count as available. Sold-out
 sizes are disabled, low stock shows "only N left" (the threshold is in
-`settings.json`), and the cart and checkout block lines that cannot be
+`shop.json`), and the cart and checkout block lines that cannot be
 fulfilled. Setting `PUBLIC_LIVE_STOCK=true` makes the islands refresh stock
 from `GET /availability?ids=` once the inventory service provides it.
 
@@ -127,7 +165,7 @@ from `GET /availability?ids=` once the inventory service provides it.
 ## Content
 
 Brand marks come from Simple Icons where the brand has one, or are monograms
-on the brand's shape and colour (`web/src/data/brands.json`). Brand names and
+on the brand's shape and colour (`brands.json` in the shop's folder). Brand names and
 logos are trademarks of their owners and are shown only to identify the
 brands sold.
 

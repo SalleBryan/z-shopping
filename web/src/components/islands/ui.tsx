@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { backendMode } from '@/lib/backend';
 import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
-import { settings } from '@/lib/site-data';
+import { shop } from '@/lib/shop';
 import { SvgIcon } from './SvgIcon';
 import { Field, LoadingIndicator, SelectField } from './fields';
 
@@ -74,10 +74,10 @@ export function Spinner({ label }: { label: string }) {
   );
 }
 
-export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', postalCode: '', country: settings.shipToCountries[0]!, phone: '' });
+export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', postalCode: '', country: shop.shipToCountries[0]!, phone: '' });
 
 /**
- * Address inputs; country choices come from settings.shipToCountries, named
+ * Address inputs; country choices come from shop.shipToCountries, named
  * in the page's language. `onLeave` runs when a field loses focus (to check
  * it then); change `shake` to shake the fields that have errors.
  */
@@ -117,7 +117,7 @@ export function AddressFields({
         label={t('address.country')}
         value={value.country}
         onChange={set('country')}
-        options={settings.shipToCountries
+        options={shop.shipToCountries
           .map((code) => ({ value: code, label: country(code) }))
           .sort((a, b) => a.label.localeCompare(b.label, i18n.intl))}
       />

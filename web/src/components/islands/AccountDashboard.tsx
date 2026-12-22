@@ -294,9 +294,10 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
     .slice(-5)
     .map((o) => ({ id: o.orderId, value: o.totalCents, display: i18n.centsShort(o.totalCents), label: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(o.createdAt)) }));
 
-  // Tier and style notes, from the rules in membership.json (see shopper-insights.ts).
+  // Tier and style notes, from the rules in shopper-insights.ts; no tier when the
+  // shop's plan leaves loyalty out.
   const profile = shopperInsights(list, pieces);
-  const tierLabel = l(profile.tier.label);
+  const tierLabel = l(profile.tier?.label);
   const tierTip = profile.next
     ? t('account.tier.next', { spent: cents(profile.spentCents), tier: l(profile.next.tier.label), left: cents(profile.next.remainingCents) })
     : t('account.tier.top', { spent: cents(profile.spentCents) });
@@ -376,12 +377,15 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <p class="flex items-center gap-2 font-display text-headline-m">
                 {greeting}
                 {first && <>, {first}</>}
-                <span tabIndex={0} data-tooltip={tierTip} class="text-brand">
-                  <SvgIcon name="verified-rounded" class="size-6" />
-                </span>
+                {profile.tier && (
+                  <span tabIndex={0} data-tooltip={tierTip} class="text-brand">
+                    <SvgIcon name="verified-rounded" class="size-6" />
+                  </span>
+                )}
               </p>
               <p class="text-body-m text-on-surface-variant">
-                {tierLabel} · {a ? `${a.city}, ` : ''}
+                {tierLabel && `${tierLabel} · `}
+                {a ? `${a.city}, ` : ''}
                 {country(shopCountry)}
               </p>
             </div>
@@ -395,9 +399,11 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
           </div>
 
           <ul class="flex flex-wrap justify-center gap-2" aria-label={t('account.tags')}>
-            <li tabIndex={0} data-tooltip={tierTip} class="animate-pop-in rounded-full bg-inverse-surface px-4 py-1.5 text-label-l font-medium text-inverse-on-surface">
-              {tierLabel}
-            </li>
+            {profile.tier && (
+              <li tabIndex={0} data-tooltip={tierTip} class="animate-pop-in rounded-full bg-inverse-surface px-4 py-1.5 text-label-l font-medium text-inverse-on-surface">
+                {tierLabel}
+              </li>
+            )}
             {notes.map((n, i) => (
               <li key={n.key} tabIndex={0} data-tooltip={n.tip} class="animate-pop-in rounded-full border border-outline-variant px-4 py-1.5 text-label-l text-on-surface" style={{ animationDelay: `${(i + 1) * 60}ms` }}>
                 {n.label}
@@ -520,7 +526,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <img src={heroPiece?.image ?? fallbackImage} alt={heroItem ? l(heroItem.name) : ''} class="size-full object-cover" />
             </div>
           )}
-          <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(22_17_12/0.55),transparent_28%,transparent_45%,rgb(22_17_12/0.9))]" />
+          <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--night)_55%,transparent),transparent_28%,transparent_45%,color-mix(in_srgb,var(--night)_90%,transparent))]" />
 
           <div class="flex justify-end">
             {list.length > 1 && (
@@ -610,7 +616,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
                   [
                     ['payments-outline-rounded', 'account.statsEmpty.spend'],
                     ['checkroom-rounded', 'account.statsEmpty.categories'],
-                    ['workspace-premium-outline-rounded', 'account.statsEmpty.tier'],
+                    ...(profile.next ? ([['workspace-premium-outline-rounded', 'account.statsEmpty.tier']] as const) : []),
                   ] as const
                 ).map(([icon, key], i) => (
                   <li key={key} class="flex animate-rise-in items-center gap-4 rounded-2xl border border-dashed border-white/20 p-4 text-body-m text-on-night/80" style={{ animationDelay: `${150 + i * 80}ms` }}>

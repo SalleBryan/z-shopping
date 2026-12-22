@@ -1,10 +1,14 @@
-"""Z-Shopping backend: catalogue and orders API, customer accounts, data."""
+"""A shop's backend: catalogue and orders API, customer accounts, data.
+
+Every shop gets its own stack, so its data, accounts and faults stay its own.
+"""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import jsii
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, SecretValue, Stack
@@ -21,13 +25,22 @@ from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
-# The storefront's data files are the single source for delivery prices and countries.
-WEB_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
+# The storefront's shop folders are the single source for delivery prices,
+# countries and languages.
+SHOPS = Path(__file__).resolve().parents[2] / "web" / "src" / "shops"
+DEFAULT_SHOP = "z-shopping"
 
 
-def delivery_environment() -> dict[str, str]:
-    methods = json.loads((WEB_DATA / "shipping.json").read_text(encoding="utf-8"))
-    settings = json.loads((WEB_DATA / "settings.json").read_text(encoding="utf-8"))
+def shop_data(shop: str, name: str) -> Any:
+    path = SHOPS / shop / name
+    if not path.is_file():
+        raise ValueError(f"No {name} for shop '{shop}'. Shops: {', '.join(sorted(p.name for p in SHOPS.iterdir()))}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def delivery_environment(shop: str) -> dict[str, str]:
+    methods = shop_data(shop, "shipping.json")
+    settings = shop_data(shop, "shop.json")
     # Only what pricing needs; labels stay in the web app.
     slim = [{k: m[k] for k in ("id", "price", "freeOver") if k in m} for m in methods]
     return {
@@ -37,12 +50,11 @@ def delivery_environment() -> dict[str, str]:
 
 
 # Client secrets for social sign-in live in Secrets Manager under these names,
-# created by hand before deploying; they never appear in this repository.
-GOOGLE_SECRET_NAME = "z-shopping/google-client-secret"
-FACEBOOK_SECRET_NAME = "z-shopping/facebook-app-secret"
-INSTAGRAM_SECRET_NAME = "z-shopping/instagram-app-secret"
-# The name Cognito uses for itself when it calls the Instagram bridge.
-INSTAGRAM_BRIDGE_CLIENT_ID = "z-shopping-cognito"
+# after the shop's id (z-shopping/google-client-secret), created by hand before
+# deploying; they never appear in this repository.
+GOOGLE_SECRET = "google-client-secret"
+FACEBOOK_SECRET = "facebook-app-secret"
+INSTAGRAM_SECRET = "instagram-app-secret"
 
 
 @dataclass(frozen=True)
@@ -60,8 +72,8 @@ class SocialSignIn:
     instagram_app_id: str | None = None
 
 
-def site_locales() -> list[str]:
-    return [l["id"] for l in json.loads((WEB_DATA / "locales.json").read_text(encoding="utf-8"))]
+def site_locales(shop: str) -> list[str]:
+    return [l["id"] for l in shop_data(shop, "shop.json")["locales"]]
 
 
 @jsii.implements(apigw.IAccessLogSettings)
@@ -85,7 +97,7 @@ class _AccessLogs:
 class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
-        social: SocialSignIn | None = None, **kwargs,
+        shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None, **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
@@ -159,7 +171,7 @@ class BackendStack(Stack):
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
         orders_fn = python_function(
             "OrdersFunction", "orders.handler",
-            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, **delivery_environment()},
+            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, **delivery_environment(shop)},
         )
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
@@ -198,7 +210,7 @@ class BackendStack(Stack):
             if social.google_client_id:
                 providers.append(("google", cognito.UserPoolClientIdentityProvider.GOOGLE, cognito.UserPoolIdentityProviderGoogle(
                     self, "Google", user_pool=user_pool, client_id=social.google_client_id,
-                    client_secret_value=SecretValue.secrets_manager(GOOGLE_SECRET_NAME),
+                    client_secret_value=SecretValue.secrets_manager(f"{shop}/{GOOGLE_SECRET}"),
                     scopes=["openid", "email", "profile"],
                     attribute_mapping=cognito.AttributeMapping(
                         email=cognito.ProviderAttribute.GOOGLE_EMAIL,
@@ -210,7 +222,7 @@ class BackendStack(Stack):
                 providers.append(("facebook", cognito.UserPoolClientIdentityProvider.FACEBOOK, cognito.UserPoolIdentityProviderFacebook(
                     self, "Facebook", user_pool=user_pool, client_id=social.facebook_app_id,
                     # A dynamic reference, resolved by CloudFormation at deploy time.
-                    client_secret=SecretValue.secrets_manager(FACEBOOK_SECRET_NAME).unsafe_unwrap(),
+                    client_secret=SecretValue.secrets_manager(f"{shop}/{FACEBOOK_SECRET}").unsafe_unwrap(),
                     scopes=["public_profile", "email"],
                     attribute_mapping=cognito.AttributeMapping(
                         email=cognito.ProviderAttribute.FACEBOOK_EMAIL,
@@ -219,8 +231,8 @@ class BackendStack(Stack):
                 )))
             if social.instagram_app_id:
                 providers.append(("instagram", cognito.UserPoolClientIdentityProvider.custom("Instagram"),
-                                  self._instagram_bridge(social, user_pool, api, python_function)))
-            locales = site_locales()
+                                  self._instagram_bridge(shop, social, user_pool, api, python_function)))
+            locales = site_locales(shop)
             o_auth = cognito.OAuthSettings(
                 flows=cognito.OAuthFlows(authorization_code_grant=True),
                 scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
@@ -277,8 +289,11 @@ class BackendStack(Stack):
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
         CfnOutput(self, "ProductsTableName", value=products.table_name)
 
-    def _instagram_bridge(self, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
+    def _instagram_bridge(self, shop: str, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
         """The OIDC bridge for Instagram, and the Cognito provider that uses it."""
+        instagram_secret = f"{shop}/{INSTAGRAM_SECRET}"
+        # The name Cognito uses for itself when it calls the Instagram bridge.
+        bridge_client_id = f"{shop}-cognito"
         issuer = f"{api.api_endpoint}/oidc/instagram"
         # Tokens are signed inside KMS; the private key never leaves it.
         signing_key = kms.Key(
@@ -296,15 +311,15 @@ class BackendStack(Stack):
         bridge = python_function("InstagramBridgeFunction", "instagram_oidc.handler", {
             "ISSUER": issuer,
             "COGNITO_REDIRECT_URI": f"https://{social.domain_prefix}.auth.{self.region}.amazoncognito.com/oauth2/idpresponse",
-            "CLIENT_ID": INSTAGRAM_BRIDGE_CLIENT_ID,
+            "CLIENT_ID": bridge_client_id,
             "CLIENT_SECRET_ARN": client_secret.secret_arn,
             "INSTAGRAM_APP_ID": social.instagram_app_id or "",
-            "INSTAGRAM_SECRET_NAME": INSTAGRAM_SECRET_NAME,
+            "INSTAGRAM_SECRET_NAME": instagram_secret,
             "KMS_KEY_ID": signing_key.key_id,
         })
         signing_key.grant(bridge, "kms:Sign", "kms:GetPublicKey")
         client_secret.grant_read(bridge)
-        secretsmanager.Secret.from_secret_name_v2(self, "InstagramAppSecret", INSTAGRAM_SECRET_NAME).grant_read(bridge)
+        secretsmanager.Secret.from_secret_name_v2(self, "InstagramAppSecret", instagram_secret).grant_read(bridge)
         api.add_routes(
             path="/oidc/instagram/{proxy+}",
             methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
@@ -312,7 +327,7 @@ class BackendStack(Stack):
         )
         return cognito.UserPoolIdentityProviderOidc(
             self, "Instagram", user_pool=user_pool, name="Instagram",
-            client_id=INSTAGRAM_BRIDGE_CLIENT_ID,
+            client_id=bridge_client_id,
             # A dynamic reference, resolved by CloudFormation at deploy time.
             client_secret=client_secret.secret_value.unsafe_unwrap(),
             issuer_url=issuer,

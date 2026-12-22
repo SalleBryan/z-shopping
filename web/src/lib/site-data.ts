@@ -1,17 +1,8 @@
-// Shop settings, delivery methods and order statuses, straight from their data
-// files. Shared by pages and islands, so this stays free of heavy imports: the
+// Delivery methods and order statuses, straight from their data files. Shared by pages and islands, so this stays free of heavy imports: the
 // files are validated at build time by siteDataSchemas in src/lib/catalog.ts.
-import settingsJson from '@/data/settings.json';
-import shippingJson from '@/data/shipping.json';
 import statusesJson from '@/data/order-statuses.json';
 import type { Localized } from '@/lib/i18n';
-
-export interface Settings {
-  currency: string;
-  maxQuantityPerLine: number;
-  lowStockThreshold: number;
-  shipToCountries: string[];
-}
+import shippingJson from '@shop/shipping.json';
 
 export interface ShippingMethod {
   id: string;
@@ -30,7 +21,6 @@ export interface OrderStatus {
   note: Localized;
 }
 
-export const settings: Settings = settingsJson;
 export const shippingMethods = shippingJson as unknown as ShippingMethod[];
 export const orderStatuses: OrderStatus[] = statusesJson;
 

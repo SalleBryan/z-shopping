@@ -1,7 +1,7 @@
 """Signed-in customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
 
 Prices always come from the products table and delivery prices from the
-shop's delivery methods (web/src/data/shipping.json, passed in by the stack).
+shop's delivery methods (its shipping.json, passed in by the stack).
 Whatever price the browser shows or sends is ignored, so a customer cannot
 change what they pay.
 """

@@ -2,16 +2,32 @@ import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { DEFAULT_LOCALE, LOCALES, MESSAGES } from '@/lib/i18n';
 import { variantKey, type Availability } from '@/lib/inventory';
 import { z } from 'astro/zod';
-import { orderStatuses, settings, shippingMethods } from '@/lib/site-data';
+import { FEATURES, PLANS } from '@/lib/plan';
+import { shop } from '@/lib/shop';
+import { orderStatuses, shippingMethods } from '@/lib/site-data';
+import locales from '@/data/locales.json';
+import markets from '@/data/markets.json';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
 /** Build-time checks for the small data files islands import directly. */
 const siteDataSchemas = {
-  settings: z.object({
-    currency: z.string().length(3),
+  shop: z.strictObject({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    name: z.string().min(1),
+    wordmark: z.string().min(1).optional(),
+    description: localized,
+    url: z.url(),
+    plan: z.enum(PLANS),
+    extras: z.array(z.enum(Object.keys(FEATURES))).optional(),
+    themeSeed: z.string().regex(/^#[0-9a-f]{6}$/i),
+    country: z.string().regex(/^[A-Z]{2}$/),
+    // Prices are converted from it, so it needs a rate in markets.json.
+    currency: z.enum(Object.keys(markets.currencies)),
+    locales: z.array(z.strictObject({ id: z.enum(locales.map((l) => l.id)), intl: z.string() })).min(1),
+    shipToCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
     maxQuantityPerLine: z.number().int().positive(),
     lowStockThreshold: z.number().int().nonnegative(),
-    shipToCountries: z.array(z.string().length(2)).min(1),
+    loyaltyTiers: z.array(z.object({ id: z.string(), label: localized, minSpend: z.number().nonnegative() })).min(1).optional(),
   }),
   shipping: z
     .array(
@@ -57,7 +73,7 @@ function validate(): Promise<void> {
     ]);
     const problems: string[] = [];
     for (const [name, schema, data] of [
-      ['settings.json', siteDataSchemas.settings, settings],
+      ['shop.json', siteDataSchemas.shop, shop],
       ['shipping.json', siteDataSchemas.shipping, shippingMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
     ] as const) {
@@ -92,7 +108,7 @@ function validate(): Promise<void> {
       for (const id of [home.data.spotlight, ...home.data.editorial])
         if (!ids.has(id)) problems.push(`merchandising: unknown product "${id}"`);
       for (const c of [home.data.heroCategory, home.data.editorialCategory, home.data.showcaseCategory, ...home.data.tiles.map((t) => t.category)])
-        if (!byId.has(c)) problems.push(`merchandising: unknown category "${c}"`);
+        if (!products.some((p) => p.data.category === c)) problems.push(`merchandising: no products in category "${c}"`);
       for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`merchandising: unknown brand "${b}"`);
       for (const s of home.data.authShowcase) {
         const p = products.find((x) => x.id === s.product);
@@ -103,6 +119,7 @@ function validate(): Promise<void> {
 
     // Every language has every catalogue translation and every UI message.
     const sources: [string, unknown][] = [
+      ['shop', shop],
       ['taxonomy', categories.map((c) => c.data)],
       ['products', products.map((p) => p.data)],
       ['merchandising', home?.data],
@@ -124,9 +141,14 @@ function validate(): Promise<void> {
   return checked;
 }
 
+/** The departments this shop has something in, in menu order. */
 export async function getCategories(): Promise<Category[]> {
   await validate();
-  return (await getCollection('categories')).map((c) => c.data).sort((a, b) => a.order - b.order);
+  const used = new Set((await getCollection('products')).map((p) => p.data.category));
+  return (await getCollection('categories'))
+    .map((c) => c.data)
+    .filter((c) => used.has(c.id))
+    .sort((a, b) => a.order - b.order);
 }
 
 export async function getCategory(id: string): Promise<Category> {
@@ -138,6 +160,15 @@ export async function getCategory(id: string): Promise<Category> {
 export async function getBrands(): Promise<Brand[]> {
   await validate();
   return (await getCollection('brands')).map((b) => b.data);
+}
+
+/**
+ * Whether the shop carries other houses' brands. A shop selling only its own
+ * label has no use for a brands page, so links to it are left out.
+ */
+export async function sellsBrands(): Promise<boolean> {
+  const own = new Set((await getBrands()).filter((b) => b.house).map((b) => b.id));
+  return (await getProducts()).some((p) => !own.has(p.data.brand));
 }
 
 export async function getBrandMap(): Promise<Map<string, Brand>> {

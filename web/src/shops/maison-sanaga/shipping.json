@@ -1,0 +1,17 @@
+[
+  {
+    "id": "standard",
+    "icon": "local-shipping-outline-rounded",
+    "label": { "fr": "Livraison en ville", "en": "City delivery" },
+    "price": 1500,
+    "freeOver": 50000,
+    "days": [1, 2]
+  },
+  {
+    "id": "intercity",
+    "icon": "directions-bus-outline-rounded",
+    "label": { "fr": "Expédition par agence de voyage", "en": "Shipping by travel agency" },
+    "price": 3000,
+    "days": [2, 4]
+  }
+]

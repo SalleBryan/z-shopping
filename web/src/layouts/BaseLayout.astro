@@ -1,10 +1,12 @@
 ---
 import '@/styles/global.css';
+import '@shop/theme.css';
+import themeCss from '@shop/theme.css?raw';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import { SITE } from '@/config';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
 import { useI18n } from '@/lib/page';
+import { shop } from '@/lib/shop';
 import { headInit } from '@/scripts/head-init.mjs';
 
 interface Props {
@@ -17,9 +19,11 @@ interface Props {
 }
 
 const i18n = useI18n(Astro);
-const { title, description = i18n.t('site.description'), noindex = false, header = 'store' } = Astro.props;
-const fullTitle = title ? `${title} | ${SITE.name}` : SITE.name;
+const { title, description = i18n.l(shop.description), noindex = false, header = 'store' } = Astro.props;
+const fullTitle = title ? `${title} | ${shop.name}` : shop.name;
 const path = Astro.url.pathname;
+// The browser's own bars take the page surface, light and dark, from the shop's theme.
+const [, surfaceLight, surfaceDark] = /--md-surface: light-dark\((#\w+), (#\w+)\)/.exec(themeCss)!;
 ---
 
 <!doctype html>
@@ -28,8 +32,8 @@ const path = Astro.url.pathname;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#fff8f4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#18120c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content={surfaceLight} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={surfaceDark} media="(prefers-color-scheme: dark)" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -37,7 +41,7 @@ const path = Astro.url.pathname;
     {LOCALES.map((l) => <link rel="alternate" hreflang={l.id} href={new URL(switchLocalePath(path, l.id), Astro.site)} />)}
     <title>{fullTitle}</title>
     <!-- Theme and market (country, currency) before first paint; its hash is allowed in astro.config.mjs. -->
-    <script is:inline set:html={headInit} />
+    <script is:inline set:html={headInit(shop)} />
   </head>
   <body class="min-h-dvh bg-surface text-on-surface antialiased">
     <a

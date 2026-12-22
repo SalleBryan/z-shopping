@@ -5,11 +5,12 @@
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
-import { shippingMethods, shippingPrice, settings } from '@/lib/site-data';
+import { shop } from '@/lib/shop';
+import { shippingMethods, shippingPrice } from '@/lib/site-data';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
 export const LOCAL_CODE = '123456';
-const KEY = 'z-shopping:local-backend';
+const KEY = 'shop:local-backend';
 
 interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
@@ -144,7 +145,7 @@ const impl: AccountBackend = {
     const items = order.items.map((line) => {
       const p = catalogue.find((c) => c.id === line.productId);
       if (!p || !p.sizes.includes(line.size) || !p.colors.includes(line.color)) throw new AccountError('checkout.error.rejected');
-      if (line.quantity < 1 || line.quantity > settings.maxQuantityPerLine) throw new AccountError('checkout.error.rejected');
+      if (line.quantity < 1 || line.quantity > shop.maxQuantityPerLine) throw new AccountError('checkout.error.rejected');
       return { ...line, name: p.name, unitPriceCents: p.price * 100 };
     });
     const method = shippingMethods.find((m) => m.id === order.shipping.method);
@@ -160,7 +161,7 @@ const impl: AccountBackend = {
       itemsCents,
       shippingCents,
       totalCents: itemsCents + shippingCents,
-      currency: settings.currency,
+      currency: shop.currency,
       shipping: order.shipping,
       history: [{ status: 'PENDING_PAYMENT', at: now }],
     };
