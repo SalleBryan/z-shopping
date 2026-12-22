@@ -2,7 +2,8 @@
 // the local stand-in backend, the cart and the header session, so any page can
 // be opened signed in or out without anyone typing a password.
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
-import type { Address, Order } from '@/lib/account';
+import type { Order } from '@/lib/account';
+import type { Address } from '@/lib/address';
 import { shop } from '@/lib/shop';
 
 const KEYS = {

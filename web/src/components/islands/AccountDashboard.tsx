@@ -4,7 +4,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useStore } from '@nanostores/preact';
-import { accountBackend, AccountError, type Account, type AccountBackend, type Address, type Order } from '@/lib/account';
+import { accountBackend, AccountError, type Account, type AccountBackend, type Order } from '@/lib/account';
+import { cleanAddress, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
 import { orderStatuses, statusById } from '@/lib/site-data';
@@ -20,7 +21,8 @@ import { haptic, Reveal, Switch } from './fields';
 import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, Button, Field, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
+import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
+import { Button, Field, LocalPreviewNotice, Notice, Spinner } from './ui';
 
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
@@ -197,7 +199,8 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const historyOn = useStore($historyOn);
   const [name, setName] = useState('');
   const [address, setAddress] = useState<Address>(emptyAddress());
-  const [errors, setErrors] = useState<Partial<Record<keyof Address, string>>>({});
+  const [errors, setErrors] = useState<AddressErrors>({});
+  const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -441,22 +444,34 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <DetailRow
                 icon="location-on-outline-rounded"
                 label={t('account.address')}
-                value={a ? `${a.line1}, ${a.postalCode} ${a.city}` : t('account.noAddressShort')}
+                value={a ? addressText(a, i18n).slice(0, -1).join(', ') : t('account.noAddressShort')}
                 delay={220}
                 open={editing === 'address'}
-                action={pencil('address', () => setAddress(a ?? emptyAddress(account.name)))}
+                action={pencil('address', () => (setErrors({}), setAddress(a ?? emptyAddress(account.name))))}
               >
                 <form
                   class="flex flex-col gap-3 pt-1 pb-3"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const missing = missingAddressFields(address, i18n);
-                    setErrors(missing);
-                    if (Object.keys(missing).length === 0) void save({ address });
-                    else haptic([14, 50, 14]);
+                    const wrong = addressErrors(address, i18n);
+                    setErrors(wrong);
+                    if (Object.keys(wrong).length === 0) return void save({ address: cleanAddress(address) });
+                    setShake((n) => n + 1);
+                    haptic([14, 50, 14]);
+                    document.getElementById(`addr-${Object.keys(wrong)[0]}`)?.focus();
                   }}
                 >
-                  <AddressFields i18n={i18n} value={address} onChange={(next) => (setAddress(next), setErrors((e) => remainingErrors(e, next)))} errors={errors} />
+                  <AddressFields
+                    i18n={i18n}
+                    value={address}
+                    onChange={(next) => (setAddress(next), setErrors((e) => remainingErrors(e, next, i18n)))}
+                    errors={errors}
+                    shake={shake}
+                    onLeave={(k) => {
+                      const wrong = addressErrors(address, i18n)[k];
+                      if (wrong) setErrors((e) => ({ ...e, [k]: wrong }));
+                    }}
+                  />
                   {formButtons}
                 </form>
               </DetailRow>

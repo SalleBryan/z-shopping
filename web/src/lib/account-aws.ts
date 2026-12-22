@@ -20,7 +20,8 @@ import 'aws-amplify/auth/enable-oauth-listener';
 import { Hub } from 'aws-amplify/utils';
 import { backend } from '@/lib/backend';
 import { LOCALES } from '@/lib/i18n';
-import { AccountError, isAddress, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { isAddress } from '@/lib/address';
 
 // Social sign-in returns to the sign-in page of the language it started in;
 // the stack registers every language's page as a callback URL.

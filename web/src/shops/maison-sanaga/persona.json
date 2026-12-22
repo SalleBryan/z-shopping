@@ -1,5 +1,5 @@
 {
-  "address": { "name": "Amina Ngo", "line1": "Rue Njo-Njo, Bonapriso", "city": "Douala", "postalCode": "00237", "country": "CM", "phone": "+237 600 00 00 00" },
+  "address": { "name": "Amina Ngo", "country": "CM", "city": "Douala", "district": "Bonapriso", "landmark": "Carrefour Kayo Élie", "line1": "Rue Njo-Njo", "phone": "+237671234567" },
   "cart": [
     { "id": "jacquard-band-knit-polo", "size": "M" },
     { "id": "woven-rope-tote", "size": "one-size" }

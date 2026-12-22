@@ -18,17 +18,14 @@ from typing import Any, Protocol
 import boto3
 from boto3.dynamodb.conditions import Key
 
+from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
 ORDER_ID = re.compile(r"^[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$")
-COUNTRY = re.compile(r"^[A-Z]{2}$")
 MAX_LINES = 20
 MAX_QUANTITY = 10
-ADDRESS_REQUIRED = ("name", "line1", "city", "postalCode", "country")
-ADDRESS_OPTIONAL = ("line2", "phone")
-MAX_FIELD = 200
 
 
 class ProductLookup(Protocol):
@@ -45,24 +42,6 @@ def delivery_config() -> tuple[dict[str, dict[str, Any]], set[str]]:
 def _colour_ids(product: dict[str, Any]) -> set[str]:
     # Colours carry an id; older rows used the name as the key.
     return {c.get("id") or c.get("name") for c in product.get("colors", [])}
-
-
-def _address(raw: Any, countries: set[str]) -> dict[str, str]:
-    if not isinstance(raw, dict):
-        raise BadRequest("Send a delivery address.")
-    address: dict[str, str] = {}
-    for key in ADDRESS_REQUIRED + ADDRESS_OPTIONAL:
-        value = raw.get(key)
-        if value is None or value == "":
-            if key in ADDRESS_REQUIRED:
-                raise BadRequest(f"The delivery address needs '{key}'.")
-            continue
-        if not isinstance(value, str) or len(value.strip()) == 0 or len(value) > MAX_FIELD:
-            raise BadRequest(f"Address field '{key}' is not valid.")
-        address[key] = value.strip()
-    if not COUNTRY.match(address["country"]) or (countries and address["country"] not in countries):
-        raise BadRequest("We do not deliver to that country yet.")
-    return address
 
 
 def build_order(
@@ -98,7 +77,7 @@ def build_order(
     method = methods.get(shipping.get("method")) if isinstance(shipping.get("method"), str) else None
     if method is None:
         raise BadRequest("Choose one of the delivery methods.")
-    address = _address(shipping.get("address"), set(countries))
+    address = check_address(shipping.get("address"), set(countries))
 
     products = lookup(sorted({r[0] for r in requested}))
     lines, items_cents, currencies = [], 0, set()

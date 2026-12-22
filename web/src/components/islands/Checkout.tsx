@@ -4,15 +4,18 @@
 // and folds into a bar above them on phones.
 import { useStore } from '@nanostores/preact';
 import { useEffect, useState } from 'preact/hooks';
-import { accountBackend, AccountError, isAddress, type Account, type AccountBackend, type Address } from '@/lib/account';
+import { accountBackend, AccountError, type Account, type AccountBackend } from '@/lib/account';
+import { cleanAddress, isComplete, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
+import { shop } from '@/lib/shop';
 import { shippingMethods, shippingPrice } from '@/lib/site-data';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
+import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem, useStock } from './CartView';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
-import { AddressFields, Button, LocalPreviewNotice, Notice, Spinner, emptyAddress, missingAddressFields, remainingErrors } from './ui';
+import { Button, LocalPreviewNotice, Notice, Spinner } from './ui';
 
 interface Props {
   locale: string;
@@ -25,11 +28,9 @@ interface Props {
 const STEPS = ['address', 'method', 'review'] as const;
 type Step = (typeof STEPS)[number];
 
-const complete = (a: Address | undefined): a is Address => !!a && ['name', 'line1', 'city', 'postalCode', 'country'].every((k) => String(a[k as keyof Address] ?? '').trim());
-
 export default function Checkout({ locale, availability, methodIcons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, size, country } = i18n;
+  const { t, l, href, price, size } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -40,7 +41,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
   const [editing, setEditing] = useState(true);
   const [saveAddress, setSaveAddress] = useState(true);
   const [method, setMethod] = useState(shippingMethods[0]!.id);
-  const [errors, setErrors] = useState<Partial<Record<keyof Address, string>>>({});
+  const [errors, setErrors] = useState<AddressErrors>({});
   const [shake, setShake] = useState(0);
   const [step, setStep] = useState<Step>('address');
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -54,9 +55,10 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
       const me = b ? await b.current() : null;
       setAccount(me);
       if (me) {
-        setAddress(me.address ?? emptyAddress(me.name));
-        // A complete saved address shows as a card; the form opens otherwise.
-        setEditing(!complete(me.address));
+        const saved = me.address && shop.shipToCountries.includes(me.address.country) ? me.address : undefined;
+        setAddress(saved ?? emptyAddress(me.name));
+        // A saved address its country can deliver to shows as a card; the form opens otherwise.
+        setEditing(!isComplete(saved));
         setSaveAddress(!me.address);
       }
     });
@@ -119,13 +121,13 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
     haptic([30, 40, 30]);
   };
   const checkAddress = () => {
-    const missing = missingAddressFields(address, i18n);
+    const missing = addressErrors(address, i18n);
     setErrors(missing);
     if (Object.keys(missing).length) {
       setEditing(true);
       fail();
       const first = Object.keys(missing)[0]!;
-      window.setTimeout(() => document.getElementById(`addr-${first === 'postalCode' ? 'postal' : first}`)?.focus(), 50);
+      window.setTimeout(() => document.getElementById(`addr-${first}`)?.focus(), 50);
       return false;
     }
     return true;
@@ -148,8 +150,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
     setBusy(true);
     setError('');
     try {
-      const clean: Address = Object.fromEntries(Object.entries(address).map(([k, v]) => [k, String(v ?? '').trim()]).filter(([, v]) => v !== '')) as unknown as Address;
-      if (!isAddress(clean)) throw new AccountError('auth.error.invalid');
+      const clean = cleanAddress(address);
       if (saveAddress) await api.updateAccount({ address: clean });
       const order = await api.placeOrder({
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
@@ -171,7 +172,8 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
     }
   };
 
-  const addressLines = [address.name, address.line1, address.line2, `${address.postalCode} ${address.city}`, country(address.country)].filter((x) => x && x.trim());
+  const kept = cleanAddress(address);
+  const deliverTo = [kept.name, ...addressText(kept, i18n), ...(kept.phone ? [kept.phone] : [])];
   const back = (to: Step) => (
     <button type="button" data-ripple onClick={() => go(to)} class="state-layer press-morph inline-flex h-12 items-center gap-1.5 rounded-full pr-5 pl-3 text-label-l font-medium text-on-surface-variant">
       <SvgIcon name="arrow-back-rounded" class="size-5" />
@@ -231,12 +233,12 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                   <AddressFields
                     i18n={i18n}
                     value={address}
-                    onChange={(a) => (setAddress(a), setErrors((e) => remainingErrors(e, a)))}
+                    onChange={(a) => (setAddress(a), setErrors((e) => remainingErrors(e, a, i18n)))}
                     errors={errors}
                     shake={shake}
                     onLeave={(k) => {
-                      const missing = missingAddressFields(address, i18n);
-                      if (missing[k]) setErrors((e) => ({ ...e, [k]: missing[k] }));
+                      const wrong = addressErrors(address, i18n)[k];
+                      if (wrong) setErrors((e) => ({ ...e, [k]: wrong }));
                     }}
                   />
                   <label class="flex cursor-pointer items-center gap-3 text-body-l">
@@ -251,7 +253,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                       <SvgIcon name="location-on-outline-rounded" class="size-5" />
                     </span>
                     <address class="text-body-l not-italic">
-                      {addressLines.map((x, i) => (
+                      {deliverTo.map((x, i) => (
                         <span key={i} class={`block ${i === 0 ? 'font-medium' : ''}`}>
                           {x}
                         </span>
@@ -313,7 +315,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
                       {t('common.edit')}
                     </button>
                   </dt>
-                  <dd class="text-body-m">{addressLines.join(', ')}</dd>
+                  <dd class="text-body-m">{deliverTo.join(', ')}</dd>
                 </div>
                 <div class="flex flex-col gap-1 rounded-2xl bg-surface-container-low p-4">
                   <dt class="flex items-center justify-between gap-2 text-label-m tracking-[0.18em] text-on-surface-variant uppercase">

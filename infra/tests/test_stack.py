@@ -94,6 +94,11 @@ def test_orders_function_prices_delivery_from_the_storefront_data(template):
     )
 
 
+def test_orders_function_carries_the_address_rules(template):
+    template.resource_count_is("AWS::Lambda::LayerVersion", 1)
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "orders.handler", "Layers": [Match.any_value()]})
+
+
 def test_another_shop_gets_its_own_delivery_countries_and_languages():
     app = cdk.App()
     stack = BackendStack(

@@ -1,11 +1,9 @@
 // Small Material 3 building blocks shared by the account, checkout and order islands.
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { backendMode } from '@/lib/backend';
-import type { Address } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
-import { shop } from '@/lib/shop';
 import { SvgIcon } from './SvgIcon';
-import { Field, LoadingIndicator, SelectField } from './fields';
+import { LoadingIndicator } from './fields';
 
 export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
@@ -72,68 +70,6 @@ export function Spinner({ label }: { label: string }) {
       {label}
     </p>
   );
-}
-
-export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', postalCode: '', country: shop.shipToCountries[0]!, phone: '' });
-
-/**
- * Address inputs; country choices come from shop.shipToCountries, named
- * in the page's language. `onLeave` runs when a field loses focus (to check
- * it then); change `shake` to shake the fields that have errors.
- */
-export function AddressFields({
-  i18n,
-  value,
-  onChange,
-  errors = {},
-  onLeave,
-  shake = 0,
-}: {
-  i18n: I18n;
-  value: Address;
-  onChange: (a: Address) => void;
-  errors?: Partial<Record<keyof Address, string>>;
-  onLeave?: (field: keyof Address) => void;
-  shake?: number;
-}) {
-  const { t, country } = i18n;
-  const set = (k: keyof Address) => (v: string) => onChange({ ...value, [k]: v });
-  const common = (k: keyof Address) => ({ onBlur: onLeave && (() => onLeave(k)), error: errors[k], shake: errors[k] ? shake : 0 });
-  return (
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div class="sm:col-span-2">
-        <Field id="addr-name" label={t('address.name')} value={value.name} onInput={set('name')} autoComplete="name" required {...common('name')} />
-      </div>
-      <div class="sm:col-span-2">
-        <Field id="addr-line1" label={t('address.line1')} value={value.line1} onInput={set('line1')} autoComplete="address-line1" required {...common('line1')} />
-      </div>
-      <div class="sm:col-span-2">
-        <Field id="addr-line2" label={t('address.line2')} value={value.line2 ?? ''} onInput={set('line2')} autoComplete="address-line2" />
-      </div>
-      <Field id="addr-postal" label={t('address.postalCode')} value={value.postalCode} onInput={set('postalCode')} autoComplete="postal-code" required {...common('postalCode')} />
-      <Field id="addr-city" label={t('address.city')} value={value.city} onInput={set('city')} autoComplete="address-level2" required {...common('city')} />
-      <SelectField
-        id="addr-country"
-        label={t('address.country')}
-        value={value.country}
-        onChange={set('country')}
-        options={shop.shipToCountries
-          .map((code) => ({ value: code, label: country(code) }))
-          .sort((a, b) => a.label.localeCompare(b.label, i18n.intl))}
-      />
-      <Field id="addr-phone" label={t('address.phone')} value={value.phone ?? ''} onInput={set('phone')} autoComplete="tel" type="tel" />
-    </div>
-  );
-}
-
-/** Errors that still apply after an edit: a field's error clears once it is filled. */
-export const remainingErrors = (errors: Partial<Record<keyof Address, string>>, a: Address) =>
-  Object.fromEntries(Object.entries(errors).filter(([k]) => !String(a[k as keyof Address] ?? '').trim())) as Partial<Record<keyof Address, string>>;
-
-export function missingAddressFields(a: Address, i18n: I18n) {
-  const errors: Partial<Record<keyof Address, string>> = {};
-  for (const k of ['name', 'line1', 'city', 'postalCode'] as const) if (!a[k].trim()) errors[k] = i18n.t('checkout.required');
-  return errors;
 }
 
 /** A same-site path from ?next=, or the fallback. Rejects other origins. */

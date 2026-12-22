@@ -11,6 +11,7 @@ import { orderStatuses, shippingMethods, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
+import { addressText } from './address-form';
 import { SvgIcon } from './SvgIcon';
 import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
@@ -158,7 +159,7 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
 
 export default function OrderDetail({ locale, statusIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; facts: Facts; localCode: string }) {
   const i18n = createI18n(locale);
-  const { t, l, href, cents, date, country, intl } = i18n;
+  const { t, l, href, cents, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
@@ -398,19 +399,12 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
                 <div class="flex min-w-0 flex-col gap-1">
                   <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.deliverTo')}</h3>
                   <address class="text-body-l not-italic">
-                    <span class="font-medium">{a.name}</span>
-                    <br />
-                    {a.line1}
-                    {a.line2 && (
-                      <>
-                        <br />
-                        {a.line2}
-                      </>
-                    )}
-                    <br />
-                    {a.postalCode} {a.city}
-                    <br />
-                    {country(a.country)}
+                    <span class="block font-medium">{a.name}</span>
+                    {[...addressText(a, i18n), ...(a.phone ? [a.phone] : [])].map((line) => (
+                      <span key={line} class="block">
+                        {line}
+                      </span>
+                    ))}
                   </address>
                 </div>
               </div>

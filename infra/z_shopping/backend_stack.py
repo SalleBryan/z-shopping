@@ -29,6 +29,8 @@ FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
 # countries and languages.
 SHOPS = Path(__file__).resolve().parents[2] / "web" / "src" / "shops"
 DEFAULT_SHOP = "z-shopping"
+# Every country's address and phone rules, shared by all shops and with the site.
+ADDRESS_RULES = Path(__file__).resolve().parents[2] / "web" / "src" / "data" / "address"
 
 
 def shop_data(shop: str, name: str) -> Any:
@@ -173,6 +175,12 @@ class BackendStack(Stack):
             "OrdersFunction", "orders.handler",
             {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, **delivery_environment(shop)},
         )
+        orders_fn.add_layers(lambda_.LayerVersion(
+            self, "AddressRules",
+            # Lands at /opt/formats.json; the other files there are only for the site.
+            code=lambda_.Code.from_asset(str(ADDRESS_RULES), exclude=["*", "!formats.json"]),
+            description="Address and phone rules by country",
+        ))
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
         orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query", "dynamodb:GetItem")

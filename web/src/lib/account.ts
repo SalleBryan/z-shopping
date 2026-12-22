@@ -2,20 +2,11 @@
 // behind it: Amazon Cognito plus the order API (src/lib/account-aws.ts), and a
 // local stand-in for `astro dev` (src/lib/local-backend.ts). Each is loaded
 // only on the pages that need it, so Amplify never ships to catalogue pages.
+import type { Address } from '@/lib/address';
 import { backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
 import { setSession } from '@/stores/session';
-
-export interface Address {
-  name: string;
-  line1: string;
-  line2?: string;
-  city: string;
-  postalCode: string;
-  country: string;
-  phone?: string;
-}
 
 export interface Account {
   email: string;
@@ -135,9 +126,3 @@ function withSession(impl: AccountBackend): AccountBackend {
     signOut: () => impl.signOut().then(() => void remember(null)),
   };
 }
-
-export const isAddress = (value: unknown): value is Address => {
-  if (!value || typeof value !== 'object') return false;
-  const a = value as Record<string, unknown>;
-  return ['name', 'line1', 'city', 'postalCode', 'country'].every((k) => typeof a[k] === 'string' && a[k] !== '');
-};

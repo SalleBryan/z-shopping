@@ -4,6 +4,7 @@
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
 import { shippingMethods, shippingPrice } from '@/lib/site-data';
@@ -149,7 +150,7 @@ const impl: AccountBackend = {
       return { ...line, name: p.name, unitPriceCents: p.price * 100 };
     });
     const method = shippingMethods.find((m) => m.id === order.shipping.method);
-    if (!method) throw new AccountError('checkout.error.rejected');
+    if (!method || !isComplete(order.shipping.address) || !shop.shipToCountries.includes(order.shipping.address.country)) throw new AccountError('checkout.error.rejected');
     const itemsCents = items.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
     const shippingCents = shippingPrice(method, itemsCents / 100) * 100;
     const now = new Date().toISOString();

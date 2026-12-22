@@ -68,6 +68,9 @@ export function pageCountry(): string {
   return document.documentElement.dataset.country ?? shop.country;
 }
 
+/** The country a new delivery address starts in: the shopper's own when the shop delivers there. */
+export const deliveryCountry = (): string => [pageCountry(), shop.country].find((c) => shop.shipToCountries.includes(c)) ?? shop.shipToCountries[0]!;
+
 /** Remember a country (chosen, or from the account) and reload so every price follows. */
 export function setCountry(country: string, reload = true) {
   if (!COUNTRIES.includes(country)) return;
