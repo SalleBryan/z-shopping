@@ -54,6 +54,7 @@ export function createI18n(requested: Locale) {
   const shownWhole = money(shown, 0);
   const shownExact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown) });
   const shownCompact = new Intl.NumberFormat(intl, { style: 'currency', currency: shown, currencyDisplay: currencyDisplay(shown), notation: 'compact', maximumFractionDigits: 1 });
+  const charged = (amount: number) => (Number.isInteger(amount) ? whole : exact).format(amount);
   const lookup = (key: string) => messages[key] ?? fallback[key];
 
   /**
@@ -75,8 +76,13 @@ export function createI18n(requested: Locale) {
     /** Same path in this language; `path` starts with "/". */
     href: (path = '/') => `/${locale}${path}`,
     /** Whole currency units, as the catalogue stores prices. */
-    price: (amount: number) =>
-      shown === shop.currency ? (Number.isInteger(amount) ? whole : exact).format(amount) : shownWhole.format(convertPrice(amount, shown)),
+    price: (amount: number) => {
+      if (shown === shop.currency) return charged(amount);
+      const value = convertPrice(amount, shown);
+      return (Number.isInteger(value) ? shownWhole : shownExact).format(value);
+    },
+    /** The same in the shop's own currency, when prices are shown in another: what is really charged. */
+    charged: (amount: number) => (shown === shop.currency ? undefined : charged(amount)),
     /** The currency catalogue prices are shown in on this page. */
     currency: shown,
     /** Cents of the base currency, as the order API stores totals, shown in the page's currency. */

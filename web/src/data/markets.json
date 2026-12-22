@@ -1,38 +1,7 @@
 {
-  "_comment": "countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when it has a rate below, else the shop's own (shop.json). rate: units per euro. retired: codes that no longer name a country. currencies.*.display: \"code\" shows the ISO code (XAF 78,700) instead of the local symbol (FCFA).",
-  "currencies": {
-    "EUR": {
-      "rate": 1,
-      "step": 1
-    },
-    "GBP": {
-      "rate": 0.85,
-      "note": "Indicative rate; the backend will supply live rates.",
-      "step": 1
-    },
-    "XAF": {
-      "rate": 655.957,
-      "note": "Fixed parity with the euro.",
-      "step": 100,
-      "display": "code"
-    }
-  },
+  "_comment": "Our own rules on top of rates.json and timezones.json (pnpm market:data). countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when rates.json has it, else the shop's own (shop.json). fixed: official parities with the euro, used instead of a market rate. code: currencies written as their ISO code (XAF 78,700) instead of the local symbol (FCFA). retired: codes that no longer name a country.",
   "countries": {},
-  "retired": [
-    "AN"
-  ],
-  "timezones": {
-    "Europe/Paris": "FR",
-    "Europe/Brussels": "BE",
-    "Europe/Luxembourg": "LU",
-    "Europe/Berlin": "DE",
-    "Europe/Busingen": "DE",
-    "Europe/Amsterdam": "NL",
-    "Europe/Madrid": "ES",
-    "Africa/Ceuta": "ES",
-    "Atlantic/Canary": "ES",
-    "Europe/Rome": "IT",
-    "Europe/London": "GB",
-    "Africa/Douala": "CM"
-  }
+  "fixed": { "EUR": 1, "XAF": 655.957, "XOF": 655.957, "KMF": 491.96775, "XPF": 119.331742, "CVE": 110.265, "STN": 24.5, "BAM": 1.95583 },
+  "code": ["XAF", "XOF"],
+  "retired": ["AN"]
 }

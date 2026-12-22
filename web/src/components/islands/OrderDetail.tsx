@@ -159,7 +159,7 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
 
 export default function OrderDetail({ locale, statusIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; facts: Facts; localCode: string }) {
   const i18n = createI18n(locale);
-  const { t, l, href, cents, date, intl } = i18n;
+  const { t, l, href, cents, charged, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
@@ -384,6 +384,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
               )}
             </dl>
             <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
+            {charged(0) && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
           </section>
 
           {/* Delivery */}

@@ -36,6 +36,7 @@ Run everything from the repo root with pnpm:
 | `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
 | `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm address:data` | Refresh the address and phone rules of every country |
+| `pnpm market:data` | Refresh the exchange rates and the country of every time zone |
 | `pnpm check` | Type-check the site |
 | `pnpm build` | Build the static site into `web/dist` |
 | `pnpm preview` | Serve the built site, with the production CSP |
@@ -69,6 +70,20 @@ To add a shop, with no change to the code:
 
 Every shop is deployed on its own: set `SHOP=<shop>` in its Amplify app, and
 deploy its backend with `-c shop=<shop>`.
+
+## Prices and currencies
+
+A shop writes its prices in one currency and is paid in it. Shoppers see them
+in their own country's currency, rounded the way prices in it are written, and
+checkout and the order page state the amount really charged. The country comes
+from the account, the shopper's choice, or the device's time zone and
+languages; nothing is looked up over the network.
+
+`pnpm market:data` writes the rates and the time zones into `web/src/data/`,
+so run it before a release. It compares two sources, and leaves out a currency
+they disagree on: those countries see the shop's own currency. Our own rules
+are in `markets.json`: official parities with the euro such as the CFA francs,
+and which currencies are written as a code.
 
 ## Addresses
 

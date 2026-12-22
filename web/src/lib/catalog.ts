@@ -6,7 +6,7 @@ import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
 import { orderStatuses, shippingMethods } from '@/lib/site-data';
 import locales from '@/data/locales.json';
-import markets from '@/data/markets.json';
+import { rates } from '@/data/rates.json';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
 /** Build-time checks for the small data files islands import directly. */
@@ -21,8 +21,8 @@ const siteDataSchemas = {
     extras: z.array(z.enum(Object.keys(FEATURES))).optional(),
     themeSeed: z.string().regex(/^#[0-9a-f]{6}$/i),
     country: z.string().regex(/^[A-Z]{2}$/),
-    // Prices are converted from it, so it needs a rate in markets.json.
-    currency: z.enum(Object.keys(markets.currencies)),
+    // Prices are converted from it, so it needs a rate.
+    currency: z.enum(Object.keys(rates)),
     locales: z.array(z.strictObject({ id: z.enum(locales.map((l) => l.id)), intl: z.string() })).min(1),
     shipToCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1),
     maxQuantityPerLine: z.number().int().positive(),

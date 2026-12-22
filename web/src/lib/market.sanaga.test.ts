@@ -10,11 +10,12 @@ describe('a shop that prices in XAF', async () => {
   it('leaves its own prices alone and converts for shoppers elsewhere', () => {
     expect(convertPrice(18_500, 'XAF')).toBe(18_500);
     expect(convertPrice(65_600, 'EUR')).toBe(100);
-    expect(convertPrice(65_600, 'GBP')).toBe(85);
+    // A fee this small keeps its cents.
+    expect(convertPrice(1500, 'EUR')).toBe(2.3);
     expect(convertAmount(655.957, 'EUR')).toBeCloseTo(1);
   });
   it('shows a country without a rate the shop\'s own currency', () => {
-    expect(currencyFor('US')).toBe('XAF');
+    expect(currencyFor('KP')).toBe('XAF');
     expect(currencyFor('FR')).toBe('EUR');
   });
   it('assumes a shopper it cannot place is at home', () => expect(pageCountry()).toBe('CM'));

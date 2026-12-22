@@ -30,7 +30,7 @@ type Step = (typeof STEPS)[number];
 
 export default function Checkout({ locale, availability, methodIcons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, size } = i18n;
+  const { t, l, href, price, charged, size } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -404,6 +404,7 @@ export default function Checkout({ locale, availability, methodIcons, localCode 
               {price(subtotal + delivery)}
             </span>
           </div>
+          {charged(0) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(subtotal + delivery)!, currency: i18n.currency })}</p>}
         </div>
       </aside>
     </form>
