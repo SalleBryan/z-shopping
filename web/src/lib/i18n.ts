@@ -90,6 +90,8 @@ export function createI18n(requested: Locale) {
       const value = convertAmount(amount / 100, shown);
       return Number.isInteger(value) ? shownWhole.format(value) : shownExact.format(value);
     },
+    /** An amount exactly as it is asked for, in the currency it is asked in. */
+    money: (amount: string, currency: string) => money(currency, /\.\d*[1-9]/.test(amount) ? 2 : 0).format(Number(amount)),
     /** Like cents, but short (XAF 115K, €1.2K), for chart labels where space is tight. */
     centsShort: (amount: number) => shownCompact.format(convertAmount(amount / 100, shown)),
     date: (iso: string, withTime = false) =>

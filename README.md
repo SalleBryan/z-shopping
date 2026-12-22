@@ -59,7 +59,7 @@ To add a shop, with no change to the code:
    fill in its `shop.json`. The first language listed is the default.
 2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
 3. Fill in `products.json`, `availability.json`, `brands.json`,
-   `shipping.json` and `merchandising.json`. Prices are whole units of the
+   `shipping.json`, `payments.json` and `merchandising.json`. Prices are whole units of the
    shop's currency. Only departments with products are shown, and a shop that
    sells just its own label has no brands page.
 4. Set `persona.json`, the shopper used to review pages on the dev server
@@ -118,6 +118,46 @@ days it was promised, so a later change to the file does not move its dates.
 The build refuses an area that is never reached, or that names an unknown
 country, region or method.
 
+## Payments
+
+A shop's `payments.json` lists the ways to pay it accepts, in order:
+
+| Way | Offered when | Paid |
+| --- | --- | --- |
+| `mobile_money` | the shopper's country, else the one it goes to, has wallets | on the provider's page |
+| `card` | always | on the provider's page |
+| `cash` | the delivery area is in `areas`, up to `upTo` | to the courier |
+
+Mobile money and cash are asked for in the money of the country, so they are
+offered only where that is the shop's own currency or at an official parity
+with it (`fixed` in `markets.json`): the shop never carries an exchange risk.
+Cash is rounded to coins in use (`cash` in the same file). `pnpm wallets:data`
+rewrites `wallets.json`, the countries, operators and currencies pawaPay
+reaches. The site and the order API apply the same rules, and are tested with
+the same examples (`web/src/lib/payments.cases.json`).
+
+An order can be paid at checkout or later from its page, and another way can be
+picked after a failure. An order paid in cash is confirmed at once.
+
+The providers are pawaPay (mobile money) and Stripe (cards), each behind the
+same small interface in `infra/functions/payment_providers.py`, so another
+company can be added there. Both are off until you switch them on:
+
+1. Open an account with the provider and store its key by hand in Secrets
+   Manager as `<shop>/pawapay-key` or `<shop>/stripe-key`.
+2. Deploy with `-c pawapay=sandbox` and `-c stripe=sandbox` to test, and
+   `live` for real money. Sandbox mode refuses a live Stripe key.
+3. In the provider's dashboard, send notifications to
+   `<ApiUrl>/payments/pawapay` (deposits) or `<ApiUrl>/payments/stripe`
+   (`checkout.session.completed`, `.async_payment_succeeded`, `.expired`).
+4. Build the site with `PUBLIC_PAYMENT_PROVIDERS`, such as `pawapay,stripe`.
+
+Stripe does not open accounts in every country, Cameroon among them, so a shop
+registered there needs another card provider or sells without cards. Money is
+given back in the provider's dashboard: refunds are not built yet. The function
+logs an error with the payment to give back if an order is ever paid twice.
+On the dev server, a test page stands in for both providers.
+
 ## Plans
 
 `web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
@@ -148,6 +188,7 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_USER_POOL_CLIENT_ID` | `UserPoolClientId` |
 | `PUBLIC_AUTH_DOMAIN` | `AuthDomain` (social sign-in only) |
 | `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
+| `PUBLIC_PAYMENT_PROVIDERS` | `PaymentProviders` (once a payment provider is on) |
 
 Social sign-in (Google, Facebook and Instagram) is optional. Store each
 app secret in Secrets Manager (`<shop>/google-client-secret`,
@@ -172,8 +213,8 @@ The same settings add the API and Cognito origins to the CSP. Without them,
 browser (every confirmation code is `123456`, and a banner says so), and a
 production build shows accounts as unavailable.
 
-Payment is not connected yet: orders are saved as awaiting payment, with the
-delivery address and method, and priced by the API.
+How orders are paid is described under "Payments"; with no provider switched
+on, an order is saved as awaiting payment.
 
 ## Stock
 
@@ -208,8 +249,13 @@ from `GET /availability?ids=` once the inventory service provides it.
   ignores any price the browser sends.
 - **Accounts:** Cognito handles passwords and email verification; the web
   client has no secret, and order routes need a valid Cognito token.
-- **Secrets:** none belong in the repo. Put future keys (Stripe, for example)
-  in AWS Secrets Manager or Systems Manager Parameter Store.
+- **Secrets:** none belong in the repo. Payment and sign-in keys are kept in
+  AWS Secrets Manager, and only the function that needs one can read it.
+- **Payments:** card numbers and wallet PINs are only ever typed on the payment
+  company's own page. An order becomes paid on that company's answer to our
+  server, for the exact amount and currency asked; never on what a
+  notification or a page address says. Only the payments function can change
+  an order.
 
 ## Content
 

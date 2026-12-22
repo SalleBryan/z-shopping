@@ -14,6 +14,7 @@
     "shop:theme": "pnpm --filter web shop:theme",
     "address:data": "pnpm --filter web address:data",
     "market:data": "pnpm --filter web market:data",
+    "wallets:data": "pnpm --filter web wallets:data",
     "infra:test": "uv run --project infra pytest infra/tests",
     "infra:synth": "cd infra && cdk synth --quiet",
     "infra:diff": "cd infra && cdk diff",

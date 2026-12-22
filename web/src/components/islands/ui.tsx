@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { backendMode } from '@/lib/backend';
 import type { I18n } from '@/lib/i18n';
 import { SvgIcon } from './SvgIcon';
-import { LoadingIndicator } from './fields';
+import { haptic, LoadingIndicator } from './fields';
 
 export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
@@ -34,6 +34,43 @@ export function Button({
       {busy && <LoadingIndicator class="absolute size-7 animate-pop-in" />}
       {done && <SvgIcon name="check-rounded" class="absolute size-7 animate-pop-in" />}
     </button>
+  );
+}
+
+/** One of several options to pick from, as a card: icon, title, two lines, what it costs. */
+export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, note, amount }: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onPick: () => void;
+  /** Icon paths. */
+  icon?: string;
+  title: string;
+  detail?: string;
+  note?: string;
+  amount: string;
+}) {
+  return (
+    <label class="cursor-pointer">
+      <input type="radio" name={name} value={value} checked={checked} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
+      <span class="state-layer flex items-center gap-x-4 gap-y-1 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
+        <span class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-surface-container text-on-surface-variant sm:self-center">
+          <SvgIcon body={icon} class="size-5" />
+        </span>
+        {/* The amount moves under the text on narrow screens, so neither is squeezed. */}
+        <span class="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center sm:justify-between">
+          <span class="flex min-w-0 flex-col">
+            <span class="text-title-m font-medium">{title}</span>
+            {detail && <span class="text-body-m text-on-surface-variant">{detail}</span>}
+            {note && <span class="text-label-m text-on-surface-variant">{note}</span>}
+          </span>
+          <span class="shrink-0 font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{amount}</span>
+        </span>
+        <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-outline transition-colors" aria-hidden="true">
+          {checked && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
+        </span>
+      </span>
+    </label>
   );
 }
 

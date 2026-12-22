@@ -30,7 +30,7 @@ FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
 SHOPS = Path(__file__).resolve().parents[2] / "web" / "src" / "shops"
 DEFAULT_SHOP = "z-shopping"
 # Every country's address and phone rules, shared by all shops and with the site.
-ADDRESS_RULES = Path(__file__).resolve().parents[2] / "web" / "src" / "data" / "address"
+SHARED_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
 
 
 def shop_data(shop: str, name: str) -> Any:
@@ -63,6 +63,26 @@ class SocialSignIn:
     instagram_app_id: str | None = None
 
 
+@dataclass(frozen=True)
+class Payments:
+    """The companies that take this shop's payments, from cdk context (see app.py).
+
+    Each is off, "sandbox" (their test mode, no real money) or "live". Its key
+    is stored by hand in Secrets Manager as <shop>/<provider>-key, and only the
+    payments function can read it.
+    """
+
+    pawapay: str | None = None
+    stripe: str | None = None
+
+    def modes(self) -> dict[str, str]:
+        modes = {k: v for k, v in (("pawapay", self.pawapay), ("stripe", self.stripe)) if v}
+        for name, mode in modes.items():
+            if mode not in ("sandbox", "live"):
+                raise ValueError(f"{name} must be 'sandbox' or 'live', not '{mode}'")
+        return modes
+
+
 def site_locales(shop: str) -> list[str]:
     return [l["id"] for l in shop_data(shop, "shop.json")["locales"]]
 
@@ -88,7 +108,8 @@ class _AccessLogs:
 class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
-        shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None, **kwargs,
+        shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None,
+        payments: Payments | None = None, **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
@@ -165,17 +186,33 @@ class BackendStack(Stack):
             "OrdersFunction", "orders.handler",
             {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name},
         )
-        orders_fn.add_layers(lambda_.LayerVersion(
-            self, "AddressRules",
-            # Lands at /opt/formats.json; the other files there are only for the site.
-            code=lambda_.Code.from_asset(str(ADDRESS_RULES), exclude=["*", "!formats.json"]),
-            description="Address and phone rules by country",
-        ), lambda_.LayerVersion(
-            self, "DeliveryRules",
-            # Lands at /opt/shipping.json; the rest of the folder is for the site.
-            code=lambda_.Code.from_asset(str(SHOPS / shop), exclude=["*", "!shipping.json"]),
-            description=f"Where {shop} delivers and for how much",
-        ))
+        # The site's own data files, so both apply the same rules. Each lands in
+        # /opt under its name; the rest of its folder is only for the site.
+        def rules_layer(name: str, folder: Path, files: list[str], description: str) -> lambda_.LayerVersion:
+            return lambda_.LayerVersion(
+                self, name, description=description,
+                code=lambda_.Code.from_asset(str(folder), exclude=["*", *(f"!{f}" for f in files)]),
+            )
+
+        address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
+        money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
+        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shipping.json", "payments.json"], f"How {shop} delivers and is paid")
+        orders_fn.add_layers(address_rules, money_rules, shop_rules)
+
+        modes = (payments or Payments()).modes()
+        payments_fn = python_function("PaymentsFunction", "payments.handler", {
+            "ORDERS_TABLE": orders.table_name,
+            "SITE_ORIGINS": ",".join(site_origins),
+            "DEFAULT_LOCALE": site_locales(shop)[0],
+            "SHOP": shop,
+            "PAYMENT_PROVIDERS": json.dumps(modes, separators=(",", ":")),
+        })
+        # orders.py, which it shares code with, reads the address rules too.
+        payments_fn.add_layers(address_rules, money_rules, shop_rules)
+        for name in modes:
+            secretsmanager.Secret.from_secret_name_v2(self, f"{name}Key", f"{shop}/{name}-key").grant_read(payments_fn)
+        # The only function that may change an order.
+        orders.grant(payments_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem")
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
         orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query", "dynamodb:GetItem")
@@ -284,6 +321,18 @@ class BackendStack(Stack):
             integration=orders_integration,
             authorizer=signed_in,
         )
+
+        payments_integration = integrations.HttpLambdaIntegration("PaymentsIntegration", payments_fn)
+        api.add_routes(
+            path="/orders/{orderId}/payment",
+            methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
+            integration=payments_integration,
+            authorizer=signed_in,
+        )
+        if modes:
+            # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
+            api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
+            CfnOutput(self, "PaymentProviders", value=",".join(modes))
 
         # These four become the web app's PUBLIC_* settings (see README).
         CfnOutput(self, "ApiUrl", value=stage.url)

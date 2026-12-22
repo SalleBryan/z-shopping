@@ -1,7 +1,8 @@
 {
-  "_comment": "Our own rules on top of rates.json and timezones.json (pnpm market:data). countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when rates.json has it, else the shop's own (shop.json). fixed: official parities with the euro, used instead of a market rate. code: currencies written as their ISO code (XAF 78,700) instead of the local symbol (FCFA). retired: codes that no longer name a country.",
+  "_comment": "Our own rules on top of rates.json and timezones.json (pnpm market:data). countries: overrides only (country code to currency); every other country uses its own currency from country-to-currency when rates.json has it, else the shop's own (shop.json). fixed: official parities with the euro, used instead of a market rate. cash: the smallest amount coins are in use for, where it is not a hundredth. code: currencies written as their ISO code (XAF 78,700) instead of the local symbol (FCFA). retired: codes that no longer name a country.",
   "countries": {},
   "fixed": { "EUR": 1, "XAF": 655.957, "XOF": 655.957, "KMF": 491.96775, "XPF": 119.331742, "CVE": 110.265, "STN": 24.5, "BAM": 1.95583 },
+  "cash": { "XAF": 25, "XOF": 25, "KMF": 25, "XPF": 5, "CVE": 1, "STN": 1, "BAM": 0.05, "CHF": 0.05, "CAD": 0.05, "AUD": 0.05, "NZD": 0.1, "DKK": 0.5, "SEK": 1, "NOK": 1, "CZK": 1, "HUF": 5 },
   "code": ["XAF", "XOF"],
   "retired": ["AN"]
 }

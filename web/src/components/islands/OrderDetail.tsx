@@ -2,23 +2,23 @@
 // tracking), then the pieces with "Buy again", the money, delivery details
 // and every step with its time.
 import { useEffect, useState } from 'preact/hooks';
-import { accountBackend, AccountError, type Order, type OrderLine } from '@/lib/account';
+import { accountBackend, AccountError, type AccountBackend, type Order, type OrderLine } from '@/lib/account';
 import { deliveryEstimate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
 import { deliveryMethods } from '@/lib/delivery-areas';
-import { orderStatuses, statusById } from '@/lib/site-data';
+import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
+import { PaymentPanel } from './PaymentPanel';
 import { SvgIcon } from './SvgIcon';
 import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
 type Facts = Record<string, ReorderFacts>;
 
-const STEPS = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
 
 /** The line as it can go back in the bag today, or why it cannot. */
 function reorderable(item: OrderLine, facts: Facts) {
@@ -158,19 +158,22 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
   );
 }
 
-export default function OrderDetail({ locale, statusIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; facts: Facts; localCode: string }) {
+export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; facts: Facts; localCode: string }) {
   const i18n = createI18n(locale);
   const { t, l, href, cents, charged, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [allAdded, flashAll] = useDone(2200);
-  const placed = typeof location !== 'undefined' && new URLSearchParams(location.search).has('placed');
+  const [api, setApi] = useState<AccountBackend>();
+  const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  const returned = query.has('paid');
 
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('id') ?? '';
     accountBackend().then(async (b) => {
       if (!b) return setUnavailable(true);
+      setApi(b);
       if (!(await b.current())) {
         location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
         return;
@@ -205,6 +208,9 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
 
   const number = orderNumber(order.orderId);
   const status = statusById(order.status);
+  const steps = orderSteps(order.history);
+  // Thanked once it is really in: placed to be paid later, or paid for on the way back.
+  const placed = query.has('placed') || (returned && (status?.step ?? 0) > 0);
   const cancelled = !!status && status.step < 0;
   const reached = status?.step ?? 0;
   const method = deliveryMethods.find((m) => m.id === order.shipping?.method);
@@ -281,8 +287,8 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
           </div>
 
           {!cancelled && (
-            <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': STEPS.length }} aria-label={t('order.progress')}>
-              {STEPS.map((s, i) => {
+            <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': steps.length }} aria-label={t('order.progress')}>
+              {steps.map((s, i) => {
                 const done = s.step <= reached;
                 return (
                   <li key={s.id} class="flex min-w-0 flex-col gap-2" aria-current={s.step === reached ? 'step' : undefined} data-tooltip={l(s.label)}>
@@ -339,6 +345,8 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
         </section>
 
         <div class="flex min-w-0 flex-col gap-4">
+          {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
+
           {/* The pieces */}
           <section aria-labelledby="items-title" class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-3 px-1">
@@ -385,7 +393,7 @@ export default function OrderDetail({ locale, statusIcons, facts, localCode }: {
               )}
             </dl>
             <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
-            {charged(0) && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
+            {charged(0) && order.payment?.currency !== i18n.currency && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
           </section>
 
           {/* Delivery */}

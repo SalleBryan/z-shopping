@@ -14,7 +14,8 @@
     "shop": "node scripts/shop-run.mjs",
     "shop:theme": "node scripts/shop-theme.mjs",
     "address:data": "node scripts/address-data.mjs",
-    "market:data": "node scripts/market-data.mjs"
+    "market:data": "node scripts/market-data.mjs",
+    "wallets:data": "node scripts/wallet-data.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.6",

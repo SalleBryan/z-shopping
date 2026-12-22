@@ -5,6 +5,7 @@ import { z } from 'astro/zod';
 import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
 import { areaProblems, deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
+import { paymentMethods, shopPayments } from '@/lib/payments';
 import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
@@ -55,6 +56,10 @@ const siteDataSchemas = {
       )
       .min(1),
   }),
+  payments: z
+    .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().positive().optional() }))
+    .min(1),
+  paymentMethods: z.array(z.strictObject({ id: z.string(), online: z.boolean(), icon: z.string(), label: localized })).min(1),
   statuses: z.array(z.object({ id: z.string(), step: z.number().int(), icon: z.string(), label: localized, note: localized })).min(1),
 };
 
@@ -89,6 +94,8 @@ function validate(): Promise<void> {
     for (const [name, schema, data] of [
       ['shop.json', siteDataSchemas.shop, shop],
       ['shipping.json', siteDataSchemas.shipping, { methods: deliveryMethods, areas: deliveryAreas }],
+      ['payments.json', siteDataSchemas.payments, shopPayments],
+      ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
     ] as const) {
       const result = schema.safeParse(data);
@@ -96,6 +103,11 @@ function validate(): Promise<void> {
     }
     const regionCodes = Object.fromEntries(Object.entries(subdivisions.countries).map(([c, list]) => [c, list.map(([code]) => code!)]));
     if (!problems.length) problems.push(...areaProblems(deliveryAreas, deliveryMethods, regionCodes));
+    for (const p of shopPayments) {
+      const online = paymentMethods.find((m) => m.id === p.id)?.online;
+      if (online !== undefined && online !== !!p.provider) problems.push(`payments.json: ${p.id} ${online ? 'needs a provider' : 'is not paid online, so it has no provider'}`);
+      for (const area of p.areas ?? []) if (!deliveryAreas.some((a) => a.id === area)) problems.push(`payments.json: ${p.id} names an unknown area "${area}"`);
+    }
     const byId = new Map(categories.map((c) => [c.id, c.data]));
     const brandIds = new Set(brands.map((b) => b.id));
     for (const { data: b } of brands)
@@ -140,6 +152,7 @@ function validate(): Promise<void> {
       ['products', products.map((p) => p.data)],
       ['merchandising', home?.data],
       ['shipping', deliveryMethods],
+      ['payment-methods', paymentMethods],
       ['order-statuses', orderStatuses],
     ];
     for (const [name, data] of sources)

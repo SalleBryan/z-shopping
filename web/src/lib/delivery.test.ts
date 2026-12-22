@@ -4,6 +4,7 @@ import { addWorkingDays, deliveryEstimate, weekendOf } from '@/lib/delivery';
 const statuses = [
   { id: 'PENDING_PAYMENT', step: 0 },
   { id: 'PAID', step: 1 },
+  { id: 'CONFIRMED', step: 1 },
   { id: 'SHIPPED', step: 3 },
   { id: 'DELIVERED', step: 4 },
   { id: 'CANCELLED', step: -1 },
@@ -37,6 +38,11 @@ describe('delivery estimate', () => {
       expect(ymd(e.from)).toBe('2026-12-04');
       expect(ymd(e.to)).toBe('2026-12-08');
     }
+  });
+
+  it('counts from the confirmation of an order paid on delivery', () => {
+    const e = deliveryEstimate({ status: 'CONFIRMED', createdAt: day('2026-11-20').toISOString(), history: [{ status: 'CONFIRMED', at: day('2026-12-01').toISOString() }] }, statuses, [1, 2]);
+    expect(e?.kind === 'window' && ymd(e.from)).toBe('2026-12-02');
   });
 
   it('gives only the number of days while payment is pending', () => {

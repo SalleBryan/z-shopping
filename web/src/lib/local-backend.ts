@@ -8,10 +8,14 @@ import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
+import { pageCountry } from '@/lib/market';
+import { waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
 export const LOCAL_CODE = '123456';
 const KEY = 'shop:local-backend';
+/** What the test payment page (src/dev/pay.astro) decided, by payment id. */
+export const LOCAL_PAYMENTS = 'shop:local-payments';
 
 interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
@@ -27,6 +31,36 @@ const load = (): Store => {
   }
 };
 const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
+
+/** Follows infra/functions/payments.py: asks the test page's answers, and moves the order on once one is paid. */
+function settle(order: Order): Order {
+  if (order.status !== 'PENDING_PAYMENT' || !order.payment?.attempts) return order;
+  const said = JSON.parse(localStorage.getItem(LOCAL_PAYMENTS) ?? '{}') as Record<string, { state: PaymentAttempt['state']; reason?: string; at: number }>;
+  order.payment.attempts = order.payment.attempts.map((a) => {
+    const now = said[a.id];
+    if (!now || a.state === 'failed') return a;
+    // "Slowly" takes long enough for the page to be seen waiting.
+    const state = now.state === 'processing' && Date.now() - now.at > 7000 ? 'paid' : now.state;
+    return { ...a, state, ...(now.reason ? { reason: now.reason } : {}) };
+  });
+  const paid = order.payment.attempts.find((a) => a.state === 'paid');
+  if (paid) {
+    const { method, provider, country, currency, amount } = paid;
+    order.payment = { method, provider, ...(country ? { country } : {}), currency, amount, attempts: order.payment.attempts };
+    advance(order, 'PAID');
+  }
+  return order;
+}
+function advance(order: Order, status: string) {
+  order.status = status;
+  order.history = [...(order.history ?? []), { status, at: new Date().toISOString() }];
+}
+function choose(order: Order, choice: PaymentChoice) {
+  const { address, area } = order.shipping!;
+  const way = waysToPay({ payer: choice.country ?? address.country, receiver: address.country, area, cents: order.totalCents }).find((w) => w.method === choice.method);
+  if (!way) throw new AccountError('checkout.error.rejected');
+  return way;
+}
 const wait = () => new Promise((r) => setTimeout(r, 350));
 
 async function hash(email: string, password: string) {
@@ -166,9 +200,45 @@ const impl: AccountBackend = {
       shipping: { ...order.shipping, area: delivery.area, days: delivery.days },
       history: [{ status: 'PENDING_PAYMENT', at: now }],
     };
+    if (order.payment) {
+      placed.payment = choose(placed, order.payment);
+      if (!placed.payment.provider) advance(placed, 'CONFIRMED');
+    }
     (s.orders[user] ??= []).push(placed);
     save(s);
     return placed;
+  },
+  async startPayment(orderId, choice) {
+    await wait();
+    const s = load();
+    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    if (!order) throw new AccountError('order.error.not-found');
+    settle(order);
+    const attempts = order.payment?.attempts ?? [];
+    let url: string | undefined;
+    if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing')) {
+      const way = choose(order, choice ?? { method: order.payment?.method ?? '', country: order.payment?.country ?? pageCountry() });
+      if (way.provider) {
+        const id = crypto.randomUUID();
+        const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1`;
+        url = `/__dev/pay?${new URLSearchParams({ id, method: way.method, amount: way.amount, currency: way.currency, back })}`;
+        order.payment = { ...way, attempts: [...attempts, { ...way, id, url, at: new Date().toISOString(), state: 'open' }] };
+      } else {
+        order.payment = { ...way, attempts };
+        advance(order, 'CONFIRMED');
+      }
+    }
+    save(s);
+    return { order, ...(url ? { url } : {}) };
+  },
+  async checkPayment(orderId) {
+    await wait();
+    const s = load();
+    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    if (!order) throw new AccountError('order.error.not-found');
+    settle(order);
+    save(s);
+    return order;
   },
 };
 

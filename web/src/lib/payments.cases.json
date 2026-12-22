@@ -1,0 +1,24 @@
+{
+  "_comment": "Examples of the ways to pay for an order. The site (payments.test.ts) and the order API (infra/tests/test_payment_rules.py) are both tested with them. from: the shopper's country; total: in the shop's currency; ways: [method, amount, currency] for each one on offer, in order.",
+  "methods": [
+    { "id": "mobile_money", "provider": "pawapay" },
+    { "id": "card", "provider": "stripe" },
+    { "id": "cash", "areas": ["town"], "upTo": 300 }
+  ],
+  "cases": [
+    { "why": "cash where the shop's currency is the money of the place", "currency": "EUR", "from": "FR", "to": "FR", "area": "town", "total": 80.5, "ways": [["card", "80.50", "EUR"], ["cash", "80.50", "EUR"]] },
+    { "why": "no cash where the money moves against the shop's", "currency": "EUR", "from": "NG", "to": "NG", "area": "town", "total": 80, "ways": [["card", "80", "EUR"]] },
+    { "why": "cash without coins that are no longer used", "currency": "CHF", "from": "CH", "to": "CH", "area": "town", "total": 12.33, "ways": [["card", "12.33", "CHF"], ["cash", "12.35", "CHF"]] },
+    { "why": "from Cameroon to a town, priced in euros", "currency": "EUR", "from": "CM", "to": "CM", "area": "town", "total": 285, "ways": [["mobile_money", "186948", "XAF"], ["card", "285", "EUR"], ["cash", "186950", "XAF"]] },
+    { "why": "cash only up to its limit", "currency": "EUR", "from": "CM", "to": "CM", "area": "town", "total": 300.01, "ways": [["mobile_money", "196794", "XAF"], ["card", "300.01", "EUR"]] },
+    { "why": "cash only in its areas", "currency": "EUR", "from": "CM", "to": "CM", "area": "bush", "total": 100, "ways": [["mobile_money", "65596", "XAF"], ["card", "100", "EUR"]] },
+    { "why": "from abroad, for someone with a wallet", "currency": "EUR", "from": "FR", "to": "CM", "area": "bush", "total": 100, "ways": [["mobile_money", "65596", "XAF"], ["card", "100", "EUR"]] },
+    { "why": "a country without wallets", "currency": "EUR", "from": "FR", "to": "FR", "area": "home", "total": 100, "ways": [["card", "100", "EUR"]] },
+    { "why": "a wallet in a currency that moves against the shop's", "currency": "EUR", "from": "KE", "to": "KE", "area": "home", "total": 100, "ways": [["card", "100", "EUR"]] },
+    { "why": "a shop in the wallet's own currency", "currency": "KES", "from": "KE", "to": "KE", "area": "home", "total": 2500, "ways": [["mobile_money", "2500", "KES"], ["card", "2500", "KES"]] },
+    { "why": "a shop in francs", "currency": "XAF", "from": "CM", "to": "CM", "area": "town", "total": 250, "ways": [["mobile_money", "250", "XAF"], ["card", "250", "XAF"], ["cash", "250", "XAF"]] },
+    { "why": "francs of the other zone, one for one", "currency": "XAF", "from": "CI", "to": "CI", "area": "home", "total": 18500, "ways": [["mobile_money", "18500", "XOF"], ["card", "18500", "XAF"]] },
+    { "why": "the shopper's wallet before the receiver's", "currency": "EUR", "from": "SN", "to": "CM", "area": "bush", "total": 10, "ways": [["mobile_money", "6560", "XOF"], ["card", "10", "EUR"]] },
+    { "why": "cents where the wallet takes them", "currency": "USD", "from": "ZW", "to": "ZW", "area": "home", "total": 45.5, "ways": [["mobile_money", "45.50", "USD"], ["card", "45.50", "USD"]] }
+  ]
+}

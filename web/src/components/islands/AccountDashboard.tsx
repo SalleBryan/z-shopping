@@ -8,7 +8,7 @@ import { accountBackend, AccountError, type Account, type AccountBackend, type O
 import { cleanAddress, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
-import { orderStatuses, statusById } from '@/lib/site-data';
+import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { $cartCount } from '@/stores/cart';
 import { $favoriteCount } from '@/stores/favorites';
 import { $history, $historyOn, clearHistory, forgetView, setHistoryOn } from '@/stores/history';
@@ -27,7 +27,7 @@ import { Button, Field, LocalPreviewNotice, Notice, Spinner } from './ui';
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
 const FINAL_STEP = Math.max(...orderStatuses.map((s) => s.step));
-const STEPS = orderStatuses.filter((s) => s.step >= 0).sort((a, b) => a.step - b.step);
+const STEPS = orderSteps();
 
 function group(order: Order): Exclude<Filter, 'all'> {
   const step = statusById(order.status)?.step ?? 0;

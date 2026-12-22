@@ -6,14 +6,15 @@ import { iconBodies } from '@/lib/icon-body';
 import { LOCAL_CODE } from '@/lib/local-backend';
 import { localeParams, useI18n } from '@/lib/page';
 import { deliveryMethods } from '@/lib/delivery-areas';
+import { paymentMethods } from '@/lib/payments';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const availability = await getAvailability();
-const methodIcons = iconBodies(deliveryMethods.map((m) => m.icon));
+const icons = iconBodies([...deliveryMethods, ...paymentMethods].map((m) => m.icon));
 ---
 
 <!-- One job on this page, so the slim header. -->
 <BaseLayout title={t('checkout.title')} noindex header="focus">
-  <Checkout client:only="preact" locale={locale} availability={availability} methodIcons={methodIcons} localCode={LOCAL_CODE} />
+  <Checkout client:only="preact" locale={locale} availability={availability} icons={icons} localCode={LOCAL_CODE} />
 </BaseLayout>

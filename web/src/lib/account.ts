@@ -6,6 +6,7 @@ import type { Address } from '@/lib/address';
 import { backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
+import type { OrderPayment, PaymentChoice } from '@/lib/payments';
 import { setSession } from '@/stores/session';
 
 export interface Account {
@@ -40,6 +41,8 @@ export interface Order {
   currency: string;
   /** `days`: the working days promised when it was placed. */
   shipping?: { method: string; area?: string; days?: [number, number]; address: Address };
+  /** How it is or will be paid; missing until a way is picked. */
+  payment?: OrderPayment;
   /** Status changes, oldest first. */
   history?: { status: string; at: string }[];
   tracking?: { carrier: string; number: string; url?: string };
@@ -48,6 +51,7 @@ export interface Order {
 export interface NewOrder {
   items: { productId: string; size: string; color: string; quantity: number }[];
   shipping: { method: string; address: Address };
+  payment?: PaymentChoice;
   locale: string;
 }
 
@@ -76,6 +80,13 @@ export interface AccountBackend {
   listOrders(): Promise<Order[]>;
   getOrder(orderId: string): Promise<Order | null>;
   placeOrder(order: NewOrder): Promise<Order>;
+  /**
+   * Pay for an order, the way it was placed with or another one. With a `url`,
+   * the shopper goes there to approve it; without one, the order says why.
+   */
+  startPayment(orderId: string, choice?: PaymentChoice): Promise<{ order: Order; url?: string }>;
+  /** The order, after asking the provider about any payment still undecided. */
+  checkPayment(orderId: string): Promise<Order>;
 }
 
 /** Failure with a message key from src/i18n, so the UI can show it in any language. */

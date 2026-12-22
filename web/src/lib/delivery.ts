@@ -45,14 +45,15 @@ export function deliveryEstimate(order: Pick<Order, 'status' | 'createdAt' | 'hi
   const current = statuses.find((s) => s.id === order.status);
   if (!current || current.step < 0 || !steps.length) return null;
   const last = steps[steps.length - 1]!;
-  const at = (id: string) => order.history?.find((h) => h.status === id)?.at;
+  const at = (step: number) => order.history?.find((h) => statuses.find((s) => s.id === h.status)?.step === step)?.at;
   if (current.step === last.step) {
-    const when = at(last.id);
+    const when = at(last.step);
     return { kind: 'delivered', ...(when ? { at: new Date(when) } : {}) };
   }
   if (!days) return null;
   if (current.step === steps[0]!.step) return { kind: 'afterPayment', from: days[0], to: days[1] };
-  const paid = steps[1] && at(steps[1].id);
+  // Paid, or confirmed when it is paid on delivery.
+  const paid = steps[1] && at(steps.find((s) => s.step > steps[0]!.step)!.step);
   const since = new Date(paid ?? order.createdAt);
   const weekend = weekendOf(country);
   return { kind: 'window', from: addWorkingDays(since, days[0], weekend), to: addWorkingDays(since, days[1], weekend), since };

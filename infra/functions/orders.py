@@ -20,6 +20,7 @@ from boto3.dynamodb.conditions import Key
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from delivery import delivery_rules, quote
+from payment_rules import choose, shop_methods
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
@@ -102,6 +103,14 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
     }
 
 
+def choose_payment(choice: Any, order: dict[str, Any]) -> dict[str, Any]:
+    """The way an order will be paid, checked against the shop's rules for that order."""
+    return choose(
+        choice, shop_methods(), receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
+        cents=int(order["totalCents"]), currency=order["currency"],
+    )
+
+
 def _resource():
     return boto3.resource("dynamodb")
 
@@ -137,16 +146,22 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, {"orders": page.get("Items", [])})
 
         if method == "POST":
-            priced = build_order(parse_json_body(event), _lookup_products, delivery_rules())
+            body = parse_json_body(event)
+            priced = build_order(body, _lookup_products, delivery_rules())
+            # An order can be saved before a way to pay is picked; one paid on
+            # delivery is confirmed at once, any other waits for its payment.
+            payment = choose_payment(body["payment"], priced) if body.get("payment") is not None else None
+            steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
             now = datetime.now(UTC)
             order = {
                 "userId": customer,
                 # Sortable by time, unique by the random suffix.
                 "orderId": f"{now.strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:12]}",
-                "status": "PENDING_PAYMENT",
+                "status": steps[-1],
                 "createdAt": now.isoformat(),
-                "history": [{"status": "PENDING_PAYMENT", "at": now.isoformat()}],
+                "history": [{"status": s, "at": now.isoformat()} for s in steps],
                 **priced,
+                **({"payment": payment} if payment else {}),
             }
             orders.put_item(Item=order, ConditionExpression="attribute_not_exists(orderId)")
             return response(201, order)

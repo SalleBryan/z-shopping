@@ -47,6 +47,7 @@ const devPersonas = {
     'astro:config:setup': ({ command, injectRoute, injectScript }) => {
       if (command !== 'dev') return;
       injectRoute({ pattern: '/__dev/persona.json', entrypoint: './src/dev/persona.json.ts' });
+      injectRoute({ pattern: '/__dev/pay', entrypoint: './src/dev/pay.astro' });
       injectScript('page', "import '/src/dev/persona-switch.ts';");
     },
   },

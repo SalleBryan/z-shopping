@@ -14,4 +14,12 @@ export interface OrderStatus {
 
 export const orderStatuses: OrderStatus[] = statusesJson;
 
+/** The steps an order goes through, one of each: of two at the same step (paid online, or to be paid on delivery), the one this order took. */
+export function orderSteps(history: { status: string }[] = []): OrderStatus[] {
+  const took = (s: OrderStatus) => history.some((h) => h.status === s.id);
+  const steps = new Map<number, OrderStatus>();
+  for (const s of orderStatuses) if (s.step >= 0 && (!steps.has(s.step) || took(s))) steps.set(s.step, s);
+  return [...steps.values()].sort((a, b) => a.step - b.step);
+}
+
 export const statusById = (id: string) => orderStatuses.find((s) => s.id === id);
