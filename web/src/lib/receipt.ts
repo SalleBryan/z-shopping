@@ -22,13 +22,18 @@ export interface Receipt {
   paidAt?: string;
   /** The payment company's own number for it. */
   reference?: string;
+  /** What was given back since, for the pieces that were returned. */
+  refunds?: (Sum & { at: string })[];
 }
 
 export function receiptOf(order: Order): Receipt {
   const { payment } = order;
   const at = (status: string) => order.history?.findLast((h) => h.status === status)?.at;
   const sum = payment ? { amount: Number(payment.amount), currency: payment.currency } : { amount: order.totalCents / 100, currency: order.currency };
-  const known = { sum, ...(payment ? { method: payment.method } : {}) };
+  const refunds = (order.returns ?? []).flatMap((r) =>
+    r.status === 'REFUNDED' && r.refund ? [{ amount: Number(r.refund.amount), currency: r.refund.currency, at: r.history.at(-1)!.at }] : [],
+  );
+  const known = { sum, ...(refunds.length ? { refunds } : {}), ...(payment ? { method: payment.method } : {}) };
   const step = statusById(order.status)?.step ?? 0;
 
   if (step < 0) return { state: 'cancelled', ...known };

@@ -21,6 +21,7 @@
     "infra:deploy": "cd infra && cdk deploy",
     "seed": "uv run --project infra python infra/scripts/seed_products.py",
     "dispatch": "uv run --project infra --directory infra python -m scripts.dispatch",
+    "returns": "uv run --project infra --directory infra python -m scripts.returns",
     "message": "uv run --project infra --directory infra python -m scripts.message",
     "message:templates": "uv run --project infra --directory infra python -m scripts.message_templates",
     "stock": "uv run --project infra --directory infra python -m scripts.set_stock"

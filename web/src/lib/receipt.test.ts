@@ -44,4 +44,11 @@ describe('receiptOf', () => {
     expect(receiptOf(order(['PENDING_PAYMENT', 'PAID']))).toEqual({ state: 'paid', sum: { amount: 285.5, currency: 'EUR' }, paidAt: T(11) });
     expect(receiptOf(order(['PENDING_PAYMENT', 'CONFIRMED'])).state).toBe('due');
   });
+
+  it('lists what was given back, but not what is only asked for', () => {
+    const back = (status: string) => ({ id: '1', status, outcome: 'refund' as const, items: [], sendBack: 'shop' as const, refund: { cents: 5000, amount: '50', currency: 'EUR' }, history: [{ status, at: T(20) }] });
+    const paid = order(['PENDING_PAYMENT', 'PAID'], card);
+    expect(receiptOf({ ...paid, returns: [back('RECEIVED'), back('REFUNDED')] }).refunds).toEqual([{ amount: 50, currency: 'EUR', at: T(20) }]);
+    expect(receiptOf({ ...paid, returns: [back('RECEIVED')] })).not.toHaveProperty('refunds');
+  });
 });

@@ -9,6 +9,7 @@ import { isSoldOut, variantStock, type Availability } from '@/lib/inventory';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { Chip, QuantityStepper } from './ui';
 import { useStock } from './use-stock';
 
 interface Props {
@@ -146,25 +147,19 @@ export default function ProductPurchase(props: Props) {
             const out = variantStock(stock, color, s).state === 'out_of_stock';
             const label = props.sizeLabels[s] ?? s;
             return (
-              <label key={s} class={out ? 'cursor-not-allowed' : 'cursor-pointer'}>
-                <input
-                  type="radio"
-                  name="size"
-                  value={s}
-                  checked={size === s}
-                  disabled={out}
-                  aria-label={out ? t('product.sizeSoldOut', { size: label }) : label}
-                  onChange={() => {
-                    setSize(s);
-                    setNeedSize(false);
-                    haptic(6);
-                  }}
-                  class="peer sr-only"
-                />
-                <span class="state-layer press-morph grid h-11 min-w-13 place-items-center rounded-full border border-outline-variant px-4 text-label-l font-medium text-on-surface transition-[background-color,color,border-color] duration-(--duration-effects) ease-(--ease-effects) hover:border-outline peer-checked:border-inverse-surface peer-checked:bg-inverse-surface peer-checked:text-inverse-on-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary peer-disabled:border-dashed peer-disabled:text-on-surface-variant/55 peer-disabled:line-through">
-                  {label}
-                </span>
-              </label>
+              <Chip
+                key={s}
+                name="size"
+                value={s}
+                label={label}
+                checked={size === s}
+                out={out}
+                outLabel={t('product.sizeSoldOut', { size: label })}
+                onPick={() => {
+                  setSize(s);
+                  setNeedSize(false);
+                }}
+              />
             );
           })}
         </div>
@@ -183,17 +178,7 @@ export default function ProductPurchase(props: Props) {
       </fieldset>
 
       <div class="flex items-center gap-2">
-        <div class="flex h-14 shrink-0 items-center rounded-full border border-outline-variant" role="group" aria-label={t('product.quantity')}>
-          <button type="button" data-ripple aria-label={t('product.decrease')} disabled={quantity <= 1 || unavailable} onClick={() => setQuantity((q) => Math.max(1, q - 1))} class="state-layer press-morph grid size-12 place-items-center rounded-full disabled:opacity-40">
-            <SvgIcon name="remove-rounded" class="size-5" />
-          </button>
-          <output class="w-6 text-center text-title-m tabular-nums" aria-live="polite">
-            {quantity}
-          </output>
-          <button type="button" data-ripple aria-label={t('product.increase')} disabled={quantity >= limit || unavailable} onClick={() => setQuantity((q) => Math.min(limit, q + 1))} class="state-layer press-morph grid size-12 place-items-center rounded-full disabled:opacity-40">
-            <SvgIcon name="add-rounded" class="size-5" />
-          </button>
-        </div>
+        <QuantityStepper value={quantity} max={limit} onChange={setQuantity} label={t('product.quantity')} less={t('product.decrease')} more={t('product.increase')} disabled={unavailable} size="l" />
         <button
           ref={mainButton}
           type="button"

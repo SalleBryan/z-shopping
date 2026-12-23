@@ -9,6 +9,7 @@ import { messageChannels } from '@/lib/messages';
 import { emblemSvg } from '@/lib/logo';
 import { localeParams, useI18n } from '@/lib/page';
 import { getReorderFacts } from '@/lib/reorder';
+import { returnSteps } from '@/lib/returns';
 import { orderStatuses } from '@/lib/site-data';
 
 export const getStaticPaths = localeParams;
@@ -16,9 +17,10 @@ const { t, locale } = useI18n(Astro);
 const statusIcons = iconBodies(orderStatuses.map((s) => s.icon));
 const paymentIcons = iconBodies(paymentMethods.map((m) => m.icon));
 const channelIcons = iconBodies(messageChannels().map((c) => c.icon));
+const returnIcons = iconBodies(returnSteps.map((s) => s.icon));
 const facts = await getReorderFacts();
 ---
 
 <BaseLayout title={t('order.status')} noindex>
-  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} paymentIcons={paymentIcons} channelIcons={channelIcons} facts={facts} emblem={emblemSvg('receipt', 'size-[15mm]')} localCode={LOCAL_CODE} />
+  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} paymentIcons={paymentIcons} channelIcons={channelIcons} returnIcons={returnIcons} facts={facts} emblem={emblemSvg('receipt', 'size-[15mm]')} localCode={LOCAL_CODE} />
 </BaseLayout>

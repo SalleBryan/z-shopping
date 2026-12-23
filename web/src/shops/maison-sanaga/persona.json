@@ -12,6 +12,12 @@
       "items": [{ "id": "contrast-collar-cardigan", "size": "M", "color": "navy", "quantity": 1 }]
     },
     {
+      "code": "a7b8c9d0e1f2",
+      "daysAgo": 5,
+      "steps": ["PENDING_PAYMENT", "PAID", "PACKED", "SHIPPED", "DELIVERED"],
+      "items": [{ "id": "tipped-johnny-collar-polo", "size": "L", "color": "cream", "quantity": 1 }]
+    },
+    {
       "code": "b2c3d4e5f6a1",
       "daysAgo": 2,
       "steps": ["PENDING_PAYMENT", "PAID", "PACKED", "SHIPPED"],

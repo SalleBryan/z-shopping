@@ -155,6 +155,12 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
                 <dd class={NUMBER}>{sum(receipt.sum)}</dd>
               </div>
             )}
+            {receipt.refunds?.map((back) => (
+              <div key={back.at} class={ROW}>
+                <dt>{t('receipt.refunded', { date: date(back.at) })}</dt>
+                <dd class={NUMBER}>-{sum(back)}</dd>
+              </div>
+            ))}
           </dl>
           {receipt.reference && (
             <p class="pt-[2mm] text-[8pt] leading-[11pt] break-all text-on-surface-variant">

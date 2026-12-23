@@ -120,10 +120,6 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:package-2-outline-rounded" class="size-5" /></span>
           <span class="text-body-m">{t('product.packed')}</span>
         </li>
-        <li class="flex items-center gap-3">
-          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant"><Icon name="material-symbols:assignment-return-outline-rounded" class="size-5" /></span>
-          <span class="text-body-m">{t('product.returnsNote')}</span>
-        </li>
         </ul>
       </div>
 
@@ -149,7 +145,6 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
           </summary>
           <div class="flex flex-col gap-3 pb-6 text-body-m text-on-surface-variant group-open:animate-rise-in">
             <DeliveryFacts client:load locale={locale} view="methods" />
-            <p>{t('product.returnsNote')}</p>
           </div>
         </details>
         <details class={accordion}>

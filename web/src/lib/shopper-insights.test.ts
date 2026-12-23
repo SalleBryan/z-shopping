@@ -38,6 +38,17 @@ describe('shopperInsights', () => {
     expect(shopperInsights([order('DELIVERED', 10, [['sneaker', '42', 1, 600]])], PIECES, NOW).tier?.id).toBe('insider');
   });
 
+  it('does not count money that was given back', () => {
+    const sent = order('DELIVERED', 10, [['sneaker', '42', 1, 600]]);
+    sent.returns = [{ id: '1', status: 'REFUNDED', outcome: 'refund', items: [{ productId: 'sneaker', size: '42', color: 'black', quantity: 1, reason: 'too_big' }], sendBack: 'customer', refund: { cents: 60_000, amount: '600', currency: 'EUR' }, history: [] }];
+    expect(shopperInsights([sent], PIECES, NOW)).toMatchObject({ spentCents: 0, tier: { id: 'member' } });
+    // Nor are the pieces a sign of what they like.
+    const three = order('DELIVERED', 10, [['sneaker', '42', 3, 600]]);
+    expect(shopperInsights([three], PIECES, NOW).insights).not.toEqual([]);
+    three.returns = [{ ...sent.returns[0]!, items: [{ ...sent.returns[0]!.items[0]!, quantity: 3 }] }];
+    expect(shopperInsights([three], PIECES, NOW).insights).toEqual([]);
+  });
+
   it('needs enough pieces before naming a category, brand or size', () => {
     const one = shopperInsights([order('DELIVERED', 5, [['sneaker', '42', 1, 690]])], PIECES, NOW);
     expect(one.insights).toEqual([]);

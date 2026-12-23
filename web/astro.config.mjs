@@ -49,6 +49,7 @@ const devPersonas = {
       injectRoute({ pattern: '/__dev/persona.json', entrypoint: './src/dev/persona.json.ts' });
       injectRoute({ pattern: '/__dev/stock.json', entrypoint: './src/dev/stock.json.ts' });
       injectRoute({ pattern: '/__dev/send', entrypoint: './src/dev/send.astro' });
+      injectRoute({ pattern: '/__dev/returns', entrypoint: './src/dev/returns.astro' });
       injectRoute({ pattern: '/__dev/messages', entrypoint: './src/dev/messages.astro' });
       injectRoute({ pattern: '/__dev/pay', entrypoint: './src/dev/pay.astro' });
       injectScript('page', "import '/src/dev/persona-switch.ts';");

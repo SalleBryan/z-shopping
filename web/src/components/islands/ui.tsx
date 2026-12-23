@@ -39,7 +39,7 @@ export function Button({
 }
 
 /** One of several options to pick from, as a card: icon, title, two lines, what it costs. */
-export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, note, amount }: {
+export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, note, amount, disabled }: {
   name: string;
   value: string;
   checked: boolean;
@@ -49,11 +49,13 @@ export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, 
   title: string;
   detail?: string;
   note?: string;
-  amount: string;
+  amount?: string;
+  /** Cannot be picked; `note` says why. */
+  disabled?: boolean;
 }) {
   return (
-    <label class="cursor-pointer">
-      <input type="radio" name={name} value={value} checked={checked} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
+    <label class={disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}>
+      <input type="radio" name={name} value={value} checked={checked} disabled={disabled} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
       <span class="state-layer flex items-center gap-x-4 gap-y-1 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
         <span class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-surface-container text-on-surface-variant sm:self-center">
           <SvgIcon body={icon} class="size-5" />
@@ -65,7 +67,7 @@ export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, 
             {detail && <span class="text-body-m text-on-surface-variant">{detail}</span>}
             {note && <span class="text-label-m text-on-surface-variant">{note}</span>}
           </span>
-          <span class="shrink-0 font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{amount}</span>
+          {amount && <span class="shrink-0 font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{amount}</span>}
         </span>
         <span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-outline transition-colors" aria-hidden="true">
           {checked && <span class="size-2.5 animate-pop-in rounded-full bg-on-surface" />}
@@ -182,5 +184,100 @@ export function IconCircle({ name, body, tone = 'inverse' }: { name?: Parameters
     <span class={`grid size-10 shrink-0 place-items-center rounded-full ${styles}`}>
       <SvgIcon name={name} body={body} class="size-5" />
     </span>
+  );
+}
+
+/** Where you are in a flow of short steps; the ones done can be opened again. */
+export function Steps<T extends string>({ steps, at, label, onGo }: { steps: { id: T; label: string }[]; at: T; label: string; onGo: (step: T) => void }) {
+  const now = steps.findIndex((s) => s.id === at);
+  return (
+    <ol class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2" aria-label={label}>
+      {steps.map((s, i) => {
+        const state = i < now ? 'done' : i === now ? 'now' : 'next';
+        return (
+          <li key={s.id} aria-current={state === 'now' ? 'step' : undefined}>
+            <button type="button" disabled={state === 'next'} onClick={() => onGo(s.id)} class="group flex w-full flex-col gap-2 text-left disabled:cursor-default">
+              <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{state !== 'next' && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
+              <span class={`flex items-center gap-1.5 text-label-m tracking-[0.14em] uppercase ${state === 'next' ? 'text-on-surface-variant/60' : 'text-on-surface'}`}>
+                {state === 'done' && <SvgIcon name="check-rounded" class="size-4 shrink-0" />}
+                <span class="truncate group-enabled:group-hover:underline">{s.label}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function StepBack({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" data-ripple onClick={onClick} class="state-layer press-morph inline-flex h-12 items-center gap-1.5 rounded-full pr-5 pl-3 text-label-l font-medium text-on-surface-variant">
+      <SvgIcon name="arrow-back-rounded" class="size-5" />
+      {label}
+    </button>
+  );
+}
+
+/** Submits the step's form, which moves on once it is right. */
+export function StepNext({ label }: { label: string }) {
+  return (
+    <button type="submit" data-ripple class="state-layer press-morph group inline-flex h-14 items-center gap-2 rounded-full bg-inverse-surface px-7 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase">
+      {label}
+      <SvgIcon name="arrow-forward-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+    </button>
+  );
+}
+
+/** How many: one less, the number, one more. */
+export function QuantityStepper({ value, max, onChange, label, less, more, disabled = false, size = 'm' }: { value: number; max: number; onChange: (value: number) => void; label: string; less: string; more: string; disabled?: boolean; size?: 'm' | 'l' }) {
+  const button = `state-layer press-morph grid ${size === 'l' ? 'size-12' : 'size-10'} place-items-center rounded-full disabled:opacity-40`;
+  const step = (to: number) => (onChange(to), haptic(6));
+  return (
+    <div class={`flex shrink-0 items-center rounded-full border border-outline-variant ${size === 'l' ? 'h-14' : 'h-10'}`} role="group" aria-label={label}>
+      <button type="button" data-ripple aria-label={less} disabled={disabled || value <= 1} onClick={() => step(value - 1)} class={button}>
+        <SvgIcon name="remove-rounded" class="size-5" />
+      </button>
+      <output key={value} class={`w-6 animate-pop-in text-center tabular-nums ${size === 'l' ? 'text-title-m' : 'text-label-l'}`} aria-live="polite">
+        {value}
+      </output>
+      <button type="button" data-ripple aria-label={more} disabled={disabled || value >= max} onClick={() => step(value + 1)} class={button}>
+        <SvgIcon name="add-rounded" class="size-5" />
+      </button>
+    </div>
+  );
+}
+
+/** One of a few short options, such as a size; struck through when it is out. */
+export function Chip({ name, value, label, checked, out = false, outLabel, onPick }: { name: string; value: string; label: string; checked: boolean; out?: boolean; outLabel?: string; onPick: () => void }) {
+  return (
+    <label class={out ? 'cursor-not-allowed' : 'cursor-pointer'}>
+      <input type="radio" name={name} value={value} checked={checked} disabled={out} aria-label={out ? outLabel : label} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
+      <span class="state-layer press-morph grid h-11 min-w-13 place-items-center rounded-full border border-outline-variant px-4 text-label-l font-medium text-on-surface transition-[background-color,color,border-color] duration-(--duration-effects) ease-(--ease-effects) hover:border-outline peer-checked:border-inverse-surface peer-checked:bg-inverse-surface peer-checked:text-inverse-on-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary peer-disabled:border-dashed peer-disabled:text-on-surface-variant/55 peer-disabled:line-through">
+        {label}
+      </span>
+    </label>
+  );
+}
+
+/** A page with nothing to do on it: why, and where to go instead. */
+export function EmptyPage({ icon, title, text, children }: { icon: Parameters<typeof SvgIcon>[0]['name']; title: string; text: string; children: ComponentChildren }) {
+  return (
+    <section class="mx-auto mt-4 flex max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center">
+      <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
+        <SvgIcon name={icon} class="size-8" />
+      </span>
+      <h1 class="font-display text-headline-m">{title}</h1>
+      <p class="text-body-l text-on-surface-variant">{text}</p>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">{children}</div>
+    </section>
+  );
+}
+
+export function EmptyPageLink({ href, main = false, children }: { href: string; main?: boolean; children: ComponentChildren }) {
+  return (
+    <a href={href} data-ripple class={`state-layer press-morph inline-flex h-12 items-center gap-2 px-6 text-label-l font-medium tracking-[0.16em] uppercase ${main ? 'bg-inverse-surface text-inverse-on-surface' : 'border border-outline-variant'}`}>
+      {children}
+    </a>
   );
 }

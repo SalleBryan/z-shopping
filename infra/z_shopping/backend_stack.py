@@ -260,7 +260,7 @@ class BackendStack(Stack):
 
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
-        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json"], f"How {shop} sells, delivers and is paid")
+        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json"], f"How {shop} sells, delivers and is paid")
         orders_fn.add_layers(address_rules, money_rules, shop_rules)
 
         payments_fn = python_function("PaymentsFunction", "payments.handler", {
@@ -339,6 +339,16 @@ class BackendStack(Stack):
                 # A phone number has no ARN: allow publishing, then refuse every topic.
                 messages_fn.add_to_role_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=["*"]))
                 messages_fn.add_to_role_policy(iam.PolicyStatement(effect=iam.Effect.DENY, actions=["sns:Publish"], resources=["arn:aws:sns:*:*:*"]))
+        # Customers ask for returns here. The shop moves them on with its own access (scripts/returns.py).
+        return_rules = rules_layer("ReturnRules", SHARED_DATA, ["return-rights.json", "return-steps.json", "weekends.json", "utc-offsets.json"], "Returns by law, and the days off and hours of each country")
+        returns_fn = python_function("ReturnsFunction", "returns.handler", {
+            "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name,
+        })
+        # orders.py, which it shares code with, reads the address rules too.
+        returns_fn.add_layers(address_rules, money_rules, shop_rules, return_rules)
+        orders.grant(returns_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        products.grant(returns_fn, "dynamodb:BatchGetItem")
+        stock.grant(returns_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
@@ -466,6 +476,10 @@ class BackendStack(Stack):
             methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
             integration=payments_integration,
             authorizer=signed_in,
+        )
+        api.add_routes(
+            path="/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST],
+            integration=integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn), authorizer=signed_in,
         )
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).

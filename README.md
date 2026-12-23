@@ -46,6 +46,7 @@ Run everything from the repo root with pnpm:
 | `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
 | `pnpm dispatch -- --table <OrdersTableName> --order <number>` | Send an order out with a courier (see "Handover code") |
 | `pnpm message -- --table <OrdersTableName> --order <number>` | Write a customer the message their order calls for (see "Order messages") |
+| `pnpm returns -- --table <OrdersTableName>` | See what customers send back and take each return a step further (see "Returns") |
 | `pnpm message:templates` | Print the WhatsApp templates to have approved |
 | `pnpm stock -- ...` | Change how many are left of one colour and size (see "Stock") |
 
@@ -63,8 +64,8 @@ To add a shop, with no change to the code:
    fill in its `shop.json`. The first language listed is the default.
 2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
 3. Fill in `products.json`, `availability.json`, `brands.json`,
-   `shipping.json`, `payments.json` and `merchandising.json`. Prices are whole units of the
-   shop's currency. Only departments with products are shown, and a shop that
+   `shipping.json`, `payments.json`, `returns.json` and `merchandising.json`.
+   Prices are whole units of the shop's currency. Only departments with products are shown, and a shop that
    sells just its own label has no brands page.
 4. Set `persona.json`, the shopper used to review pages on the dev server
    (`?as=shopper`, `?as=new` or `?as=guest`).
@@ -158,7 +159,7 @@ company can be added there. Both are off until you switch them on:
 
 Stripe does not open accounts in every country, Cameroon among them, so a shop
 registered there needs another card provider or sells without cards. Money is
-given back in the provider's dashboard: refunds are not built yet. The function
+given back in the provider's dashboard, by hand (see "Returns"). The function
 logs an error with the payment to give back if an order is ever paid twice.
 On the dev server, a test page stands in for both providers.
 
@@ -315,6 +316,44 @@ without choosing. Each change of an order then sends its message once
 Both companies charge for each message; texts are kept to two SMS parts.
 With `pnpm dev`, open `/__dev/messages` to read what would have been sent and to
 make an order late.
+
+## Returns
+
+From the day an order is delivered, its page lets the customer send pieces back
+for their money or for another size or colour. Every plan has it.
+
+A shop sets its own terms in `returns.json`: how long a customer may ask
+(`days`), how long the shop takes to give the money back (`refundDays`), who
+pays for the way back (`sendBack`) and what can be asked for (`outcomes`). The
+law of the shop's country and of the country the order went to can only make
+them kinder. `web/src/data/return-rights.json` holds those laws, each with its
+source; in a country that is not listed, only the shop's terms apply. They were
+checked in December 2026 and are not legal advice: have a lawyer confirm them
+before you open. Goods a law leaves out, such as ones made to measure, are not
+told apart yet.
+
+- The shop pays for the way back when it is at fault: damaged, wrong or late
+  pieces, or ones that differ from their page. `web/src/data/return-steps.json`
+  holds the reasons and the steps.
+- What delivery cost is given back once everything comes back, where the law
+  says so or the shop is at fault.
+- For an exchange, the new piece is set aside as soon as it is asked for, and
+  goes back on sale if the return is refused or called off.
+- The site and the order API apply the same rules, and are tested with the same
+  examples (`web/src/lib/returns.cases.json`).
+
+No money moves by itself. Until the shop has its own admin pages, answer with
+`pnpm returns -- --table <OrdersTableName>`, which lists the open returns and
+the day each refund is due. To answer one, add `--stock <StockTableName>`,
+`--order A1B2C3D4` and one of `--accept "How to send it back"`, `--received`,
+`--refunded`, `--exchanged` or `--refuse "Why"`. Give the money back first, on
+the provider's site or in cash, then use `--refunded`. Pieces go back on sale
+with the last step, except damaged ones; `--not-for-sale` keeps them all out.
+Each step prints a message for the customer, with a link that opens WhatsApp
+with it.
+
+With `pnpm dev`, open `/__dev/returns` to answer the returns asked for in that
+browser.
 
 ## Deploying
 

@@ -1,0 +1,21 @@
+{
+  "_comment": "The least a customer who bought online may do by law, by country. days: how long they may send something back for, from the day after it reached them; working: counted in working days (weekends.json). refund: how long the shop then has to give the money back, from when the pieces are back. sendBack: who pays for the way back when nothing was wrong with them. delivery: whether what delivery cost is given back too when the whole order comes back. The law of the shop's country and of the country the order went to both count, and the kinder one wins (src/lib/returns.ts, infra/functions/return_rules.py). A country that is not listed has not been checked: the shop's own terms apply there. Checked in December 2026; this is not legal advice, so have a lawyer confirm yours. See \"Returns\" in the README.",
+  "rules": {
+    "cameroon": { "days": 15, "refund": { "days": 15 }, "sendBack": "customer", "delivery": true, "law": "Loi 2010/021, art. 20", "source": "https://www.mincommerce.gov.cm/sites/default/files/documents/loi-n-2010-021-du-21-decembre-2010-regissant-le-commerce-electronique-au-cameroun.pdf" },
+    "europe": { "days": 14, "refund": { "days": 14 }, "sendBack": "customer", "delivery": true, "law": "Directive 2011/83/EU, art. 9 to 14", "source": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/index_en.htm" },
+    "uk": { "days": 14, "refund": { "days": 14 }, "sendBack": "customer", "delivery": true, "law": "Consumer Contracts Regulations 2013, reg. 29 to 35", "source": "https://www.legislation.gov.uk/uksi/2013/3134/contents" },
+    "tunisia": { "days": 10, "working": true, "refund": { "days": 10, "working": true }, "sendBack": "customer", "delivery": true, "law": "Loi 2000-83, art. 30", "source": "https://www.cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi_2000-83_090800_fr.pdf" },
+    "senegal": { "days": 7, "working": true, "sendBack": "customer", "law": "Décret 2008-718, art. 12 to 17", "source": "https://osiris.sn/Decret-no-2008-718-du-30-juin-2008.html" },
+    "south-africa": { "days": 7, "refund": { "days": 30 }, "sendBack": "customer", "delivery": true, "law": "Electronic Communications and Transactions Act 2002, s. 44", "source": "https://source.acts.co.za/electronic-communications-and-transactions-act-2002/44__cooling_off_period.php" },
+    "brazil": { "days": 7, "sendBack": "shop", "delivery": true, "law": "Código de Defesa do Consumidor, art. 49", "source": "https://idec.org.br/consultas/dicas-e-direitos/comprou-pela-internet-e-desistiu-reembolso-deve-ser-total-inclusive-de-frete-e-outras-taxas" },
+    "turkey": { "days": 14, "refund": { "days": 14 }, "sendBack": "shop", "delivery": true, "law": "Regulation on Distance Contracts, as amended in 2025", "source": "https://www.mondaq.com/turkey/consumer-law/1629892/announcement-on-the-regulation-amending-the-regulation-on-distance-contracts" },
+    "korea": { "days": 7, "refund": { "days": 3, "working": true }, "sendBack": "customer", "law": "Act on Consumer Protection in Electronic Commerce, art. 17 and 18", "source": "https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=73489" }
+  },
+  "countries": {
+    "AT": "europe", "BE": "europe", "BG": "europe", "BR": "brazil", "CM": "cameroon", "CY": "europe", "CZ": "europe", "DE": "europe",
+    "DK": "europe", "EE": "europe", "ES": "europe", "FI": "europe", "FR": "europe", "GB": "uk", "GR": "europe", "HR": "europe",
+    "HU": "europe", "IE": "europe", "IS": "europe", "IT": "europe", "KR": "korea", "LI": "europe", "LT": "europe", "LU": "europe",
+    "LV": "europe", "MT": "europe", "NL": "europe", "NO": "europe", "PL": "europe", "PT": "europe", "RO": "europe", "SE": "europe",
+    "SI": "europe", "SK": "europe", "SN": "senegal", "TN": "tunisia", "TR": "turkey", "ZA": "south-africa"
+  }
+}

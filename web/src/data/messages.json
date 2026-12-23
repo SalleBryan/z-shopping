@@ -1,5 +1,5 @@
 {
-  "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
+  "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. returns: the texts for each step of a return, only sent by hand (pnpm returns). Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
   "channels": [
     { "id": "whatsapp", "icon": "chat-outline-rounded", "label": { "en": "WhatsApp", "fr": "WhatsApp" } },
     { "id": "sms", "icon": "sms-outline-rounded", "label": { "en": "SMS", "fr": "SMS" } }
@@ -44,6 +44,28 @@
         "en": "Your {shop} order {order} was cancelled. The reason is on this page: {link}",
         "fr": "Votre commande {shop} {order} a été annulée. La raison est sur cette page : {link}"
       }
+    }
+  },
+  "returns": {
+    "ACCEPTED": {
+      "en": "You can send back the pieces of your {shop} order {order}. How to do it is on this page: {link}",
+      "fr": "Vous pouvez renvoyer les articles de votre commande {shop} {order}. La marche à suivre est sur cette page : {link}"
+    },
+    "RECEIVED": {
+      "en": "Your return for {shop} order {order} has reached us. We are checking it. See what comes next: {link}",
+      "fr": "Votre retour pour la commande {shop} {order} nous est parvenu. Nous le vérifions. Voir la suite : {link}"
+    },
+    "REFUNDED": {
+      "en": "We have given back the money for your return from {shop} order {order}. See the amount: {link}",
+      "fr": "Nous vous avons remboursé votre retour de la commande {shop} {order}. Voir le montant : {link}"
+    },
+    "EXCHANGED": {
+      "en": "The new piece for your return from {shop} order {order} is on its way. See the details: {link}",
+      "fr": "Le nouvel article de votre retour de la commande {shop} {order} est en route. Voir les détails : {link}"
+    },
+    "REFUSED": {
+      "en": "We could not accept your return from {shop} order {order}. The reason is on this page: {link}",
+      "fr": "Nous n'avons pas pu accepter votre retour de la commande {shop} {order}. La raison est sur cette page : {link}"
     }
   }
 }

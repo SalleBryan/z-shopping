@@ -27,7 +27,10 @@ from message_rules import compose, event_for, events, number  # noqa: E402
 
 def by_hand(order: dict[str, Any], event: str) -> tuple[str, str | None]:
     """The text, and the WhatsApp link when a number is known."""
-    text = compose(event, order, by_hand=True)
+    return with_link(compose(event, order, by_hand=True), order)
+
+
+def with_link(text: str, order: dict[str, Any]) -> tuple[str, str | None]:
     phone = (order.get("updates") or {}).get("phone") or order["shipping"]["address"].get("phone")
     return text, f"https://wa.me/{phone.lstrip('+')}?text={quote(text)}" if phone else None
 

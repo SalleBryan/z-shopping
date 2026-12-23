@@ -14,6 +14,7 @@ import { variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
+import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
 export const LOCAL_CODE = '123456';
@@ -180,6 +181,48 @@ export async function localHandover({ token, code }: HandoverRequest): Promise<P
     triesLeft: Math.max(0, shop.handover.tries - (s.tries?.[token] ?? 0)),
     ...(due ? { collect: { amount: due.amount, currency: due.currency } } : {}),
   };
+}
+/** Follows infra/functions/returns.py: a new return, with what it is to be exchanged for set aside. */
+async function openReturn(s: Store, order: Order, { outcome, items, note }: NewReturn) {
+  const within = returnWindow(order);
+  const left = (i: NewReturn['items'][number]) => returnable(order).find(({ line: x }) => x.productId === i.productId && x.color === i.color && x.size === i.size)?.left ?? 0;
+  if (within.state !== 'open' || items.some((i) => i.quantity > left(i))) throw new AccountError('return.error.changed');
+  if (!items.length || items.some((i) => !reasonById(i.reason) || (outcome === 'exchange' && !i.to))) throw new AccountError('return.error.rejected');
+  const swaps = items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : []));
+  const stock = await stockNow(s);
+  if (swaps.some((i) => (variantStock(stock[i.productId], i.color, i.size).left ?? Infinity) < i.quantity))
+    throw new AccountError('return.error.stock', Object.fromEntries(swaps.map((i) => [i.productId, stock[i.productId] ?? {}])));
+  take(s, swaps);
+  const { cents, amount, currency } = refundOf(order, items);
+  order.returns = [
+    ...(order.returns ?? []),
+    {
+      id: String((order.returns?.length ?? 0) + 1),
+      status: 'REQUESTED',
+      outcome,
+      items,
+      ...(note ? { note } : {}),
+      sendBack: oursToPay(items) ? 'shop' : within.terms.sendBack,
+      ...(outcome === 'refund' ? { refund: { cents, amount, currency } } : {}),
+      history: [{ status: 'REQUESTED', at: new Date().toISOString() }],
+    },
+  ];
+}
+function moveReturn(s: Store, order: Order, returnId: string, status: string, note?: string) {
+  const ret = order.returns?.find((r) => r.id === returnId);
+  if (!ret || !returnStep(ret.status)?.next.includes(status)) throw new AccountError('return.error.changed');
+  const { step, next } = returnStep(status)!;
+  if (step < 0) take(s, ret.items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : [])), -1);
+  else if (!next.length) take(s, ret.items.filter((i) => reasonById(i.reason)?.resell !== false), -1);
+  ret.status = status;
+  ret.history = [...ret.history, { status, at: new Date().toISOString(), ...(note ? { note } : {}) }];
+}
+/** What `pnpm returns` does on AWS, for the dev server's page (src/dev/returns.astro). */
+export function localMoveReturn(orderId: string, returnId: string, status: string, note?: string) {
+  const s = load();
+  const order = Object.values(s.orders).flat().find((o) => o.orderId === orderId);
+  if (order) moveReturn(s, order, returnId, status, note);
+  save(s);
 }
 const wait = () => new Promise((r) => setTimeout(r, 350));
 
@@ -372,6 +415,24 @@ const impl: AccountBackend = {
     if (!order) throw new AccountError('order.error.not-found');
     if (updates) order.updates = updates;
     else delete order.updates;
+    save(s);
+    return order;
+  },
+  async askReturn(orderId, wanted) {
+    await wait();
+    const s = load();
+    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    if (!order) throw new AccountError('order.error.not-found');
+    await openReturn(s, order, wanted);
+    save(s);
+    return order;
+  },
+  async cancelReturn(orderId, returnId) {
+    await wait();
+    const s = load();
+    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    if (!order) throw new AccountError('order.error.not-found');
+    moveReturn(s, order, returnId, 'CANCELLED');
     save(s);
     return order;
   },

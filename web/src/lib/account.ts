@@ -9,6 +9,7 @@ import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
+import type { NewReturn, OrderReturn } from '@/lib/returns';
 import { setSession } from '@/stores/session';
 
 export interface Account {
@@ -54,6 +55,8 @@ export interface Order {
   tracking?: { carrier: string; number: string; url?: string };
   /** Brought by the shop's courier: the code to tell them, then when it was handed over. `link` says nothing by itself. */
   handover?: { link: string; code?: string; at?: string };
+  /** What was sent back, or asked to be, oldest first. */
+  returns?: OrderReturn[];
   /** Where they asked to be told about it; missing when they did not. */
   updates?: Updates;
   /** The language it was placed in. */
@@ -102,6 +105,10 @@ export interface AccountBackend {
   checkPayment(orderId: string): Promise<Order>;
   /** Ask for messages about an order, or null to stop them. */
   setUpdates(orderId: string, updates: Updates | null): Promise<Order>;
+  /** Ask to send pieces of a delivered order back. */
+  askReturn(orderId: string, wanted: NewReturn): Promise<Order>;
+  /** Call off a return the shop does not have yet. */
+  cancelReturn(orderId: string, returnId: string): Promise<Order>;
 }
 
 /** Failure with a message key from src/i18n, so the UI can show it in any language. */
