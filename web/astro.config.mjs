@@ -65,6 +65,8 @@ const headInitHash = `sha256-${createHash('sha256').update(headInit(shop)).diges
 
 // Static output: Amplify Hosting serves the built `dist/` folder.
 export default defineConfig({
+  // The preview looks exactly like the shop.
+  devToolbar: { enabled: false },
   site: shop.url,
   // Each shop has its own logos and files, and its own build cache.
   publicDir: `./${SHOP_DIR}/public`,
