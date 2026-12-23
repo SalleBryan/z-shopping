@@ -533,7 +533,7 @@
   "order.printSummary": "Imprimer ou enregistrer le récapitulatif",
   "receipt.title": "Reçu",
   "receipt.summary": "Récapitulatif de commande",
-  "receipt.order": "Numéro de commande",
+  "receipt.order": "Numéro",
   "receipt.ordered": "Commandé le",
   "receipt.paidOn": "Payé le",
   "receipt.method": "Paiement",

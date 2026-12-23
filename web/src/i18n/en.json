@@ -533,7 +533,7 @@
   "order.printSummary": "Print or save the order summary",
   "receipt.title": "Receipt",
   "receipt.summary": "Order summary",
-  "receipt.order": "Order number",
+  "receipt.order": "Number",
   "receipt.ordered": "Ordered on",
   "receipt.paidOn": "Paid on",
   "receipt.method": "Payment",
