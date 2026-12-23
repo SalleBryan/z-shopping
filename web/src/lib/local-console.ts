@@ -49,7 +49,7 @@ const impl: ConsoleBackend = {
         p.seen = now();
         saveStaff(s);
       }
-      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra) }], ...(twoStep ? { twoStep } : {}) };
+      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra) }, ...(s.elsewhere ?? [])], ...(twoStep ? { twoStep } : {}) };
     },
     async signIn(email, password) {
       await wait();

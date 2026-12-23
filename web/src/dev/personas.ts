@@ -28,7 +28,7 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   new: { label: 'New account', note: 'Signed in, nothing yet', signedIn: true },
   owner: { label: 'Shop owner', note: 'Runs the shop and its team, with orders at every stage from several customers', signedIn: false },
   opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
-  manager: { label: 'Manager', note: 'Runs the orders, not the team', signedIn: false },
+  manager: { label: 'Manager', note: 'Runs the orders, not the team; packs in another shop too', signedIn: false },
   packer: { label: 'Orders', note: 'Packs and sends, cannot confirm refunds', signedIn: false },
   accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
   support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
@@ -61,6 +61,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
   return {
     people,
     log: log.sort((a, b) => b.at.localeCompare(a.at)),
+    ...(id === 'manager' ? { elsewhere: [{ id: 'another', name: 'Another shop', url: 'https://another.example.test', role: 'orders', can: [] }] } : {}),
     ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
     signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id])!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
   };
