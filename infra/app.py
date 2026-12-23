@@ -2,7 +2,7 @@ import os
 
 import aws_cdk as cdk
 
-from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, SocialSignIn
+from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, Site, SocialSignIn
 from z_shopping.platform_stack import PlatformStack
 
 app = cdk.App()
@@ -45,6 +45,11 @@ payments = Payments(pawapay=ctx("pawapay"), stripe=ctx("stripe"))
 #   cdk deploy -c sms=ZSHOPPING -c whatsapp=<phone number id>
 messages = Messages(sms=ctx("sms"), whatsapp=ctx("whatsapp"))
 
+# The Amplify app that serves this shop (optional), so that publishing its
+# settings updates the site by itself; amplifyBranch is main unless given:
+#   cdk deploy -c amplifyApp=<app id>
+site = Site(app=ctx("amplifyApp"), branch=ctx("amplifyBranch") or "main") if ctx("amplifyApp") else None
+
 env = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region=os.environ.get("CDK_DEFAULT_REGION"))
 site_origins = [o.strip() for o in origins.split(",") if o.strip()]
 
@@ -66,6 +71,7 @@ BackendStack(
     social=social,
     payments=payments,
     messages=messages,
+    site=site,
     env=env,
 )
 

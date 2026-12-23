@@ -236,8 +236,8 @@ a receipt only once the money is in: online when the provider confirmed the
 payment, on delivery once the parcel was handed over. Until then, and for a
 cancelled order, it is an order summary that says it is not a receipt
 (`web/src/lib/receipt.ts`). Its sums are the ones kept with the order, in the
-shop's currency, with what was paid in the currency it was paid in. Fill in
-`business` in `shop.json` to name the seller on it: registered `name`,
+shop's currency, with what was paid in the currency it was paid in. Name the
+seller on it from the Settings page, or in `business` in `shop.json`: registered `name`,
 `address` (a list of lines), and optionally `phone`, `email` and `ids`
 (registration and tax numbers, each with a `label` and a `value`). It shows no
 VAT, so it does not replace a tax invoice where the law asks for one.
@@ -245,7 +245,7 @@ VAT, so it does not replace a tax invoice where the law asks for one.
 ## The shop's own pages
 
 The people who run the shop work from `/<language>/admin/`, made for a phone
-first. Every plan has it. So far it holds the orders and the team. The orders
+first. Every plan has it. So far it holds the orders, the settings and the team. The orders
 are in five lists: to send,
 on the way, returns, not paid and finished. An order opens on what to do next:
 pack it, send it with a courier or a carrier, mark it as arrived, answer a
@@ -265,6 +265,33 @@ WhatsApp. An order is found by its number, name or phone.
 `web/src/data/admin.json` holds the lists and the reasons to cancel, each with
 what the customer reads. The commands below do the same from a computer.
 
+### Settings
+
+Owners and managers change the shop's description, who sells (printed on
+receipts) and the return terms from the Settings page. A shop's own files in
+`web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
+it changed since. `web/src/data/settings.json` lists what can be changed and
+within what limits. Prices, stock, delivery, photos and the home page are not
+among them yet.
+
+- **Draft, then publish.** A change is kept as soon as it is made, and only the
+  team sees it until someone publishes. If someone else changed the draft in the
+  meantime, publishing is refused, so nobody publishes what they have not seen.
+- **Undo.** Each publication is a version, with who made it and when. Going back
+  to one puts it in the draft first. The page lists the last 20.
+- **How it reaches the shop.** The site is static, so it is built again: the
+  build asks `GET /settings` for what was published and lays it over the shop's
+  files (`web/published.mjs`). If it gets no answer the build stops, and the site
+  stays as it was. The page tells when the shop shows the new version.
+- **Orders keep their terms.** An order is saved with the return terms of that
+  day. For an hour after a change it gets the kinder of the old and the new ones,
+  since the site takes a few minutes to show them.
+
+For publishing to update the site by itself, deploy the backend with the id of
+the shop's Amplify app: `-c amplifyApp=<app id>`, and `-c amplifyBranch=<branch>`
+if it is not `main`. Without it, a change is saved and shows the next time the
+site is built.
+
 ### Who gets in
 
 The people who run shops have accounts of their own, apart from the shoppers',
@@ -278,7 +305,7 @@ both APIs read it.
 | Role | What it may do |
 |---|---|
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
-| Manager | The orders and refunds, not the team |
+| Manager | The orders, refunds and settings, not the team |
 | Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
 | Accounts | Look at orders and payments, and change nothing |
 
@@ -388,7 +415,7 @@ make an order late.
 From the day an order is delivered, its page lets the customer send pieces back
 for their money or for another size or colour. Every plan has it.
 
-A shop sets its own terms in `returns.json`: how long a customer may ask
+A shop sets its own terms on its Settings page, starting from `returns.json`: how long a customer may ask
 (`days`), how long the shop takes to give the money back (`refundDays`), who
 pays for the way back (`sendBack`) and what can be asked for (`outcomes`). The
 law of the shop's country and of the country the order went to can only make
@@ -433,7 +460,8 @@ browser.
    tables), then run `pnpm seed` with both tables.
 3. **Site:** in the Amplify console, connect this GitHub repository. Amplify
    reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Add the
-   `PUBLIC_*` settings above as environment variables. Turn on
+   `PUBLIC_*` settings above as environment variables. Deploy the backend again
+   with `-c amplifyApp=<app id>`, so that publishing settings updates the site. Turn on
    password protection for every branch except `main` under
    *Hosting > Access control*.
 

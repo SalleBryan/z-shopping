@@ -1,6 +1,7 @@
 """Sending pieces of an order back: until when, who pays, and how much comes back.
 
-The shop's terms are its web/src/shops/<shop>/returns.json. The law where the
+The shop's terms are its web/src/shops/<shop>/returns.json, or what it changed
+them to since (settings.py); an order keeps those it was placed under. The law where the
 shop is and where the order went (web/src/data/return-rights.json) can only
 make them kinder. The site applies the same rules (web/src/lib/returns.ts);
 web/src/lib/returns.cases.json holds the examples both are tested with.
@@ -28,6 +29,12 @@ def _file(name: str, folder_env: str) -> dict[str, Any]:
 
 def shop_terms() -> dict[str, Any]:
     return _file("returns.json", "SHOP_RULES")
+
+
+def own_terms(order: dict[str, Any]) -> dict[str, Any]:
+    """The shop's terms an order was placed under; orders from before they were kept have those of the shop's file."""
+    kept = order.get("returnTerms")
+    return kept | {"days": int(kept["days"]), "refundDays": int(kept["refundDays"])} if kept else shop_terms()
 
 
 def note_length() -> int:
@@ -84,7 +91,7 @@ def ask_by(order: dict[str, Any]) -> date | None:
     delivered = _when(order.get("history", []), "DELIVERED") if order["status"] == "DELIVERED" else None
     if delivered is None:
         return None
-    return period_end(delivered, terms(country_of(order), delivered)["within"], country_of(order))
+    return period_end(delivered, terms(country_of(order), delivered, own_terms(order))["within"], country_of(order))
 
 
 def is_open(order: dict[str, Any], now: datetime) -> bool:
@@ -97,7 +104,7 @@ def refund_by(order: dict[str, Any], ret: dict[str, Any]) -> date | None:
     received = _when(ret["history"], "RECEIVED") if ret["outcome"] == "refund" else None
     if received is None:
         return None
-    return period_end(received, terms(country_of(order), received)["refund"], country_of(order))
+    return period_end(received, terms(country_of(order), received, own_terms(order))["refund"], country_of(order))
 
 
 def standing(order: dict[str, Any]) -> list[dict[str, Any]]:

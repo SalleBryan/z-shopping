@@ -11,6 +11,7 @@ import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
 import admin from '@/data/admin.json';
+import settingsJson from '@/data/settings.json';
 import staff from '@/data/staff.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
@@ -109,6 +110,15 @@ const siteDataSchemas = {
     logSize: z.number().int().positive().max(100),
     invitation: z.strictObject({ subject: localized, text: localized.refine((v) => typeof v !== 'string' && Object.values(v).every((x) => x.includes('{password}') && x.includes('{email}')), 'must hold {email} and {password}') }),
   }),
+  settings: z.strictObject({
+    _comment: z.string(),
+    historySize: z.number().int().min(1).max(100),
+    promiseMinutes: z.number().int().positive(),
+    updateMinutes: z.number().int().positive(),
+    sections: z.array(z.strictObject({ id: slug, icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
+    // What each type holds is checked by the examples (settings.cases.json).
+    fields: z.record(z.string().regex(/^(shop|returns)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'number', 'choice', 'choices']) })),
+  }),
   returns: z.strictObject({
     _comment: z.string(),
     days: z.number().int().positive(),
@@ -178,6 +188,7 @@ function validate(): Promise<void> {
       ['messages.json', siteDataSchemas.messages, messages],
       ['admin.json', siteDataSchemas.admin, admin],
       ['staff.json', siteDataSchemas.staff, staff],
+      ['settings.json', siteDataSchemas.settings, settingsJson],
       ['returns.json', siteDataSchemas.returns, shopReturns],
       ['return-steps.json', siteDataSchemas.returnSteps, returnRules],
       ['return-rights.json', siteDataSchemas.returnRights, returnRights],

@@ -1,4 +1,4 @@
-"""The Staff table and people in it, for the tests of both APIs. As in platform_stack.py."""
+"""The Staff table and people in it, and the Settings table, for the tests of the APIs. As in the stacks."""
 
 
 def staff_table(resource, name="staff"):
@@ -21,3 +21,13 @@ def works(table, person, role, shop="z-shopping", **more):
     } | more)
     if role == "owner" and more.get("status", "active") == "active":
         table.update_item(Key={"shop": shop, "id": "owners"}, UpdateExpression="ADD n :one", ExpressionAttributeValues={":one": 1})
+
+
+def settings_table(resource, name="settings"):
+    """As in backend_stack.py."""
+    resource.create_table(
+        TableName=name, BillingMode="PAY_PER_REQUEST",
+        KeySchema=[{"AttributeName": "doc", "KeyType": "HASH"}, {"AttributeName": "id", "KeyType": "RANGE"}],
+        AttributeDefinitions=[{"AttributeName": n, "AttributeType": "S"} for n in ("doc", "id")],
+    )
+    return resource.Table(name)

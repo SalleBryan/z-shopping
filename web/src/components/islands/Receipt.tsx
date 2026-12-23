@@ -77,7 +77,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
         <section>
           <h2 class={LABEL}>{t('receipt.seller')}</h2>
           <p class="font-medium">{seller?.name ?? shop.name}</p>
-          {[...(seller?.address ?? []), seller?.phone, site].filter(Boolean).map((line) => (
+          {[...(seller?.address ?? []), seller?.phone, seller?.email, site].filter(Boolean).map((line) => (
             <p key={line}>{line}</p>
           ))}
           {seller?.ids?.map((id) => (

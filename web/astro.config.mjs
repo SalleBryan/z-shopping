@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
+import { askPublished, publishedSettings } from './published.mjs';
 import { SHOP_DIR, SHOP_ID, shop } from './shop.mjs';
 import { headInit } from './src/scripts/head-init.mjs';
 
@@ -36,6 +37,13 @@ const backendOrigins = [
   env.PUBLIC_AUTH_DOMAIN && `https://${env.PUBLIC_AUTH_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
 ].filter(Boolean);
 
+// What the shop published by itself. Only a build shows it; checking types does not need it.
+const settings = process.argv.includes('build')
+  ? { published: await askPublished(env.PUBLIC_API_URL) }
+  : process.argv.includes('dev')
+    ? { devFile: `.astro/published-${SHOP_ID}.json` }
+    : {};
+
 /**
  * Dev server only: ?as=guest|shopper|new|owner on any page seeds an invented person
  * (src/dev/persona-switch.ts), so pages can be reviewed signed in or out
@@ -65,6 +73,8 @@ const headInitHash = `sha256-${createHash('sha256').update(headInit(shop)).diges
 
 // Static output: Amplify Hosting serves the built `dist/` folder.
 export default defineConfig({
+  // The preview looks exactly like the shop.
+  devToolbar: { enabled: false },
   site: shop.url,
   // Each shop has its own logos and files, and its own build cache.
   publicDir: `./${SHOP_DIR}/public`,
@@ -73,7 +83,7 @@ export default defineConfig({
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [publishedSettings({ shopDir: SHOP_DIR, ...settings }), tailwindcss()],
     resolve: { alias: { '@shop': fileURLToPath(new URL(`./${SHOP_DIR}`, import.meta.url)) } },
   },
   security: {

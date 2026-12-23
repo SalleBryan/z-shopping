@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderAction } from '@/lib/admin';
 import { MESSAGES } from '@/lib/i18n';
-import { cans, consolePages, inviteDays, inviteEnds, needed, onlyOwner, pagesFor, permissions, platformRole, roles, type Person } from '@/lib/staff';
+import { cans, inviteDays, inviteEnds, needed, onlyOwner, pagesFor, permissions, platformRole, roles, type Person } from '@/lib/staff';
 import cases from './staff.cases.json';
 
 const person = (more: Partial<Person> = {}): Person => ({ person: 'p', name: 'Grace', email: 'g@example.test', role: 'orders', status: 'active', since: '2026-12-01T10:00:00Z', ...more });
@@ -19,10 +19,14 @@ describe('roles', () => {
 });
 
 describe('pages', () => {
+  it('owners and managers change the settings', () => {
+    expect(roles.filter((r) => pagesFor(r.can).some((p) => p.id === 'settings')).map((r) => r.id)).toEqual(['owner', 'manager']);
+  });
   it('only an owner, or the platform, sees the team', () => {
     expect(roles.filter((r) => pagesFor(r.can).some((p) => p.id === 'team')).map((r) => r.id)).toEqual(['owner']);
     expect(pagesFor(platformRole.can).map((p) => p.id)).toEqual(['team']);
-    expect(pagesFor([...platformRole.can, ...platformRole.visiting])).toHaveLength(consolePages.length);
+    // Let in to help, it can look, and still not change the shop.
+    expect(pagesFor([...platformRole.can, ...platformRole.visiting]).map((p) => p.id)).toEqual(['orders', 'team']);
   });
 });
 

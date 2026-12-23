@@ -365,5 +365,34 @@
       "daysAgo": 37,
       "seenMinutesAgo": 8640
     }
+  ],
+  "settings": [
+    {
+      "by": "Sam Diallo",
+      "daysAgo": 33,
+      "values": {
+        "shop.business": {
+          "name": "Maison Sanaga Preview SARL",
+          "address": [
+            "1 rue de l'Exemple",
+            "Douala"
+          ],
+          "ids": [
+            {
+              "label": "NIU",
+              "value": "P000000000000X"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "by": "Nadia Bello",
+      "daysAgo": 6,
+      "values": {
+        "returns.days": 21,
+        "returns.sendBack": "shop"
+      }
+    }
   ]
 }

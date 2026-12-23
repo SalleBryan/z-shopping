@@ -4,13 +4,14 @@
     { "id": "orders.view", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
     { "id": "orders.handle", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
     { "id": "orders.refund", "label": { "en": "Confirm refunds", "fr": "Confirmer les remboursements" } },
+    { "id": "settings.edit", "label": { "en": "Change the shop's settings", "fr": "Modifier les réglages de la boutique" } },
     { "id": "team.manage", "label": { "en": "Decide who works here", "fr": "Décider qui travaille ici" } }
   ],
   "roles": [
     {
       "id": "owner",
       "icon": "key-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund", "team.manage"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit", "team.manage"],
       "may": [],
       "twoStep": true,
       "label": { "en": "Owner", "fr": "Propriétaire" },
@@ -19,7 +20,7 @@
     {
       "id": "manager",
       "icon": "storefront-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit"],
       "may": [],
       "label": { "en": "Manager", "fr": "Responsable" },
       "text": { "en": "Runs the shop day to day, except the team", "fr": "Gère la boutique au quotidien, sauf l'équipe" }

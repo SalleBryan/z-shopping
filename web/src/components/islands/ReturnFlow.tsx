@@ -8,7 +8,7 @@ import { createI18n } from '@/lib/i18n';
 import { icons } from '@/lib/icons';
 import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
-import { NOTE_LENGTH, oursToPay, reasonById, refundOf, returnable, returnReasons, returnWindow, shopReturns, type Outcome, type ReturnItem } from '@/lib/returns';
+import { NOTE_LENGTH, oursToPay, reasonById, refundOf, returnable, returnReasons, returnWindow, ownTerms, type Outcome, type ReturnItem } from '@/lib/returns';
 import { orderNumber } from './orders-ui';
 import { Reveal, SelectField, haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
@@ -39,7 +39,7 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
   const [missing, setMissing] = useState('');
   const [step, setStep] = useState<Step>('pieces');
   const [picked, setPicked] = useState<Record<string, Picked>>({});
-  const [wanted, setWanted] = useState<Outcome>(shopReturns.outcomes[0]!);
+  const [wanted, setWanted] = useState<Outcome>();
   const [note, setNote] = useState('');
   /** Shows what is missing, and shakes it each time it is asked for again. */
   const [shake, setShake] = useState(0);
@@ -135,8 +135,10 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
     const f = facts[x.line.productId];
     return f ? Object.keys(f.colors).filter((c) => f.sizes.some((s) => canHave(x, c, s))) : [];
   };
-  const swappable = shopReturns.outcomes.includes('exchange') && chosen.every((x) => colorsFor(x).length > 0);
-  const outcome: Outcome = wanted === 'exchange' && !swappable ? 'refund' : wanted;
+  const { outcomes } = ownTerms(order);
+  const swappable = outcomes.includes('exchange') && chosen.every((x) => colorsFor(x).length > 0);
+  const first = wanted ?? outcomes[0]!;
+  const outcome: Outcome = first === 'exchange' && !swappable ? 'refund' : first;
   // The colour they have is where most start; the size is theirs to say.
   const instead = (x: (typeof chosen)[number]) => {
     const colors = colorsFor(x);
@@ -302,7 +304,7 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
             <>
               <h2 class="font-display text-headline-s max-sm:px-1">{t('return.choice.title')}</h2>
               <div class="flex flex-col gap-2.5" role="radiogroup" aria-label={t('return.choice.title')}>
-                {shopReturns.outcomes.includes('refund') && (
+                {outcomes.includes('refund') && (
                   <ChoiceCard
                     name="outcome"
                     value="refund"
@@ -315,7 +317,7 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
                     amount={cents(refund.cents)}
                   />
                 )}
-                {shopReturns.outcomes.includes('exchange') && (
+                {outcomes.includes('exchange') && (
                   <ChoiceCard
                     name="outcome"
                     value="exchange"

@@ -9,7 +9,7 @@ import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
-import type { NewReturn, OrderReturn } from '@/lib/returns';
+import type { NewReturn, OrderReturn, ShopReturns } from '@/lib/returns';
 import { setSession } from '@/stores/session';
 
 export interface Account {
@@ -59,6 +59,8 @@ export interface Order {
   handover?: { link: string; code?: string; at?: string; by?: string };
   /** What was sent back, or asked to be, oldest first. */
   returns?: OrderReturn[];
+  /** The shop's own return terms when it was placed, which it keeps. */
+  returnTerms?: ShopReturns;
   /** Where they asked to be told about it; missing when they did not. */
   updates?: Updates;
   /** The language it was placed in. */

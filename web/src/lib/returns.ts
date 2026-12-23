@@ -76,6 +76,8 @@ export interface ShopReturns {
   outcomes: Outcome[];
 }
 export const shopReturns = returnsJson as ShopReturns;
+/** The shop's terms an order was placed under; those of today for one from before they were kept. */
+export const ownTerms = (order: Pick<Order, 'returnTerms'>): ShopReturns => order.returnTerms ?? shopReturns;
 
 interface Period {
   days: number;
@@ -128,24 +130,24 @@ const at = (history: { status: string; at: string }[] | undefined, status: strin
 export type ReturnWindow = { state: 'early' } | { state: 'open' | 'closed'; until: Date; terms: ReturnTerms };
 
 /** Whether an order can be sent back now, and the last day it can. */
-export function returnWindow(order: Pick<Order, 'status' | 'history' | 'shipping'>, now = new Date()): ReturnWindow {
+export function returnWindow(order: Pick<Order, 'status' | 'history' | 'shipping' | 'returnTerms'>, now = new Date()): ReturnWindow {
   const delivered = order.status === 'DELIVERED' && at(order.history, 'DELIVERED');
   if (!delivered) return { state: 'early' };
   const country = order.shipping?.address.country ?? shop.country;
   const from = new Date(delivered);
-  const terms = returnTerms(country, from);
+  const terms = returnTerms(country, from, ownTerms(order));
   const until = lastDay(from, terms.within, country);
   const end = new Date(until.getFullYear(), until.getMonth(), until.getDate() + 1);
   return { state: now < end ? 'open' : 'closed', until, terms };
 }
 
 /** The last day for the money to be given back, once the shop has the pieces. */
-export function refundBy(order: Pick<Order, 'shipping'>, ret: OrderReturn): Date | undefined {
+export function refundBy(order: Pick<Order, 'shipping' | 'returnTerms'>, ret: OrderReturn): Date | undefined {
   const received = ret.outcome === 'refund' && at(ret.history, 'RECEIVED');
   if (!received) return;
   const country = order.shipping?.address.country ?? shop.country;
   const from = new Date(received);
-  return lastDay(from, returnTerms(country, from).refund, country);
+  return lastDay(from, returnTerms(country, from, ownTerms(order)).refund, country);
 }
 
 /** The order's pieces without those whose money was given back. */

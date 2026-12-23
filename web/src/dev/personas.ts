@@ -4,6 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
+import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
 import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 
@@ -48,6 +49,8 @@ export interface ShopperPast {
   customers: Record<string, Order[]>;
   /** Who works in the shop, its owner first. */
   team: LocalPerson[];
+  /** What the shop published by itself, newest first. */
+  versions: SettingsStore['versions'];
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
@@ -68,7 +71,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
 }
 
 /** Write a persona's state into this origin's localStorage (every page of the site reads it). */
-export function applyPersona(id: string, past?: ShopperPast) {
+export async function applyPersona(id: string, past?: ShopperPast) {
   const persona = PERSONAS[id] ?? PERSONAS.guest!;
   const shopper = id === 'shopper' ? past : undefined;
   const staff = id in STAFF;
@@ -76,6 +79,14 @@ export function applyPersona(id: string, past?: ShopperPast) {
   const email = shopper ? EMAIL : 'lea.preview@example.test';
   if (staff) localStorage.setItem(STAFF_KEY, JSON.stringify(staffOf(id, past!)));
   else localStorage.removeItem(STAFF_KEY);
+  // Only a shop that has been open for a while has changed its settings. The
+  // manager finds a change the owner has not published.
+  const old = staff && id !== 'opening' && id !== 'unstaffed';
+  const versions = old ? past!.versions : [];
+  const draft = id === 'manager' ? { values: { 'returns.days': 30 }, rev: 'preview', at: new Date(Date.now() - 25 * 60_000).toISOString(), by: past!.team[0]!.name } : undefined;
+  if (staff) localStorage.setItem(SETTINGS_KEY, JSON.stringify({ versions, draft }));
+  else localStorage.removeItem(SETTINGS_KEY);
+  await showPublished(versions[0]?.version, versions[0]?.values);
   localStorage.setItem(
     KEYS.backend,
     JSON.stringify({
