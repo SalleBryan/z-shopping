@@ -33,7 +33,7 @@ interface Props {
 }
 
 export default function CartView({ locale, availability }: Props) {
-  const { t, l, price, href, size, country } = createI18n(locale);
+  const { t, l, price, href, sizeLabel, country } = createI18n(locale);
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -154,7 +154,7 @@ export default function CartView({ locale, availability }: Props) {
                       <span class="shrink-0 font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{price(line.unitPrice * line.quantity)}</span>
                     </div>
                     <span class="text-body-m text-on-surface-variant">
-                      {l(line.colorLabel)} · {t('cart.size', { size: size(line.size) })}
+                      {l(line.colorLabel)} · {sizeLabel(line.size)}
                       {line.quantity > 1 && <> · {t('order.each', { price: price(line.unitPrice) })}</>}
                     </span>
                     {problem && (

@@ -98,6 +98,8 @@ export function createI18n(requested: Locale) {
       new Intl.DateTimeFormat(intl, { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(new Date(iso)),
     /** Letter and number sizes stay as they are; word sizes such as "one-size" are translated. */
     size: (id: string) => lookup(`size.${id}`) ?? id,
+    /** The same, said in full: "Size M", but just "One size". */
+    sizeLabel: (id: string) => lookup(`size.${id}`) ?? t('cart.size', { size: id }),
     country: (code: string) => new Intl.DisplayNames([intl], { type: 'region' }).of(code) ?? code,
   };
 }

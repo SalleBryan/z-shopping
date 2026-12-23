@@ -37,6 +37,15 @@ const siteDataSchemas = {
     // Enough digits, and few enough tries, that guessing is hopeless.
     handover: z.strictObject({ digits: z.number().int().min(4).max(8), tries: z.number().int().min(3).max(10), days: z.number().int().min(1).max(60) }),
     loyaltyTiers: z.array(z.object({ id: z.string(), label: localized, minSpend: z.number().nonnegative() })).min(1).optional(),
+    business: z
+      .strictObject({
+        name: z.string().min(1),
+        address: z.array(z.string().min(1)).min(1),
+        phone: z.string().min(1).optional(),
+        email: z.email().optional(),
+        ids: z.array(z.strictObject({ label: localized, value: z.string().min(1) })).min(1).optional(),
+      })
+      .optional(),
   }),
   shipping: z.strictObject({
     methods: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized })).min(1),

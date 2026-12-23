@@ -221,6 +221,18 @@ production build shows accounts as unavailable.
 How orders are paid is described under "Payments"; with no provider switched
 on, an order is saved as awaiting payment.
 
+The print button on an order's page prints, or saves as a PDF, a document made
+for paper (`web/src/components/islands/Receipt.tsx`) instead of the page. It is
+a receipt only once the money is in: online when the provider confirmed the
+payment, on delivery once the parcel was handed over. Until then, and for a
+cancelled order, it is an order summary that says it is not a receipt
+(`web/src/lib/receipt.ts`). Its sums are the ones kept with the order, in the
+shop's currency, with what was paid in the currency it was paid in. Fill in
+`business` in `shop.json` to name the seller on it: registered `name`,
+`address` (a list of lines), and optionally `phone`, `email` and `ids`
+(registration and tax numbers, each with a `label` and a `value`). It shows no
+VAT, so it does not replace a tax invoice where the law asks for one.
+
 ## Stock
 
 A shop's `availability.json` is its opening stock: units per colour and size.

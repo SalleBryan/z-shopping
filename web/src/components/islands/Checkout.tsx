@@ -35,7 +35,7 @@ type Step = (typeof STEPS)[number];
 
 export default function Checkout({ locale, availability, icons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, charged, size } = i18n;
+  const { t, l, href, price, charged, sizeLabel } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -438,7 +438,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                   <span class="flex min-w-0 flex-1 flex-col">
                     <span class="truncate text-label-l font-medium">{l(line.name)}</span>
                     <span class="truncate text-label-m text-on-night/70">
-                      {l(line.colorLabel)} · {t('cart.size', { size: size(line.size) })}
+                      {l(line.colorLabel)} · {sizeLabel(line.size)}
                     </span>
                     {problem && <span class="text-label-m font-medium text-[#ffb4ab]">{t(problem.key, { count: problem.left })}</span>}
                   </span>

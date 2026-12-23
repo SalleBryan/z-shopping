@@ -872,3 +872,40 @@ html:has(.lux-sheet[open]) {
   --md-outline-variant: color-mix(in oklab, var(--color-on-night) 35%, transparent);
   color: var(--color-on-night);
 }
+
+/*
+ * Printing. Paper is always light. A page that carries a receipt prints that
+ * and nothing else. The sheet has no margin of its own, which keeps the
+ * browser's date and address lines off it; the receipt brings the margin,
+ * again on every sheet, and its last line sits at the foot of each.
+ */
+@page receipt {
+  margin: 0;
+}
+@media print {
+  :root:root {
+    color-scheme: light;
+  }
+  body:has(.receipt) {
+    min-height: 0;
+    background: none;
+  }
+  body:has(.receipt) > :not(main) {
+    display: none;
+  }
+  body:has(.receipt) > main {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .receipt {
+    page: receipt;
+    padding: 16mm 18mm 26mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .receipt-foot {
+    position: fixed;
+    inset: auto 18mm 11mm;
+  }
+}
