@@ -28,7 +28,7 @@
     "@nanostores/preact": "^1.1.1",
     "astro": "^7.5.2",
     "astro-icon": "^1.2.0",
-    "aws-amplify": "^6.22.2",
+    "aws-amplify": "^6.22.3",
     "country-to-currency": "3.0.2",
     "nanostores": "^1.5.5",
     "preact": "^11.3.0"
