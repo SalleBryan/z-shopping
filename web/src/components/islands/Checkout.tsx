@@ -10,12 +10,14 @@ import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
 import { coversCountry, deliveryCountries, deliveryOptions, namedCities } from '@/lib/delivery-areas';
 import { pageCountry } from '@/lib/market';
+import { channelById, messageChannels } from '@/lib/messages';
 import { paymentMethod, waysToPay } from '@/lib/payments';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem } from './CartView';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { readUpdates, UpdatesFields, type UpdatesDraft } from './Updates';
 import { useStock } from './use-stock';
 import { PaymentOptions } from './PaymentOptions';
 import { Button, ChoiceCard, LocalPreviewNotice, Notice, Spinner } from './ui';
@@ -47,6 +49,9 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const [payBy, setPayBy] = useState('');
   const [errors, setErrors] = useState<AddressErrors>({});
   const [shake, setShake] = useState(0);
+  // The number starts as the one for the courier; the parcel may go to someone else.
+  const [updates, setUpdates] = useState<UpdatesDraft>();
+  const [updatesShake, setUpdatesShake] = useState(0);
   const [step, setStep] = useState<Step>('address');
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -154,9 +159,19 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     }
     return true;
   };
+  const draft = updates ?? { channel: '', phone: cleanAddress(address).phone ?? '' };
+  const wanted = readUpdates(draft, address.country);
+  const checkUpdates = () => {
+    if (wanted !== false) return true;
+    setUpdatesShake((n) => n + 1);
+    haptic([30, 40, 30]);
+    window.setTimeout(() => document.getElementById('updates-phone')?.focus(), 50);
+    return false;
+  };
   const go = (next: Step) => {
     setError('');
     if (STEPS.indexOf(next) > 0 && !checkAddress()) return setStep('address');
+    if (next === 'review' && !checkUpdates()) return setStep('method');
     haptic(6);
     setStep(next);
   };
@@ -165,6 +180,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     e.preventDefault();
     if (step !== 'review') return go(STEPS[at + 1]!);
     if (!checkAddress() || !chosen) return setStep('address');
+    if (wanted === false) return setStep('method');
     if (blocked) {
       setError(t('checkout.error.blocked'));
       return fail();
@@ -178,6 +194,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
         shipping: { method: chosen.method.id, address: clean },
         ...(way ? { payment: { method: way.method, country: pageCountry() } } : {}),
+        ...(wanted ? { updates: wanted } : {}),
         locale,
       });
       // The order is kept from here on: if the payment page cannot open, the
@@ -323,6 +340,12 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                   />
                 ))}
               </div>
+              {messageChannels().length > 0 && (
+                <UpdatesFields i18n={i18n} value={draft} onChange={(change) => (setUpdates((u) => ({ ...(u ?? draft), ...change })), setUpdatesShake(0))} country={address.country} shake={updatesShake}>
+                  <h3 class="text-title-m font-medium">{t('updates.title')}</h3>
+                  <p class="text-body-m text-on-surface-variant">{t('updates.lead')}</p>
+                </UpdatesFields>
+              )}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 {back('address')}
                 {next(t('checkout.toReview'))}
@@ -352,6 +375,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                   </dt>
                   <dd class="text-body-m">
                     {chosen && [l(chosen.method.label), t('checkout.days', { from: chosen.days[0], to: chosen.days[1] })].join(' · ')}
+                    {wanted && <span class="block text-on-surface-variant">{[t('updates.title'), t('updates.on', { channel: l(channelById(wanted.channel)!.label), phone: wanted.phone })].join(' · ')}</span>}
                   </dd>
                 </div>
               </dl>

@@ -186,6 +186,7 @@ const impl: AccountBackend = {
   placeOrder: (order) => api<Order>('/orders', { method: 'POST', body: JSON.stringify(order) }),
   startPayment: (id, payment) => api<{ order: Order; url?: string }>(`/orders/${encodeURIComponent(id)}/payment`, { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
   checkPayment: (id) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/payment`).then((r) => r.order),
+  setUpdates: (id, updates) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/updates`, { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
 };
 
 export default impl;

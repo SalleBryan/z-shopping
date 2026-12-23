@@ -52,6 +52,7 @@ export function applyPersona(id: string, past?: ShopperPast) {
       signedIn: persona.signedIn ? email : null,
     }),
   );
+  localStorage.removeItem('shop:local-messages');
   localStorage.setItem(KEYS.session, JSON.stringify(persona.signedIn ? { name, email } : null));
   localStorage.setItem(KEYS.cart, JSON.stringify(shopper?.cart ?? []));
   if (!shopper) localStorage.setItem(KEYS.favorites, '[]');

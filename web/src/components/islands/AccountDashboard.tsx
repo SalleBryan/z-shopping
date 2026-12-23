@@ -2,7 +2,7 @@
 // who you are on the left, the piece you are waiting for in the middle, and
 // your shopping in numbers on the right. Orders are listed underneath.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore } from '@nanostores/preact';
 import { accountBackend, AccountError, type Account, type AccountBackend, type Order } from '@/lib/account';
 import { cleanAddress, type Address } from '@/lib/address';
@@ -22,7 +22,7 @@ import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
-import { Button, Field, LocalPreviewNotice, Notice, Spinner } from './ui';
+import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner } from './ui';
 
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
@@ -87,42 +87,6 @@ function RoundButton({ icon, label, href, onClick, tone = 'line', badge }: { ico
         {badge > 99 ? '99+' : badge}
       </span>
     </span>
-  );
-}
-
-/** Segmented control whose pill slides to the chosen option. */
-function Segments({ value, options, onChange, label, tone = 'surface' }: { value: Filter; options: { id: Filter; label: string; count?: number }[]; onChange: (f: Filter) => void; label: string; tone?: 'surface' | 'night' }) {
-  const refs = useRef<Partial<Record<Filter, HTMLButtonElement | null>>>({});
-  const [pill, setPill] = useState({ left: 0, width: 0 });
-  useLayoutEffect(() => {
-    const el = refs.current[value];
-    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
-  }, [value, options.map((o) => `${o.label}${o.count}`).join()]);
-  const night = tone === 'night';
-  return (
-    <div role="radiogroup" aria-label={label} class={`scroll-row relative flex w-fit max-w-full overflow-x-auto rounded-full p-1 ${night ? 'border border-white/12 bg-black/25' : 'bg-surface-container'}`}>
-      <span
-        aria-hidden="true"
-        class={`absolute top-1 bottom-1 rounded-full transition-[left,width] duration-(--duration-spatial) ease-(--ease-spatial-fast) ${night ? 'bg-on-night' : 'bg-inverse-surface'}`}
-        style={{ left: `${pill.left}px`, width: `${pill.width}px` }}
-      />
-      {options.map((o) => (
-        <button
-          key={o.id}
-          ref={(el) => void (refs.current[o.id] = el)}
-          type="button"
-          role="radio"
-          aria-checked={o.id === value}
-          onClick={() => (onChange(o.id), haptic(6))}
-          class={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-label-l font-medium whitespace-nowrap transition-colors duration-(--duration-effects) ${
-            o.id === value ? (night ? 'text-night' : 'text-inverse-on-surface') : night ? 'text-on-night/70 hover:text-on-night' : 'text-on-surface-variant hover:text-on-surface'
-          }`}
-        >
-          {o.label}
-          {o.count !== undefined && <span class="text-label-m tabular-nums opacity-70">{o.count}</span>}
-        </button>
-      ))}
-    </div>
   );
 }
 

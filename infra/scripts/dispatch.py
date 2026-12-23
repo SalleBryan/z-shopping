@@ -63,7 +63,8 @@ def main() -> None:
         token = send_out(table, orders[0])
     except CannotLeave as why:
         parser.error(f"Order {args.order.upper()} cannot be sent out ({why})")
-    print(f"Order {args.order.upper()} is on its way. Give this link to the courier only:")
+    print(f"Order {args.order.upper()} is on its way. To tell the customer yourself, run pnpm message with the same --table and --order.")
+    print("Give this link to the courier only:")
     # After a #, the secret stays in the browser: it is never sent as part of an address.
     print(f"{settings['url'].rstrip('/')}/{args.locale or locales[0]}/courier/#{token}")
 

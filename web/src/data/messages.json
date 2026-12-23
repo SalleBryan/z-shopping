@@ -1,0 +1,49 @@
+{
+  "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
+  "channels": [
+    { "id": "whatsapp", "icon": "chat-outline-rounded", "label": { "en": "WhatsApp", "fr": "WhatsApp" } },
+    { "id": "sms", "icon": "sms-outline-rounded", "label": { "en": "SMS", "fr": "SMS" } }
+  ],
+  "lateHour": 12,
+  "stop": {
+    "en": "You can stop these messages on that page.",
+    "fr": "Ces messages se désactivent sur cette page."
+  },
+  "events": {
+    "confirmed": {
+      "when": ["PAID", "CONFIRMED"],
+      "text": {
+        "en": "Your {shop} order {order} is confirmed. We will tell you when it leaves. Follow it here: {link}",
+        "fr": "Votre commande {shop} {order} est confirmée. Nous vous dirons quand elle part. Suivez-la ici : {link}"
+      }
+    },
+    "sent": {
+      "when": ["SHIPPED"],
+      "text": {
+        "en": "Your {shop} order {order} is on its way. Check the parcel before you accept it. Have this page open when it arrives: {link}",
+        "fr": "Votre commande {shop} {order} est en route. Vérifiez le colis avant de l'accepter. Gardez cette page ouverte à son arrivée : {link}"
+      }
+    },
+    "late": {
+      "when": ["PAID", "CONFIRMED", "PACKED", "SHIPPED"],
+      "text": {
+        "en": "Your {shop} order {order} is running late. It should have reached you by now, and we are sorry. See where it is: {link}",
+        "fr": "Votre commande {shop} {order} a du retard. Elle devrait déjà vous avoir été livrée, et nous en sommes désolés. Voyez où elle en est : {link}"
+      }
+    },
+    "delivered": {
+      "when": ["DELIVERED"],
+      "text": {
+        "en": "Your {shop} order {order} was delivered. If you did not receive it, contact the shop at once. See the details: {link}",
+        "fr": "Votre commande {shop} {order} a été livrée. Si vous ne l'avez pas, contactez la boutique au plus vite. Voir les détails : {link}"
+      }
+    },
+    "cancelled": {
+      "when": ["CANCELLED"],
+      "text": {
+        "en": "Your {shop} order {order} was cancelled. The reason is on this page: {link}",
+        "fr": "Votre commande {shop} {order} a été annulée. La raison est sur cette page : {link}"
+      }
+    }
+  }
+}

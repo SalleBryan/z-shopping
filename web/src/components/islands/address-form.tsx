@@ -16,13 +16,24 @@ export const emptyAddress = (name = ''): Address => ({ name, country: deliveryCo
 /** An example that stays on one line. */
 const whole = (example: string) => example.replace(/ /g, '\u00a0');
 
+/** A phone number as it is written in a country, when one is known. */
+export const phoneExample = (country: string): string | undefined => {
+  const example = addressFormat(country).phone?.example;
+  return example && whole(example);
+};
+export function phoneError(country: string, { t }: I18n): string {
+  const example = phoneExample(country);
+  return example ? t('address.phoneError', { example }) : t('address.phoneErrorPlain');
+}
+
 /** What is wrong with an address, in words, in the order of the form. */
-export function addressErrors(a: Address, { t }: I18n): AddressErrors {
-  const { postcode, phone } = addressFormat(a.country);
+export function addressErrors(a: Address, i18n: I18n): AddressErrors {
+  const { t } = i18n;
+  const { postcode } = addressFormat(a.country);
   const words = {
     missing: t('checkout.required'),
     postcode: postcode?.example ? t('address.postcodeError', { example: whole(postcode.example) }) : t('address.postcodeErrorPlain'),
-    phone: phone?.example ? t('address.phoneError', { example: whole(phone.example) }) : t('address.phoneErrorPlain'),
+    phone: phoneError(a.country, i18n),
   };
   return Object.fromEntries(Object.entries(addressProblems(a)).map(([field, problem]) => [field, words[problem]]));
 }

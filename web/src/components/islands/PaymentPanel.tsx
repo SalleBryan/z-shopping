@@ -80,7 +80,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
             </h2>
             {due && <span class="text-body-m text-on-surface-variant">{t('payment.cash.ready')}</span>}
           </span>
-          <span class="font-display text-title-l whitespace-nowrap tabular-nums">{money(payment.amount, payment.currency)}</span>
+          <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{money(payment.amount, payment.currency)}</span>
         </div>
       </section>
     );

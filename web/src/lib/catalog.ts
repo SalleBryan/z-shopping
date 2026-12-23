@@ -9,6 +9,7 @@ import { paymentMethods, shopPayments } from '@/lib/payments';
 import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
+import messages from '@/data/messages.json';
 import { rates } from '@/data/rates.json';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
@@ -64,6 +65,13 @@ const siteDataSchemas = {
     .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().positive().optional() }))
     .min(1),
   paymentMethods: z.array(z.strictObject({ id: z.string(), online: z.boolean(), icon: z.string(), label: localized })).min(1),
+  messages: z.strictObject({
+    _comment: z.string(),
+    channels: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized })).min(1),
+    lateHour: z.number().int().min(0).max(23),
+    stop: localized,
+    events: z.record(slug, z.strictObject({ when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), text: localized })),
+  }),
   statuses: z.array(z.object({ id: z.string(), step: z.number().int(), icon: z.string(), label: localized, note: localized })).min(1),
 };
 
@@ -101,6 +109,7 @@ function validate(): Promise<void> {
       ['payments.json', siteDataSchemas.payments, shopPayments],
       ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
+      ['messages.json', siteDataSchemas.messages, messages],
     ] as const) {
       const result = schema.safeParse(data);
       if (!result.success) problems.push(`${name}: ${result.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
@@ -158,6 +167,7 @@ function validate(): Promise<void> {
       ['shipping', deliveryMethods],
       ['payment-methods', paymentMethods],
       ['order-statuses', orderStatuses],
+      ['messages', messages],
     ];
     for (const [name, data] of sources)
       for (const [path, value] of localizedValues(data, name))
