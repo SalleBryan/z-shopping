@@ -8,6 +8,7 @@ import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
+import { variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { pageCountry } from '@/lib/market';
 import { waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 
@@ -21,6 +22,8 @@ interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
   orders: Record<string, Order[]>;
   signedIn: string | null;
+  /** Pieces taken by orders, on top of the shop's opening stock. */
+  taken?: Record<string, Availability>;
 }
 
 const load = (): Store => {
@@ -31,6 +34,37 @@ const load = (): Store => {
   }
 };
 const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
+const inMinutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+
+let opening: Promise<Record<string, Availability>> | undefined;
+/** Follows infra/functions/stock.py: what is left now, after giving back what was not paid in time. */
+async function stockNow(s: Store): Promise<Record<string, Availability>> {
+  opening ??= fetch('/__dev/stock.json').then((r) => r.json() as Promise<Record<string, Availability>>);
+  for (const order of Object.values(s.orders).flat()) {
+    if (settle(order).status !== 'PENDING_PAYMENT' || !order.holdUntil || order.holdUntil > new Date().toISOString()) continue;
+    if (order.payment?.attempts?.some((a) => a.state === 'processing')) continue;
+    delete order.holdUntil;
+    order.cancelledBecause = 'unpaid';
+    advance(order, 'CANCELLED');
+    take(s, order.items, -1);
+  }
+  save(s);
+  return Object.fromEntries(
+    Object.entries(await opening).map(([id, left]) => [id, Object.fromEntries(Object.entries(left).map(([v, n]) => [v, n - (s.taken?.[id]?.[v] ?? 0)]))]),
+  );
+}
+function take(s: Store, items: { productId: string; color: string; size: string; quantity: number }[], sign = 1) {
+  s.taken ??= {};
+  for (const i of items) {
+    const of = (s.taken[i.productId] ??= {});
+    const v = variantKey(i.color, i.size);
+    of[v] = (of[v] ?? 0) + sign * i.quantity;
+  }
+}
+export async function localAvailability(ids: string[]): Promise<Record<string, Availability>> {
+  const all = await stockNow(load());
+  return Object.fromEntries(ids.map((id) => [id, all[id] ?? {}]));
+}
 
 /** Follows infra/functions/payments.py: asks the test page's answers, and moves the order on once one is paid. */
 function settle(order: Order): Order {
@@ -53,6 +87,7 @@ function settle(order: Order): Order {
 }
 function advance(order: Order, status: string) {
   order.status = status;
+  delete order.holdUntil;
   order.history = [...(order.history ?? []), { status, at: new Date().toISOString() }];
 }
 function choose(order: Order, choice: PaymentChoice) {
@@ -163,17 +198,21 @@ const impl: AccountBackend = {
   async listOrders() {
     await wait();
     const s = load();
+    await stockNow(s);
     return [...(s.orders[me(s)] ?? [])].reverse();
   },
   async getOrder(orderId) {
     await wait();
     const s = load();
+    await stockNow(s);
     return (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId) ?? null;
   },
   async placeOrder(order) {
     await wait();
     const s = load();
     const user = me(s);
+    const stock = await stockNow(s);
+    if ((s.orders[user] ?? []).filter((o) => o.status === 'CONFIRMED' || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
     // Price from the published catalogue, as the real API prices from its table.
     const res = await fetch(`/${DEFAULT_LOCALE}/search-index.json`);
     const catalogue = (await res.json()) as { id: string; name: string; price: number; sizes: string[]; colors: string[] }[];
@@ -204,6 +243,13 @@ const impl: AccountBackend = {
       placed.payment = choose(placed, order.payment);
       if (!placed.payment.provider) advance(placed, 'CONFIRMED');
     }
+    if (placed.status === 'PENDING_PAYMENT') placed.holdUntil = inMinutes(shop.holds.minutes);
+    const short = items.some((i) => {
+      const { left } = variantStock(stock[i.productId], i.color, i.size);
+      return left !== undefined && left < i.quantity;
+    });
+    if (short) throw new AccountError('checkout.error.stock', Object.fromEntries(items.map((i) => [i.productId, stock[i.productId] ?? {}])));
+    take(s, items);
     (s.orders[user] ??= []).push(placed);
     save(s);
     return placed;
@@ -223,6 +269,7 @@ const impl: AccountBackend = {
         const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1`;
         url = `/__dev/pay?${new URLSearchParams({ id, method: way.method, amount: way.amount, currency: way.currency, back })}`;
         order.payment = { ...way, attempts: [...attempts, { ...way, id, url, at: new Date().toISOString(), state: 'open' }] };
+        if (order.holdUntil && order.holdUntil < inMinutes(18)) order.holdUntil = inMinutes(18);
       } else {
         order.payment = { ...way, attempts };
         advance(order, 'CONFIRMED');

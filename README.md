@@ -43,7 +43,8 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:test` | Run the Python tests (uv installs the Python dependencies) |
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
-| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB (`--shop <shop>` for another one) |
+| `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
+| `pnpm stock -- ...` | Change how many are left of one colour and size (see "Stock") |
 
 ## Shops
 
@@ -218,19 +219,37 @@ on, an order is saved as awaiting payment.
 
 ## Stock
 
-`availability.json` in the shop's folder is a snapshot of units left per colour and
-size. Products or variants that are not listed count as available. Sold-out
-sizes are disabled, low stock shows "only N left" (the threshold is in
-`shop.json`), and the cart and checkout block lines that cannot be
-fulfilled. Setting `PUBLIC_LIVE_STOCK=true` makes the islands refresh stock
-from `GET /availability?ids=` once the inventory service provides it.
+A shop's `availability.json` is its opening stock: units per colour and size.
+`pnpm seed` with `--stock-table` loads it once into the Stock table, which
+counts from there; loading again never resets a product already counted. A
+product or variant that is not listed is not counted, and always available.
+
+Placing an order takes its pieces in the same database transaction that saves
+it, so the last pair is sold once. The order API answers a shopper who came
+second with what is left, and the bag shows it. Pages are built with the
+opening stock and ask `GET /availability?ids=` for the live numbers: product
+pages, cards, search, bag, checkout and "buy again". "Only N left" shows from
+`lowStockThreshold` in `shop.json`.
+
+An order to be paid online keeps its pieces for `holds.minutes` (`shop.json`),
+or until its payment page has closed if that is later. Every five minutes
+`infra/functions/holds.py` asks the provider one last time about each order
+whose time is up, then cancels the unpaid ones and puts their pieces back on
+sale; one whose payment is still being decided is left alone. Orders paid on
+delivery have no time limit, and neither has any order while no payment
+provider is on. An account can have at most `holds.unpaidOrders` orders not
+paid yet, so nobody can empty the shop without paying.
+
+Until the shop has its own admin pages, change the numbers with `pnpm stock`:
+`pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
+(or `--set 12`, or `--stop` to stop counting it).
 
 ## Deploying
 
 1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
    passing your Amplify domain as `siteOrigins` so the API accepts calls from
-   it. Note the outputs (API URL, region, user pool ids, products table), then
-   run `pnpm seed`.
+   it. Note the outputs (API URL, region, user pool ids, products and stock
+   tables), then run `pnpm seed` with both tables.
 2. **Site:** in the Amplify console, connect this GitHub repository. Amplify
    reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Add the
    four `PUBLIC_*` settings above as environment variables. Turn on

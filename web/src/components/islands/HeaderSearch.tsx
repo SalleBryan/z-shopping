@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import SEARCH from '@/data/search.json';
 import { createI18n } from '@/lib/i18n';
 import { complete, highlight, rank } from '@/lib/search';
+import { loadIndex } from '@/lib/search-index';
 import { $cart } from '@/stores/cart';
 import { $favorites } from '@/stores/favorites';
 import { $history, $historyOn } from '@/stores/history';
@@ -34,9 +35,6 @@ const $recent = persistentAtom<string[]>('shop:recent-searches', [], {
     }
   },
 });
-
-let index: Promise<SearchEntry[]> | null = null;
-const loadIndex = (url: string) => (index ??= fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).catch((e) => ((index = null), Promise.reject(e))));
 
 type Row = { kind: 'product'; entry: SearchEntry; note?: string } | { kind: 'recent'; query: string } | { kind: 'all' };
 
@@ -61,9 +59,11 @@ export default function HeaderSearch({ locale, scope }: { locale: string; scope:
   const historyOn = useStore($historyOn);
   const recent = useStore($recent);
 
+  const asked = useRef(false);
   const ensureIndex = () => {
-    if (entries || failed) return;
-    loadIndex(href('/search-index.json')).then(setEntries, () => setFailed(true));
+    if (asked.current) return;
+    asked.current = true;
+    loadIndex<SearchEntry>(href('/search-index.json'), setEntries).catch(() => setFailed(true));
   };
 
   // What this page contributes first, with a short note per piece.

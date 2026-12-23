@@ -20,7 +20,9 @@ from boto3.dynamodb.conditions import Key
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from delivery import delivery_rules, quote
+from holds import new_hold, rules as hold_rules
 from payment_rules import choose, shop_methods
+from stock import OutOfStock, take
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
@@ -111,6 +113,12 @@ def choose_payment(choice: Any, order: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _unpaid(orders: Any, customer: str) -> int:
+    """How many of a customer's orders hold pieces that nobody has paid for."""
+    page = orders.query(KeyConditionExpression=Key("userId").eq(customer), ScanIndexForward=False, Limit=50)
+    return sum(1 for o in page.get("Items", []) if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o))
+
+
 def _resource():
     return boto3.resource("dynamodb")
 
@@ -147,6 +155,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 
         if method == "POST":
             body = parse_json_body(event)
+            if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
+                # Otherwise one account could empty the shop without paying.
+                return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
             priced = build_order(body, _lookup_products, delivery_rules())
             # An order can be saved before a way to pay is picked; one paid on
             # delivery is confirmed at once, any other waits for its payment.
@@ -162,13 +173,16 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 "history": [{"status": s, "at": now.isoformat()} for s in steps],
                 **priced,
                 **({"payment": payment} if payment else {}),
+                **(new_hold(now) if steps[-1] == "PENDING_PAYMENT" else {}),
             }
-            orders.put_item(Item=order, ConditionExpression="attribute_not_exists(orderId)")
-            return response(201, order)
+            save = {"TableName": os.environ["ORDERS_TABLE"], "ConditionExpression": "attribute_not_exists(orderId)"}
+            return response(201, take(_resource(), order, save))
 
         return error(405, "Method not allowed.")
     except BadRequest as exc:
         return error(400, str(exc))
+    except OutOfStock as exc:
+        return response(409, {"error": str(exc), "code": "stock", "availability": exc.levels})
     except Exception:
         logger.exception("Unhandled error in orders handler")
         return error(500, "Something went wrong.")

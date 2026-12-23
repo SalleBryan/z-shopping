@@ -140,6 +140,12 @@ def orders_table(monkeypatch):
     monkeypatch.setattr(orders, "_resource", lambda: FakeResource(table))
     monkeypatch.setattr(orders, "_lookup_products", lookup)
     monkeypatch.setattr(orders, "delivery_rules", lambda: RULES)
+
+    # Taking stock has its own tests, against a simulated database (test_stock.py).
+    def take(_resource, order, save):
+        table.put_item(Item=order, ConditionExpression=save["ConditionExpression"])
+        return order
+    monkeypatch.setattr(orders, "take", take)
     return table
 
 

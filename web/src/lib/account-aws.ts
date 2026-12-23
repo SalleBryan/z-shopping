@@ -18,6 +18,7 @@ import {
 } from 'aws-amplify/auth';
 import 'aws-amplify/auth/enable-oauth-listener';
 import { Hub } from 'aws-amplify/utils';
+import type { Availability } from '@/lib/inventory';
 import { backend } from '@/lib/backend';
 import { LOCALES } from '@/lib/i18n';
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
@@ -135,6 +136,10 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (res.status === 404) throw new AccountError('order.error.not-found');
   if (res.status === 400) throw new AccountError('checkout.error.rejected');
+  if (res.status === 409) {
+    const { code, availability } = (await res.json()) as { code?: string; availability?: Record<string, Availability> };
+    throw new AccountError(code === 'unpaid' ? 'checkout.error.unpaid' : 'checkout.error.stock', availability);
+  }
   if (res.status === 502) throw new AccountError('payment.error.provider');
   if (!res.ok) throw new AccountError('auth.error.generic');
   return (await res.json()) as T;

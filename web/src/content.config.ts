@@ -67,7 +67,7 @@ const products = defineCollection({
     }),
 });
 
-// Build-time stock snapshot; the inventory service will publish the same shape.
+// Opening stock, loaded into the Stock table once; the API counts from there.
 const availability = defineCollection({
   loader: file(`${SHOP_DIR}/availability.json`),
   schema: z.object({

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -44,6 +45,9 @@ class State:
 
 
 class Provider(Protocol):
+    # How long its page can be paid on.
+    page_minutes: int
+
     def start(self, order: dict[str, Any], payment: dict[str, Any], return_url: str) -> Started: ...
     def state(self, payment_id: str) -> State: ...
     def id_in(self, notice: Any) -> str | None:
@@ -67,6 +71,7 @@ def _send(request: urllib.request.Request) -> dict[str, Any]:
 class PawaPay:
     """Mobile money across Africa: https://docs.pawapay.io/v2/docs/payment_page"""
 
+    page_minutes = 15
     HOSTS = {"sandbox": "https://api.sandbox.pawapay.io", "live": "https://api.pawapay.io"}
     STATES = {"COMPLETED": "paid", "FAILED": "failed"}
     REASONS = {"PAYER_LIMIT_REACHED": "limit", "INSUFFICIENT_BALANCE": "balance", "PAYMENT_NOT_APPROVED": "declined"}
@@ -115,6 +120,8 @@ class Stripe:
     """Cards, and the wallets on top of them, through Stripe Checkout: https://docs.stripe.com/payments/checkout"""
 
     HOST = "https://api.stripe.com"
+    # The shortest Stripe allows is 30, counted from when it gets the request.
+    page_minutes = 31
     # Stripe counts in the smallest unit, which is not a hundredth for these.
     # https://docs.stripe.com/currencies
     WHOLE = frozenset("BIF CLP DJF GNF JPY KMF KRW MGA PYG RWF UGX VND VUV XAF XOF XPF".split())
@@ -145,6 +152,7 @@ class Stripe:
             "line_items[0][price_data][unit_amount]": str(round(float(payment["amount"]) * self._units(currency))),
             "line_items[0][price_data][product_data][name]": f"Order {order['orderId'][-12:].upper()}",
             "client_reference_id": order["orderId"],
+            "expires_at": str(int(time.time()) + self.page_minutes * 60),
             "success_url": return_url,
             "cancel_url": return_url,
         })
