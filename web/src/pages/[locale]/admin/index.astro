@@ -1,0 +1,21 @@
+---
+// The shop's own orders. One static page: who may see them, and which there
+// are, comes from the order API, so nothing here is worth finding.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminOrders from '@/components/islands/AdminOrders';
+import { iconBodies } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+import { paymentMethods } from '@/lib/payments';
+import { getReorderFacts } from '@/lib/reorder';
+import { returnSteps } from '@/lib/returns';
+import { orderStatuses } from '@/lib/site-data';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const icons = iconBodies([...orderStatuses, ...returnSteps, ...paymentMethods].map((x) => x.icon));
+const facts = await getReorderFacts();
+---
+
+<BaseLayout title={t('admin.orders')} noindex header="shop">
+  <AdminOrders client:only="preact" locale={locale} icons={icons} facts={facts} />
+</BaseLayout>

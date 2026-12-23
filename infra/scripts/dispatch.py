@@ -1,4 +1,4 @@
-"""Send an order out with a courier, until the shop has its own admin pages.
+"""Send an order out with a courier, as the shop's own pages do (functions/admin.py).
 
 Usage (from the repo root):
     pnpm dispatch -- --table <OrdersTableName output> --order A1B2C3D4

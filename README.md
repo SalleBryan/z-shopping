@@ -67,8 +67,9 @@ To add a shop, with no change to the code:
    `shipping.json`, `payments.json`, `returns.json` and `merchandising.json`.
    Prices are whole units of the shop's currency. Only departments with products are shown, and a shop that
    sells just its own label has no brands page.
-4. Set `persona.json`, the shopper used to review pages on the dev server
-   (`?as=shopper`, `?as=new` or `?as=guest`).
+4. Set `persona.json`, the invented people used to review pages on the dev
+   server (`?as=shopper`, `?as=new`, `?as=guest`, and `?as=owner` or
+   `?as=opening` for the shop's own pages).
 5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
    Astro keeps its work in progress in `web/.astro/`, so building or checking
    one shop breaks a dev server running for another until it restarts.
@@ -234,6 +235,33 @@ shop's currency, with what was paid in the currency it was paid in. Fill in
 (registration and tax numbers, each with a `label` and a `value`). It shows no
 VAT, so it does not replace a tax invoice where the law asks for one.
 
+## The shop's own pages
+
+The people who run the shop work from `/<language>/admin/`, made for a phone
+first. Every plan has it. So far it holds the orders, in five lists: to send,
+on the way, returns, not paid and finished. An order opens on what to do next:
+pack it, send it with a courier or a carrier, mark it as arrived, answer a
+return, or cancel it. It also gives the customer's phone, address and payment,
+and writes the message the order calls for, in their language, ready to send on
+WhatsApp. An order is found by its number, name or phone.
+
+- **Who gets in.** Only accounts in the `admin` group, which the order API
+  checks on every request (`infra/functions/admin.py`). Have the person create
+  an account in the shop, then add it, and have them sign in again:
+  `aws cognito-idp admin-add-user-to-group --user-pool-id <UserPoolId>
+  --username <email> --group-name admin`. `admin-remove-user-from-group` takes
+  it back, at the latest an hour later.
+- **Proof.** Staff never see a customer's handover code. Marking a parcel as
+  arrived without it is possible, and the order then says it was the shop's word.
+- **Money.** None moves by itself. A paid order can only be cancelled once you
+  confirm you gave the money back, on the provider's site.
+- **Stock.** Cancelled pieces go back on sale, unless they are missing or damaged.
+- **Two people at once.** A step already taken by someone else is refused, and
+  the order shows where it is now. The logs keep which account did what.
+
+`web/src/data/admin.json` holds the lists and the reasons to cancel, each with
+what the customer reads. The commands below do the same from a computer.
+
 ## Stock
 
 A shop's `availability.json` is its opening stock: units per colour and size.
@@ -257,7 +285,7 @@ delivery have no time limit, and neither has any order while no payment
 provider is on. An account can have at most `holds.unpaidOrders` orders not
 paid yet, so nobody can empty the shop without paying.
 
-Until the shop has its own admin pages, change the numbers with `pnpm stock`:
+Until this is on the shop's own pages, change the numbers with `pnpm stock`:
 `pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
 (or `--set 12`, or `--stop` to stop counting it).
 
@@ -271,7 +299,7 @@ it is paid on delivery, then tells the courier the code. Typing it marks the
 order delivered and, for cash, records when it was collected
 (`infra/functions/handover.py`).
 
-Until the shop has its own admin pages, send an order out with
+Send an order out from the shop's own pages, or with
 `pnpm dispatch -- --table <OrdersTableName> --order A1B2C3D4`, which prints the
 courier's link. Running it again gives a new link and a new code, and the first
 ones stop working. This is for the shop's own couriers: a parcel sent with a
@@ -280,8 +308,8 @@ postal carrier has no code.
 `handover` in `shop.json` sets the length of the code (`digits`), how many are
 tried before the link locks (`tries`) and how long the link works (`days`).
 
-With `pnpm dev`, open `/__dev/send` to send out an order placed in that browser
-and try both sides.
+With `pnpm dev`, open `/en/admin/?as=owner` to try both sides, or `/__dev/send`
+to send out an order placed in that browser.
 
 ## Order messages
 
@@ -292,7 +320,8 @@ and never contain the handover code.
 An order is late from noon, where it is going, on the day after the last
 working day promised. Its page then says so, on every plan.
 
-**By hand, on every plan.** `pnpm message -- --table <OrdersTableName> --order
+**By hand, on every plan.** The shop's own pages write the text for you, and
+`pnpm message -- --table <OrdersTableName> --order
 A1B2C3D4` prints the text the order calls for, in the customer's language, and
 a link that opens WhatsApp with it (`--event late` for the late one).
 
@@ -342,7 +371,7 @@ told apart yet.
 - The site and the order API apply the same rules, and are tested with the same
   examples (`web/src/lib/returns.cases.json`).
 
-No money moves by itself. Until the shop has its own admin pages, answer with
+No money moves by itself. Answer from the shop's own pages, or with
 `pnpm returns -- --table <OrdersTableName>`, which lists the open returns and
 the day each refund is due. To answer one, add `--stock <StockTableName>`,
 `--order A1B2C3D4` and one of `--accept "How to send it back"`, `--received`,

@@ -151,7 +151,7 @@ export interface DashboardProps {
 
 export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, labels, languages, localCode }: DashboardProps) {
   const i18n = createI18n(locale);
-  const { t, l, href, country, cents, date } = i18n;
+  const { t, l, href, country, cents, date, ago } = i18n;
   const cartCount = useStore($cartCount);
   const favoriteCount = useStore($favoriteCount);
   const [api, setApi] = useState<AccountBackend | null>();
@@ -280,13 +280,6 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
     };
   });
   const shopCountry = account.country ?? pageCountry();
-  const ago = (iso: string) => {
-    const mins = Math.round((Date.parse(iso) - Date.now()) / 60_000);
-    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-    if (Math.abs(mins) < 60) return rtf.format(mins, 'minute');
-    if (Math.abs(mins) < 1440) return rtf.format(Math.round(mins / 60), 'hour');
-    return rtf.format(Math.round(mins / 1440), 'day');
-  };
   const viewed = history.filter((v) => pieces[v.id]);
   const selectedEntry = selected ? history.find((v) => v.id === selected) : undefined;
 
@@ -364,6 +357,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
             <RoundButton icon="favorite-outline-rounded" label={t('account.quick.favorites')} href={href('/favorites/')} badge={favoriteCount} />
             <RoundButton icon="receipt-long-outline-rounded" label={t('account.quick.orders')} onClick={() => document.getElementById('orders-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
             <RoundButton icon="storefront-outline-rounded" label={t('account.quick.shop')} href={href('/')} />
+            {account.staff && <RoundButton icon="inbox-outline-rounded" label={t('account.quick.manage')} href={href('/admin/')} />}
           </div>
 
           <ul class="flex flex-wrap justify-center gap-2" aria-label={t('account.tags')}>

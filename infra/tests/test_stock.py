@@ -20,6 +20,10 @@ from test_orders import RULES, body, event, line, lookup
 METHODS = [{"id": "card", "provider": "stripe"}, {"id": "cash", "areas": ["near"]}]
 
 
+# As in backend_stack.py.
+INDEXES = [("holds", "hold", "holdUntil", "KEYS_ONLY"), ("status", "status", "createdAt", "ALL"), ("returns", "returnsOpen", "returnsSince", "ALL")]
+
+
 class Provider:
     page_minutes = 31
 
@@ -86,11 +90,11 @@ def shop(monkeypatch):
         resource.create_table(
             TableName="orders", BillingMode="PAY_PER_REQUEST",
             KeySchema=[{"AttributeName": "userId", "KeyType": "HASH"}, {"AttributeName": "orderId", "KeyType": "RANGE"}],
-            AttributeDefinitions=[{"AttributeName": n} | text for n in ("userId", "orderId", "hold", "holdUntil")],
+            AttributeDefinitions=[{"AttributeName": n} | text for n in ("userId", "orderId", *(k for index in INDEXES for k in index[1:3]))],
             GlobalSecondaryIndexes=[{
-                "IndexName": "holds", "Projection": {"ProjectionType": "KEYS_ONLY"},
-                "KeySchema": [{"AttributeName": "hold", "KeyType": "HASH"}, {"AttributeName": "holdUntil", "KeyType": "RANGE"}],
-            }],
+                "IndexName": name, "Projection": {"ProjectionType": projection},
+                "KeySchema": [{"AttributeName": key, "KeyType": "HASH"}, {"AttributeName": by, "KeyType": "RANGE"}],
+            } for name, key, by, projection in INDEXES],
         )
         resource.create_table(
             TableName="stock", BillingMode="PAY_PER_REQUEST",

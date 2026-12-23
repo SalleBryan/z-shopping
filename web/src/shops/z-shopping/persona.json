@@ -260,5 +260,332 @@
       "firstMinutesAgo": 12960,
       "count": 3
     }
+  ],
+  "customers": [
+    {
+      "email": "camille.preview@example.test",
+      "locale": "fr",
+      "address": {
+        "name": "Camille Rousseau",
+        "line1": "8 quai des Chartrons",
+        "city": "Bordeaux",
+        "postalCode": "33000",
+        "country": "FR",
+        "phone": "+33639980142"
+      },
+      "orders": [
+        {
+          "code": "7f3a9c21d4e5",
+          "daysAgo": 9,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID"
+          ],
+          "items": [
+            {
+              "id": "plaid-overshirt",
+              "size": "L",
+              "color": "black-white",
+              "quantity": 1
+            },
+            {
+              "id": "tipped-johnny-collar-polo",
+              "size": "M",
+              "color": "cream",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "code": "51c0d7e2a9b4",
+          "daysAgo": 16,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID",
+            "PACKED",
+            "SHIPPED",
+            "DELIVERED"
+          ],
+          "items": [
+            {
+              "id": "textured-knit-polo",
+              "size": "M",
+              "color": "burgundy",
+              "quantity": 1
+            },
+            {
+              "id": "woven-rope-tote",
+              "size": "one-size",
+              "color": "cream",
+              "quantity": 1
+            }
+          ],
+          "returns": [
+            {
+              "outcome": "exchange",
+              "items": [
+                {
+                  "productId": "textured-knit-polo",
+                  "size": "M",
+                  "color": "burgundy",
+                  "quantity": 1,
+                  "reason": "too_small",
+                  "to": {
+                    "color": "burgundy",
+                    "size": "L"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "status": "REQUESTED"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "noah.preview@example.test",
+      "locale": "en",
+      "address": {
+        "name": "Noah Whitfield",
+        "line1": "14 Marlowe Road",
+        "city": "Leeds",
+        "postalCode": "LS2 9JT",
+        "country": "GB",
+        "phone": "+447700900461"
+      },
+      "orders": [
+        {
+          "code": "c4e81b07f2a6",
+          "daysAgo": 1,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID"
+          ],
+          "items": [
+            {
+              "id": "jordan-4-sail",
+              "size": "43",
+              "color": "sail",
+              "quantity": 1
+            }
+          ],
+          "updates": {
+            "channel": "whatsapp",
+            "phone": "+447700900461"
+          }
+        },
+        {
+          "code": "9a2f64d8b1c3",
+          "daysAgo": 19,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID",
+            "PACKED",
+            "SHIPPED"
+          ],
+          "items": [
+            {
+              "id": "air-force-1-07-white",
+              "size": "42",
+              "color": "white",
+              "quantity": 1
+            }
+          ],
+          "tracking": {
+            "carrier": "Colissimo",
+            "number": "6A98765432101",
+            "url": "https://www.laposte.fr/outils/suivre-vos-envois"
+          }
+        },
+        {
+          "code": "e83b5a1c7d09",
+          "daysAgo": 20,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID",
+            "PACKED",
+            "SHIPPED",
+            "DELIVERED"
+          ],
+          "items": [
+            {
+              "id": "adidas-campus-00s",
+              "size": "43",
+              "color": "grey-white",
+              "quantity": 1
+            }
+          ],
+          "returns": [
+            {
+              "outcome": "refund",
+              "items": [
+                {
+                  "productId": "adidas-campus-00s",
+                  "size": "43",
+                  "color": "grey-white",
+                  "quantity": 1,
+                  "reason": "damaged"
+                }
+              ],
+              "steps": [
+                {
+                  "status": "REQUESTED"
+                },
+                {
+                  "status": "ACCEPTED",
+                  "note": "Leave it with the reception of your building. Our courier collects it on Thursday."
+                },
+                {
+                  "status": "RECEIVED"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "brice.preview@example.test",
+      "locale": "fr",
+      "address": {
+        "name": "Brice Etoundi",
+        "line1": "Rue Njo-Njo",
+        "city": "Douala",
+        "district": "Bonapriso",
+        "landmark": "Carrefour Kayo Élie",
+        "country": "CM",
+        "phone": "+237671234568"
+      },
+      "orders": [
+        {
+          "code": "2d9b70e4c8f1",
+          "daysAgo": 0.3,
+          "steps": [
+            "PENDING_PAYMENT",
+            "CONFIRMED"
+          ],
+          "items": [
+            {
+              "id": "puma-suede-xl-black-white",
+              "size": "42",
+              "color": "black-white",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "code": "b6f012a9e3d7",
+          "daysAgo": 2,
+          "steps": [
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "PACKED"
+          ],
+          "items": [
+            {
+              "id": "check-tailored-trousers",
+              "size": "M",
+              "color": "grey-check",
+              "quantity": 1
+            },
+            {
+              "id": "m-logo-cap",
+              "size": "one-size",
+              "color": "black",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "code": "d17e4c9a60b2",
+          "daysAgo": 3,
+          "steps": [
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "SHIPPED"
+          ],
+          "items": [
+            {
+              "id": "signature-horseshoe-chain-bag",
+              "size": "one-size",
+              "color": "tan",
+              "quantity": 1
+            }
+          ],
+          "handover": {
+            "link": "preview-courier",
+            "code": "4821"
+          }
+        }
+      ]
+    },
+    {
+      "email": "ines.preview@example.test",
+      "locale": "fr",
+      "address": {
+        "name": "Inès Moreau",
+        "line1": "31 rue Paul Bert",
+        "city": "Lyon",
+        "postalCode": "69003",
+        "country": "FR"
+      },
+      "orders": [
+        {
+          "code": "a05c3e8f71d2",
+          "daysAgo": 0.01,
+          "steps": [
+            "PENDING_PAYMENT"
+          ],
+          "items": [
+            {
+              "id": "quilted-denim-chain-bag",
+              "size": "one-size",
+              "color": "denim-blue",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "code": "f48d216b0ce7",
+          "daysAgo": 11,
+          "steps": [
+            "PENDING_PAYMENT",
+            "PAID",
+            "PACKED",
+            "SHIPPED",
+            "DELIVERED"
+          ],
+          "items": [
+            {
+              "id": "striped-knit-sweater",
+              "size": "S",
+              "color": "multi",
+              "quantity": 1
+            }
+          ]
+        },
+        {
+          "code": "36be9f70a1c5",
+          "daysAgo": 13,
+          "steps": [
+            "PENDING_PAYMENT",
+            "CANCELLED"
+          ],
+          "items": [
+            {
+              "id": "denim-platform-slide",
+              "size": "39",
+              "color": "powder-blue",
+              "quantity": 1
+            }
+          ],
+          "cancelledBecause": "unpaid"
+        }
+      ]
+    }
   ]
 }

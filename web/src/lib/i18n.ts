@@ -96,6 +96,13 @@ export function createI18n(requested: Locale) {
     centsShort: (amount: number) => shownCompact.format(convertAmount(amount / 100, shown)),
     date: (iso: string, withTime = false) =>
       new Intl.DateTimeFormat(intl, { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(new Date(iso)),
+    /** How long ago, or until when: "2 days ago". */
+    ago: (iso: string) => {
+      const mins = Math.round((Date.parse(iso) - Date.now()) / 60_000);
+      const relative = new Intl.RelativeTimeFormat(intl, { numeric: 'auto' });
+      if (Math.abs(mins) < 60) return relative.format(mins, 'minute');
+      return Math.abs(mins) < 1440 ? relative.format(Math.round(mins / 60), 'hour') : relative.format(Math.round(mins / 1440), 'day');
+    },
     /** Letter and number sizes stay as they are; word sizes such as "one-size" are translated. */
     size: (id: string) => lookup(`size.${id}`) ?? id,
     /** The same, said in full: "Size M", but just "One size". */

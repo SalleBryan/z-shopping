@@ -21,6 +21,7 @@ import { Hub } from 'aws-amplify/utils';
 import type { Availability } from '@/lib/inventory';
 import { backend } from '@/lib/backend';
 import { LOCALES } from '@/lib/i18n';
+import { STAFF, type AdminBackend } from '@/lib/admin';
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { isAddress } from '@/lib/address';
 
@@ -119,12 +120,13 @@ async function current(): Promise<Account | null> {
   } catch {
     return null;
   }
-  const attrs = await fetchUserAttributes();
+  const [attrs, session] = await Promise.all([fetchUserAttributes(), fetchAuthSession()]);
+  const groups = session.tokens?.accessToken?.payload['cognito:groups'];
   // Instagram shares no email, so its accounts carry a placeholder on the
   // reserved .invalid domain (see infra/functions/instagram_oidc.py): never show it.
   const email = attrs.email && !attrs.email.endsWith('.invalid') ? attrs.email : '';
   const country = attrs['custom:country'];
-  return { email, name: attrs.name ?? '', address: parseAddress(attrs.address), ...(country ? { country } : {}) };
+  return { email, name: attrs.name ?? '', address: parseAddress(attrs.address), ...(country ? { country } : {}), ...(Array.isArray(groups) && groups.includes(STAFF) ? { staff: true } : {}) };
 }
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -134,11 +136,12 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...init.headers },
   });
+  if (res.status === 403) throw new AccountError('admin.error.staff');
   if (res.status === 404) throw new AccountError('order.error.not-found');
   if (res.status === 400) throw new AccountError('checkout.error.rejected');
   if (res.status === 409) {
     const { code, availability } = (await res.json()) as { code?: string; availability?: Record<string, Availability> };
-    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed' };
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed', changed: 'admin.error.changed' };
     throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');
@@ -200,6 +203,16 @@ const impl: AccountBackend = {
   setUpdates: (id, updates) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/updates`, { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
   askReturn: (id, wanted) => aboutReturn(id, wanted),
   cancelReturn: (id, returnId) => aboutReturn(id, { cancel: returnId }),
+};
+
+export const admin: AdminBackend = {
+  list: (view, after) => api(`/admin/orders?${new URLSearchParams({ view, ...(after ? { after } : {}) })}`),
+  search: (asked) => api(`/admin/orders?${new URLSearchParams({ q: asked })}`),
+  act: ({ orderId, userId }, action) =>
+    api<Awaited<ReturnType<AdminBackend['act']>>>(`/admin/orders/${encodeURIComponent(orderId)}`, { method: 'POST', body: JSON.stringify({ customer: userId, ...action }) }).catch((e) => {
+      const words: Record<string, string> = { 'checkout.error.rejected': 'admin.error.rejected', 'order.error.not-found': 'admin.error.changed' };
+      throw e instanceof AccountError && words[e.key] ? new AccountError(words[e.key]!) : e;
+    }),
 };
 
 export default impl;

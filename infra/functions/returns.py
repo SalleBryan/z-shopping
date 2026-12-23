@@ -6,9 +6,9 @@ What an exchange needs is set aside at once, in the same transaction, so it
 cannot be sold meanwhile. The customer can call a return off until the shop has
 the pieces.
 
-Returns are kept on the order, oldest first. The shop moves them on with
-`pnpm returns` (scripts/returns.py) until it has admin pages. Nothing here
-moves money: the shop gives it back, then records that it did.
+Returns are kept on the order, oldest first. The shop moves them on from its
+admin pages (admin.py), or with `pnpm returns` (scripts/returns.py). Nothing
+here moves money: the shop gives it back, then records that it did.
 """
 
 from __future__ import annotations
@@ -22,6 +22,11 @@ import boto3
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from return_rules import country_of, is_open, is_ours, key_of, left_to_return, note_length, reasons, refund_of, shop_terms, steps, terms
 from stock import Changed, OutOfStock, give_back, reserve
+
+
+# The sparse index only holds orders with a return still under way.
+INDEX = "returns"
+OPEN = "open"
 
 
 class NotAllowed(Exception):
@@ -97,13 +102,15 @@ def check_return(order: dict[str, Any], body: dict[str, Any], lookup: Any, now: 
 def _write(order: dict[str, Any], returns: list[dict[str, Any]]) -> dict[str, Any]:
     """The change that saves an order's returns, unless anything about them moved since it was read."""
     before = order.get("returns")
+    waiting = [r["history"][-1]["at"] for r in returns if steps()[r["status"]]["next"]]
     return {
         "TableName": os.environ["ORDERS_TABLE"],
         "Key": {"userId": order["userId"], "orderId": order["orderId"]},
-        "UpdateExpression": "SET #returns = :returns",
+        "UpdateExpression": "SET #returns = :returns" + (", #open = :open, #since = :since" if waiting else " REMOVE #open, #since"),
         "ConditionExpression": "#status = :delivered AND " + ("attribute_not_exists(#returns)" if before is None else "#returns = :before"),
-        "ExpressionAttributeNames": {"#returns": "returns", "#status": "status"},
-        "ExpressionAttributeValues": {":returns": returns, ":delivered": "DELIVERED"} | ({} if before is None else {":before": before}),
+        "ExpressionAttributeNames": {"#returns": "returns", "#status": "status", "#open": "returnsOpen", "#since": "returnsSince"},
+        "ExpressionAttributeValues": {":returns": returns, ":delivered": "DELIVERED"}
+        | ({} if before is None else {":before": before}) | ({":open": OPEN, ":since": min(waiting)} if waiting else {}),
     }
 
 

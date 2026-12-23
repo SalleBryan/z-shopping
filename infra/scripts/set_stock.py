@@ -1,4 +1,4 @@
-"""Set or add to what is left of one colour and size, until the shop has its own admin pages.
+"""Set or add to what is left of one colour and size, until this is on the shop's own pages.
 
 Usage (from the repo root):
     pnpm stock -- --table <StockTableName output> --product jordan-11-cool-grey --color cool-grey --size 44 --add 5

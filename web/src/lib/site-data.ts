@@ -22,4 +22,7 @@ export function orderSteps(history: { status: string }[] = []): OrderStatus[] {
   return [...steps.values()].sort((a, b) => a.step - b.step);
 }
 
+/** Short, readable order number: the start of the id's random part. */
+export const orderNumber = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
+
 export const statusById = (id: string) => orderStatuses.find((s) => s.id === id);

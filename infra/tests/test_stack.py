@@ -104,6 +104,8 @@ def test_who_can_change_what(template):
         ("handover.handler", "Orders"): {"dynamodb:UpdateItem"},
         ("returns.handler", "Orders"): {"dynamodb:UpdateItem"},
         ("returns.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("admin.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
+        ("admin.handler", "Stock"): {"dynamodb:UpdateItem"},
     }
 
 
@@ -123,9 +125,20 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 4)
+    template.resource_count_is("AWS::Lambda::LayerVersion", 5)
     for handler in ("orders.handler", "payments.handler"):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * 3})
+
+
+def test_the_shops_pages_need_a_signed_in_account(template):
+    # Being signed in is not enough; the function checks the group (test_admin.py).
+    for route in ("GET /admin/orders", "POST /admin/orders/{orderId}"):
+        template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
+    template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
+        Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
+        Match.object_like({"IndexName": "returns", "Projection": {"ProjectionType": "ALL"}}),
+    ])})
 
 
 def test_returns_need_a_signed_in_customer(template):

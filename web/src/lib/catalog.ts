@@ -10,6 +10,7 @@ import { returnSteps, shopReturns } from '@/lib/returns';
 import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
+import admin from '@/data/admin.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -86,6 +87,14 @@ const siteDataSchemas = {
     // What the shop did to a return; the customer's own steps are not told to them.
     returns: z.partialRecord(z.enum(returnSteps.map((s) => s.id)), localized),
   }),
+  admin: z.strictObject({
+    _comment: z.string(),
+    group: z.string(),
+    pageSize: z.number().int().min(1).max(100),
+    searchDepth: z.number().int().positive(),
+    views: z.array(z.strictObject({ id: slug, statuses: z.array(z.enum(orderStatuses.map((s) => s.id))), returns: z.boolean().optional(), first: z.enum(['oldest', 'newest']), count: z.boolean(), label: localized })).min(1),
+    cancelReasons: z.array(z.strictObject({ id: slug, when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), resell: z.boolean().optional(), label: localized, told: localized })).min(1),
+  }),
   returns: z.strictObject({
     _comment: z.string(),
     days: z.number().int().positive(),
@@ -153,6 +162,7 @@ function validate(): Promise<void> {
       ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],
+      ['admin.json', siteDataSchemas.admin, admin],
       ['returns.json', siteDataSchemas.returns, shopReturns],
       ['return-steps.json', siteDataSchemas.returnSteps, returnRules],
       ['return-rights.json', siteDataSchemas.returnRights, returnRights],
@@ -214,6 +224,7 @@ function validate(): Promise<void> {
       ['payment-methods', paymentMethods],
       ['order-statuses', orderStatuses],
       ['messages', messages],
+      ['admin', admin],
       ['return-steps', returnRules],
     ];
     for (const [name, data] of sources)
