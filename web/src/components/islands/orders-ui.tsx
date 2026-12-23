@@ -59,6 +59,13 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
   );
 }
 
+/** What an order's status means for this order. */
+export function statusNote(order: Order, { t, l }: I18n): string {
+  if (order.status === 'CANCELLED' && order.cancelledBecause === 'unpaid') return t('order.unpaid');
+  const note = statusById(order.status)?.note;
+  return note ? l(note) : '';
+}
+
 /** The steps from order-statuses.json in order, with the reached ones filled. */
 export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
   const { l, date } = i18n;
@@ -70,7 +77,7 @@ export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18
         <SvgIcon body={icons[current.icon]} class="size-6 shrink-0" />
         <span class="flex flex-col">
           <span class="text-title-m font-medium">{l(current.label)}</span>
-          <span class="text-body-m">{l(current.note)}</span>
+          <span class="text-body-m">{statusNote(order, i18n)}</span>
         </span>
       </div>
     );

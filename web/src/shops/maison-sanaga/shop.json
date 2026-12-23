@@ -16,5 +16,6 @@
     { "id": "en", "intl": "en-CM" }
   ],
   "maxQuantityPerLine": 10,
-  "lowStockThreshold": 3
+  "lowStockThreshold": 3,
+  "holds": { "minutes": 60, "unpaidOrders": 5 }
 }

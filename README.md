@@ -43,7 +43,8 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:test` | Run the Python tests (uv installs the Python dependencies) |
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
-| `pnpm seed -- --table <ProductsTableName>` | Load the catalogue into DynamoDB (`--shop <shop>` for another one) |
+| `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
+| `pnpm stock -- ...` | Change how many are left of one colour and size (see "Stock") |
 
 ## Shops
 
@@ -218,19 +219,37 @@ on, an order is saved as awaiting payment.
 
 ## Stock
 
-`availability.json` in the shop's folder is a snapshot of units left per colour and
-size. Products or variants that are not listed count as available. Sold-out
-sizes are disabled, low stock shows "only N left" (the threshold is in
-`shop.json`), and the cart and checkout block lines that cannot be
-fulfilled. Setting `PUBLIC_LIVE_STOCK=true` makes the islands refresh stock
-from `GET /availability?ids=` once the inventory service provides it.
+A shop's `availability.json` is its opening stock: units per colour and size.
+`pnpm seed` with `--stock-table` loads it once into the Stock table, which
+counts from there; loading again never resets a product already counted. A
+product or variant that is not listed is not counted, and always available.
+
+Placing an order takes its pieces in the same database transaction that saves
+it, so the last pair is sold once. The order API answers a shopper who came
+second with what is left, and the bag shows it. Pages are built with the
+opening stock and ask `GET /availability?ids=` for the live numbers: product
+pages, cards, search, bag, checkout and "buy again". "Only N left" shows from
+`lowStockThreshold` in `shop.json`.
+
+An order to be paid online keeps its pieces for `holds.minutes` (`shop.json`),
+or until its payment page has closed if that is later. Every five minutes
+`infra/functions/holds.py` asks the provider one last time about each order
+whose time is up, then cancels the unpaid ones and puts their pieces back on
+sale; one whose payment is still being decided is left alone. Orders paid on
+delivery have no time limit, and neither has any order while no payment
+provider is on. An account can have at most `holds.unpaidOrders` orders not
+paid yet, so nobody can empty the shop without paying.
+
+Until the shop has its own admin pages, change the numbers with `pnpm stock`:
+`pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
+(or `--set 12`, or `--stop` to stop counting it).
 
 ## Deploying
 
 1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
    passing your Amplify domain as `siteOrigins` so the API accepts calls from
-   it. Note the outputs (API URL, region, user pool ids, products table), then
-   run `pnpm seed`.
+   it. Note the outputs (API URL, region, user pool ids, products and stock
+   tables), then run `pnpm seed` with both tables.
 2. **Site:** in the Amplify console, connect this GitHub repository. Amplify
    reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Add the
    four `PUBLIC_*` settings above as environment variables. Turn on
@@ -263,6 +282,30 @@ Brand marks come from Simple Icons where the brand has one, or are monograms
 on the brand's shape and colour (`brands.json` in the shop's folder). Brand names and
 logos are trademarks of their owners and are shown only to identify the
 brands sold.
+
+The logo files in `web/src/shops/z-shopping/public/brands/` come from Wikimedia
+Commons, where each is marked public domain (a text logo below the threshold
+of originality) or CC0. Fetched 2026-12-03.
+
+| File | Brand | Commons file | Licence |
+| --- | --- | --- | --- |
+| hermes.webp | Hermès | File:Hermes Logo.png | CC0 (cropped to a square around the logo) |
+| hugo.svg | Hugo (Hugo Boss) | File:Hugo logo 2021.svg | Public domain |
+| gucci.svg | Gucci | File:Gucci logo.svg | Public domain |
+| prada.svg | Prada | File:Prada-Logo.svg | Public domain |
+| givenchy.svg | Givenchy | File:Givenchy - logo (France, 2003).svg | Public domain |
+| balenciaga.svg | Balenciaga | File:Balenciaga Logo.svg | Public domain |
+| amiri.svg | Amiri | File:AMIRI logo.svg | Public domain |
+| timberland.svg | Timberland | File:Timberland wordmark.svg | Public domain |
+| longchamp.svg | Longchamp | File:Longchamp logo.svg | Public domain |
+| coach.svg | Coach | File:Coach New Logo.svg | Public domain |
+| michael-kors.svg | Michael Kors | File:Michael Kors Logo.svg | Public domain (viewBox added so it scales) |
+| louis-vuitton.svg | Louis Vuitton | File:Louis Vuitton SVG Monogram Logo.svg | Public domain |
+| hublot.svg | Hublot | File:Hublot logo.svg | Public domain |
+| richard-mille.svg | Richard Mille | File:Richard Mille Logo.svg | Public domain (viewBox added) |
+| vans.svg | Vans | File:Vans-logo.svg | Public domain (viewBox added) |
+| lacoste.svg | Lacoste | File:Lacoste wordmark 1984.svg | Public domain |
+| casio.svg | Casio | File:Casio logo.svg | Public domain |
 
 The product photos and brand names came from the original class project.
 Before going public, replace them with your own or properly licensed photos,

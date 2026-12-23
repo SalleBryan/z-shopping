@@ -31,6 +31,8 @@ const siteDataSchemas = {
     locales: z.array(z.strictObject({ id: z.enum(locales.map((l) => l.id)), intl: z.string() })).min(1),
     maxQuantityPerLine: z.number().int().positive(),
     lowStockThreshold: z.number().int().nonnegative(),
+    // Longer than the slowest payment page (31 minutes, infra/functions/payment_providers.py).
+    holds: z.strictObject({ minutes: z.number().int().min(35), unpaidOrders: z.number().int().positive() }),
     loyaltyTiers: z.array(z.object({ id: z.string(), label: localized, minSpend: z.number().nonnegative() })).min(1).optional(),
   }),
   shipping: z.strictObject({

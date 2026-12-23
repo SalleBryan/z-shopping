@@ -13,9 +13,10 @@ import { pageCountry } from '@/lib/market';
 import { paymentMethod, waysToPay } from '@/lib/payments';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
-import { lineProblem, useStock } from './CartView';
+import { lineProblem } from './CartView';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { useStock } from './use-stock';
 import { PaymentOptions } from './PaymentOptions';
 import { Button, ChoiceCard, LocalPreviewNotice, Notice, Spinner } from './ui';
 
@@ -36,7 +37,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
-  const stock = useStock(availability, lines.map((x) => x.id));
+  const [stock, putStock] = useStock(availability, lines.map((x) => x.id));
   const [api, setApi] = useState<AccountBackend | null>();
   const [account, setAccount] = useState<Account | null>();
   const [address, setAddress] = useState<Address>(emptyAddress());
@@ -191,6 +192,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         location.assign(page ?? href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
       }, 700);
     } catch (err) {
+      if (err instanceof AccountError && err.stock) putStock(err.stock);
       setError(t(err instanceof AccountError ? err.key : 'auth.error.generic'));
       setBusy(false);
       fail();

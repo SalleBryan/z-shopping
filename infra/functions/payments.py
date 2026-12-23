@@ -23,11 +23,12 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from common import BadRequest, error, logger, parse_json_body, response, user_id
+from holds import GRACE, longer
 from orders import ORDER_ID, choose_payment
 from payment_providers import PROVIDERS, ProviderError, configured, provider
 
-# A payment page is good for 15 minutes at pawaPay, and longer at Stripe.
-PAGE_LIFE = timedelta(minutes=14)
+# A page about to close is not given again: there would be no time to pay on it.
+TOO_LATE = timedelta(minutes=2)
 MAX_ATTEMPTS = 20
 
 
@@ -35,18 +36,19 @@ def _table():
     return boto3.resource("dynamodb").Table(os.environ["ORDERS_TABLE"])
 
 
-def _save(table, order: dict[str, Any], payment: dict[str, Any], status: str | None = None) -> dict[str, Any]:
-    """Keep the payment, moving the order on when it has a new status. Only an unpaid order changes."""
+def save(table, order: dict[str, Any], changes: dict[str, Any], status: str | None = None) -> dict[str, Any]:
+    """Change an unpaid order, moving it on when it has a new status. No other order changes."""
     now = datetime.now(UTC).isoformat()
-    changes = {"payment": payment}
     if status:
-        changes |= {"status": status, "history": [*order.get("history", []), {"status": status, "at": now}]}
+        changes = changes | {"status": status, "history": [*order.get("history", []), {"status": status, "at": now}]}
+    # Paid, or to be paid on delivery: its pieces are no longer held for a limited time.
+    dropped = ["hold", "holdUntil"] if status else []
     try:
         table.update_item(
             Key={"userId": order["userId"], "orderId": order["orderId"]},
-            UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in changes),
+            UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in changes) + (" REMOVE " + ", ".join(f"#{k}" for k in dropped) if dropped else ""),
             ConditionExpression="#status = :unpaid",
-            ExpressionAttributeNames={f"#{k}": k for k in {*changes, "status"}},
+            ExpressionAttributeNames={f"#{k}": k for k in {*changes, *dropped, "status"}},
             ExpressionAttributeValues={f":{k}": v for k, v in changes.items()} | {":unpaid": "PENDING_PAYMENT"},
         )
     except ClientError as exc:
@@ -54,7 +56,7 @@ def _save(table, order: dict[str, Any], payment: dict[str, Any], status: str | N
             raise
         # Someone else got there first (the notification and the shopper's return often race).
         return table.get_item(Key={"userId": order["userId"], "orderId": order["orderId"]}, ConsistentRead=True)["Item"]
-    return order | changes
+    return {k: v for k, v in order.items() if k not in dropped} | changes
 
 
 def _same_amount(state: Any, attempt: dict[str, Any]) -> bool:
@@ -91,8 +93,8 @@ def settle(table, order: dict[str, Any]) -> dict[str, Any]:
         return order
     if paid:
         way = {k: paid[k] for k in ("method", "provider", "country", "currency", "amount") if k in paid}
-        return _save(table, order, way | {"attempts": attempts}, "PAID")
-    return _save(table, order, payment | {"attempts": attempts})
+        return save(table, order, {"payment": way | {"attempts": attempts}}, "PAID")
+    return save(table, order, {"payment": payment | {"attempts": attempts}})
 
 
 def _return_url(event: dict[str, Any], order: dict[str, Any]) -> str:
@@ -115,21 +117,24 @@ def start(table, order: dict[str, Any], choice: Any, event: dict[str, Any]) -> d
 
     way = choose_payment(choice if choice is not None else kept, order)
     if "provider" not in way:
-        return {"order": _save(table, order, way | {"attempts": attempts}, "CONFIRMED")}
+        return {"order": save(table, order, {"payment": way | {"attempts": attempts}}, "CONFIRMED")}
 
-    fresh = [a for a in attempts if a["state"] == "open" and datetime.now(UTC) - datetime.fromisoformat(a["at"]) < PAGE_LIFE]
+    fresh = [a for a in attempts if a["state"] == "open" and datetime.now(UTC) + TOO_LATE < datetime.fromisoformat(a["until"])]
     same = next((a for a in reversed(fresh) if all(a.get(k) == way.get(k) for k in ("method", "country", "amount", "currency"))), None)
     if same:
         return {"order": order, "url": same["url"]}
     if len(attempts) >= MAX_ATTEMPTS:
         raise BadRequest("Too many attempts to pay for this order.")
 
-    page = provider(way["provider"]).start(order, way, _return_url(event, order))
-    attempt = way | {"id": page.id, "url": page.url, "at": datetime.now(UTC).isoformat(), "state": "open"}
+    company, now = provider(way["provider"]), datetime.now(UTC)
+    page = company.start(order, way, _return_url(event, order))
+    until = now + timedelta(minutes=company.page_minutes)
+    attempt = way | {"id": page.id, "url": page.url, "at": now.isoformat(), "until": until.isoformat(), "state": "open"}
     # Which order a payment is for, so a notification can find it. Kept in the
     # orders table under a key no customer id can have.
     table.put_item(Item={"userId": f"payment#{way['provider']}#{page.id}", "orderId": order["orderId"], "customer": order["userId"], "attempt": attempt})
-    order = _save(table, order, way | {"attempts": [*attempts, attempt]})
+    # Its pieces are kept while the page can be paid on.
+    order = save(table, order, {"payment": way | {"attempts": [*attempts, attempt]}} | longer(order, until + GRACE))
     return {"order": order, **({"url": page.url} if order["status"] == "PENDING_PAYMENT" else {})}
 
 

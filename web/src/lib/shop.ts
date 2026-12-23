@@ -34,6 +34,8 @@ export interface Shop {
   locales: { id: string; intl: string }[];
   maxQuantityPerLine: number;
   lowStockThreshold: number;
+  /** An order to be paid online keeps its pieces this many minutes; an account has at most this many orders not paid yet. */
+  holds: { minutes: number; unpaidOrders: number };
   loyaltyTiers?: LoyaltyTier[];
 }
 
