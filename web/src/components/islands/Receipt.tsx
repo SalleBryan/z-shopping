@@ -1,0 +1,162 @@
+// The document an order prints or saves as: a receipt once it is paid, an
+// order summary before that. It is on the page all along but only shows on
+// paper, where it takes the place of everything else (global.css, "Printing").
+// Sums are the ones kept with the order, in the shop's currency, and what was
+// paid in the currency it was paid in: never converted at today's rate.
+import { useEffect } from 'preact/hooks';
+import type { Order } from '@/lib/account';
+import { deliveryMethods } from '@/lib/delivery-areas';
+import type { I18n } from '@/lib/i18n';
+import { currencyDisplay } from '@/lib/market';
+import { paymentMethod } from '@/lib/payments';
+import { receiptOf, type Sum } from '@/lib/receipt';
+import type { ReorderFacts } from '@/lib/reorder';
+import { shop } from '@/lib/shop';
+import { addressText } from './address-form';
+import { orderNumber } from './orders-ui';
+
+const LABEL = 'text-[7.5pt] leading-[11pt] tracking-[0.16em] text-on-surface-variant uppercase';
+const NUMBER = 'pl-[5mm] text-right whitespace-nowrap lining-nums tabular-nums';
+
+export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I18n; facts: Record<string, ReorderFacts>; emblem: string }) {
+  const { t, l, intl, date, sizeLabel } = i18n;
+  const receipt = receiptOf(order);
+  const { state } = receipt;
+  const number = orderNumber(order.orderId);
+  const title = t(state === 'paid' ? 'receipt.title' : 'receipt.summary');
+  const sum = ({ amount, currency }: Sum) => new Intl.NumberFormat(intl, { style: 'currency', currency, currencyDisplay: currencyDisplay(currency) }).format(amount);
+  const cents = (value: number) => sum({ amount: value / 100, currency: order.currency });
+  const count = order.items.reduce((n, item) => n + item.quantity, 0);
+  const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
+  const way = receipt.method && paymentMethod(receipt.method);
+  const delivery = deliveryMethods.find((m) => m.id === order.shipping?.method);
+  const to = order.shipping?.address;
+  const seller = shop.business;
+  const site = new URL(shop.url).host;
+
+  // Browsers name the saved file after the page's title.
+  useEffect(() => {
+    const before = document.title;
+    const name = () => (document.title = `${shop.name} - ${title} ${number}`);
+    const restore = () => (document.title = before);
+    window.addEventListener('beforeprint', name);
+    window.addEventListener('afterprint', restore);
+    return () => {
+      window.removeEventListener('beforeprint', name);
+      window.removeEventListener('afterprint', restore);
+    };
+  }, [title, number]);
+
+  const details: [string, string][] = [
+    [t('receipt.order'), number],
+    [t('receipt.ordered'), date(order.createdAt)],
+    ...(receipt.paidAt ? [[t('receipt.paidOn'), date(receipt.paidAt)] as [string, string]] : []),
+    ...(way ? [[t('receipt.method'), l(way.label)] as [string, string]] : []),
+  ];
+
+  return (
+    <article class="receipt hidden text-[9.5pt] leading-[14pt] text-on-surface print:block" aria-label={title}>
+      <header class="flex items-center justify-between gap-[10mm] border-b border-brand pb-[7mm]">
+        <span class="flex items-center gap-[3.5mm]">
+          <span dangerouslySetInnerHTML={{ __html: emblem }} />
+          <span class="font-display text-[17pt] leading-none tracking-[0.22em] text-brand">{shop.wordmark ?? shop.name}</span>
+        </span>
+        <h1 class="font-display text-[25pt] leading-none">{title}</h1>
+      </header>
+
+      <dl class="grid grid-cols-4 gap-x-[6mm] gap-y-[3mm] py-[6mm]">
+        {details.map(([label, value]) => (
+          <div key={label}>
+            <dt class={LABEL}>{label}</dt>
+            <dd class="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div class="grid grid-cols-2 gap-[6mm] pb-[8mm]">
+        <section>
+          <h2 class={LABEL}>{t('receipt.seller')}</h2>
+          <p class="font-medium">{seller?.name ?? shop.name}</p>
+          {[...(seller?.address ?? []), seller?.phone, seller?.email, site].filter(Boolean).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {seller?.ids?.map((id) => (
+            <p key={id.value}>
+              {l(id.label)} {id.value}
+            </p>
+          ))}
+        </section>
+        {to && (
+          <section>
+            <h2 class={LABEL}>{t('receipt.customer')}</h2>
+            <p class="font-medium">{to.name}</p>
+            {[...addressText(to, i18n), ...(to.phone ? [to.phone] : [])].map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </section>
+        )}
+      </div>
+
+      <table class="w-full border-collapse">
+        <thead>
+          <tr class={`border-y border-outline-variant ${LABEL}`}>
+            <th scope="col" class="py-[2mm] text-left font-normal">{t('receipt.item')}</th>
+            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.quantity')}</th>
+            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.unit')}</th>
+            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.amount')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.items.map((item) => {
+            const f = facts[item.productId];
+            const color = f?.colors[item.color];
+            return (
+              <tr key={`${item.productId}|${item.color}|${item.size}`} class="break-inside-avoid border-b border-outline-variant/60 align-top">
+                <td class="py-[2.5mm]">
+                  <span class="block font-medium">{l(item.name)}</span>
+                  <span class="block text-[8.5pt] leading-[12pt] text-on-surface-variant">{[f?.brand, color && l(color), sizeLabel(item.size)].filter(Boolean).join(' · ')}</span>
+                </td>
+                <td class={`py-[2.5mm] ${NUMBER}`}>{item.quantity}</td>
+                <td class={`py-[2.5mm] ${NUMBER}`}>{cents(item.unitPriceCents)}</td>
+                <td class={`py-[2.5mm] ${NUMBER}`}>{cents(item.unitPriceCents * item.quantity)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <div class="ml-auto w-[84mm] max-w-full break-inside-avoid pt-[4mm]">
+        <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-y-[1.5mm]">
+          <dt>{t('order.subtotalItems', { count })}</dt>
+          <dd class={NUMBER}>{cents(itemsCents)}</dd>
+          {order.shippingCents !== undefined && (
+            <>
+              <dt>{delivery ? l(delivery.label) : t('checkout.shippingCost')}</dt>
+              <dd class={NUMBER}>{order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)}</dd>
+            </>
+          )}
+          <dt class="mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt]">{t('checkout.total')}</dt>
+          <dd class={`mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt] ${NUMBER}`}>{cents(order.totalCents)}</dd>
+          {state !== 'cancelled' && (
+            <>
+              <dt class="font-medium">{t(`receipt.state.${state}`)}</dt>
+              <dd class={`font-medium ${NUMBER}`}>{sum(receipt.sum)}</dd>
+            </>
+          )}
+        </dl>
+        {receipt.reference && (
+          <p class="pt-[2mm] text-[8pt] leading-[11pt] break-all text-on-surface-variant">
+            {t('receipt.reference')} <span class="inline-block">{receipt.reference}</span>
+          </p>
+        )}
+      </div>
+
+      {state !== 'paid' && <p class="break-inside-avoid pt-[8mm] font-medium">{t(`receipt.note.${state}`)}</p>}
+
+      <footer class="receipt-foot flex items-center justify-between gap-[6mm] border-t border-outline-variant pt-[2.5mm] text-[8pt] leading-[11pt] text-on-surface-variant">
+        <span>{t('receipt.questions', { number })}</span>
+        <span class="whitespace-nowrap">{seller?.email ?? site}</span>
+      </footer>
+    </article>
+  );
+}

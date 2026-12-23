@@ -1,0 +1,41 @@
+// What an order's printed document may say. It is a receipt only once the
+// money is in: online when the provider confirmed it, on delivery when the
+// parcel was handed over. Until then it is an order summary, so nobody can
+// pass an unpaid order off as proof of payment.
+import type { Order } from '@/lib/account';
+import { paymentMethod } from '@/lib/payments';
+import { statusById } from '@/lib/site-data';
+
+/** A sum in whole units of its currency. */
+export interface Sum {
+  amount: number;
+  currency: string;
+}
+
+export interface Receipt {
+  state: 'paid' | 'due' | 'unpaid' | 'cancelled';
+  /** What was paid, or is to be paid, in the money it is paid in. */
+  sum: Sum;
+  /** One of the ways to pay (payment-methods.json), once one is picked. */
+  method?: string;
+  /** When the money came in. */
+  paidAt?: string;
+  /** The payment company's own number for it. */
+  reference?: string;
+}
+
+export function receiptOf(order: Order): Receipt {
+  const { payment } = order;
+  const at = (status: string) => order.history?.findLast((h) => h.status === status)?.at;
+  const sum = payment ? { amount: Number(payment.amount), currency: payment.currency } : { amount: order.totalCents / 100, currency: order.currency };
+  const known = { sum, ...(payment ? { method: payment.method } : {}) };
+  const step = statusById(order.status)?.step ?? 0;
+
+  if (step < 0) return { state: 'cancelled', ...known };
+  if (step === 0) return { state: 'unpaid', ...known };
+  const onDelivery = payment ? !paymentMethod(payment.method)?.online : !at('PAID');
+  if (onDelivery && order.status !== 'DELIVERED') return { state: 'due', ...known };
+  const paidAt = onDelivery ? (payment?.paidAt ?? at('DELIVERED')) : at('PAID');
+  const reference = onDelivery ? undefined : payment?.attempts?.find((a) => a.state === 'paid')?.id;
+  return { state: 'paid', ...known, ...(paidAt ? { paidAt } : {}), ...(reference ? { reference } : {}) };
+}

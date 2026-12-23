@@ -6,6 +6,7 @@ import { iconBodies } from '@/lib/icon-body';
 import { LOCAL_CODE } from '@/lib/local-backend';
 import { paymentMethods } from '@/lib/payments';
 import { messageChannels } from '@/lib/messages';
+import { emblemSvg } from '@/lib/logo';
 import { localeParams, useI18n } from '@/lib/page';
 import { getReorderFacts } from '@/lib/reorder';
 import { orderStatuses } from '@/lib/site-data';
@@ -19,5 +20,5 @@ const facts = await getReorderFacts();
 ---
 
 <BaseLayout title={t('order.status')} noindex>
-  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} paymentIcons={paymentIcons} channelIcons={channelIcons} facts={facts} localCode={LOCAL_CODE} />
+  <OrderDetail client:only="preact" locale={locale} statusIcons={statusIcons} paymentIcons={paymentIcons} channelIcons={channelIcons} facts={facts} emblem={emblemSvg('receipt', 'size-[15mm]')} localCode={LOCAL_CODE} />
 </BaseLayout>

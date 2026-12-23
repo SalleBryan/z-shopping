@@ -12,6 +12,16 @@ export interface LoyaltyTier {
   minSpend: number;
 }
 
+export interface Business {
+  name: string;
+  /** The address, a line each. */
+  address: string[];
+  phone?: string;
+  email?: string;
+  /** Registration and tax numbers, each with what it is called there. */
+  ids?: { label: Localized; value: string }[];
+}
+
 export interface Shop {
   id: string;
   name: string;
@@ -39,6 +49,8 @@ export interface Shop {
   /** The code a customer gives the courier: its length, how many wrong ones are taken, and how many days the courier's link works. */
   handover: { digits: number; tries: number; days: number };
   loyaltyTiers?: LoyaltyTier[];
+  /** Who sells, as receipts must name them: the registered name, address and registration numbers. */
+  business?: Business;
 }
 
 export const shop: Shop = shopJson;
