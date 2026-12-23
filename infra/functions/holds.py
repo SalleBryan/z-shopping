@@ -11,17 +11,14 @@ payment provider is on, have no time limit.
 
 from __future__ import annotations
 
-import json
 import os
 from datetime import UTC, datetime, timedelta
-from functools import cache
-from pathlib import Path
 from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Key
 
-from common import logger
+from common import logger, shop_settings
 from payment_providers import ProviderError, configured
 from stock import give_back
 
@@ -33,9 +30,8 @@ GRACE = timedelta(minutes=3)
 WAIT_MORE = timedelta(minutes=15)
 
 
-@cache
 def rules() -> dict[str, int]:
-    return json.loads((Path(os.environ.get("SHOP_RULES", "/opt")) / "shop.json").read_text(encoding="utf-8"))["holds"]
+    return shop_settings()["holds"]
 
 
 def new_hold(now: datetime) -> dict[str, str]:

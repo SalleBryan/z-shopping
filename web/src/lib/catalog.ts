@@ -33,6 +33,8 @@ const siteDataSchemas = {
     lowStockThreshold: z.number().int().nonnegative(),
     // Longer than the slowest payment page (31 minutes, infra/functions/payment_providers.py).
     holds: z.strictObject({ minutes: z.number().int().min(35), unpaidOrders: z.number().int().positive() }),
+    // Enough digits, and few enough tries, that guessing is hopeless.
+    handover: z.strictObject({ digits: z.number().int().min(4).max(8), tries: z.number().int().min(3).max(10), days: z.number().int().min(1).max(60) }),
     loyaltyTiers: z.array(z.object({ id: z.string(), label: localized, minSpend: z.number().nonnegative() })).min(1).optional(),
   }),
   shipping: z.strictObject({

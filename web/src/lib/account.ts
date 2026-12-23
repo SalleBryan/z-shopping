@@ -51,6 +51,8 @@ export interface Order {
   /** `unpaid`: it ran out of time. */
   cancelledBecause?: string;
   tracking?: { carrier: string; number: string; url?: string };
+  /** Brought by the shop's courier: the code to tell them, then when it was handed over. `link` says nothing by itself. */
+  handover?: { link: string; code?: string; at?: string };
 }
 
 export interface NewOrder {

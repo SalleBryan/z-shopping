@@ -36,6 +36,8 @@ export interface Shop {
   lowStockThreshold: number;
   /** An order to be paid online keeps its pieces this many minutes; an account has at most this many orders not paid yet. */
   holds: { minutes: number; unpaidOrders: number };
+  /** The code a customer gives the courier: its length, how many wrong ones are taken, and how many days the courier's link works. */
+  handover: { digits: number; tries: number; days: number };
   loyaltyTiers?: LoyaltyTier[];
 }
 

@@ -13,6 +13,7 @@ import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, statusNote, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
+import { HandoverCode } from './HandoverCode';
 import { PaymentPanel } from './PaymentPanel';
 import { SvgIcon } from './SvgIcon';
 import { useStock } from './use-stock';
@@ -287,6 +288,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
             </div>
             {status && <p class="max-w-prose text-body-l text-on-night/85">{statusNote(order, i18n)}</p>}
           </div>
+
+          {api && order.status === 'SHIPPED' && order.handover?.code && <HandoverCode order={order} api={api} i18n={i18n} onOrder={setOrder} />}
 
           {!cancelled && (
             <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': steps.length }} aria-label={t('order.progress')}>

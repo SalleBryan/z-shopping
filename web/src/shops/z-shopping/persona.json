@@ -66,6 +66,28 @@
       }
     },
     {
+      "code": "e5f6a1b2c3d4",
+      "daysAgo": 2,
+      "steps": [
+        "PENDING_PAYMENT",
+        "PAID",
+        "PACKED",
+        "SHIPPED"
+      ],
+      "items": [
+        {
+          "id": "plaid-overshirt",
+          "size": "M",
+          "color": "black-white",
+          "quantity": 1
+        }
+      ],
+      "handover": {
+        "link": "preview-courier",
+        "code": "4821"
+      }
+    },
+    {
       "code": "c3d4e5f6a1b2",
       "daysAgo": 0,
       "steps": [

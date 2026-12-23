@@ -121,7 +121,7 @@ export function PriceBar({ label, amount, children }: { label: string; amount: s
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-inverse-surface p-3 pl-5 text-inverse-on-surface">
       <span class="flex flex-col">
         <span class="text-label-m opacity-75">{label}</span>
-        <span class="font-display text-headline-m whitespace-nowrap tabular-nums">{amount}</span>
+        <span class="font-display text-headline-m whitespace-nowrap lining-nums tabular-nums">{amount}</span>
       </span>
       {children}
     </div>

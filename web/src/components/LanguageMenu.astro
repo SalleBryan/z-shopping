@@ -56,12 +56,12 @@ const path = Astro.url.pathname;
     const button = root.querySelector('button')!;
     const list = root.querySelector<HTMLElement>('[data-language-list]')!;
     const set = (open: boolean) => {
+      // Keep filters, ids such as ?id= and a courier's #link when switching language.
+      if (open) root.querySelectorAll<HTMLAnchorElement>('[data-locale-link]').forEach((a) => ((a.search = location.search), (a.hash = location.hash)));
       list.toggleAttribute('data-open', open);
       button.setAttribute('aria-expanded', String(open));
       if (open) list.querySelector<HTMLElement>('[aria-current]')?.focus();
     };
-    // Keep filters and ids such as ?id= when switching language.
-    root.querySelectorAll<HTMLAnchorElement>('[data-locale-link]').forEach((a) => (a.search = location.search));
     button.addEventListener('click', () => set(!list.hasAttribute('data-open')));
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && list.hasAttribute('data-open')) {

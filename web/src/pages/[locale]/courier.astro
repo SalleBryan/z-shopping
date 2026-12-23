@@ -1,0 +1,17 @@
+---
+// One static page for every parcel: the courier's link carries its secret
+// after the #, and what to deliver comes from the API.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CourierParcel from '@/components/islands/CourierParcel';
+import { localeParams, useI18n } from '@/lib/page';
+import { getReorderFacts } from '@/lib/reorder';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const facts = await getReorderFacts();
+---
+
+<!-- One job on this page, so the slim header. -->
+<BaseLayout title={t('courier.title')} noindex header="focus">
+  <div class="pt-2 sm:pt-4"><CourierParcel client:only="preact" locale={locale} facts={facts} /></div>
+</BaseLayout>

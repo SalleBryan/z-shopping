@@ -101,6 +101,7 @@ def test_who_can_change_what(template):
         ("orders.handler", "Orders"): {"dynamodb:PutItem"},
         ("orders.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("payments.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
+        ("handover.handler", "Orders"): {"dynamodb:UpdateItem"},
     }
 
 
@@ -108,6 +109,15 @@ def test_stock_can_be_read_by_anyone(template):
     template.has_resource_properties(
         "AWS::ApiGatewayV2::Route", {"RouteKey": "GET /availability", "AuthorizationType": "NONE"}
     )
+
+
+def test_couriers_need_no_account_and_change_nothing_but_orders(template):
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /handover", "AuthorizationType": "NONE"})
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "handover.handler", "Layers": [Match.any_value()]})
+    template.has_output("OrdersTableName", {})
+    can = _access(template)
+    assert can["handover.handler", "Orders"] == {"dynamodb:GetItem", "dynamodb:UpdateItem"}
+    assert ("handover.handler", "Stock") not in can
 
 
 def test_functions_carry_the_sites_rules(template):

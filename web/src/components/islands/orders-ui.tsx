@@ -62,6 +62,8 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
 /** What an order's status means for this order. */
 export function statusNote(order: Order, { t, l }: I18n): string {
   if (order.status === 'CANCELLED' && order.cancelledBecause === 'unpaid') return t('order.unpaid');
+  if (order.status === 'SHIPPED' && order.handover) return t('handover.onItsWay');
+  if (order.status === 'DELIVERED' && order.handover) return t('handover.done');
   const note = statusById(order.status)?.note;
   return note ? l(note) : '';
 }
@@ -104,7 +106,7 @@ export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18
             </span>
             <span class={`flex flex-col pt-1.5 ${done ? '' : 'opacity-60'}`}>
               <span class="text-title-m font-medium">{l(s.label)}</span>
-              {active && <span class="text-body-m text-on-surface-variant">{l(s.note)}</span>}
+              {active && <span class="text-body-m text-on-surface-variant">{statusNote(order, i18n)}</span>}
               {at && <span class="text-label-m text-on-surface-variant">{date(at, true)}</span>}
             </span>
           </li>

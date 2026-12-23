@@ -49,7 +49,11 @@ export interface PaymentAttempt extends PaymentWay {
   /** Why it failed, when the provider says (payment.reason.*). */
   reason?: string;
 }
-export type OrderPayment = PaymentWay & { attempts?: PaymentAttempt[] };
+export type OrderPayment = PaymentWay & {
+  attempts?: PaymentAttempt[];
+  /** When the courier collected it, for an order paid on delivery. */
+  paidAt?: string;
+};
 /** What the shopper picked; the API works out the rest. */
 export interface PaymentChoice {
   method: string;

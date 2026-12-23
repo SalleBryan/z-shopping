@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from decimal import Decimal
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger()
@@ -15,6 +18,12 @@ MAX_BODY_BYTES = 10_000
 
 class BadRequest(Exception):
     """A client error whose message is safe to return to the caller."""
+
+
+@cache
+def shop_settings() -> dict[str, Any]:
+    """The shop's own shop.json, from its rules layer."""
+    return json.loads((Path(os.environ.get("SHOP_RULES", "/opt")) / "shop.json").read_text(encoding="utf-8"))
 
 
 def _default(value: Any) -> Any:

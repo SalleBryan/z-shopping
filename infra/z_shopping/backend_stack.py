@@ -253,7 +253,11 @@ class BackendStack(Stack):
                 self, "ReleaseHolds", schedule=events.Schedule.rate(Duration.minutes(5)),
                 targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
             )
-        # With the one above, the only functions that may change an order.
+        # Couriers hand parcels over here, with a link instead of an account.
+        handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
+        handover_fn.add_layers(shop_rules)
+        orders.grant(handover_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        # With the two above, the only functions that may change an order.
         orders.grant(payments_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem")
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
@@ -382,6 +386,12 @@ class BackendStack(Stack):
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
             CfnOutput(self, "PaymentProviders", value=",".join(modes))
 
+        # Open, since couriers have no account: the secret in the link is the key (functions/handover.py).
+        api.add_routes(
+            path="/handover", methods=[apigw.HttpMethod.POST],
+            integration=integrations.HttpLambdaIntegration("HandoverIntegration", handover_fn),
+        )
+
         # These four become the web app's PUBLIC_* settings (see README).
         CfnOutput(self, "ApiUrl", value=stage.url)
         CfnOutput(self, "Region", value=self.region)
@@ -389,6 +399,7 @@ class BackendStack(Stack):
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
         CfnOutput(self, "ProductsTableName", value=products.table_name)
         CfnOutput(self, "StockTableName", value=stock.table_name)
+        CfnOutput(self, "OrdersTableName", value=orders.table_name)
 
     def _instagram_bridge(self, shop: str, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
         """The OIDC bridge for Instagram, and the Cognito provider that uses it."""

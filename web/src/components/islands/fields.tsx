@@ -321,6 +321,7 @@ export function CodeField({
   label,
   error,
   shake = 0,
+  sent = true,
 }: {
   length?: number;
   value: string;
@@ -329,6 +330,8 @@ export function CodeField({
   label: string;
   error?: string;
   shake?: number;
+  /** The code was sent to this device, so it is asked for at once and may be filled in. */
+  sent?: boolean;
 }) {
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const shakeRef = useShake(shake);
@@ -361,11 +364,11 @@ export function CodeField({
             }}
             value={d}
             inputMode="numeric"
-            autoComplete={i === 0 ? 'one-time-code' : 'off'}
+            autoComplete={sent && i === 0 ? 'one-time-code' : 'off'}
             aria-label={`${label} ${i + 1}`}
             aria-invalid={error ? true : undefined}
             maxLength={length}
-            autoFocus={i === 0}
+            autoFocus={sent && i === 0}
             onFocus={(e) => (e.target as HTMLInputElement).select()}
             onInput={(e) => {
               let typed = (e.target as HTMLInputElement).value.replace(/\D/g, '');
@@ -386,7 +389,7 @@ export function CodeField({
               } else if (e.key === 'ArrowLeft') focus(i - 1);
               else if (e.key === 'ArrowRight') focus(i + 1);
             }}
-            class={`h-14 w-full min-w-0 rounded-md border bg-transparent text-center font-display text-headline-m text-on-surface caret-primary outline-none transition-[border-color,border-radius,scale] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) focus:scale-105 focus:rounded-[18px] focus:border-2 ${
+            class={`h-14 w-full min-w-0 rounded-md border bg-transparent text-center font-display text-headline-m text-on-surface lining-nums caret-primary outline-none transition-[border-color,border-radius,scale] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) focus:scale-105 focus:rounded-[18px] focus:border-2 ${
               error ? 'border-2 border-error' : d ? 'border-on-surface focus:border-primary' : 'border-outline focus:border-primary'
             }`}
           />
