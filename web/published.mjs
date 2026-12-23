@@ -1,0 +1,105 @@
+// What a shop changed by itself since it was set up (src/data/settings.json),
+// laid over its files in src/shops/<shop>/: pages and islands go on importing
+// "@shop/returns.json" and find the published values in it.
+//
+// A build asks the shop's API for them. `astro dev` has no API: there, what is
+// published in the preview is kept in a file, and taken up at once.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
+/** @typedef {{ version: number, values: Record<string, unknown> }} Published */
+
+/** @type {Published} */
+const NOTHING = { version: 0, values: {} };
+
+/**
+ * A shop's file with what was published over it; null takes a setting away.
+ * @param {string} name such as "returns"
+ * @param {Record<string, unknown>} file
+ * @param {Published['values']} values
+ */
+export function withPublished(name, file, values) {
+  const out = { ...file };
+  for (const [field, value] of Object.entries(values)) {
+    const [of, setting] = field.split('.');
+    if (of !== name || !setting) continue;
+    if (value === null) delete out[setting];
+    else out[setting] = value;
+  }
+  return out;
+}
+
+/**
+ * Asked once, as the build starts. A build that cannot tell must not go out
+ * with old settings, so it stops; the site stays as it is.
+ * @param {string | undefined} apiUrl
+ * @returns {Promise<Published>}
+ */
+export async function askPublished(apiUrl) {
+  if (!apiUrl) return NOTHING;
+  const url = `${apiUrl.replace(/\/$/, '')}/settings`;
+  let why;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((done) => setTimeout(done, 2000 * i));
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (res.ok) return /** @type {Published} */ (await res.json());
+      why = `it answered ${res.status}`;
+    } catch (e) {
+      why = String(e);
+    }
+  }
+  throw new Error(`Could not read the shop's published settings from ${url}: ${why}`);
+}
+
+/**
+ * @param {{ shopDir: string, published?: Published, devFile?: string }} options published for a build, devFile for `astro dev`
+ * @returns {import('vite').Plugin}
+ */
+export function publishedSettings({ shopDir, published, devFile }) {
+  const now = () => published ?? (devFile && existsSync(devFile) ? /** @type {Published} */ (JSON.parse(readFileSync(devFile, 'utf8'))) : NOTHING);
+  const folder = resolve(shopDir).replaceAll('\\', '/');
+  const VERSION = 'virtual:settings-version';
+  /** @param {string} id */
+  const nameOf = (id) => {
+    const path = id.split('?')[0]?.replaceAll('\\', '/') ?? '';
+    return path.startsWith(`${folder}/`) && !id.includes('?') ? path.slice(folder.length + 1).match(/^(\w+)\.json$/)?.[1] : undefined;
+  };
+  return {
+    name: 'published-settings',
+    enforce: 'pre',
+    resolveId: (id) => (id === VERSION ? `\0${VERSION}` : undefined),
+    load(id) {
+      if (id === `\0${VERSION}`) return `export default ${now().version};`;
+      const { values } = now();
+      const name = nameOf(id);
+      if (!name || !Object.keys(values).some((field) => field.startsWith(`${name}.`))) return;
+      return JSON.stringify(withPublished(name, JSON.parse(readFileSync(id, 'utf8')), values));
+    },
+    configureServer(server) {
+      if (!devFile) return;
+      // The preview publishes here; the next page that opens has it.
+      server.middlewares.use('/__dev/published', (req, res) => {
+        if (req.method !== 'POST') return void res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(now()));
+        let body = '';
+        req.on('data', (part) => (body += part));
+        req.on('end', () => {
+          const given = /** @type {Published} */ (JSON.parse(body));
+          // Nearly every module reads a shop's files, so taking up a change is slow.
+          if (JSON.stringify(given) === JSON.stringify(now())) return void res.writeHead(204).end();
+          if (given.version) {
+            mkdirSync(dirname(devFile), { recursive: true });
+            writeFileSync(devFile, JSON.stringify(given));
+          } else rmSync(devFile, { force: true });
+          for (const environment of Object.values(server.environments)) {
+            const { moduleGraph } = environment;
+            for (const [id, module] of moduleGraph.idToModuleMap) if (nameOf(id) || id === `\0${VERSION}`) moduleGraph.invalidateModule(module);
+            // Pages are built in a runner that keeps what it has read.
+            if (environment.name !== 'client') environment.hot.send({ type: 'full-reload' });
+          }
+          res.writeHead(204).end();
+        });
+      });
+    },
+  };
+}

@@ -17,7 +17,7 @@ import { variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
-import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, type NewReturn } from '@/lib/returns';
+import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, shopReturns, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
 export const LOCAL_CODE = '123456';
@@ -373,6 +373,7 @@ const impl: AccountBackend = {
       shipping: { ...order.shipping, area: delivery.area, days: delivery.days },
       history: [{ status: 'PENDING_PAYMENT', at: now }],
       locale: order.locale,
+      returnTerms: shopReturns,
       ...(order.updates ? { updates: order.updates } : {}),
     };
     if (order.payment) {

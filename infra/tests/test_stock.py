@@ -12,6 +12,7 @@ import orders
 import payment_providers
 import payments
 import stock
+from people import settings_table
 from payment_providers import ProviderError, Started, State
 from scripts.seed_products import open_stock
 from scripts.set_stock import change
@@ -75,7 +76,7 @@ class Shop:
 @pytest.fixture
 def shop(monkeypatch):
     for key, value in {
-        "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test", "ORDERS_TABLE": "orders", "STOCK_TABLE": "stock",
+        "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test", "ORDERS_TABLE": "orders", "STOCK_TABLE": "stock", "SETTINGS_TABLE": "settings",
         "PRODUCTS_TABLE": "products", "PAYMENT_PROVIDERS": '{"stripe":"sandbox"}', "SITE_ORIGINS": "https://shop.example", "DEFAULT_LOCALE": "en",
     }.items():
         monkeypatch.setenv(key, value)
@@ -100,6 +101,7 @@ def shop(monkeypatch):
             TableName="stock", BillingMode="PAY_PER_REQUEST",
             KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}], AttributeDefinitions=[{"AttributeName": "id"} | text],
         )
+        settings_table(resource)
         resource.Table("stock").put_item(Item={"id": "polo", "left": {"black|M": 3, "black|S": 0}})
         yield Shop(resource, provider)
 

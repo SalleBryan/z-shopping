@@ -134,6 +134,19 @@ def test_only_what_arrived_and_only_in_time(home):
     assert refund(on_its_way)[1]["error"] == "This order has not arrived yet."
 
 
+def test_an_order_keeps_the_terms_it_was_placed_under(home):
+    # The shop's own terms give 14 days here, and either outcome.
+    kept = {"days": 60, "refundDays": 3, "sendBack": "shop", "outcomes": ["refund"]}
+    shop, order = home  # noqa: F811
+    order |= {"returnTerms": kept, "history": [{"status": "DELIVERED", "at": (datetime.now(UTC) - timedelta(days=40)).isoformat()}]}
+    shop.orders.put_item(Item=order)
+    assert post(order, {"outcome": "exchange", "items": [piece(to={"color": "black", "size": "S"})]})[0] == 400
+    status, answer = post(order, {"outcome": "refund", "items": [piece()]})
+    assert (status, answer["order"]["returns"][0]["sendBack"]) == (201, "shop")
+    received = {"outcome": "refund", "history": [{"status": "RECEIVED", "at": "2026-12-01T10:00:00+00:00"}]}
+    assert return_rules.refund_by(shop.saved(order), received) == date(2026, 12, 4)
+
+
 @pytest.mark.parametrize("body", [
     [], {}, {"outcome": "refund"}, {"outcome": "gift", "items": [piece()]}, {"outcome": "refund", "items": []},
     {"outcome": "refund", "items": [piece(), piece()]}, {"outcome": "refund", "items": [piece(size="S")]}, {"outcome": "refund", "items": ["polo"]},

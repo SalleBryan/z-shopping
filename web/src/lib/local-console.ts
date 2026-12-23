@@ -5,6 +5,7 @@ import { AccountError } from '@/lib/account';
 import type { ConsoleBackend } from '@/lib/console';
 import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
 import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
+import { act, state } from '@/lib/local-settings';
 import { shop } from '@/lib/shop';
 import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
 
@@ -148,6 +149,15 @@ const impl: ConsoleBackend = {
     }
     saveStaff(s);
     return { ...team(s), ...(action.do === 'invite' ? { known: false } : {}) };
+  },
+  async settings() {
+    await wait();
+    enter('settings.edit');
+    return state();
+  },
+  async set(action) {
+    await wait();
+    return act(action, enter('settings.edit').who.name);
   },
 };
 

@@ -1,0 +1,17 @@
+---
+// What the shop changes by itself: a draft, then published. One static page:
+// the shop's API decides who may see it, and holds the settings.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminSettings from '@/components/islands/AdminSettings';
+import { iconBodies } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+import { sections } from '@/lib/settings';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const icons = iconBodies(sections.map((s) => s.icon));
+---
+
+<BaseLayout title={t('settings.title')} noindex header="shop">
+  <AdminSettings client:only="preact" locale={locale} icons={icons} />
+</BaseLayout>

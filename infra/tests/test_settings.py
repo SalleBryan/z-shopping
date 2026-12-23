@@ -1,0 +1,228 @@
+"""What a shop changes by itself, against a simulated DynamoDB so its conditions and transactions are the real ones."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import boto3
+import pytest
+from botocore.exceptions import ClientError
+from moto import mock_aws
+
+import settings
+import staff as people
+from common import BadRequest
+from conftest import DATA
+from people import settings_table, staff_table, works
+from test_orders import event
+
+CASES = json.loads((DATA.parent / "lib" / "settings.cases.json").read_text(encoding="utf-8"))
+NOW = datetime(2026, 12, 24, 10, tzinfo=UTC)
+SELLER = {"name": "Z SARL", "address": ["1 rue Haute", "75001 Paris"]}
+
+
+@pytest.fixture
+def table(monkeypatch):
+    with mock_aws():
+        resource = boto3.resource("dynamodb")
+        for name, value in (("SETTINGS_TABLE", "settings"), ("STAFF_TABLE", "staff"), ("SHOP", "z-shopping")):
+            monkeypatch.setenv(name, value)
+        monkeypatch.setattr(people, "has_two_step", lambda _who: True)
+        team = staff_table(resource)
+        works(team, "aicha", "owner"), works(team, "sam", "manager"), works(team, "grace", "orders"), works(team, "paul", "accounts")
+        works(team, "bryan", "platform", shop="*"), works(team, "lina", "owner", shop="maison-sanaga")
+        team.put_item(Item={"shop": "z-shopping", "id": "support", "until": "2999-01-01"})
+        yield settings_table(resource)
+
+
+def call(method, body=None, sub="sam", path="/admin/settings"):
+    asked = event(method, body, sub=sub)
+    asked["requestContext"]["http"]["path"] = path
+    result = settings.handler(asked, None)
+    return result["statusCode"], json.loads(result["body"])
+
+
+def do(what, sub="sam", **more):
+    return call("POST", {"do": what} | more, sub=sub)
+
+
+def published(sub="sam", **values):
+    """Saves and publishes, with a field's dot written as two underscores."""
+    draft = do("save", sub, values={k.replace("__", "."): v for k, v in values.items()})[1]["draft"]
+    return do("publish", sub, rev=draft["rev"])[1]
+
+
+# ---- Values ----
+
+@pytest.mark.parametrize("case", CASES["values"], ids=lambda c: f"{c['field']}: {c['why']}")
+def test_values_are_checked_as_on_the_site(case):
+    if "kept" in case:
+        assert settings.check(case["field"], case["value"]) == case["kept"]
+    else:
+        with pytest.raises(BadRequest):
+            settings.check(case["field"], case["value"])
+
+
+@pytest.mark.parametrize("case", CASES["kinder"], ids=lambda c: c["why"])
+def test_the_kinder_terms(case):
+    assert settings.kinder(case["a"], case["b"]) == settings.kinder(case["b"], case["a"]) == case["both"]
+
+
+@pytest.mark.parametrize("shop", ["z-shopping", "maison-sanaga"])
+def test_what_every_shop_starts_with_could_be_saved(shop, monkeypatch):
+    monkeypatch.setenv("SHOP_RULES", str(DATA.parent / "shops" / shop))
+    settings._shop_file.cache_clear(), settings.shop_settings.cache_clear()
+    try:
+        for field in settings.rules()["fields"]:
+            assert settings.check(field, settings.first(field)) == settings.first(field)
+    finally:
+        settings._shop_file.cache_clear(), settings.shop_settings.cache_clear()
+
+
+# ---- Who ----
+
+@pytest.mark.parametrize(("sub", "code"), [("grace", "role"), ("paul", "role"), ("bryan", "role"), ("lina", "staff"), ("user-1", "staff")])
+def test_only_owners_and_managers(table, sub, code):
+    for status, answer in (call("GET", sub=sub), do("save", sub, values={"returns.days": 30}), do("update", sub)):
+        assert (status, answer["code"]) == (403, code)
+    assert table.scan()["Items"] == []
+
+
+def test_anyone_reads_what_is_published_and_only_that(table):
+    assert call("GET", path="/settings") == (200, {"version": 0, "values": {}})
+    published(returns__days=30)
+    do("save", values={"shop.business": SELLER})
+    assert call("GET", path="/settings") == (200, {"version": 1, "values": {"returns.days": 30}})
+
+
+# ---- Drafts ----
+
+def test_a_new_shop_has_what_its_files_say(table):
+    status, now = call("GET")
+    assert (status, now["version"], now["history"], "draft" in now, now["updates"]) == (200, 0, [], False, False)
+    assert now["values"]["returns.days"] == 14 and now["values"]["shop.business"] is None
+
+
+def test_a_draft_holds_only_what_changes(table):
+    first = do("save", values={"returns.days": 30, "returns.refundDays": 14})[1]
+    assert first["draft"]["values"] == {"returns.days": 30} and first["draft"]["by"] == "Sam"
+    assert first["values"]["returns.days"] == 14
+    both = do("save", "aicha", values={"returns.sendBack": "shop"})[1]
+    assert both["draft"]["values"] == {"returns.days": 30, "returns.sendBack": "shop"}
+    assert both["draft"]["rev"] != first["draft"]["rev"]
+    # Back to what it was, one by one, leaves no draft.
+    assert do("save", values={"returns.days": 14})[1]["draft"]["values"] == {"returns.sendBack": "shop"}
+    assert "draft" not in do("save", values={"returns.sendBack": "customer"})[1]
+
+
+def test_nothing_is_saved_when_one_value_is_wrong(table):
+    assert do("save", values={"returns.days": 30, "returns.refundDays": 0})[0] == 400
+    assert "draft" not in call("GET")[1]
+
+
+@pytest.mark.parametrize("body", [{}, {"do": "save"}, {"do": "save", "values": {}}, {"do": "steal"}, {"do": ["save"]}, {"do": "restore", "version": 7}, {"do": "restore", "version": True}, [], "save"])
+def test_nonsense_is_refused(table, body):
+    assert call("POST", body)[0] == 400
+
+
+def test_a_draft_can_be_thrown_away(table):
+    do("save", values={"returns.days": 30})
+    assert "draft" not in do("discard")[1]
+    assert do("discard")[0] == 200
+
+
+def test_two_people_saving_at_once_lose_nothing(table, monkeypatch):
+    real, raced = settings._row, []
+
+    def slow(name):
+        row = real(name)
+        if name == "draft" and not raced:
+            raced.append(True)
+            do("save", "aicha", values={"returns.sendBack": "shop"})
+        return row
+
+    monkeypatch.setattr(settings, "_row", slow)
+    assert do("save", values={"returns.days": 30})[1]["draft"]["values"] == {"returns.days": 30, "returns.sendBack": "shop"}
+
+
+# ---- Publishing ----
+
+def test_publishing_makes_a_version(table):
+    now = published(returns__days=30, shop__business=SELLER)
+    assert (now["version"], now["by"], "draft" in now, now["started"]) == (1, "Sam", False, False)
+    assert now["values"]["returns.days"] == 30 and now["values"]["shop.business"] == SELLER
+    now = published("aicha", returns__sendBack="shop")
+    assert now["values"]["returns.days"] == 30
+    assert [(h["version"], h["by"], h["changed"]) for h in now["history"]] == [(2, "Aicha", ["returns.sendBack"]), (1, "Sam", ["returns.days", "shop.business"])]
+
+
+def test_only_what_someone_saw_is_published(table):
+    seen = do("save", values={"returns.days": 30})[1]["draft"]["rev"]
+    do("save", "aicha", values={"returns.days": 1})
+    assert do("publish", rev=seen)[1]["code"] == "changed"
+    assert do("publish")[0] == 409
+    assert call("GET")[1]["version"] == 0
+
+
+def test_a_draft_is_published_once(table):
+    rev = do("save", values={"returns.days": 30})[1]["draft"]["rev"]
+    assert do("publish", rev=rev)[0] == 200
+    assert do("publish", rev=rev)[0] == 409
+    assert call("GET")[1]["version"] == 1
+
+
+def test_an_earlier_version_comes_back_as_a_draft(table):
+    published(returns__days=30), published(returns__days=60, shop__business=SELLER)
+    back = do("restore", version=1)[1]
+    assert (back["version"], back["draft"]["values"]) == (2, {"returns.days": 30, "shop.business": None})
+    now = do("publish", rev=back["draft"]["rev"])[1]
+    assert (now["version"], now["values"]["returns.days"], now["values"]["shop.business"]) == (3, 30, None)
+    # As the shop was set up, before any version.
+    assert do("restore", version=0)[1]["draft"]["values"] == {"returns.days": 14}
+    assert "draft" not in do("restore", version=3)[1]
+
+
+def test_the_history_shows_the_latest(table, monkeypatch):
+    monkeypatch.setitem(settings.rules(), "historySize", 2)
+    for days in (20, 21, 22):
+        now = published(returns__days=days)
+    assert [h["version"] for h in now["history"]] == [3, 2]
+
+
+# ---- The site ----
+
+class Amplify:
+    def __init__(self, fails=False):
+        self.asked, self.fails = [], fails
+
+    def start_job(self, **asked):
+        self.asked.append(asked)
+        if self.fails:
+            raise ClientError({"Error": {"Code": "LimitExceededException"}}, "StartJob")
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_publishing_updates_the_site_and_is_kept_when_that_fails(table, monkeypatch, fails):
+    amplify, real = Amplify(fails), boto3.client
+    monkeypatch.setenv("AMPLIFY_APP", "d123"), monkeypatch.setenv("AMPLIFY_BRANCH", "main")
+    monkeypatch.setattr(settings.boto3, "client", lambda name, **k: amplify if name == "amplify" else real(name, **k))
+    now = published(returns__days=30)
+    assert (now["version"], now["updates"], now["started"]) == (1, True, not fails)
+    assert do("update")[1]["started"] is not fails
+    assert [(a["appId"], a["branchName"], a["jobType"]) for a in amplify.asked] == [("d123", "main", "RELEASE")] * 2
+
+
+# ---- What orders keep ----
+
+def test_an_order_gets_the_terms_in_force(table):
+    assert settings.return_terms(NOW) == {"days": 14, "refundDays": 14, "sendBack": "customer", "outcomes": ["refund", "exchange"]}
+
+
+def test_for_an_hour_the_kinder_of_the_old_and_the_new(table):
+    published(returns__days=30, returns__sendBack="shop")
+    now = datetime.now(UTC)
+    # Better terms count at once, worse ones once the site surely shows them.
+    assert settings.return_terms(now)["days"] == 30
+    published(returns__days=20, returns__outcomes=["exchange"])
+    published(returns__days=10)
+    assert settings.return_terms(now) == {"days": 30, "refundDays": 14, "sendBack": "shop", "outcomes": ["refund", "exchange"]}
+    assert settings.return_terms(now + timedelta(minutes=61)) == {"days": 10, "refundDays": 14, "sendBack": "shop", "outcomes": ["exchange"]}

@@ -6,6 +6,7 @@ import type { AccountBackend, SignInResult } from '@/lib/account';
 import type { AdminBackend } from '@/lib/admin';
 import { backend, backendMode } from '@/lib/backend';
 import { shop } from '@/lib/shop';
+import type { Settings, SettingsAction } from '@/lib/settings';
 import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
 
 export type TeamAction =
@@ -30,6 +31,8 @@ export interface ConsoleBackend {
   orders: AdminBackend;
   team(shopId: string): Promise<Team>;
   change(shopId: string, action: TeamAction): Promise<Team>;
+  settings(): Promise<Settings>;
+  set(action: SettingsAction): Promise<Settings>;
 }
 
 export async function consoleBackend(): Promise<ConsoleBackend | null> {

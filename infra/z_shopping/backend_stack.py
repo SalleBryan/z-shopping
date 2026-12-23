@@ -116,6 +116,18 @@ class Messages:
         return on
 
 
+@dataclass(frozen=True)
+class Site:
+    """The Amplify app that serves this shop, from cdk context (see app.py), to build it again when its settings change."""
+
+    app: str
+    branch: str = "main"
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"d[a-z0-9]{1,19}", self.app):
+            raise ValueError(f"amplifyApp must be an app id such as d1a2b3c4d5e6f7, not '{self.app}'")
+
+
 def has_feature(shop: str, feature: str) -> bool:
     """Whether a shop's plan has a feature (the same rule as web/src/lib/plan.ts)."""
     settings, rules = shop_data(shop, "shop.json"), json.loads((SHARED_DATA / "plans.json").read_text(encoding="utf-8"))
@@ -198,7 +210,7 @@ class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
         shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None,
-        payments: Payments | None = None, messages: Messages | None = None, **kwargs,
+        payments: Payments | None = None, messages: Messages | None = None, site: Site | None = None, **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
@@ -258,6 +270,18 @@ class BackendStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
+        # What the shop changed by itself since it was set up (functions/settings.py).
+        settings = dynamodb.TableV2(
+            self, "Settings",
+            partition_key=dynamodb.Attribute(name="doc", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
+            billing=dynamodb.Billing.on_demand(),
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+
         # Accounts. Cognito stores and checks passwords; this code never sees them.
         user_pool = cognito.UserPool(
             self, "Customers",
@@ -293,6 +317,7 @@ class BackendStack(Stack):
             "PRODUCTS_TABLE": products.table_name,
             "ORDERS_TABLE": orders.table_name,
             "STOCK_TABLE": stock.table_name,
+            "SETTINGS_TABLE": settings.table_name,
             # Orders only have a time limit when they can be paid.
             "PAYMENT_PROVIDERS": providers_on,
             "MESSAGE_CHANNELS": channels_on,
@@ -304,7 +329,8 @@ class BackendStack(Stack):
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
         shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json"], f"How {shop} sells, delivers and is paid")
-        orders_fn.add_layers(address_rules, money_rules, shop_rules)
+        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json"], "What a shop can change by itself, and what each role may do")
+        orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
 
         payments_fn = python_function("PaymentsFunction", "payments.handler", {
             "ORDERS_TABLE": orders.table_name,
@@ -406,13 +432,27 @@ class BackendStack(Stack):
         # Sending out writes the courier's link and takes the one before it away.
         orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
-        # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
-        admin_fn.add_to_role_policy(iam.PolicyStatement(
-            actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
-            conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [shop, "*"]}},
-        ))
+        # What the shop changes by itself. Publishing it has the site built again, on the Amplify app from cdk context.
+        settings_fn = python_function("SettingsFunction", "settings.handler", {
+            "SETTINGS_TABLE": settings.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+            **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
+        }, seconds=20)
+        settings_fn.add_layers(shop_rules, settings_rules)
+        settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
+        settings.grant(orders_fn, "dynamodb:GetItem")
+        if site:
+            settings_fn.add_to_role_policy(iam.PolicyStatement(
+                actions=["amplify:StartJob"],
+                resources=[self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}/jobs/*")],
+            ))
         staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
-        staff_pool.grant(admin_fn, "cognito-idp:AdminGetUser")
+        for function in (admin_fn, settings_fn):
+            # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
+            function.add_to_role_policy(iam.PolicyStatement(
+                actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
+                conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [shop, "*"]}},
+            ))
+            staff_pool.grant(function, "cognito-idp:AdminGetUser")
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
@@ -532,6 +572,10 @@ class BackendStack(Stack):
         admin_integration = integrations.HttpLambdaIntegration("AdminIntegration", admin_fn)
         api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=staff_only)
         api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=admin_integration, authorizer=staff_only)
+        settings_integration = integrations.HttpLambdaIntegration("SettingsIntegration", settings_fn)
+        # Open: the site's build asks for it, and the site shows all of it.
+        api.add_routes(path="/settings", methods=[apigw.HttpMethod.GET], integration=settings_integration)
+        api.add_routes(path="/admin/settings", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=settings_integration, authorizer=staff_only)
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)

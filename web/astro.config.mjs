@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
+import { askPublished, publishedSettings } from './published.mjs';
 import { SHOP_DIR, SHOP_ID, shop } from './shop.mjs';
 import { headInit } from './src/scripts/head-init.mjs';
 
@@ -35,6 +36,13 @@ const backendOrigins = [
   // Social sign-in swaps its code for tokens at the Cognito domain.
   env.PUBLIC_AUTH_DOMAIN && `https://${env.PUBLIC_AUTH_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
 ].filter(Boolean);
+
+// What the shop published by itself. Only a build shows it; checking types does not need it.
+const settings = process.argv.includes('build')
+  ? { published: await askPublished(env.PUBLIC_API_URL) }
+  : process.argv.includes('dev')
+    ? { devFile: `.astro/published-${SHOP_ID}.json` }
+    : {};
 
 /**
  * Dev server only: ?as=guest|shopper|new|owner on any page seeds an invented person
@@ -75,7 +83,7 @@ export default defineConfig({
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [publishedSettings({ shopDir: SHOP_DIR, ...settings }), tailwindcss()],
     resolve: { alias: { '@shop': fileURLToPath(new URL(`./${SHOP_DIR}`, import.meta.url)) } },
   },
   security: {

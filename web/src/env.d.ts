@@ -1,3 +1,9 @@
+/** The number of the published settings this build has (published.mjs); 0 when the shop changed none. */
+declare module 'virtual:settings-version' {
+  const version: number;
+  export default version;
+}
+
 interface ImportMetaEnv {
   readonly PUBLIC_API_URL?: string;
   readonly PUBLIC_AWS_REGION?: string;

@@ -20,7 +20,7 @@ from typing import Any
 import boto3
 
 from common import BadRequest, error, logger, parse_json_body, response, user_id
-from return_rules import country_of, is_open, is_ours, key_of, left_to_return, note_length, reasons, refund_of, shop_terms, steps, terms
+from return_rules import country_of, is_open, is_ours, key_of, left_to_return, note_length, own_terms, reasons, refund_of, steps, terms
 from stock import Changed, OutOfStock, give_back, reserve
 
 
@@ -62,9 +62,9 @@ def _instead(item: dict[str, Any], wanted: Any, products: dict[str, dict[str, An
 
 def check_return(order: dict[str, Any], body: dict[str, Any], lookup: Any, now: datetime) -> dict[str, Any]:
     """The return as it is kept, checked against the order and the terms."""
-    outcome, raw_items = body.get("outcome"), body.get("items")
-    if outcome not in shop_terms()["outcomes"]:
-        raise BadRequest(f"Send an 'outcome': {' or '.join(shop_terms()['outcomes'])}.")
+    outcome, raw_items, own = body.get("outcome"), body.get("items"), own_terms(order)
+    if outcome not in own["outcomes"]:
+        raise BadRequest(f"Send an 'outcome': {' or '.join(own['outcomes'])}.")
     if not isinstance(raw_items, list) or not 1 <= len(raw_items) <= len(order["items"]):
         raise BadRequest("Send the 'items' that come back.")
     left, items, wanted = left_to_return(order), [], []
@@ -86,7 +86,7 @@ def check_return(order: dict[str, Any], body: dict[str, Any], lookup: Any, now: 
         for item, to in zip(items, wanted, strict=True):
             item["to"] = _instead(item, to, products)
     note = _note(body.get("note"))
-    ours = any(map(is_ours, items)) or terms(country_of(order), now)["sendBack"] == "shop"
+    ours = any(map(is_ours, items)) or terms(country_of(order), now, own)["sendBack"] == "shop"
     return {
         "id": str(len(order.get("returns", [])) + 1),
         "status": "REQUESTED",

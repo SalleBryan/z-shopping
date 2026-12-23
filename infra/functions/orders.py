@@ -22,6 +22,7 @@ from common import BadRequest, error, logger, parse_json_body, response, user_id
 from delivery import delivery_rules, quote
 from holds import new_hold, rules as hold_rules
 from payment_rules import choose, shop_methods
+from settings import return_terms
 from stock import OutOfStock, take
 from updates import check_updates
 
@@ -174,6 +175,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 "createdAt": now.isoformat(),
                 "history": [{"status": s, "at": now.isoformat()} for s in steps],
                 **priced,
+                # Kept as promised too, like the days of the delivery.
+                "returnTerms": return_terms(now),
                 **({"payment": payment} if payment else {}),
                 **({"updates": updates} if updates else {}),
                 **(new_hold(now) if steps[-1] == "PENDING_PAYMENT" else {}),

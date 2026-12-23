@@ -5,7 +5,7 @@ import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
-from z_shopping.backend_stack import BackendStack, Messages, Payments, SocialSignIn, has_feature
+from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn, has_feature
 from z_shopping.platform_stack import PlatformStack
 
 
@@ -17,7 +17,7 @@ def template():
 
 
 def test_tables_are_on_demand_with_point_in_time_recovery(template):
-    template.resource_count_is("AWS::DynamoDB::GlobalTable", 3)
+    template.resource_count_is("AWS::DynamoDB::GlobalTable", 4)
     template.all_resources_properties(
         "AWS::DynamoDB::GlobalTable",
         {
@@ -108,6 +108,7 @@ def test_who_can_change_what(template):
         ("returns.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("admin.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
         ("admin.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("settings.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
     }
 
 
@@ -127,26 +128,41 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 5)
-    for handler in ("orders.handler", "payments.handler"):
-        template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * 3})
+    template.resource_count_is("AWS::Lambda::LayerVersion", 6)
+    for handler, layers in (("orders.handler", 4), ("payments.handler", 3)):
+        template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * layers})
 
 
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "Condition" in s]
-    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})]
+    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 2
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
         Match.object_like({"IndexName": "returns", "Projection": {"ProjectionType": "ALL"}}),
     ])})
+
+
+def test_settings_are_read_by_the_build_and_changed_by_staff(template):
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /settings", "AuthorizationType": "NONE"})
+    assert _access(template)["orders.handler", "Settings"] == {"dynamodb:GetItem"}
+    assert "amplify:StartJob" not in json.dumps(template.to_json())
+
+
+def test_publishing_can_only_build_this_shops_site():
+    template = Template.from_stack(BackendStack(cdk.App(), "Test", site_origins=["https://shop.example.com"], site=Site(app="d1a2b3c4")))
+    jobs = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if s["Action"] == "amplify:StartJob"]
+    assert len(jobs) == 1 and json.dumps(jobs[0]["Resource"]).endswith(':apps/d1a2b3c4/branches/main/jobs/*"]]}')
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "settings.handler", "Environment": {"Variables": Match.object_like({"AMPLIFY_APP": "d1a2b3c4", "AMPLIFY_BRANCH": "main"})}})
+    with pytest.raises(ValueError, match="amplifyApp"):
+        Site(app="https://main.d123.amplifyapp.com")
 
 
 def test_returns_need_a_signed_in_customer(template):
@@ -289,7 +305,7 @@ def test_messages_are_off_unless_configured(template):
 
 
 def test_messages_follow_the_orders_and_change_none(messages_template):
-    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 4)
+    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 5)
     messages_template.has_resource_properties("AWS::Lambda::EventSourceMapping", {
         "FilterCriteria": {"Filters": [{"Pattern": json.dumps({"dynamodb": {"NewImage": {"status": {"S": [{"exists": True}]}}}}, separators=(",", ":"))}]},
     })

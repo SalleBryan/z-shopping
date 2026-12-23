@@ -1,0 +1,34 @@
+{
+  "_comment": "Values a shop may save, checked against both src/lib/settings.ts and infra/functions/settings.py, for a shop in English and French. kept: how it is written down; missing when it is refused. kinder: the terms an order gets while a change is on its way to the site, which only the API decides.",
+  "values": [
+    { "why": "every language, tidied", "field": "shop.description", "value": { "en": "  Fine   shoes ", "fr": "Belles chaussures" }, "kept": { "en": "Fine shoes", "fr": "Belles chaussures" } },
+    { "why": "a language is missing", "field": "shop.description", "value": { "en": "Fine shoes" } },
+    { "why": "a language is empty", "field": "shop.description", "value": { "en": "Fine shoes", "fr": " " } },
+    { "why": "a language the shop does not have", "field": "shop.description", "value": { "en": "Fine shoes", "fr": "Belles chaussures", "de": "Schuhe" } },
+    { "why": "too long", "field": "shop.description", "value": { "en": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fr": "a" } },
+    { "why": "nobody named", "field": "shop.business", "value": { "name": "", "address": [], "phone": "", "email": "", "ids": [] }, "kept": null },
+    { "why": "nothing at all", "field": "shop.business", "value": null, "kept": null },
+    { "why": "empty lines and rows go", "field": "shop.business", "value": { "name": "Z SARL", "address": ["1 rue Haute", " ", "75001 Paris"], "phone": " ", "ids": [{ "label": "", "value": "" }, { "label": "SIRET", "value": "123 456" }] }, "kept": { "name": "Z SARL", "address": ["1 rue Haute", "75001 Paris"], "ids": [{ "label": "SIRET", "value": "123 456" }] } },
+    { "why": "a label in each language", "field": "shop.business", "value": { "name": "Z SARL", "address": ["Paris"], "ids": [{ "label": { "en": "VAT", "fr": "TVA" }, "value": "FR1" }] }, "kept": { "name": "Z SARL", "address": ["Paris"], "ids": [{ "label": { "en": "VAT", "fr": "TVA" }, "value": "FR1" }] } },
+    { "why": "no address", "field": "shop.business", "value": { "name": "Z SARL", "address": [] } },
+    { "why": "no name", "field": "shop.business", "value": { "name": "", "address": ["Paris"] } },
+    { "why": "a number without what it is", "field": "shop.business", "value": { "name": "Z SARL", "address": ["Paris"], "ids": [{ "label": "", "value": "123" }] } },
+    { "why": "not an email", "field": "shop.business", "value": { "name": "Z SARL", "address": ["Paris"], "email": "shop@home" } },
+    { "why": "not a phone number", "field": "shop.business", "value": { "name": "Z SARL", "address": ["Paris"], "phone": "call us" } },
+    { "why": "something else in it", "field": "shop.business", "value": { "name": "Z SARL", "address": ["Paris"], "plan": "prestige" } },
+    { "why": "in range", "field": "returns.days", "value": 30, "kept": 30 },
+    { "why": "too few", "field": "returns.days", "value": 0 },
+    { "why": "not whole", "field": "returns.days", "value": 1.5 },
+    { "why": "not a number", "field": "returns.days", "value": "30" },
+    { "why": "yes is not a number", "field": "returns.refundDays", "value": true },
+    { "why": "one of them", "field": "returns.sendBack", "value": "shop", "kept": "shop" },
+    { "why": "none of them", "field": "returns.sendBack", "value": "nobody" },
+    { "why": "in the usual order", "field": "returns.outcomes", "value": ["exchange", "refund"], "kept": ["refund", "exchange"] },
+    { "why": "none chosen", "field": "returns.outcomes", "value": [] },
+    { "why": "an unknown one", "field": "returns.outcomes", "value": ["voucher"] },
+    { "why": "not for the shop to change", "field": "shop.plan", "value": "prestige" }
+  ],
+  "kinder": [
+    { "why": "each time the better for the customer", "a": { "days": 30, "refundDays": 14, "sendBack": "customer", "outcomes": ["exchange"] }, "b": { "days": 14, "refundDays": 7, "sendBack": "shop", "outcomes": ["refund"] }, "both": { "days": 30, "refundDays": 7, "sendBack": "shop", "outcomes": ["refund", "exchange"] } }
+  ]
+}

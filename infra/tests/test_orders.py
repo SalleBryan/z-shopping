@@ -132,6 +132,9 @@ class FakeResource:
         return self.table
 
 
+TERMS = {"days": 14, "refundDays": 14, "sendBack": "customer", "outcomes": ["refund"]}
+
+
 @pytest.fixture
 def orders_table(monkeypatch):
     table = FakeOrdersTable()
@@ -140,6 +143,7 @@ def orders_table(monkeypatch):
     monkeypatch.setattr(orders, "_resource", lambda: FakeResource(table))
     monkeypatch.setattr(orders, "_lookup_products", lookup)
     monkeypatch.setattr(orders, "delivery_rules", lambda: RULES)
+    monkeypatch.setattr(orders, "return_terms", lambda _now: TERMS)
 
     # Taking stock has its own tests, against a simulated database (test_stock.py).
     def take(_resource, order, save):
@@ -167,6 +171,8 @@ def test_post_creates_a_pending_order_for_the_signed_in_user(orders_table):
     assert saved["totalCents"] == 12500
     assert saved["history"][0]["status"] == "PENDING_PAYMENT"
     assert saved["shipping"]["address"]["city"] == "Paris"
+    # What the shop promises today, whatever it changes later.
+    assert saved["returnTerms"] == TERMS
 
 
 def test_get_lists_only_the_callers_orders(orders_table):

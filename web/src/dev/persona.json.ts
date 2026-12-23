@@ -11,6 +11,7 @@ import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { oursToPay, refundOf, shopReturns, type OrderReturn, type ReturnItem } from '@/lib/returns';
 import { paymentMethod, waysToPay } from '@/lib/payments';
+import type { SettingsStore } from '@/lib/local-settings';
 import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
 
@@ -117,6 +118,11 @@ export const GET: APIRoute = async () => {
 
   const team = (picks.team as Colleague[]).map(({ daysAgo, seenMinutesAgo: seen, ...p }): LocalPerson => ({ ...p, person: p.email, since: ago(daysAgo * DAY), ...(seen === undefined ? { status: 'invited' } : { status: 'active', seen: ago(seen), twoStep: p.role === 'owner' }) }));
 
+  // Each version has what the ones before it changed.
+  const versions: SettingsStore['versions'] = [];
+  for (const { by, daysAgo, values } of picks.settings)
+    versions.unshift({ version: versions.length + 1, at: ago(daysAgo * DAY), by, changed: Object.keys(values).sort() as (typeof versions)[number]['changed'], values: { ...versions[0]?.values, ...(values as object) } });
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions }), { headers: { 'content-type': 'application/json' } });
 };

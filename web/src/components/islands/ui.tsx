@@ -56,7 +56,7 @@ export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, 
   return (
     <label class={disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}>
       <input type="radio" name={name} value={value} checked={checked} disabled={disabled} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
-      <span class="state-layer flex items-center gap-x-4 gap-y-1 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
+      <span class="state-layer flex h-full items-center gap-x-4 gap-y-1 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
         <span class="grid size-11 shrink-0 place-items-center self-start rounded-full bg-surface-container text-on-surface-variant sm:self-center">
           <SvgIcon body={icon} class="size-5" />
         </span>

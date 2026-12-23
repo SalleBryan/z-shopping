@@ -626,5 +626,35 @@
       "daysAgo": 37,
       "seenMinutesAgo": 8640
     }
+  ],
+  "settings": [
+    {
+      "by": "Sam Diallo",
+      "daysAgo": 33,
+      "values": {
+        "shop.business": {
+          "name": "Z Shopping Preview SARL",
+          "address": [
+            "12 rue de l'Exemple",
+            "75000 Paris"
+          ],
+          "email": "receipts.preview@example.test",
+          "ids": [
+            {
+              "label": "SIRET",
+              "value": "000 000 000 00000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "by": "Nadia Bello",
+      "daysAgo": 6,
+      "values": {
+        "returns.days": 21,
+        "returns.sendBack": "shop"
+      }
+    }
   ]
 }

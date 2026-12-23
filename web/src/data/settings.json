@@ -1,0 +1,36 @@
+{
+  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not.",
+  "historySize": 20,
+  "promiseMinutes": 60,
+  "updateMinutes": 10,
+  "sections": [
+    { "id": "about", "icon": "storefront-outline-rounded", "fields": ["shop.description"] },
+    { "id": "business", "icon": "receipt-long-outline-rounded", "fields": ["shop.business"] },
+    { "id": "returns", "icon": "replay-rounded", "fields": ["returns.days", "returns.refundDays", "returns.sendBack", "returns.outcomes"] }
+  ],
+  "fields": {
+    "shop.description": { "type": "words", "max": 160 },
+    "shop.business": {
+      "type": "group",
+      "optional": true,
+      "fields": {
+        "name": { "type": "line", "max": 120, "required": true },
+        "address": { "type": "lines", "max": 120, "most": 5, "required": true },
+        "phone": { "type": "line", "max": 30, "pattern": "^[+0-9][0-9 ()./-]{4,}$" },
+        "email": { "type": "line", "max": 254, "pattern": "^[^\\s@<>\"]{1,64}@[^\\s@<>\"]+\\.[^\\s@<>\"]{2,}$" },
+        "ids": {
+          "type": "rows",
+          "most": 6,
+          "fields": {
+            "label": { "type": "line", "max": 40, "required": true, "words": true },
+            "value": { "type": "line", "max": 60, "required": true }
+          }
+        }
+      }
+    },
+    "returns.days": { "type": "number", "min": 1, "max": 365 },
+    "returns.refundDays": { "type": "number", "min": 1, "max": 60 },
+    "returns.sendBack": { "type": "choice", "of": ["customer", "shop"] },
+    "returns.outcomes": { "type": "choices", "of": ["refund", "exchange"] }
+  }
+}

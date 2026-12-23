@@ -8,7 +8,7 @@ const url = new URL(location.href);
 const as = url.searchParams.get('as');
 if (as && as in PERSONAS) {
   const past = hasPast(as) ? await fetch('/__dev/persona.json').then((r) => r.json() as Promise<ShopperPast>) : undefined;
-  applyPersona(as, past);
+  await applyPersona(as, past);
   url.searchParams.delete('as');
   location.replace(url);
 }

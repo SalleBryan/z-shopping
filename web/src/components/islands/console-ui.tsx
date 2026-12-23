@@ -75,10 +75,16 @@ export function Doorstep({ door, i18n: { t, href }, onRetry }: { door: Exclude<D
 /** The page's name, beside the names of the others this person can open; `children` is what can be done here. */
 export function ConsoleHead({ page, can, i18n: { t, href }, children }: { page: ConsolePage; can: string[]; i18n: I18n; children?: ComponentChildren }) {
   const pages = pagesFor(can);
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the names do not all fit: bring this page's into view.
+  useEffect(() => {
+    const here = nav.current?.querySelector<HTMLElement>('[aria-current=page]');
+    if (here) nav.current!.scrollLeft = here.offsetLeft - (nav.current!.clientWidth - here.offsetWidth) / 2;
+  }, []);
   return (
     <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,22rem)] sm:justify-between">
       <h1 class="sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
-      <nav aria-label={t('console.pages')} class="scroll-row -mx-1 overflow-x-auto px-1">
+      <nav ref={nav} aria-label={t('console.pages')} class="scroll-row relative -mx-1 overflow-x-auto px-1">
         <ul class="flex items-baseline gap-5 sm:gap-7">
           {pages.map((p) => (
             <li key={p.id} class="shrink-0">

@@ -66,10 +66,13 @@ export interface FieldProps {
   minLength?: number;
   maxLength?: number;
   autoFocus?: boolean;
+  /** Several lines, growing with the text. */
+  multiline?: boolean;
 }
 
 /** Outlined text field with a floating label. */
-export function Field({ id, label, value, onInput, onBlur, hint, error, valid, icon, trailing, shake = 0, inputRef, ...rest }: FieldProps) {
+export function Field({ id, label, value, onInput, onBlur, hint, error, valid, icon, trailing, shake = 0, inputRef, multiline = false, ...rest }: FieldProps) {
+  const Input = (multiline ? 'textarea' : 'input') as 'input';
   const auto = useId();
   const fieldId = id ?? `f${auto}`;
   const [focused, setFocused] = useState(false);
@@ -89,7 +92,7 @@ export function Field({ id, label, value, onInput, onBlur, hint, error, valid, i
             <SvgIcon name={icon} class="size-5" />
           </span>
         )}
-        <input
+        <Input
           id={fieldId}
           ref={inputRef}
           value={value}
@@ -102,7 +105,7 @@ export function Field({ id, label, value, onInput, onBlur, hint, error, valid, i
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={help ? `${fieldId}-help` : undefined}
-          class={`peer h-14 w-full rounded-md bg-transparent text-body-l text-on-surface caret-primary outline-none ${icon ? 'pl-12' : 'pl-4'} ${trailing || valid ? 'pr-13' : 'pr-4'}`}
+          class={`peer block w-full ${multiline ? 'field-sizing-content min-h-14 resize-none py-4 leading-6' : 'h-14'} rounded-md bg-transparent text-body-l text-on-surface caret-primary outline-none ${icon ? 'pl-12' : 'pl-4'} ${trailing || valid ? 'pr-13' : 'pr-4'}`}
           {...(rest as Record<string, unknown>)}
         />
         {/* The label rests inside the field, then springs up into the outline. */}

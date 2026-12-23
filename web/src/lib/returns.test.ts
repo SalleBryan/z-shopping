@@ -41,6 +41,14 @@ describe('return terms', () => {
     expect(returnWindow({ ...order, status: 'SHIPPED' }).state).toBe('early');
   });
 
+  it('keeps the terms it was placed under', () => {
+    const kept = { days: 60, refundDays: 3, sendBack: 'shop' as const, outcomes: ['refund' as const] };
+    const order = { ...orderTo('FR'), returnTerms: kept };
+    expect(returnWindow(order, day('2026-12-20'))).toMatchObject({ state: 'open', terms: { within: { days: 60 }, sendBack: 'shop' } });
+    const received = { ...asked(order, back([['polo', 1, 'too_big']])), history: [{ status: 'RECEIVED', at: day('2026-12-10').toISOString() }] };
+    expect(ymd(refundBy(order, received))).toBe('2026-12-13');
+  });
+
   it('says when the money is due once the pieces are back, for money only', () => {
     const order = orderTo('FR');
     const ret = asked(order, back([['polo', 1, 'too_big']]));

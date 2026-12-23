@@ -91,6 +91,7 @@ export const needed = (action: OrderAction, paid: boolean) => ((action.do === 'c
 /** The pages of the console, for whoever has one of `needs`. */
 export const consolePages = [
   { id: 'orders', path: '/admin/', label: 'admin.orders', needs: ['orders.view'] },
+  { id: 'settings', path: '/admin/settings/', label: 'settings.title', needs: ['settings.edit'] },
   { id: 'team', path: '/admin/team/', label: 'team.title', needs: ['team.manage', 'team.first'] },
 ] as const;
 export type ConsolePage = (typeof consolePages)[number]['id'];
