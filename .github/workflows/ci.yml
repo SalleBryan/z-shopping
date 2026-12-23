@@ -40,3 +40,4 @@ jobs:
       - run: uv sync --locked --project infra
       - run: pnpm infra:test
       - run: pnpm infra:synth
+      - run: pnpm platform:synth

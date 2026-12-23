@@ -1,0 +1,23 @@
+{
+  "_comment": "What each person may do, checked against both src/lib/staff.ts and infra/functions/staff.py.",
+  "can": [
+    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "team.manage"] },
+    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund"] },
+    { "role": "orders", "extra": [], "can": ["orders.view", "orders.handle"] },
+    { "role": "orders", "extra": ["orders.refund"], "can": ["orders.view", "orders.handle", "orders.refund"] },
+    { "role": "orders", "extra": ["team.manage"], "can": ["orders.view", "orders.handle"] },
+    { "role": "accounts", "extra": ["orders.refund"], "can": ["orders.view"] },
+    { "role": "nobody", "extra": ["orders.view"], "can": [] }
+  ],
+  "needs": [
+    { "action": { "do": "pack" }, "paid": true, "needs": "orders.handle" },
+    { "action": { "do": "send", "by": "courier" }, "paid": true, "needs": "orders.handle" },
+    { "action": { "do": "deliver" }, "paid": false, "needs": "orders.handle" },
+    { "action": { "do": "cancel", "reason": "customer" }, "paid": false, "needs": "orders.handle" },
+    { "action": { "do": "cancel", "reason": "customer", "refunded": true }, "paid": true, "needs": "orders.refund" },
+    { "action": { "do": "cancel", "reason": "customer" }, "paid": true, "needs": "orders.refund" },
+    { "action": { "do": "return", "return": "1", "status": "ACCEPTED" }, "paid": true, "needs": "orders.handle" },
+    { "action": { "do": "return", "return": "1", "status": "EXCHANGED" }, "paid": true, "needs": "orders.handle" },
+    { "action": { "do": "return", "return": "1", "status": "REFUNDED" }, "paid": false, "needs": "orders.refund" }
+  ]
+}

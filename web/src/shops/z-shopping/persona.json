@@ -587,5 +587,44 @@
         }
       ]
     }
+  ],
+  "team": [
+    {
+      "name": "Sam Diallo",
+      "email": "owner.preview@example.test",
+      "role": "owner",
+      "daysAgo": 64,
+      "seenMinutesAgo": 0
+    },
+    {
+      "name": "Nadia Bello",
+      "email": "nadia.preview@example.test",
+      "role": "manager",
+      "daysAgo": 41,
+      "seenMinutesAgo": 130
+    },
+    {
+      "name": "Grace Abena",
+      "email": "grace.preview@example.test",
+      "role": "orders",
+      "daysAgo": 23,
+      "seenMinutesAgo": 12
+    },
+    {
+      "name": "Kofi Mensah",
+      "email": "kofi.preview@example.test",
+      "role": "orders",
+      "extra": [
+        "orders.refund"
+      ],
+      "daysAgo": 2
+    },
+    {
+      "name": "Claire Moreau",
+      "email": "claire.preview@example.test",
+      "role": "accounts",
+      "daysAgo": 37,
+      "seenMinutesAgo": 8640
+    }
   ]
 }

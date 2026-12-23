@@ -357,7 +357,6 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
             <RoundButton icon="favorite-outline-rounded" label={t('account.quick.favorites')} href={href('/favorites/')} badge={favoriteCount} />
             <RoundButton icon="receipt-long-outline-rounded" label={t('account.quick.orders')} onClick={() => document.getElementById('orders-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
             <RoundButton icon="storefront-outline-rounded" label={t('account.quick.shop')} href={href('/')} />
-            {account.staff && <RoundButton icon="inbox-outline-rounded" label={t('account.quick.manage')} href={href('/admin/')} />}
           </div>
 
           <ul class="flex flex-wrap justify-center gap-2" aria-label={t('account.tags')}>

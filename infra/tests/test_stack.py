@@ -1,10 +1,12 @@
 import json
+from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
 from z_shopping.backend_stack import BackendStack, Messages, Payments, SocialSignIn, has_feature
+from z_shopping.platform_stack import PlatformStack
 
 
 @pytest.fixture(scope="module")
@@ -130,10 +132,16 @@ def test_functions_carry_the_sites_rules(template):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * 3})
 
 
-def test_the_shops_pages_need_a_signed_in_account(template):
-    # Being signed in is not enough; the function checks the group (test_admin.py).
-    for route in ("GET /admin/orders", "POST /admin/orders/{orderId}"):
-        template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+def test_the_shops_pages_need_a_staff_account(template):
+    # Being signed in is not enough; the function looks up their role (test_admin.py).
+    names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}"):
+        template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
+    for route in ("GET /orders", "POST /orders"):
+        template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
+    # A shop can only look up its own people, and change none.
+    lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "Condition" in s]
+    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})]
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -309,3 +317,37 @@ def test_a_plan_without_messages_cannot_turn_them_on():
 def test_misspelt_senders_are_refused(given):
     with pytest.raises(ValueError, match="must be"):
         Messages(**given).channels("z-shopping")
+
+
+@pytest.fixture(scope="module")
+def platform():
+    return Template.from_stack(PlatformStack(cdk.App(), "Platform", site_origins=["https://main.example.com"]))
+
+
+def test_nobody_signs_up_as_staff_by_themselves(platform):
+    platform.has_resource_properties("AWS::Cognito::UserPool", {
+        "AdminCreateUserConfig": {"AllowAdminCreateUserOnly": True}, "MfaConfiguration": "OPTIONAL", "EnabledMfas": ["SOFTWARE_TOKEN_MFA"], "DeletionProtection": "ACTIVE",
+        "Policies": {"PasswordPolicy": Match.object_like({"MinimumLength": 12, "TemporaryPasswordValidityDays": 7})},
+    })
+
+
+def test_the_platform_api_is_for_staff_on_every_shops_site(platform):
+    for route in ("GET /me", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
+        platform.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
+    platform.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({"AllowOrigins": [
+        "https://main.example.com", "https://maison-sanaga.example.com", "https://z-shopping.example.com",
+    ]})})
+
+
+def test_the_platform_leaves_the_shops_what_they_look_for(platform):
+    names = {p["Properties"]["Name"] for p in platform.find_resources("AWS::SSM::Parameter").values()}
+    assert names == {"/shops/staff/table", "/shops/staff/pool", "/shops/staff/client"}
+    platform.resource_count_is("AWS::DynamoDB::GlobalTable", 1)
+
+
+def test_the_platform_carries_every_shops_settings_and_nothing_else_of_them():
+    app = cdk.App()
+    PlatformStack(app, "Platform", site_origins=[])
+    folder = Path(app.synth().directory)
+    carried = sorted(p.relative_to(a).as_posix() for a in folder.glob("asset.*") for p in a.rglob("*.json") if (a / "shops").is_dir())
+    assert carried == ["shops/maison-sanaga/shop.json", "shops/z-shopping/shop.json"]

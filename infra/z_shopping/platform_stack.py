@@ -1,0 +1,111 @@
+"""What every shop shares: the accounts of the people who run them, and who works where.
+
+Deployed once, before the shops. It holds nothing about customers or orders:
+each shop's own stack keeps those, and only looks up here whether the person
+asking works in that shop (functions/staff.py). Its names are left in SSM
+parameters, so a shop can be deployed without touching it.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from aws_cdk import CfnOutput, Duration, IgnoreMode, RemovalPolicy, Stack
+from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_apigatewayv2_authorizers as authorizers
+from aws_cdk import aws_apigatewayv2_integrations as integrations
+from aws_cdk import aws_cognito as cognito
+from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_ssm as ssm
+from constructs import Construct
+
+from .backend_stack import SHARED_DATA, SHOPS, STAFF_PARAMETERS, data_layer, lambda_function, open_api, shop_data
+
+
+class PlatformStack(Stack):
+    def __init__(self, scope: Construct, construct_id: str, *, site_origins: list[str], **kwargs: Any) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+        rules = json.loads((SHARED_DATA / "staff.json").read_text(encoding="utf-8"))
+        # A shop's pages for its staff are on its own site, so every shop may call this.
+        origins = sorted({*site_origins, *(shop_data(p.name, "shop.json")["url"].rstrip("/") for p in SHOPS.iterdir())})
+
+        staff = dynamodb.TableV2(
+            self, "Staff",
+            partition_key=dynamodb.Attribute(name="shop", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
+            billing=dynamodb.Billing.on_demand(),
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(point_in_time_recovery_enabled=True),
+            deletion_protection=True,
+            removal_policy=RemovalPolicy.RETAIN,
+            # The shops one person works in.
+            global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
+                index_name="person",
+                partition_key=dynamodb.Attribute(name="person", type=dynamodb.AttributeType.STRING),
+                sort_key=dynamodb.Attribute(name="shop", type=dynamodb.AttributeType.STRING),
+            )],
+        )
+
+        shared = data_layer(self, "StaffRules", SHARED_DATA, ["staff.json"], "What each role may do")
+        # /opt/shops/<shop>/shop.json: which shops there are, their names and addresses.
+        shops = lambda_.LayerVersion(
+            self, "Shops", description="Every shop's settings",
+            code=lambda_.Code.from_asset(str(SHOPS.parent), exclude=["*", "!shops/", "!shops/*/", "!shops/*/shop.json"], ignore_mode=IgnoreMode.GIT),
+        )
+        mail_fn = lambda_function(self, "InvitationFunction", "console.invitation", {})
+        mail_fn.add_layers(shared, shops)
+
+        # Nobody signs up here: an owner invites them.
+        pool = cognito.UserPool(
+            self, "StaffPool",
+            feature_plan=cognito.FeaturePlan.LITE,
+            self_sign_up_enabled=False,
+            sign_in_aliases=cognito.SignInAliases(email=True),
+            standard_attributes=cognito.StandardAttributes(email=cognito.StandardAttribute(required=True, mutable=True)),
+            # Which shop invited them last and in which language, for the email.
+            custom_attributes={"invite": cognito.StringAttribute(max_len=80, mutable=True)},
+            password_policy=cognito.PasswordPolicy(
+                min_length=12, require_lowercase=True, require_uppercase=True, require_digits=True, require_symbols=False,
+                temp_password_validity=Duration.days(rules["inviteDays"]),
+            ),
+            # Asked of everyone who set it up; the APIs refuse a role that needs it without (functions/staff.py).
+            mfa=cognito.Mfa.OPTIONAL,
+            mfa_second_factor=cognito.MfaSecondFactor(otp=True, sms=False),
+            account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
+            lambda_triggers=cognito.UserPoolTriggers(custom_message=mail_fn),
+            deletion_protection=True,
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+        client = pool.add_client(
+            "Console",
+            auth_flows=cognito.AuthFlow(user_srp=True),
+            generate_secret=False,  # A browser cannot keep a secret.
+            prevent_user_existence_errors=True,
+            enable_token_revocation=True,
+            access_token_validity=Duration.minutes(30),
+            id_token_validity=Duration.minutes(30),
+            refresh_token_validity=Duration.days(7),
+        )
+
+        console_fn = lambda_function(self, "ConsoleFunction", "console.handler", {"STAFF_TABLE": staff.table_name, "STAFF_POOL": pool.user_pool_id}, seconds=20)
+        console_fn.add_layers(shared, shops)
+        staff.grant(
+            console_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:ConditionCheckItem",
+        )
+        pool.grant(
+            console_fn, "cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminUpdateUserAttributes",
+        )
+
+        api, stage = open_api(self, origins)
+        signed_in = authorizers.HttpUserPoolAuthorizer("StaffAuthorizer", pool, user_pool_clients=[client])
+        console = integrations.HttpLambdaIntegration("ConsoleIntegration", console_fn)
+        api.add_routes(path="/me", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
+        api.add_routes(path="/shops/{shop}/team", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
+
+        for name, value in (("table", staff.table_name), ("pool", pool.user_pool_id), ("client", client.user_pool_client_id)):
+            ssm.StringParameter(self, f"Staff{name.capitalize()}Name", parameter_name=STAFF_PARAMETERS + name, string_value=value)
+        # These three become every site's PUBLIC_STAFF_* settings (see README).
+        CfnOutput(self, "StaffApiUrl", value=stage.url)
+        CfnOutput(self, "StaffPoolId", value=pool.user_pool_id)
+        CfnOutput(self, "StaffClientId", value=client.user_pool_client_id)

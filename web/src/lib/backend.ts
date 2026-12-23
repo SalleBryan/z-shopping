@@ -10,6 +10,10 @@ export const backend = {
   region: env.PUBLIC_AWS_REGION || undefined,
   userPoolId: env.PUBLIC_USER_POOL_ID || undefined,
   userPoolClientId: env.PUBLIC_USER_POOL_CLIENT_ID || undefined,
+  /** The people who run the shops: the platform stack's StaffApiUrl, StaffPoolId and StaffClientId, the same for every shop. */
+  staffApiUrl: env.PUBLIC_STAFF_API_URL?.replace(/\/$/, '') || undefined,
+  staffPoolId: env.PUBLIC_STAFF_POOL_ID || undefined,
+  staffClientId: env.PUBLIC_STAFF_CLIENT_ID || undefined,
   /** Cognito domain for social sign-in (the stack's AuthDomain output), e.g. z-shop.auth.eu-west-3.amazoncognito.com. */
   authDomain: env.PUBLIC_AUTH_DOMAIN || undefined,
   /** Social providers the user pool offers (the stack's AuthProviders output), comma-separated ids such as google,facebook. */

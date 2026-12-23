@@ -1,20 +1,22 @@
 // The shop's orders: what waits to be done in lists, and the order picked from
 // them. On wide screens both are side by side; on a phone an order opens over
 // its list, and the browser's Back returns to it. Only staff get past the
-// first request; src/lib/admin.ts says what each list holds.
+// first request, and each only gets the steps of their role;
+// src/lib/admin.ts says what each list holds.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accountBackend, AccountError } from '@/lib/account';
-import { adminBackend, inView, isPaidOnline, lateBy, orderViews, type AdminBackend, type OrderPage, type ShopOrder } from '@/lib/admin';
+import { AccountError } from '@/lib/account';
+import { inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
 import { createI18n, type I18n } from '@/lib/i18n';
 import type { ReorderFacts } from '@/lib/reorder';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
 import { orderNumber, statusById } from '@/lib/site-data';
 import { AdminOrder } from './AdminOrder';
+import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { Button, EmptyPage, EmptyPageLink, Notice, Segments, Spinner, useDone } from './ui';
+import { Button, Notice, Segments, Spinner, useDone } from './ui';
 
 const WIDE = '(min-width: 64rem)';
 const LOOK_EVERY_MS = 60_000;
@@ -102,11 +104,16 @@ function EmptyList({ view, query, counts, i18n: { t, l }, onGo, onClear }: { vie
   );
 }
 
-export default function AdminOrders({ locale, icons, facts }: { locale: string; icons: StatusIcons; facts: Record<string, ReorderFacts> }) {
-  const i18n = createI18n(locale);
-  const { t, l, href } = i18n;
-  const [api, setApi] = useState<AdminBackend>();
-  const [shut, setShut] = useState<'off' | 'staff'>();
+interface Props {
+  icons: StatusIcons;
+  facts: Record<string, ReorderFacts>;
+}
+
+function OrdersPage({ visit, i18n, icons, facts, onLost }: Props & { visit: Inside; i18n: I18n; onLost: () => void }) {
+  const { t, l } = i18n;
+  const api = visit.api.orders;
+  const { can } = visit.here;
+  const [ready, setReady] = useState(false);
   const [view, setView] = useState(() => viewOf(asked().get('view')));
   const [words, setWords] = useState('');
   const [page, setPage] = useState<OrderPage>();
@@ -129,28 +136,25 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
     return () => media.removeEventListener('change', change);
   }, []);
 
-  const enter = () => {
-    setError('');
-    Promise.all([accountBackend(), adminBackend()]).then(async ([account, admin]) => {
-      if (!account || !admin) return setShut('off');
-      const who = await account.current();
-      if (!who) return location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
-      if (!who.staff) return setShut('staff');
-      // Straight to the order in the address, wherever it is by now.
-      const id = asked().get('id');
-      const found = id ? await admin.search(orderNumber(id)).then((r) => r.orders.find((o) => o.orderId === id), () => undefined) : undefined;
-      if (found) {
-        setOpen(found);
-        setView((now) => [...orderViews.filter((v) => v.id === now), ...orderViews].find((v) => inView(found, v))?.id ?? now);
-      }
-      setApi(() => admin);
-    }).catch(failed);
-  };
-  useEffect(enter, []);
+  // Straight to the order in the address, wherever it is by now.
+  useEffect(() => {
+    const id = asked().get('id');
+    if (!id) return setReady(true);
+    api
+      .search(orderNumber(id))
+      .then((r) => r.orders.find((o) => o.orderId === id), () => undefined)
+      .then((found) => {
+        if (found) {
+          setOpen(found);
+          setView((now) => [...orderViews.filter((v) => v.id === now), ...orderViews].find((v) => inView(found, v))?.id ?? now);
+        }
+        setReady(true);
+      });
+  }, []);
 
   /** Loads the list on screen again; `quiet` keeps the one shown until it is there. */
   const load = async (quiet = false) => {
-    if (!api) return;
+    if (!ready) return;
     const mine = ++run.current;
     if (!quiet) setPage(undefined);
     try {
@@ -165,7 +169,8 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
     } catch (e) {
       if (mine !== run.current) return;
       failed(e);
-      if (e instanceof AccountError && e.key === 'admin.error.staff') setShut('staff');
+      // Their role changed, or was taken away, while the page was open.
+      if (e instanceof AccountError && ['admin.error.staff', 'admin.error.role', 'admin.error.two-step', 'auth.error.signed-out'].includes(e.key)) onLost();
       if (!quiet) setPage({ orders: [] });
     }
   };
@@ -175,7 +180,7 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), query ? 300 : 0);
     return () => window.clearTimeout(timer);
-  }, [api, view, query]);
+  }, [ready, view, query]);
 
   // New orders show up by themselves, unless someone is further down the list.
   const further = (page?.orders.length ?? 0) > 0 && more;
@@ -184,7 +189,7 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
     const timer = window.setInterval(look, LOOK_EVERY_MS);
     document.addEventListener('visibilitychange', look);
     return () => (window.clearInterval(timer), document.removeEventListener('visibilitychange', look));
-  }, [api, view, query, further]);
+  }, [ready, view, query, further]);
 
   const shown = useRef(page);
   shown.current = page;
@@ -203,16 +208,6 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
     left.current = undefined;
   }, [open]);
 
-  if (shut === 'off') return <Notice>{t('auth.unavailable')}</Notice>;
-  if (shut)
-    return (
-      <EmptyPage icon="lock-outline-rounded" title={t('admin.staff.title')} text={t('admin.staff.text')}>
-        <EmptyPageLink main href={href('/')}>
-          {t('common.keepShopping')}
-        </EmptyPageLink>
-        <EmptyPageLink href={href('/account/')}>{t('nav.account')}</EmptyPageLink>
-      </EmptyPage>
-    );
   const sorry = (again: () => void) => (
     <div class="flex flex-col items-start gap-3">
       <Notice tone="error">{error}</Notice>
@@ -221,7 +216,7 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
       </Button>
     </div>
   );
-  if (!api) return error ? <div class="pt-4">{sorry(enter)}</div> : <Spinner label={t('common.loading')} />;
+  if (!ready) return <Spinner label={t('common.loading')} />;
 
   const pick = (order: ShopOrder) => {
     if (!wide) left.current = scrollY;
@@ -264,16 +259,15 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
 
   const list = page?.orders;
   const detail = open && (
-    <AdminOrder key={open.orderId} order={open} api={api} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} />
+    <AdminOrder key={open.orderId} order={open} api={api} can={can} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} />
   );
   if (!wide && detail) return detail;
 
   return (
     <div class="flex flex-col gap-4 pt-4">
-      <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,22rem)] sm:justify-between">
-        <h1 class="font-display text-headline-l leading-tight">{t('admin.orders')}</h1>
+      <ConsoleHead page="orders" can={can} i18n={i18n}>
         <SearchBar id="order-search" size="compact" label={t('admin.search')} placeholder={t('admin.searchHint')} clearLabel={t('search.clear')} value={words} onInput={setWords} />
-      </div>
+      </ConsoleHead>
       <Segments
         value={query ? '' : view}
         label={t('admin.lists')}
@@ -305,3 +299,8 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
   );
 }
 
+export default function AdminOrders({ locale, ...rest }: Props & { locale: string }) {
+  const i18n = createI18n(locale);
+  const [door, knock] = useDoor('orders', i18n);
+  return door.state === 'in' ? <OrdersPage visit={door.visit} i18n={i18n} onLost={() => knock(true)} {...rest} /> : <Doorstep door={door} i18n={i18n} onRetry={() => knock(true)} />;
+}

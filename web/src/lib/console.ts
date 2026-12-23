@@ -1,0 +1,60 @@
+// The console's contract: the accounts of the people who run shops, their
+// team, and the shop's orders. Staff accounts have nothing to do with the
+// customers' (src/lib/account.ts): another user pool on AWS, another record in
+// the local stand-in. Loaded only on the console's pages.
+import type { AccountBackend, SignInResult } from '@/lib/account';
+import type { AdminBackend } from '@/lib/admin';
+import { backend, backendMode } from '@/lib/backend';
+import { shop } from '@/lib/shop';
+import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
+
+export type TeamAction =
+  | { do: 'invite'; name: string; email: string; role: string; extra: string[]; locale: string }
+  | { do: 'resend'; person: string; locale: string }
+  | { do: 'change'; person: string; role: string; extra: string[] }
+  | { do: 'remove'; person: string }
+  /** For how many days the platform's support may see the orders; null stops it. */
+  | { do: 'support'; days: number | null };
+
+export interface StaffAccounts extends Pick<AccountBackend, 'signIn' | 'confirmTotp' | 'requestReset' | 'confirmReset' | 'signOut'> {
+  /** Who is signed in and where they work; null when nobody is. */
+  me(): Promise<Me | null>;
+  /** The password someone chooses the first time, in place of the one they were sent. */
+  newPassword(password: string): Promise<SignInResult>;
+  /** What an authenticator app needs: the key, and the address that opens the app with it. */
+  startTwoStep(): Promise<{ secret: string; uri: string }>;
+  finishTwoStep(code: string): Promise<void>;
+}
+export interface ConsoleBackend {
+  accounts: StaffAccounts;
+  orders: AdminBackend;
+  team(shopId: string): Promise<Team>;
+  change(shopId: string, action: TeamAction): Promise<Team>;
+}
+
+export async function consoleBackend(): Promise<ConsoleBackend | null> {
+  if (backendMode === 'local') return (await import('@/lib/local-console')).default;
+  return backendMode === 'aws' && backend.staffApiUrl && backend.staffPoolId && backend.staffClientId ? (await import('@/lib/console-aws')).default : null;
+}
+
+export interface Visit {
+  api: ConsoleBackend;
+  me: Me;
+  /** This shop, when they work in it. */
+  here?: WorkPlace;
+}
+let visit: Promise<Visit | null | 'off'> | undefined;
+/** Who is here, asked once for the whole page; null when nobody is signed in. */
+export function currentVisit(again = false) {
+  if (again) visit = undefined;
+  visit ??= consoleBackend().then(async (api) => {
+    if (!api) return 'off';
+    const me = await api.accounts.me();
+    return me && { api, me, here: me.shops.find((s) => s.id === shop.id) };
+  });
+  // A failed one can be tried again.
+  visit.catch(() => (visit = undefined));
+  return visit;
+}
+
+export type { Me, Person, Team };

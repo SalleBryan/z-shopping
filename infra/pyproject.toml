@@ -12,6 +12,6 @@ dependencies = [
 dev = [
     "boto3>=1.44.16",
     "cryptography>=51.0.0",
-    "moto[dynamodb]>=5",
+    "moto[cognitoidp,dynamodb]>=5",
     "pytest>=9.2.0",
 ]

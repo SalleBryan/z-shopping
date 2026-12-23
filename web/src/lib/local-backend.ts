@@ -7,7 +7,9 @@ import { AccountError, type Account, type AccountBackend, type Order, type SignI
 import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type ShopOrder } from '@/lib/admin';
 import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
+import { enter } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
+import { needed } from '@/lib/staff';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { orderStatuses } from '@/lib/site-data';
@@ -27,13 +29,15 @@ export const LOCAL_PAYMENTS = 'shop:local-payments';
 const MESSAGES = 'shop:local-messages';
 
 interface Store {
-  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string; staff?: boolean }>;
+  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
   orders: Record<string, Order[]>;
   signedIn: string | null;
   /** Pieces taken by orders, on top of the shop's opening stock. */
   taken?: Record<string, Availability>;
   /** Codes tried on each courier's link. */
   tries?: Record<string, number>;
+  /** Who took which step of an order. */
+  done?: Record<string, { at: string; by: string }[]>;
 }
 
 const load = (): Store => {
@@ -226,15 +230,15 @@ export function localMoveReturn(orderId: string, returnId: string, status: strin
   if (order) moveReturn(s, order, returnId, status, note);
   save(s);
 }
-const wait = () => new Promise((r) => setTimeout(r, 350));
+export const wait = () => new Promise((r) => setTimeout(r, 350));
 
-async function hash(email: string, password: string) {
+export async function hash(email: string, password: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${email}\n${password}`));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Same rule as the Cognito pool: 12+ characters with upper, lower and a digit.
-const strong = (p: string) => p.length >= 12 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p);
+export const strong = (p: string) => p.length >= 12 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p);
 
 function me(s: Store): string {
   if (!s.signedIn) throw new AccountError('auth.error.signed-out');
@@ -245,7 +249,7 @@ const impl: AccountBackend = {
   async current() {
     const s = load();
     const u = s.signedIn ? s.users[s.signedIn] : undefined;
-    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address, picture: u.picture, country: u.country, staff: u.staff } : null;
+    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address, picture: u.picture, country: u.country } : null;
   },
   async signIn(email, password): Promise<SignInResult> {
     await wait();
@@ -456,8 +460,8 @@ const seen = (order: Order, userId: string): ShopOrder => {
 };
 async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {
   await wait();
+  enter('orders.view');
   const s = load();
-  if (!s.users[me(s)]?.staff) throw new AccountError('admin.error.staff');
   await stockNow(s);
   return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.map((o) => seen(o, user))) };
 }
@@ -479,9 +483,22 @@ export const admin: AdminBackend = {
     const found = (await everyOrder()).all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE };
   },
+  async done(orderId) {
+    enter('orders.view');
+    return load().done?.[orderId] ?? [];
+  },
   async act({ orderId, userId }, action) {
     const { s } = await everyOrder();
     const order = s.orders[userId]?.find((o) => o.orderId === orderId);
+    const { who } = enter(needed(action, !!order && isPaidOnline(order)));
+    /** What it did is at the time the order says it happened. */
+    const wrote = (now: Store) => {
+      const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
+      const at = action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
+      ((now.done ??= {})[orderId] ??= []).push({ at, by: who.name });
+      save(now);
+      return seen(o, userId);
+    };
     const at = (...from: string[]) => {
       if (!order || !from.includes(order.status)) throw new AccountError('admin.error.changed');
       return order;
@@ -492,7 +509,7 @@ export const admin: AdminBackend = {
     else if (action.do === 'send' && action.by === 'courier') {
       if (at(...LEAVES).tracking) throw new AccountError('admin.error.changed');
       courier = localSendOut(orderId);
-      return { order: seen(load().orders[userId]!.find((o) => o.orderId === orderId)!, userId), courier };
+      return { order: wrote(load()), courier };
     } else if (action.do === 'send') {
       const { carrier, number, url } = action;
       if (at(...LEAVES).handover) throw new AccountError('admin.error.changed');
@@ -521,8 +538,7 @@ export const admin: AdminBackend = {
         throw new AccountError('admin.error.changed');
       }
     }
-    save(s);
-    return { order: seen(order!, userId) };
+    return { order: wrote(s) };
   },
 };
 

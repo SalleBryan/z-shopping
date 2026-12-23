@@ -8,7 +8,9 @@ import pytest
 import admin
 import handover
 import returns
+import staff as people
 from conftest import DATA
+from people import staff_table, works
 from test_handover import ask
 from test_orders import event, line, lookup
 from test_stock import shop  # noqa: F401  (a fixture)
@@ -17,15 +19,14 @@ CASES = json.loads((DATA.parent / "lib" / "admin.cases.json").read_text(encoding
 MINE = "user-1"
 
 
-def staff(method, body=None, order=None, groups="[admin]", sub="staff-1", **asked):
+def staff(method, body=None, order=None, sub="sam", **asked):
     call = event(method, body, sub=sub, order_id=order and order["orderId"])
-    call["requestContext"]["authorizer"]["jwt"]["claims"]["cognito:groups"] = groups
     result = admin.handler(call | {"queryStringParameters": asked or None}, None)
     return result["statusCode"], json.loads(result["body"])
 
 
-def do(order, what, **more):
-    return staff("POST", {"customer": order["userId"], "do": what} | more, order)
+def do(order, what, sub="sam", **more):
+    return staff("POST", {"customer": order["userId"], "do": what} | more, order, sub=sub)
 
 
 def numbers(answer):
@@ -48,25 +49,56 @@ def room(shop, monkeypatch):  # noqa: F811
     # Several orders of one customer in a test are not what is tested here.
     monkeypatch.setattr("orders._unpaid", lambda *_: 0)
     shop.stock.put_item(Item={"id": "polo", "left": {"black|M": 90, "black|S": 1}})
+    monkeypatch.setenv("STAFF_TABLE", "staff"), monkeypatch.setenv("SHOP", "z-shopping")
+    monkeypatch.setattr(people, "has_two_step", lambda who: who != "careless")
+    shop.staff = staff_table(shop.resource)
+    works(shop.staff, "sam", "manager"), works(shop.staff, "grace", "orders"), works(shop.staff, "paul", "accounts"), works(shop.staff, "careless", "owner")
+    works(shop.staff, "aicha", "owner", shop="maison-sanaga"), works(shop.staff, "bryan", "platform", shop="*")
 
 
 # ---- Who gets in ----
 
-@pytest.mark.parametrize("groups", ["[]", "", "[administrators]", "[not-admin]", "[admins staff]", ["staff"], None, {"admin": True}])
-def test_nobody_else_gets_in(shop, groups):  # noqa: F811
+@pytest.mark.parametrize(("sub", "code"), [("user-1", "staff"), ("person#sam", "staff"), ("aicha", "staff"), ("careless", "two-step"), ("bryan", "role")])
+def test_nobody_else_gets_in(shop, sub, code):  # noqa: F811
     order = put(shop, "PAID")
-    assert staff("GET", groups=groups, view="send")[0] == 403
-    assert staff("POST", {"customer": MINE, "do": "pack"}, order, groups=groups)[0] == 403
+    for status, answer in (staff("GET", sub=sub, view="send"), staff("GET", order=order, sub=sub), do(order, "pack", sub=sub)):
+        assert (status, answer["code"]) == (403, code)
     assert shop.saved(order)["status"] == "PAID"
 
 
-def test_a_customer_has_no_group_at_all(shop):  # noqa: F811
-    assert admin.handler(event("GET") | {"queryStringParameters": {"view": "send"}}, None)["statusCode"] == 403
+def test_someone_removed_is_out_at_once(shop):  # noqa: F811
+    assert staff("GET", view="send")[0] == 200
+    shop.staff.delete_item(Key={"shop": "z-shopping", "id": "person#sam"})
+    assert staff("GET", view="send")[0] == 403
 
 
-@pytest.mark.parametrize("groups", ["[admin]", "[staff admin]", "[admin, staff]", ["admin"]])
-def test_staff_get_in(shop, groups):  # noqa: F811
-    assert staff("GET", groups=groups, view="send")[0] == 200
+def test_support_looks_only_while_an_owner_lets_it(shop):  # noqa: F811
+    order, now = put(shop, "PAID"), datetime.now(UTC)
+    until = lambda days: shop.staff.put_item(Item={"shop": "z-shopping", "id": "support", "until": (now + timedelta(days=days)).isoformat()})  # noqa: E731
+    until(1)
+    assert staff("GET", sub="bryan", view="send")[0] == 200
+    assert do(order, "pack", sub="bryan")[0] == 403
+    until(-1)
+    assert staff("GET", sub="bryan", view="send")[0] == 403
+
+
+def test_each_role_stays_within_its_own(shop):  # noqa: F811
+    paid, cash = put(shop, "PAID"), put(shop, "CONFIRMED", by="cash")
+    assert staff("GET", sub="paul", view="send")[0] == 200 and do(paid, "pack", sub="paul")[0] == 403
+    assert do(paid, "cancel", sub="grace", reason="asked", refunded=True)[0] == 403
+    assert do(paid, "pack", sub="grace")[0] == 200 and do(cash, "cancel", sub="grace", reason="asked")[0] == 200
+    works(shop.staff, "grace", "orders", extra=["orders.refund"])
+    assert do(paid, "cancel", sub="grace", reason="asked", refunded=True)[0] == 200
+
+
+def test_who_did_what_is_kept_where_the_customer_never_sees_it(shop):  # noqa: F811
+    order = put(shop, "PAID")
+    do(order, "pack", sub="grace"), do(order, "send", by="courier")
+    did = staff("GET", order=order, sub="paul")[1]["done"]
+    assert [(d["do"], d["by"]) for d in did] == [("pack", "Grace"), ("send", "Sam")]
+    saved = shop.saved(order)
+    assert [d["at"] for d in did] == [h["at"] for h in saved["history"][-2:]] and "Grace" not in json.dumps(saved, default=str)
+    assert do(order | {"userId": f"done#{order['orderId']}"}, "pack")[0] == 404
 
 
 # ---- The lists ----

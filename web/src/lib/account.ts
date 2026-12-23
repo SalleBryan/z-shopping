@@ -20,11 +20,9 @@ export interface Account {
   picture?: string;
   /** Where they shop from (ISO code): decides the currency prices are shown in. */
   country?: string;
-  /** Runs the shop: may open its order pages. The API checks it again. */
-  staff?: boolean;
 }
 
-export type SignInResult = { done: true } | { done: false; next: 'confirm-sign-up' | 'totp' };
+export type SignInResult = { done: true } | { done: false; next: 'confirm-sign-up' | 'totp' | 'new-password' };
 
 export interface OrderLine {
   productId: string;

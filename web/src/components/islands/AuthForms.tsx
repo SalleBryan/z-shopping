@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend } from '@/lib/account';
 import { backend, backendMode } from '@/lib/backend';
+import { consoleBackend, type StaffAccounts } from '@/lib/console';
 import { pageCountry, setCountry } from '@/lib/market';
 import { createI18n } from '@/lib/i18n';
 import type { SocialProvider } from '@/lib/social-sign-in';
@@ -8,18 +9,23 @@ import { PhotoPicker } from './avatar';
 import { CountryPicker, countryHint } from './country-picker';
 import { CodeField, LoadingIndicator, PasswordRules, haptic, passwordStrong } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { TwoStep } from './TwoStep';
 import { Button, Field, LocalPreviewNotice, Notice, PasswordField, Spinner, nextPath } from './ui';
 
 type Mode = 'sign-in' | 'sign-up' | 'reset';
-type Step = 'form' | 'password' | 'confirm' | 'totp' | 'reset-code' | 'photo';
+type Step = 'form' | 'password' | 'confirm' | 'totp' | 'reset-code' | 'photo' | 'new-password' | 'two-step';
 type Key = 'name' | 'email' | 'password' | 'confirm' | 'code';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Shoppers and staff sign in the same way; the rest belongs to one of them. */
+type Api = Pick<StaffAccounts, 'signIn' | 'confirmTotp' | 'requestReset' | 'confirmReset'> & Partial<Omit<AccountBackend, keyof StaffAccounts>> & { staff?: StaffAccounts };
 /** Where to go after a social sign-in, kept across the trip to the provider. */
 const NEXT_KEY = 'shop:auth-next';
 
 /**
- * Sign in, create an account, or reset a password: one island, three pages.
+ * Sign in, create an account, or reset a password: one island, three pages,
+ * and the same for the people who run the shop (`staff`), who are invited
+ * instead of signing up, and may have to set up a second step.
  *
  * Validation follows "reward early, punish late": a field's error appears once
  * you leave it (or press the button), and clears the moment the value is
@@ -29,19 +35,24 @@ const NEXT_KEY = 'shop:auth-next';
 export default function AuthForms({
   locale,
   mode,
+  staff = false,
   localCode,
   providers: allProviders = [],
 }: {
   locale: string;
   mode: Mode;
+  /** For the accounts of the people who run the shop. */
+  staff?: boolean;
   localCode: string;
   /** Social sign-in buttons, with logos built by the page. */
   providers?: SocialProvider[];
-  /** Round flag SVGs per shipping country, for the country picker. */
 }) {
   const i18n = createI18n(locale);
   const { t, href } = i18n;
-  const [api, setApi] = useState<AccountBackend | null | undefined>(undefined);
+  const [api, setApi] = useState<Api | null | undefined>(undefined);
+  const [setup, setSetup] = useState<{ secret: string; uri: string }>();
+  const home = href(staff ? '/admin/' : '/account/');
+  const page = (name: string) => href(`${staff ? '/admin' : '/account'}/${name}`);
   const [step, setStep] = useState<Step>('form');
   const [values, setValues] = useState<Record<Key, string>>({ name: '', email: '', password: '', confirm: '', code: '' });
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
@@ -71,22 +82,42 @@ export default function AuthForms({
     if (params.get('reset')) setInfo(t('auth.resetDone'));
     // The provider sent them back with an error (cancelled, or the account was refused).
     if (params.get('error')) setError(t('auth.error.social'));
+    if (staff)
+      return void consoleBackend()
+        .then(async (b) => {
+          const me = mode === 'sign-in' ? await b?.accounts.me() : undefined;
+          if (me && !me.twoStep) return location.replace(nextPath(home));
+          setApi(b && { ...b.accounts, staff: b.accounts });
+          if (b && me) await askTwoStep(b.accounts);
+        })
+        .catch((e) => (setApi(null), setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'))));
     accountBackend().then(async (b) => {
       // Already signed in, or just back from a provider: carry on to where they were going.
       if (b && mode === 'sign-in' && (await b.current())) {
         const stored = sessionStorage.getItem(NEXT_KEY);
         sessionStorage.removeItem(NEXT_KEY);
-        location.replace(stored ?? nextPath(href('/account/')));
+        location.replace(stored ?? nextPath(home));
         return;
       }
       setApi(b);
     });
   }, []);
 
+  const toStep = (next: Step) => {
+    setStep(next);
+    setSubmitted(false);
+    setTouched({});
+    setValues((s) => ({ ...s, code: '', ...(next === 'reset-code' || next === 'new-password' ? { password: '', confirm: '' } : {}) }));
+  };
+  const askTwoStep = async (accounts: StaffAccounts) => {
+    setSetup(await accounts.startTwoStep());
+    toStep('two-step');
+  };
+
   if (api === undefined) return <Spinner label={t('common.loading')} />;
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
 
-  const newPassword = (mode === 'sign-up' && step === 'password') || step === 'reset-code';
+  const newPassword = (mode === 'sign-up' && step === 'password') || step === 'reset-code' || step === 'new-password';
   const fields: Key[] =
     step === 'form'
       ? mode === 'sign-up'
@@ -94,7 +125,7 @@ export default function AuthForms({
         : mode === 'sign-in'
           ? ['email', 'password']
           : ['email']
-      : step === 'reset-code' || step === 'password'
+      : step === 'reset-code' || step === 'password' || step === 'new-password'
         ? [...(step === 'reset-code' ? (['code'] as const) : []), 'password', 'confirm']
         : step === 'photo'
           ? []
@@ -128,11 +159,12 @@ export default function AuthForms({
     haptic([8, 30, 8]);
     window.setTimeout(() => location.assign(url), 450);
   };
-  const toStep = (next: Step) => {
-    setStep(next);
-    setSubmitted(false);
-    setTouched({});
-    setValues((s) => ({ ...s, code: '', ...(next === 'reset-code' ? { password: '', confirm: '' } : {}) }));
+
+  /** Signed in: on to where they were going, unless their role needs a second step first. */
+  const arrive = async () => {
+    const me = await api.staff?.me();
+    if (me?.twoStep) await askTwoStep(api.staff!);
+    else go(nextPath(home));
   };
 
   const submit = async (override?: Partial<Record<Key, string>>) => {
@@ -152,22 +184,29 @@ export default function AuthForms({
       const email = v.email.trim();
       if (mode === 'sign-in' && step === 'form') {
         const r = await api.signIn(email, v.password);
-        if (r.done) return go(nextPath(href('/account/')));
-        toStep(r.next === 'confirm-sign-up' ? 'confirm' : 'totp');
+        if (r.done) await arrive();
+        else toStep(r.next === 'confirm-sign-up' ? 'confirm' : r.next);
       } else if (step === 'totp') {
         const r = await api.confirmTotp(v.code);
-        if (r.done) return go(nextPath(href('/account/')));
+        if (r.done) await arrive();
+      } else if (step === 'new-password') {
+        const r = await api.staff!.newPassword(v.password);
+        if (r.done) await arrive();
+        else toStep(r.next === 'confirm-sign-up' ? 'confirm' : r.next);
+      } else if (step === 'two-step') {
+        await api.staff!.finishTwoStep(v.code);
+        return go(nextPath(home));
       } else if (mode === 'sign-up' && step === 'form') {
         // Details first; the password gets its own screen.
         setBusy(false);
         toStep('password');
         return;
       } else if (mode === 'sign-up' && step === 'password') {
-        await api.signUp(email, v.password, v.name.trim(), country);
+        await api.signUp!(email, v.password, v.name.trim(), country);
         setCountry(country, false);
         toStep('confirm');
       } else if (step === 'confirm') {
-        await api.confirmSignUp(email, v.code);
+        await api.confirmSignUp!(email, v.code);
         // New accounts sign straight in and finish with an optional photo, on its own screen.
         if (mode === 'sign-up' && api.setPicture && v.password) {
           const signedIn = await api.signIn(email, v.password).catch(() => null);
@@ -177,16 +216,16 @@ export default function AuthForms({
             return;
           }
         }
-        return go(keepNext(href('/account/sign-in/?confirmed=1')));
+        return go(keepNext(page('sign-in/?confirmed=1')));
       } else if (step === 'photo') {
         if (photo) await api.setPicture!(photo);
-        return go(nextPath(href('/account/')));
+        return go(nextPath(home));
       } else if (mode === 'reset' && step === 'form') {
         await api.requestReset(email);
         toStep('reset-code');
       } else if (step === 'reset-code') {
         await api.confirmReset(email, v.code, v.password);
-        return go(keepNext(href('/account/sign-in/?reset=1')));
+        return go(keepNext(page('sign-in/?reset=1')));
       }
     } catch (e) {
       setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
@@ -205,12 +244,12 @@ export default function AuthForms({
     setError('');
     haptic(8);
     const next = new URLSearchParams(location.search).get('next');
-    if (next) sessionStorage.setItem(NEXT_KEY, nextPath(href('/account/')));
+    if (next) sessionStorage.setItem(NEXT_KEY, nextPath(home));
     try {
-      const r = await api.signInWith(p);
+      const r = await api.signInWith!(p);
       if (r.done) {
         sessionStorage.removeItem(NEXT_KEY);
-        return go(nextPath(href('/account/')));
+        return go(nextPath(home));
       }
     } catch (e) {
       setError(t(e instanceof AccountError ? e.key : 'auth.error.social'));
@@ -224,13 +263,17 @@ export default function AuthForms({
   const titles: Record<Step, [string, string, string]> = {
     form:
       mode === 'sign-in'
-        ? [t('auth.eyebrow.member'), t('auth.signInTitle'), t('auth.signInLead')]
+        ? staff
+          ? [t('staffSignIn.eyebrow'), t('staffSignIn.title'), t('staffSignIn.lead')]
+          : [t('auth.eyebrow.member'), t('auth.signInTitle'), t('auth.signInLead')]
         : mode === 'sign-up'
           ? [t('auth.eyebrow.join'), t('auth.signUpTitle'), t('auth.signUpLead')]
           : [t('auth.eyebrow.account'), t('auth.resetTitle'), t('auth.resetLead')],
     password: [verify, t('auth.passwordTitle'), t('auth.passwordLead')],
     confirm: [verify, t('auth.confirmTitle'), t('auth.codeSent', { email: values.email.trim() })],
     'reset-code': [verify, t('auth.resetTitle'), t('auth.codeSent', { email: values.email.trim() })],
+    'new-password': [t('staffSignIn.first'), t('auth.passwordTitle'), t('staffSignIn.passwordLead')],
+    'two-step': [verify, t('twoStep.title'), t('twoStep.lead')],
     totp: [verify, t('auth.totpTitle'), t('auth.totpLead')],
     photo: [t('auth.eyebrow.final'), t('auth.photoTitle'), t('auth.photoLead')],
   };
@@ -249,13 +292,13 @@ export default function AuthForms({
           : t('auth.sendCode')
       : step === 'password'
         ? t('auth.signUp')
-      : step === 'reset-code'
+      : step === 'reset-code' || step === 'new-password'
         ? t('auth.setPassword')
         : step === 'photo'
           ? t('auth.photoSave')
           : t('auth.confirm');
   const passwordProps = {
-    label: step === 'reset-code' ? t('auth.newPassword') : t('auth.password'),
+    label: step === 'reset-code' || step === 'new-password' ? t('auth.newPassword') : t('auth.password'),
     value: values.password,
     onInput: set('password'),
     showLabel: t('auth.showPassword'),
@@ -281,7 +324,7 @@ export default function AuthForms({
     >
       {/* Each step rises in when it replaces the last. */}
       <div key={step} class="flex animate-rise-in flex-col gap-1.5">
-        {step !== 'form' && step !== 'photo' && (
+        {step !== 'form' && step !== 'photo' && step !== 'two-step' && (
           <button
             type="button"
             data-ripple
@@ -346,6 +389,7 @@ export default function AuthForms({
       {error && <Notice tone="error">{error}</Notice>}
 
       <div key={`${step}-fields`} class="flex animate-rise-in flex-col gap-4">
+        {step === 'two-step' && setup && <TwoStep {...setup} i18n={i18n} />}
         {step === 'photo' && (
           <div class="py-2">
             <PhotoPicker picture={photo || undefined} name={values.name} email={values.email} onPick={setPhoto} t={t} />
@@ -402,6 +446,7 @@ export default function AuthForms({
             onComplete={(code) => !busy && void submit({ code })}
             error={shown('code')}
             shake={shake.code}
+            sent={step !== 'two-step'}
           />
         )}
         {fields.includes('password') && (
@@ -434,7 +479,7 @@ export default function AuthForms({
         {mode === 'sign-in' && step === 'form' && (
           <a
             class="-mt-1 w-fit self-end px-1 text-body-s text-on-surface-variant underline decoration-outline-variant underline-offset-4 transition-colors duration-(--duration-effects) hover:text-on-surface hover:decoration-on-surface"
-            href={keepNext(href('/account/reset-password/'))}
+            href={keepNext(page('reset-password/'))}
           >
             {t('auth.forgot')}
           </a>
@@ -453,7 +498,7 @@ export default function AuthForms({
       </Button>
 
       {step === 'photo' && (
-        <Button type="button" variant="text" class="text-on-surface-variant" disabled={busy || done} onClick={() => go(nextPath(href('/account/')))}>
+        <Button type="button" variant="text" class="text-on-surface-variant" disabled={busy || done} onClick={() => go(nextPath(home))}>
           {t('auth.photoSkip')}
         </Button>
       )}
@@ -464,7 +509,7 @@ export default function AuthForms({
           variant="text"
           onClick={async () => {
             try {
-              if (step === 'confirm') await api.resendCode(values.email.trim());
+              if (step === 'confirm') await api.resendCode!(values.email.trim());
               else await api.requestReset(values.email.trim());
               setInfo(t('auth.resent'));
               haptic(8);
@@ -477,12 +522,13 @@ export default function AuthForms({
         </Button>
       )}
 
-      {step === 'form' && (
+      {step === 'form' && staff && mode === 'sign-in' && <p class="text-center text-body-m text-on-surface-variant">{t('staffSignIn.none')}</p>}
+      {step === 'form' && !(staff && mode === 'sign-in') && (
         <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-body-m text-on-surface-variant">
           {mode === 'sign-in' ? t('auth.noAccount') : t('auth.haveAccount')}
           <a
             class="group inline-flex items-center gap-1.5 text-label-l font-medium tracking-[0.16em] text-on-surface uppercase underline decoration-outline underline-offset-[6px] transition-[text-decoration-color] duration-(--duration-effects) hover:decoration-on-surface"
-            href={keepNext(href(mode === 'sign-in' ? '/account/sign-up/' : '/account/sign-in/'))}
+            href={keepNext(page(mode === 'sign-in' ? 'sign-up/' : 'sign-in/'))}
           >
             {mode === 'sign-in' ? t('auth.signUp') : t('auth.signIn')}
             <SvgIcon name="arrow-forward-rounded" class="size-4 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />

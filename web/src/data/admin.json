@@ -1,6 +1,5 @@
 {
   "_comment": "The shop's own order pages (src/lib/admin.ts and infra/functions/admin.py). views: the lists orders are kept in, by status; returns lists orders with a return still under way instead. first: whether the oldest or the newest comes first; count: whether to show how many wait there. cancelReasons: why the shop may cancel an order, from which statuses; told is what the customer reads, and resell false keeps the pieces out of the stock.",
-  "group": "admin",
   "pageSize": 30,
   "searchDepth": 1000,
   "views": [

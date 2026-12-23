@@ -11,6 +11,7 @@ import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { oursToPay, refundOf, shopReturns, type OrderReturn, type ReturnItem } from '@/lib/returns';
 import { paymentMethod, waysToPay } from '@/lib/payments';
+import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -27,6 +28,15 @@ interface Pick {
   handover?: Order['handover'];
   updates?: Order['updates'];
   cancelledBecause?: string;
+}
+/** Someone who works in the shop; without `seenMinutesAgo` they have not come in yet. */
+interface Colleague {
+  name: string;
+  email: string;
+  role: string;
+  extra?: string[];
+  daysAgo: number;
+  seenMinutesAgo?: number;
 }
 /** Someone else's orders, for the owner's pages. */
 interface Customer {
@@ -105,6 +115,8 @@ export const GET: APIRoute = async () => {
   const orders = (picks.orders as Pick[]).map((pick) => orderOf(pick, picks.address));
   const customers = Object.fromEntries((picks.customers as Customer[]).map((c) => [c.email, c.orders.map((pick) => orderOf(pick, c.address, c.locale)).reverse()]));
 
+  const team = (picks.team as Colleague[]).map(({ daysAgo, seenMinutesAgo: seen, ...p }): LocalPerson => ({ ...p, person: p.email, since: ago(daysAgo * DAY), ...(seen === undefined ? { status: 'invited' } : { status: 'active', seen: ago(seen), twoStep: p.role === 'owner' }) }));
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team }), { headers: { 'content-type': 'application/json' } });
 };
