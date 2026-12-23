@@ -282,7 +282,7 @@ export default function AdminOrders({ locale, icons, facts }: { locale: string; 
       />
       {error && sorry(() => void load())}
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
-        <div class={`flex min-w-0 flex-col gap-2.5 ${list?.length || open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain`}>
+        <div class={`flex min-w-0 flex-col gap-2.5 ${list?.length || open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 [scrollbar-color:var(--color-outline-variant)_transparent] [scrollbar-width:thin]`}>
           {!list && <Spinner label={t('common.loading')} />}
           {list && list.length > 0 && (
             <ul class="flex flex-col gap-2.5" aria-label={query ? t('admin.found') : l(orderViews.find((v) => v.id === view)!.label)}>
