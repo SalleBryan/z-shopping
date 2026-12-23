@@ -44,6 +44,7 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
 | `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
+| `pnpm dispatch -- --table <OrdersTableName> --order <number>` | Send an order out with a courier (see "Handover code") |
 | `pnpm stock -- ...` | Change how many are left of one colour and size (see "Stock") |
 
 ## Shops
@@ -244,6 +245,28 @@ Until the shop has its own admin pages, change the numbers with `pnpm stock`:
 `pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
 (or `--set 12`, or `--stop` to stop counting it).
 
+## Handover code
+
+A courier hands a parcel over against a short code, so there is proof it
+arrived. Every plan has it. Sending an order out makes two things: a secret
+link for the courier (`/<language>/courier/#...`), and a code that only the
+customer sees, on their order's page. The customer checks the parcel, pays if
+it is paid on delivery, then tells the courier the code. Typing it marks the
+order delivered and, for cash, records when it was collected
+(`infra/functions/handover.py`).
+
+Until the shop has its own admin pages, send an order out with
+`pnpm dispatch -- --table <OrdersTableName> --order A1B2C3D4`, which prints the
+courier's link. Running it again gives a new link and a new code, and the first
+ones stop working. This is for the shop's own couriers: a parcel sent with a
+postal carrier has no code.
+
+`handover` in `shop.json` sets the length of the code (`digits`), how many are
+tried before the link locks (`tries`) and how long the link works (`days`).
+
+With `pnpm dev`, open `/__dev/send` to send out an order placed in that browser
+and try both sides.
+
 ## Deploying
 
 1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
@@ -273,8 +296,11 @@ Until the shop has its own admin pages, change the numbers with `pnpm stock`:
 - **Payments:** card numbers and wallet PINs are only ever typed on the payment
   company's own page. An order becomes paid on that company's answer to our
   server, for the exact amount and currency asked; never on what a
-  notification or a page address says. Only the payments function can change
-  an order.
+  notification or a page address says. Only that function, the one that cancels
+  unpaid orders and the handover function can change an order.
+- **Couriers:** a courier's link is a secret of its own, of which only a hash is
+  kept. It shows one parcel and never the code, and shows no
+  address once the parcel is delivered.
 
 ## Content
 

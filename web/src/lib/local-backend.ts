@@ -10,7 +10,8 @@ import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { pageCountry } from '@/lib/market';
-import { waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
+import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
+import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
 export const LOCAL_CODE = '123456';
@@ -24,6 +25,8 @@ interface Store {
   signedIn: string | null;
   /** Pieces taken by orders, on top of the shop's opening stock. */
   taken?: Record<string, Availability>;
+  /** Codes tried on each courier's link. */
+  tries?: Record<string, number>;
 }
 
 const load = (): Store => {
@@ -95,6 +98,52 @@ function choose(order: Order, choice: PaymentChoice) {
   const way = waysToPay({ payer: choice.country ?? address.country, receiver: address.country, area, cents: order.totalCents }).find((w) => w.method === choice.method);
   if (!way) throw new AccountError('checkout.error.rejected');
   return way;
+}
+/** What `pnpm dispatch` does on AWS: the order leaves, with a link for the courier and a code for the shopper. */
+export function localSendOut(orderId: string): string {
+  const s = load();
+  const order = Object.values(s.orders).flat().find((o) => o.orderId === orderId);
+  if (!order || !['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status)) throw new Error('This order cannot be sent out.');
+  const link = crypto.randomUUID();
+  if (order.status !== 'SHIPPED') advance(order, 'SHIPPED');
+  const code = crypto.getRandomValues(new Uint32Array(1))[0]! % 10 ** shop.handover.digits;
+  order.handover = { link, code: String(code).padStart(shop.handover.digits, '0') };
+  save(s);
+  return link;
+}
+/** Every order in this browser, for the dev server's send-out page. */
+export const localOrders = (): Order[] => Object.values(load().orders).flat();
+/** Follows infra/functions/handover.py. */
+export async function localHandover({ token, code }: HandoverRequest): Promise<Parcel> {
+  await wait();
+  const s = load();
+  const order = Object.values(s.orders).flat().find((o) => o.handover?.link === token);
+  if (!order || !['SHIPPED', 'DELIVERED'].includes(order.status)) throw new CourierError('gone');
+  const { handover, payment } = order;
+  const due = payment && !paymentMethod(payment.method)?.online ? payment : undefined;
+  if (code !== undefined && order.status === 'SHIPPED') {
+    const tries = (s.tries ??= {});
+    if ((tries[token] ?? 0) >= shop.handover.tries) throw new CourierError('locked', 0);
+    tries[token] = (tries[token] ?? 0) + 1;
+    const left = shop.handover.tries - tries[token];
+    if (code !== handover!.code) {
+      save(s);
+      throw new CourierError(left ? 'wrong' : 'locked', left);
+    }
+    advance(order, 'DELIVERED');
+    order.handover = { link: token, at: new Date().toISOString() };
+    if (due) due.paidAt = order.handover.at;
+    save(s);
+  }
+  if (order.status === 'DELIVERED') return { orderId: order.orderId, status: order.status, deliveredAt: order.handover!.at! };
+  return {
+    orderId: order.orderId,
+    status: 'SHIPPED',
+    address: order.shipping!.address,
+    items: order.items,
+    triesLeft: Math.max(0, shop.handover.tries - (s.tries?.[token] ?? 0)),
+    ...(due ? { collect: { amount: due.amount, currency: due.currency } } : {}),
+  };
 }
 const wait = () => new Promise((r) => setTimeout(r, 350));
 

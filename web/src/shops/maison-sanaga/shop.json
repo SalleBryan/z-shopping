@@ -17,5 +17,6 @@
   ],
   "maxQuantityPerLine": 10,
   "lowStockThreshold": 3,
-  "holds": { "minutes": 60, "unpaidOrders": 5 }
+  "holds": { "minutes": 60, "unpaidOrders": 5 },
+  "handover": { "digits": 4, "tries": 5, "days": 14 }
 }

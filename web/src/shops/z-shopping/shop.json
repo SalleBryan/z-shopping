@@ -18,6 +18,7 @@
   "maxQuantityPerLine": 10,
   "lowStockThreshold": 3,
   "holds": { "minutes": 60, "unpaidOrders": 5 },
+  "handover": { "digits": 4, "tries": 5, "days": 14 },
   "loyaltyTiers": [
     { "id": "member", "minSpend": 0, "label": { "en": "Member", "fr": "Membre" } },
     { "id": "insider", "minSpend": 500, "label": { "en": "Insider", "fr": "Initié" } },

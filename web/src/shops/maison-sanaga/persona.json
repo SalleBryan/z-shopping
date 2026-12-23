@@ -18,7 +18,8 @@
       "items": [
         { "id": "tipped-johnny-collar-polo", "size": "M", "color": "cream", "quantity": 2 },
         { "id": "pearl-coin-bracelet-stack", "size": "one-size", "color": "gold-pearl", "quantity": 1 }
-      ]
+      ],
+      "handover": { "link": "preview-courier", "code": "4821" }
     },
     { "code": "c3d4e5f6a1b2", "daysAgo": 0, "steps": ["PENDING_PAYMENT"], "items": [{ "id": "woven-crossbody", "size": "one-size", "color": "cream-black", "quantity": 1 }] },
     { "code": "d4e5f6a1b2c3", "daysAgo": 30, "steps": ["PENDING_PAYMENT", "CANCELLED"], "items": [{ "id": "plaid-overshirt", "size": "L", "color": "black-white", "quantity": 1 }] }
