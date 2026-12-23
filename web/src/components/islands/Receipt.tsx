@@ -18,6 +18,7 @@ import { orderNumber } from './orders-ui';
 const LABEL = 'text-[7.5pt] leading-[11pt] tracking-[0.16em] text-on-surface-variant uppercase';
 /** Seller, customer and order; the totals further down keep to the last one. */
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-x-[6mm]';
+const ROW = 'flex justify-between';
 const NUMBER = 'pl-[5mm] text-right whitespace-nowrap lining-nums tabular-nums';
 
 export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I18n; facts: Record<string, ReorderFacts>; emblem: string }) {
@@ -55,6 +56,12 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
     ...(receipt.paidAt ? [[t('receipt.paidOn'), date(receipt.paidAt)] as [string, string]] : []),
     ...(way ? [[t('receipt.method'), l(way.label)] as [string, string]] : []),
   ];
+  const totals: [string, string][] = [
+    [t('order.subtotalItems', { count }), cents(itemsCents)],
+    ...(order.shippingCents === undefined
+      ? []
+      : [[delivery ? l(delivery.label) : t('checkout.shippingCost'), order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)] as [string, string]]),
+  ];
 
   return (
     <article class="receipt hidden text-[9.5pt] leading-[14pt] text-on-surface print:block" aria-label={title}>
@@ -70,7 +77,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
         <section>
           <h2 class={LABEL}>{t('receipt.seller')}</h2>
           <p class="font-medium">{seller?.name ?? shop.name}</p>
-          {[...(seller?.address ?? []), seller?.phone, seller?.email, site].filter(Boolean).map((line) => (
+          {[...(seller?.address ?? []), seller?.phone, site].filter(Boolean).map((line) => (
             <p key={line}>{line}</p>
           ))}
           {seller?.ids?.map((id) => (
@@ -92,9 +99,9 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
           <h2 class={LABEL}>{t('order.label')}</h2>
           <dl>
             {details.map(([label, value]) => (
-              <div key={label} class="flex justify-between gap-[4mm]">
+              <div key={label} class={ROW}>
                 <dt class="whitespace-nowrap">{label}</dt>
-                <dd class="text-right font-medium">{value}</dd>
+                <dd class="pl-[5mm] text-right font-medium">{value}</dd>
               </div>
             ))}
           </dl>
@@ -131,22 +138,22 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
 
       <div class={`${COLUMNS} break-inside-avoid pt-[4mm]`}>
         <div class="col-start-3">
-          <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-y-[1.5mm]">
-            <dt>{t('order.subtotalItems', { count })}</dt>
-            <dd class={NUMBER}>{cents(itemsCents)}</dd>
-            {order.shippingCents !== undefined && (
-              <>
-                <dt>{delivery ? l(delivery.label) : t('checkout.shippingCost')}</dt>
-                <dd class={NUMBER}>{order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)}</dd>
-              </>
-            )}
-            <dt class="mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt]">{t('checkout.total')}</dt>
-            <dd class={`mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt] ${NUMBER}`}>{cents(order.totalCents)}</dd>
+          <dl class="flex flex-col gap-[1.5mm]">
+            {totals.map(([label, value]) => (
+              <div key={label} class={ROW}>
+                <dt>{label}</dt>
+                <dd class={NUMBER}>{value}</dd>
+              </div>
+            ))}
+            <div class={`${ROW} mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt]`}>
+              <dt>{t('checkout.total')}</dt>
+              <dd class={NUMBER}>{cents(order.totalCents)}</dd>
+            </div>
             {state !== 'cancelled' && (
-              <>
-                <dt class="font-medium">{t(`receipt.state.${state}`)}</dt>
-                <dd class={`font-medium ${NUMBER}`}>{sum(receipt.sum)}</dd>
-              </>
+              <div class={`${ROW} font-medium`}>
+                <dt>{t(`receipt.state.${state}`)}</dt>
+                <dd class={NUMBER}>{sum(receipt.sum)}</dd>
+              </div>
             )}
           </dl>
           {receipt.reference && (
