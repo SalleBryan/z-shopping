@@ -9,7 +9,7 @@ import { refundBy, returnable, returnStep, returnSteps, returnWindow, type Order
 import { haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-import { Button, IconCircle, Notice, Reveal } from './ui';
+import { AskFirst, IconCircle, Notice } from './ui';
 
 interface Props {
   order: Order;
@@ -20,22 +20,23 @@ interface Props {
   onOrder: (order: Order) => void;
 }
 
+/** One piece of a return: how many, which, and what it is exchanged for. */
+export function returnLine(i: OrderReturn['items'][number], order: Order, facts: Record<string, ReorderFacts>, { t, l, sizeLabel }: I18n): string {
+  const f = facts[i.productId];
+  const name = order.items.find((x) => x.productId === i.productId)?.name;
+  const variant = (color: string, size: string) => [f?.colors[color] ? l(f.colors[color]) : '', sizeLabel(size)].filter(Boolean).join(', ');
+  const old = `${i.quantity > 1 ? `${i.quantity} × ` : ''}${name ? l(name) : i.productId} (${variant(i.color, i.size)})`;
+  return i.to ? t('return.instead', { old, new: variant(i.to.color, i.to.size) }) : old;
+}
+
 function OneReturn({ ret, order, api, i18n, icons, facts, onOrder }: Props & { ret: OrderReturn }) {
-  const { t, l, cents, intl, sizeLabel, date } = i18n;
-  const [asking, setAsking] = useState(false);
+  const { t, l, cents, intl, date } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const step = returnStep(ret.status);
   if (!step) return null;
   const said = ret.history.at(-1)?.note;
   const due = step.next.length ? refundBy(order, ret) : undefined;
-  const line = (i: OrderReturn['items'][number]) => {
-    const f = facts[i.productId];
-    const name = order.items.find((x) => x.productId === i.productId)?.name;
-    const variant = (color: string, size: string) => [f?.colors[color] ? l(f.colors[color]) : '', sizeLabel(size)].filter(Boolean).join(', ');
-    const old = `${i.quantity > 1 ? `${i.quantity} × ` : ''}${name ? l(name) : i.productId} (${variant(i.color, i.size)})`;
-    return i.to ? t('return.instead', { old, new: variant(i.to.color, i.to.size) }) : old;
-  };
   // The way a return like this one goes, from asked for to done.
   const way = returnSteps.filter((s) => s.step >= 0 && s.id !== (ret.outcome === 'refund' ? 'EXCHANGED' : 'REFUNDED'));
 
@@ -50,7 +51,6 @@ function OneReturn({ ret, order, api, i18n, icons, facts, onOrder }: Props & { r
       haptic([30, 40, 30]);
     }
     setBusy(false);
-    setAsking(false);
   };
 
   return (
@@ -62,7 +62,7 @@ function OneReturn({ ret, order, api, i18n, icons, facts, onOrder }: Props & { r
             <span class="text-title-m font-medium">{l(step.label)}</span>
             {ret.refund && step.step >= 0 && <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{cents(ret.refund.cents)}</span>}
           </span>
-          <span class="text-body-m text-on-surface-variant">{ret.items.map(line).join(' · ')}</span>
+          <span class="text-body-m text-on-surface-variant">{ret.items.map((i) => returnLine(i, order, facts, i18n)).join(' · ')}</span>
         </div>
       </div>
       {step.step >= 0 && (
@@ -84,28 +84,7 @@ function OneReturn({ ret, order, api, i18n, icons, facts, onOrder }: Props & { r
         <p class="text-label-m text-on-surface-variant">{date(ret.history.at(-1)!.at, true)}</p>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {step.next.includes('CANCELLED') && (
-        <div>
-          <Reveal open={!asking}>
-            <button type="button" data-ripple onClick={() => setAsking(true)} class="state-layer press-morph -ml-3 inline-flex h-10 items-center rounded-full px-3 text-label-l font-medium underline underline-offset-4">
-              {t('return.callOff')}
-            </button>
-          </Reveal>
-          <Reveal open={asking}>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-body-m font-medium">{t('return.callOffSure')}</p>
-              <span class="flex flex-wrap gap-2">
-                <Button type="button" variant="text" onClick={() => setAsking(false)}>
-                  {t('return.keep')}
-                </Button>
-                <Button type="button" variant="inverse" busy={busy} onClick={callOff}>
-                  {t('return.callOff')}
-                </Button>
-              </span>
-            </div>
-          </Reveal>
-        </div>
-      )}
+      {step.next.includes('CANCELLED') && <AskFirst label={t('return.callOff')} question={t('return.callOffSure')} keep={t('return.keep')} yes={t('return.callOff')} busy={busy} onYes={callOff} />}
     </li>
   );
 }

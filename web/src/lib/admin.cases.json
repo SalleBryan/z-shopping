@@ -1,0 +1,18 @@
+{
+  "_comment": "Which orders a search on the shop's order pages finds. Checked on the site (admin.test.ts) and on the order API (infra/tests/test_admin.py).",
+  "order": { "orderId": "20261220T101500-7f3a9c21d4e5", "shipping": { "address": { "name": "Éloïse Mbarga-Petit", "country": "FR", "phone": "+33639980142" } } },
+  "searches": [
+    { "asked": "7F3A9C21", "found": true, "why": "the whole number" },
+    { "asked": "#7f3", "found": true, "why": "how it starts, however it is written" },
+    { "asked": "7f", "found": false, "why": "two signs are too few to mean a number" },
+    { "asked": "d4e5", "found": false, "why": "the end of the id is not part of the number shown" },
+    { "asked": "eloise", "found": true, "why": "a name without its accents" },
+    { "asked": "PETIT Éloïse", "found": true, "why": "names in any order" },
+    { "asked": "eloise martin", "found": false, "why": "every word counts" },
+    { "asked": "06 39 98 01 42", "found": true, "why": "a phone as it is dialled there" },
+    { "asked": "+33 6 39 98", "found": true, "why": "a phone as it is dialled from abroad" },
+    { "asked": "0142", "found": false, "why": "three digits, once the leading 0 is gone, are too few" },
+    { "asked": "80142", "found": true, "why": "the end of a phone number" },
+    { "asked": "   ", "found": false, "why": "nothing asked" }
+  ]
+}

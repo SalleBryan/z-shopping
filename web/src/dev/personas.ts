@@ -25,6 +25,8 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   guest: { label: 'Guest', note: 'Signed out, empty cart', signedIn: false },
   shopper: { label: 'Returning shopper', note: 'Signed in, cart, saved address, orders at every stage', signedIn: true },
   new: { label: 'New account', note: 'Signed in, nothing yet', signedIn: true },
+  owner: { label: 'Shop owner', note: 'Runs the shop, with orders at every stage from several customers', signedIn: true },
+  opening: { label: 'Owner of a new shop', note: 'Runs the shop, no order yet', signedIn: true },
 };
 
 const EMAIL = 'amina.preview@example.test';
@@ -35,20 +37,23 @@ export interface ShopperPast {
   cart: unknown[];
   orders: Order[];
   viewed: unknown[];
+  /** Other people's orders, for the owner, by their email. */
+  customers: Record<string, Order[]>;
 }
 
 /** Write a persona's state into this origin's localStorage (every page of the site reads it). */
 export function applyPersona(id: string, past?: ShopperPast) {
   const persona = PERSONAS[id] ?? PERSONAS.guest!;
   const shopper = id === 'shopper' ? past : undefined;
-  const name = shopper ? 'Amina Ngo' : 'Léa Martin';
-  const email = shopper ? EMAIL : 'lea.preview@example.test';
+  const staff = id === 'owner' || id === 'opening';
+  const name = shopper ? 'Amina Ngo' : staff ? 'Sam Diallo' : 'Léa Martin';
+  const email = shopper ? EMAIL : staff ? 'owner.preview@example.test' : 'lea.preview@example.test';
   localStorage.setItem(
     KEYS.backend,
     JSON.stringify({
       // No password hash: preview sign-ins happen by state, not by typing one.
-      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(shopper ? { address: shopper.address } : {}) } } : {},
-      orders: shopper ? { [email]: [...shopper.orders].reverse() } : {},
+      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(staff ? { staff } : {}), ...(shopper ? { address: shopper.address } : {}) } } : {},
+      orders: shopper ? { [email]: [...shopper.orders].reverse() } : id === 'owner' ? past?.customers : {},
       signedIn: persona.signedIn ? email : null,
     }),
   );

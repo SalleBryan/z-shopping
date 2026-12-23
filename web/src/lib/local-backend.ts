@@ -4,6 +4,7 @@
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type ShopOrder } from '@/lib/admin';
 import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
@@ -26,7 +27,7 @@ export const LOCAL_PAYMENTS = 'shop:local-payments';
 const MESSAGES = 'shop:local-messages';
 
 interface Store {
-  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
+  users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string; staff?: boolean }>;
   orders: Record<string, Order[]>;
   signedIn: string | null;
   /** Pieces taken by orders, on top of the shop's opening stock. */
@@ -48,7 +49,8 @@ const inMinutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString()
 let opening: Promise<Record<string, Availability>> | undefined;
 /** Follows infra/functions/stock.py: what is left now, after giving back what was not paid in time. */
 async function stockNow(s: Store): Promise<Record<string, Availability>> {
-  opening ??= fetch('/__dev/stock.json').then((r) => r.json() as Promise<Record<string, Availability>>);
+  // A failed request is asked again next time.
+  opening ??= fetch('/__dev/stock.json').then((r) => r.json() as Promise<Record<string, Availability>>).catch((e) => ((opening = undefined), Promise.reject(e)));
   for (const order of Object.values(s.orders).flat()) {
     if (settle(order).status !== 'PENDING_PAYMENT' || !order.holdUntil || order.holdUntil > new Date().toISOString()) continue;
     if (order.payment?.attempts?.some((a) => a.state === 'processing')) continue;
@@ -208,12 +210,12 @@ async function openReturn(s: Store, order: Order, { outcome, items, note }: NewR
     },
   ];
 }
-function moveReturn(s: Store, order: Order, returnId: string, status: string, note?: string) {
+function moveReturn(s: Store, order: Order, returnId: string, status: string, note?: string, resell = true) {
   const ret = order.returns?.find((r) => r.id === returnId);
   if (!ret || !returnStep(ret.status)?.next.includes(status)) throw new AccountError('return.error.changed');
   const { step, next } = returnStep(status)!;
   if (step < 0) take(s, ret.items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : [])), -1);
-  else if (!next.length) take(s, ret.items.filter((i) => reasonById(i.reason)?.resell !== false), -1);
+  else if (!next.length && resell) take(s, ret.items.filter((i) => reasonById(i.reason)?.resell !== false), -1);
   ret.status = status;
   ret.history = [...ret.history, { status, at: new Date().toISOString(), ...(note ? { note } : {}) }];
 }
@@ -243,7 +245,7 @@ const impl: AccountBackend = {
   async current() {
     const s = load();
     const u = s.signedIn ? s.users[s.signedIn] : undefined;
-    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address, picture: u.picture, country: u.country } : null;
+    return u && s.signedIn ? { email: s.signedIn, name: u.name, address: u.address, picture: u.picture, country: u.country, staff: u.staff } : null;
   },
   async signIn(email, password): Promise<SignInResult> {
     await wait();
@@ -444,6 +446,83 @@ const impl: AccountBackend = {
     settle(order);
     save(s);
     return order;
+  },
+};
+
+/** Follows infra/functions/admin.py. */
+const seen = (order: Order, userId: string): ShopOrder => {
+  const { handover, ...rest } = order;
+  return { ...rest, userId, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
+};
+async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {
+  await wait();
+  const s = load();
+  if (!s.users[me(s)]?.staff) throw new AccountError('admin.error.staff');
+  await stockNow(s);
+  return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.map((o) => seen(o, user))) };
+}
+export const admin: AdminBackend = {
+  async list(id, after) {
+    const { all } = await everyOrder();
+    const view = orderViews.find((v) => v.id === id)!;
+    const by = (o: Order) => (view.returns ? o.returns!.filter((r) => returnStep(r.status)?.next.length).map((r) => r.history.at(-1)!.at).sort()[0]! : o.createdAt);
+    const sign = view.first === 'oldest' ? 1 : -1;
+    const found = all.filter((o) => inView(o, view)).sort((a, b) => sign * by(a).localeCompare(by(b))).filter((o) => !after || sign * by(o).localeCompare(after) > 0);
+    const orders = found.slice(0, PAGE_SIZE);
+    return {
+      orders,
+      ...(found.length > PAGE_SIZE ? { next: by(orders.at(-1)!) } : {}),
+      ...(after ? {} : { counts: Object.fromEntries(orderViews.filter((v) => v.count).map((v) => [v.id, all.filter((o) => inView(o, v)).length])) }),
+    };
+  },
+  async search(asked) {
+    const found = (await everyOrder()).all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE };
+  },
+  async act({ orderId, userId }, action) {
+    const { s } = await everyOrder();
+    const order = s.orders[userId]?.find((o) => o.orderId === orderId);
+    const at = (...from: string[]) => {
+      if (!order || !from.includes(order.status)) throw new AccountError('admin.error.changed');
+      return order;
+    };
+    const LEAVES = ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'];
+    let courier: string | undefined;
+    if (action.do === 'pack') advance(at('PAID', 'CONFIRMED'), 'PACKED');
+    else if (action.do === 'send' && action.by === 'courier') {
+      if (at(...LEAVES).tracking) throw new AccountError('admin.error.changed');
+      courier = localSendOut(orderId);
+      return { order: seen(load().orders[userId]!.find((o) => o.orderId === orderId)!, userId), courier };
+    } else if (action.do === 'send') {
+      const { carrier, number, url } = action;
+      if (at(...LEAVES).handover) throw new AccountError('admin.error.changed');
+      order!.tracking = { carrier, ...(number ? { number } : {}), ...(url ? { url } : {}) };
+      if (order!.status !== 'SHIPPED') advance(order!, 'SHIPPED');
+    } else if (action.do === 'deliver') {
+      advance(at('SHIPPED'), 'DELIVERED');
+      const now = new Date().toISOString();
+      if (order!.handover) order!.handover = { link: order!.handover.link, at: now, by: 'shop' };
+      if (order!.payment && !order!.payment.provider) order!.payment.paidAt = now;
+    } else if (action.do === 'cancel') {
+      const reason = cancelReasons.find((r) => r.id === action.reason);
+      if (!order || !canCancel(order) || !reason?.when.includes(order.status)) throw new AccountError('admin.error.changed');
+      const refunded = isPaidOnline(order);
+      if (refunded && !action.refunded) throw new AccountError('admin.error.rejected');
+      advance(order, 'CANCELLED');
+      order.cancelledBecause = reason.id;
+      if (refunded) order.refundedAt = new Date().toISOString();
+      delete order.handover;
+      if (reason.resell !== false) take(s, order.items, -1);
+    } else {
+      if (['ACCEPTED', 'REFUSED'].includes(action.status) && !action.note?.trim()) throw new AccountError('admin.error.rejected');
+      try {
+        moveReturn(s, at('DELIVERED'), action.return, action.status, action.note?.trim(), action.resell);
+      } catch {
+        throw new AccountError('admin.error.changed');
+      }
+    }
+    save(s);
+    return { order: seen(order!, userId) };
   },
 };
 

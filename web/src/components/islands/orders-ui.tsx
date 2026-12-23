@@ -1,15 +1,19 @@
 // Order summaries and the status timeline, driven by src/data/order-statuses.json.
-import type { Order } from '@/lib/account';
+import type { ComponentChildren } from 'preact';
+import type { Order, OrderLine } from '@/lib/account';
+import { addressLines, type Address } from '@/lib/address';
 import type { I18n } from '@/lib/i18n';
+import type { ReorderFacts } from '@/lib/reorder';
 import { returnStep, standing } from '@/lib/returns';
-import { orderSteps, statusById } from '@/lib/site-data';
+import { shop } from '@/lib/shop';
+import { cancelReasons } from '@/data/admin.json';
+import { orderNumber, orderSteps, statusById } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
 
 /** Paths for the icons named in order-statuses.json, passed in by the page. */
 export type StatusIcons = Record<string, string>;
 
-/** Short, readable order number: the random suffix of the id. */
-export const orderNumber = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
+export { orderNumber };
 
 export function StatusBadge({ order, i18n, icons }: { order: Order; i18n: I18n; icons: StatusIcons }) {
   const status = statusById(order.status);
@@ -71,8 +75,10 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
 /** What an order's status means for this order. */
 export function statusNote(order: Order, { t, l }: I18n): string {
   if (order.status === 'CANCELLED' && order.cancelledBecause === 'unpaid') return t('order.unpaid');
+  const why = order.status === 'CANCELLED' && cancelReasons.find((r) => r.id === order.cancelledBecause);
+  if (why) return `${l(why.told)} ${t(order.refundedAt ? 'order.moneyBack' : 'order.notCharged')}`;
   if (order.status === 'SHIPPED' && order.handover) return t('handover.onItsWay');
-  if (order.status === 'DELIVERED' && order.handover) return t('handover.done');
+  if (order.status === 'DELIVERED' && order.handover && !order.handover.by) return t('handover.done');
   const note = statusById(order.status)?.note;
   return note ? l(note) : '';
 }
@@ -122,5 +128,71 @@ export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18
         );
       })}
     </ol>
+  );
+}
+
+/** Who a parcel goes to and where, with a call and the way there one tap away. */
+export function AddressPanel({ id, address: a, i18n: { t, country }, label, number, heading: Heading = 'h1', children }: { id: string; heading?: 'h1' | 'h3'; address: Address; i18n: I18n; label: string; number?: string; children?: ComponentChildren }) {
+  // On few lines, so what comes after it stays in view on a small phone. The
+  // country only when it is not the shop's own, which everyone here knows.
+  const street = addressLines({ ...a, landmark: undefined }).join(', ');
+  const lines = [street, a.landmark && t('address.near', { place: a.landmark }), a.country !== shop.country && country(a.country)].filter((line): line is string => !!line);
+  const place = [...addressLines(a), country(a.country)].join(', ');
+  return (
+    <section aria-labelledby={id} class="lux-stats relative isolate flex min-w-0 animate-rise-in flex-col gap-3 overflow-clip rounded-[1.75rem] p-4 text-on-night sm:gap-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3 text-label-m tracking-[0.2em] text-on-night/70 uppercase">
+        <span>{label}</span>
+        {number && <span>{number}</span>}
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <Heading id={id} class="font-display text-headline-l leading-tight text-balance break-words">
+          {a.name}
+        </Heading>
+        <address class="text-body-l text-on-night/85 not-italic">
+          {lines.map((line) => (
+            <span key={line} class="block">
+              {line}
+            </span>
+          ))}
+        </address>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {a.phone && (
+          <a href={`tel:${a.phone}`} data-ripple class={`${panelAction} bg-on-night text-night`} aria-label={`${t('courier.call')} ${a.phone}`}>
+            <SvgIcon name="call-outline-rounded" class="size-5 shrink-0" />
+            {t('courier.call')}
+          </a>
+        )}
+        {children}
+        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`} target="_blank" rel="noopener noreferrer" data-ripple class={`${panelAction} ${a.phone ? 'border border-on-night/40' : 'bg-on-night text-night'}`}>
+          <SvgIcon name="directions-outline-rounded" class="size-5 shrink-0" />
+          {t('courier.directions')}
+        </a>
+      </div>
+    </section>
+  );
+}
+/** A round-ended action on the dark address panel. */
+export const panelAction = 'state-layer press-morph inline-flex h-11 flex-auto items-center justify-center gap-2 rounded-full px-4 text-label-l font-medium whitespace-nowrap';
+
+/** What is in a parcel, to check it against: photo, colour, size and how many. */
+export function PieceList({ items, facts, i18n: { t, l } }: { items: Omit<OrderLine, 'unitPriceCents'>[]; facts: Record<string, ReorderFacts>; i18n: I18n }) {
+  return (
+    <ul class="flex flex-col gap-2">
+      {items.map((item) => {
+        const f = facts[item.productId];
+        const src = f && (f.colorImages[item.color] ?? f.image);
+        return (
+          <li key={`${item.productId}|${item.color}|${item.size}`} class="flex items-center gap-4 rounded-[1.25rem] bg-surface-container-low p-2.5 pr-4">
+            {src && <img src={src} alt="" width={64} height={64} class="size-16 shrink-0 rounded-[14px] object-cover" />}
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="text-title-m font-medium">{l(item.name)}</span>
+              <span class="text-body-m text-on-surface-variant">{[f?.colors[item.color] ? l(f.colors[item.color]!) : item.color, item.size !== 'one-size' && item.size].filter(Boolean).join(' · ')}</span>
+            </span>
+            <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{t('order.qty', { count: item.quantity })}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

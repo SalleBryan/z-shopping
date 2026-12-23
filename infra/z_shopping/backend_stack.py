@@ -173,13 +173,26 @@ class BackendStack(Stack):
             # Every change goes to the function that writes to customers, when there is one.
             dynamo_stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES if channels else None,
             removal_policy=RemovalPolicy.RETAIN,
-            # Only orders that hold their pieces for a limited time are in it (functions/holds.py).
-            global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
-                index_name="holds",
-                partition_key=dynamodb.Attribute(name="hold", type=dynamodb.AttributeType.STRING),
-                sort_key=dynamodb.Attribute(name="holdUntil", type=dynamodb.AttributeType.STRING),
-                projection_type=dynamodb.ProjectionType.KEYS_ONLY,
-            )],
+            global_secondary_indexes=[
+                # Only orders that hold their pieces for a limited time are in it (functions/holds.py).
+                dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="holds",
+                    partition_key=dynamodb.Attribute(name="hold", type=dynamodb.AttributeType.STRING),
+                    sort_key=dynamodb.Attribute(name="holdUntil", type=dynamodb.AttributeType.STRING),
+                    projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+                ),
+                # The shop's lists (functions/admin.py): every order by status, and those with an open return.
+                dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="status",
+                    partition_key=dynamodb.Attribute(name="status", type=dynamodb.AttributeType.STRING),
+                    sort_key=dynamodb.Attribute(name="createdAt", type=dynamodb.AttributeType.STRING),
+                ),
+                dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="returns",
+                    partition_key=dynamodb.Attribute(name="returnsOpen", type=dynamodb.AttributeType.STRING),
+                    sort_key=dynamodb.Attribute(name="returnsSince", type=dynamodb.AttributeType.STRING),
+                ),
+            ],
         )
         # What is left of each product. Apart from the catalogue, so loading that again leaves it alone.
         stock = dynamodb.TableV2(
@@ -216,7 +229,7 @@ class BackendStack(Stack):
         )
         cognito.CfnUserPoolGroup(
             self, "AdminGroup", user_pool_id=user_pool.user_pool_id, group_name="admin",
-            description="Staff who will manage the catalogue",
+            description="Staff who run the shop from its admin pages",
         )
 
         # Functions: Python on ARM (cheaper), each with only the access it needs.
@@ -339,7 +352,7 @@ class BackendStack(Stack):
                 # A phone number has no ARN: allow publishing, then refuse every topic.
                 messages_fn.add_to_role_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=["*"]))
                 messages_fn.add_to_role_policy(iam.PolicyStatement(effect=iam.Effect.DENY, actions=["sns:Publish"], resources=["arn:aws:sns:*:*:*"]))
-        # Customers ask for returns here. The shop moves them on with its own access (scripts/returns.py).
+        # Customers ask for returns here. The shop moves them on below, or with its own access (scripts/returns.py).
         return_rules = rules_layer("ReturnRules", SHARED_DATA, ["return-rights.json", "return-steps.json", "weekends.json", "utc-offsets.json"], "Returns by law, and the days off and hours of each country")
         returns_fn = python_function("ReturnsFunction", "returns.handler", {
             "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name,
@@ -349,6 +362,15 @@ class BackendStack(Stack):
         orders.grant(returns_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
         products.grant(returns_fn, "dynamodb:BatchGetItem")
         stock.grant(returns_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+        # The shop's staff see and move every order here, and nobody else (functions/admin.py).
+        admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json"], "The shop's lists of orders and its reasons to cancel")
+        admin_fn = python_function("AdminFunction", "admin.handler", {
+            "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name,
+        }, seconds=20)
+        admin_fn.add_layers(address_rules, money_rules, shop_rules, return_rules, admin_rules)
+        # Sending out writes the courier's link and takes the one before it away.
+        orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
+        stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
@@ -481,6 +503,9 @@ class BackendStack(Stack):
             path="/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST],
             integration=integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn), authorizer=signed_in,
         )
+        admin_integration = integrations.HttpLambdaIntegration("AdminIntegration", admin_fn)
+        api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=signed_in)
+        api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.POST], integration=admin_integration, authorizer=signed_in)
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)

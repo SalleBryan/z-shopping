@@ -1,0 +1,451 @@
+// One order as the shop works on it: what to do next first, then what goes in
+// the parcel, who it goes to, the money, and what to tell the customer. Every
+// step is checked again by the order API, which also refuses one that somebody
+// else has taken meanwhile; the order is then loaded again.
+import type { ComponentChildren } from 'preact';
+import { useRef, useState } from 'preact/hooks';
+import { AccountError } from '@/lib/account';
+import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, whatsApp, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import type { I18n } from '@/lib/i18n';
+import { icons as builtIn } from '@/lib/icons';
+import { paymentMethod } from '@/lib/payments';
+import { receiptOf } from '@/lib/receipt';
+import type { ReorderFacts } from '@/lib/reorder';
+import { NOTE_LENGTH, reasonById, refundBy, returnStep, type OrderReturn } from '@/lib/returns';
+import { orderNumber, statusById } from '@/lib/site-data';
+import { Field, Reveal, Switch, haptic } from './fields';
+import { AddressPanel, panelAction, PieceList, StatusBadge, type StatusIcons } from './orders-ui';
+import { returnLine } from './ReturnsCard';
+import { SvgIcon } from './SvgIcon';
+import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, StepBack, ToolButton } from './ui';
+
+interface Props {
+  order: ShopOrder;
+  api: AdminBackend;
+  i18n: I18n;
+  icons: StatusIcons;
+  facts: Record<string, ReorderFacts>;
+  /** The secret of the link just made for its courier. */
+  courier?: string;
+  onBack?: () => void;
+  onChange: (order: ShopOrder, courier?: string) => void;
+}
+/** Sends a step to the shop's server; false when it was refused. */
+type Act = (action: OrderAction) => Promise<boolean>;
+
+const CARD = 'flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 p-4 sm:p-5';
+const LABEL = 'text-label-m tracking-[0.2em] text-on-surface-variant uppercase';
+
+function Card({ title, children, delay = 0 }: { title: string; children: ComponentChildren; delay?: number }) {
+  return (
+    <section class={CARD} style={{ animationDelay: `${delay}ms` }}>
+      <h3 class={LABEL}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Who carries it: the shop's courier, who gets a link, or a carrier with a number of its own. */
+function SendForm({ order, i18n: { t }, busy, act }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act }) {
+  const fixing = order.status === 'SHIPPED';
+  const [by, setBy] = useState<'courier' | 'carrier'>(fixing ? 'carrier' : 'courier');
+  const [carrier, setCarrier] = useState(order.tracking?.carrier ?? '');
+  const [number, setNumber] = useState(order.tracking?.number ?? '');
+  const [url, setUrl] = useState(order.tracking?.url ?? '');
+  const [left, setLeft] = useState<Record<string, boolean>>({});
+  const [shake, setShake] = useState(0);
+  const wrong = {
+    carrier: carrier.trim().length < 2 ? t('admin.carrier.missing') : '',
+    number: number.trim() && !/^[A-Za-z0-9 ./-]{3,40}$/.test(number.trim()) ? t('admin.carrier.numberWrong') : '',
+    url: url.trim() && !/^https:\/\/[^\s"'<>\\]{4,300}$/.test(url.trim()) ? t('admin.carrier.urlWrong') : '',
+  };
+  const field = (id: keyof typeof wrong) => ({ onBlur: () => setLeft((now) => ({ ...now, [id]: true })), error: left[id] ? wrong[id] : '', shake: wrong[id] ? shake : 0 });
+  const submit = (e: Event) => {
+    e.preventDefault();
+    if (by === 'courier') return void act({ do: 'send', by });
+    if (Object.values(wrong).some(Boolean)) {
+      setLeft({ carrier: true, number: true, url: true });
+      setShake((n) => n + 1);
+      return haptic([30, 40, 30]);
+    }
+    void act({ do: 'send', by, carrier: carrier.trim(), ...(number.trim() ? { number: number.trim() } : {}), ...(url.trim() ? { url: url.trim() } : {}) });
+  };
+  return (
+    <form noValidate onSubmit={submit} class="flex flex-col gap-3">
+      {!fixing && (
+        <div role="radiogroup" aria-label={t('admin.send.who')} class="grid gap-2.5 @2xl:grid-cols-2">
+          <ChoiceCard name="by" value="courier" checked={by === 'courier'} onPick={() => setBy('courier')} icon={builtIn['two-wheeler-outline-rounded']} title={t('admin.send.courier')} detail={t('admin.send.courierText')} />
+          <ChoiceCard name="by" value="carrier" checked={by === 'carrier'} onPick={() => setBy('carrier')} icon={builtIn['local-shipping-outline-rounded']} title={t('admin.send.carrier')} detail={t('admin.send.carrierText')} />
+        </div>
+      )}
+      <Reveal open={by === 'carrier'} class={by === 'carrier' ? '' : '-mb-3'}>
+        <div class="grid gap-3 pt-2 @2xl:grid-cols-2">
+          <Field label={t('admin.carrier.name')} value={carrier} onInput={setCarrier} maxLength={40} required {...field('carrier')} />
+          <Field label={t('admin.carrier.number')} value={number} onInput={setNumber} maxLength={40} {...field('number')} />
+          <div class="@2xl:col-span-2">
+            <Field label={t('admin.carrier.url')} value={url} onInput={setUrl} maxLength={300} hint={t('admin.carrier.urlHint')} {...field('url')} />
+          </div>
+        </div>
+      </Reveal>
+      <Button type="submit" variant="inverse" busy={busy} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
+        {t(fixing ? 'admin.carrier.fix' : 'admin.send.do')}
+      </Button>
+    </form>
+  );
+}
+
+/** The link just made for a courier. It is shown this once: only a new one can be made later. */
+function CourierLink({ order, secret, i18n: { t, href } }: { order: ShopOrder; secret: string; i18n: I18n }) {
+  const link = `${location.origin}${href('/courier/')}#${secret}`;
+  return (
+    <div class="flex animate-pop-in flex-col gap-3 rounded-2xl bg-tertiary-container p-4 text-on-tertiary-container">
+      <p class="flex items-start gap-3 text-body-m">
+        <SvgIcon name="link-rounded" class="size-5 shrink-0" />
+        <span>
+          <b class="font-medium">{t('admin.link.title')}</b> {t('admin.link.text')}
+        </span>
+      </p>
+      <div class="flex items-center gap-2">
+        <a href={whatsApp(t('admin.link.message', { order: orderNumber(order.orderId), link }))} target="_blank" rel="noopener noreferrer" data-ripple class="state-layer press-morph inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-tertiary px-5 text-label-l font-medium text-on-tertiary">
+          <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+          {t('admin.link.share')}
+        </a>
+        <ToolButton icon="content-copy-outline-rounded" label={t('admin.copyLink')} doneLabel={t('admin.copied')} onClick={() => navigator.clipboard?.writeText(link)} />
+      </div>
+    </div>
+  );
+}
+
+function NextStep({ order, i18n, courier, busy, act }: { order: ShopOrder; i18n: I18n; courier?: string; busy: boolean; act: Act }) {
+  const { t, l, date, money } = i18n;
+  const [early, setEarly] = useState(false);
+  const count = order.items.reduce((n, i) => n + i.quantity, 0);
+  const late = lateBy(order);
+  const due = receiptOf(order);
+  const at = order.history?.at(-1)?.at;
+  const reason = cancelReasons.find((r) => r.id === order.cancelledBecause);
+  const [title, text] = (() => {
+    switch (order.status) {
+      case 'PENDING_PAYMENT':
+        return [t('admin.next.wait'), order.holdUntil ? t('admin.next.waitUntil', { time: date(order.holdUntil, true) }) : t('admin.next.waitText')];
+      case 'PAID':
+      case 'CONFIRMED':
+        return [t('admin.next.pack', { count }), t('admin.next.packText')];
+      case 'PACKED':
+        return [t('admin.next.send'), t('admin.next.sendText')];
+      case 'SHIPPED':
+        return [t(order.handover ? 'admin.next.courier' : 'admin.next.carrier', { carrier: order.tracking?.carrier ?? '' }), t(order.handover ? 'admin.next.courierText' : 'admin.next.carrierText')];
+      case 'DELIVERED':
+        return [t('admin.next.done'), t(order.handover && !order.handover.by ? 'admin.next.doneCode' : 'admin.next.doneShop', { date: at ? date(at, true) : '' })];
+      default:
+        return [t('admin.next.cancelled'), [reason ? l(reason.label) : t('admin.next.ranOut'), order.refundedAt && t('admin.money.back', { date: date(order.refundedAt) })].filter(Boolean).join('. ')];
+    }
+  })();
+  return (
+    <section aria-labelledby="next-title" class="@container flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.75rem] bg-surface-container-low p-4 sm:p-6">
+      <div class="flex flex-col gap-1.5">
+        {late && (
+          <p class="flex w-fit items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-label-l font-medium text-on-error-container">
+            <SvgIcon name="schedule-outline-rounded" class="size-4" />
+            {t('order.lateDue', { date: date(late.toISOString()) })}
+          </p>
+        )}
+        <h2 id="next-title" class="font-display text-headline-m leading-tight">
+          {title}
+        </h2>
+        <p class="max-w-prose text-body-m text-on-surface-variant">{text}</p>
+        {due.state === 'due' && order.status !== 'PENDING_PAYMENT' && <p class="text-body-m font-medium">{t('admin.collect', { amount: money(String(due.sum.amount), due.sum.currency) })}</p>}
+      </div>
+      {['PAID', 'CONFIRMED'].includes(order.status) && (
+        <div>
+          <Reveal open={!early}>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'pack' })} class="flex-1 rounded-full tracking-[0.12em] uppercase sm:flex-none">
+                {t('admin.pack')}
+              </Button>
+              <Button type="button" variant="text" onClick={() => setEarly(true)} class="flex-1 text-on-surface-variant sm:flex-none">
+                {t('admin.sendNow')}
+              </Button>
+            </div>
+          </Reveal>
+          <Reveal open={early}>
+            <SendForm order={order} i18n={i18n} busy={busy} act={act} />
+          </Reveal>
+        </div>
+      )}
+      {order.status === 'PACKED' && <SendForm order={order} i18n={i18n} busy={busy} act={act} />}
+      {order.status === 'SHIPPED' && (
+        <>
+          {courier && <CourierLink order={order} secret={courier} i18n={i18n} />}
+          <div class="flex flex-col gap-1">
+            <AskFirst label={t('admin.arrived')} question={t(order.handover ? 'admin.arrivedCode' : due.state === 'due' ? 'admin.arrivedCash' : 'admin.arrivedSure')} keep={t('admin.notYet')} yes={t('admin.arrivedYes')} busy={busy} onYes={() => void act({ do: 'deliver' })} />
+            {order.handover ? (
+              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => void act({ do: 'send', by: 'courier' })} />
+            ) : (
+              <>
+                <Reveal open={!early}>
+                  <button type="button" data-ripple onClick={() => setEarly(true)} class="state-layer press-morph -ml-3 inline-flex h-10 items-center rounded-full px-3 text-label-l font-medium underline underline-offset-4">
+                    {t('admin.carrier.fixOpen')}
+                  </button>
+                </Reveal>
+                <Reveal open={early}>
+                  <SendForm order={order} i18n={i18n} busy={busy} act={async (a) => (await act(a)) && (setEarly(false), true)} />
+                </Reveal>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** A return under way, with the steps that can follow. */
+function ReturnWork({ ret, order, i18n, icons, facts, busy, act }: { ret: OrderReturn; order: ShopOrder; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; busy: boolean; act: Act }) {
+  const { t, l, money, intl } = i18n;
+  const [how, setHow] = useState('');
+  const [why, setWhy] = useState('');
+  const [shake, setShake] = useState({ how: 0, why: 0 });
+  const [missing, setMissing] = useState({ how: false, why: false });
+  const [resell, setResell] = useState(true);
+  const step = returnStep(ret.status)!;
+  const by = refundBy(order, ret);
+  const forward = ret.status === 'REQUESTED' ? 'ACCEPTED' : ret.status === 'ACCEPTED' ? 'RECEIVED' : ret.outcome === 'refund' ? 'REFUNDED' : 'EXCHANGED';
+  const last = !returnStep(forward)!.next.length;
+  const sellable = ret.items.some((i) => reasonById(i.reason)?.resell !== false);
+  const send = (status: string, note = '') => void act({ do: 'return', return: ret.id, status, ...(note.trim() ? { note: note.trim() } : {}), ...(last && !resell ? { resell: false } : {}) });
+  const need = (field: 'how' | 'why', value: string, status: string) => {
+    if (value.trim()) return send(status, value);
+    setMissing((now) => ({ ...now, [field]: true }));
+    setShake((now) => ({ ...now, [field]: now[field] + 1 }));
+    haptic([30, 40, 30]);
+  };
+  const type = (field: 'how' | 'why', set: (v: string) => void) => (v: string) => (set(v), v.trim() && setMissing((now) => ({ ...now, [field]: false })));
+  return (
+    <section class="@container flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.75rem] bg-surface-container-low p-4 sm:p-6">
+      <div class="flex items-start gap-3">
+        <IconCircle body={icons[step.icon]} />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class={LABEL}>{t('return.badge', { step: l(step.label) })}</span>
+          <h2 class="font-display text-headline-s leading-tight">{t(`admin.return.${ret.status}.${ret.outcome}`)}</h2>
+          {ret.refund && (
+            <p class="text-body-m font-medium">
+              {t('admin.return.owed', { amount: money(ret.refund.amount, ret.refund.currency) })} {by && t('return.payBy', { date: new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'long' }).format(by) })}
+            </p>
+          )}
+        </div>
+      </div>
+      <ul class="flex flex-col gap-2">
+        {ret.items.map((i) => (
+          <li key={`${i.productId}|${i.color}|${i.size}`} class="flex flex-col rounded-xl bg-surface p-3 text-body-m">
+            <span class="font-medium">{returnLine(i, order, facts, i18n)}</span>
+            <span class="text-on-surface-variant">{l(reasonById(i.reason)?.label)}</span>
+          </li>
+        ))}
+      </ul>
+      {ret.note && <p class="border-l-2 border-outline-variant pl-3 text-body-m whitespace-pre-line italic">{ret.note}</p>}
+      {ret.status !== 'RECEIVED' && <p class="text-body-m text-on-surface-variant">{t(`admin.return.sendBack.${ret.sendBack}`)}</p>}
+      {forward === 'ACCEPTED' && <Field label={t('admin.return.how')} value={how} onInput={type('how', setHow)} maxLength={NOTE_LENGTH} hint={t('admin.return.howHint')} error={missing.how ? t('admin.return.howMissing') : ''} shake={shake.how} />}
+      {last && sellable && (
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-body-m">{t('admin.return.resell')}</span>
+          <Switch checked={resell} onChange={setResell} label={t('admin.return.resell')} />
+        </div>
+      )}
+      <Button type="button" variant="inverse" busy={busy} onClick={() => (forward === 'ACCEPTED' ? need('how', how, forward) : send(forward))} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
+        {t(`admin.return.do.${forward}`)}
+      </Button>
+      {step.next.includes('REFUSED') && (
+        <AskFirst label={t('admin.return.refuse')} question={t('admin.return.refuseSure')} keep={t('common.cancel')} yes={t('admin.return.refuse')} busy={busy} onYes={() => need('why', why, 'REFUSED')}>
+          <div class="pt-2">
+            <Field label={t('admin.return.why')} value={why} onInput={type('why', setWhy)} maxLength={NOTE_LENGTH} error={missing.why ? t('admin.return.whyMissing') : ''} shake={shake.why} />
+          </div>
+        </AskFirst>
+      )}
+    </section>
+  );
+}
+
+function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder; icons: StatusIcons; i18n: I18n }) {
+  const { state, sum, method, paidAt, reference, refunds } = receiptOf(order);
+  const way = method ? paymentMethod(method) : undefined;
+  return (
+    <Card title={t('admin.money')} delay={120}>
+      <div class="flex items-center gap-3">
+        <IconCircle body={way ? icons[way.icon] : builtIn['payments-outline-rounded']} tone={state === 'paid' ? 'inverse' : 'sand'} />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-body-l font-medium">{t(order.refundedAt ? 'admin.money.given' : `admin.money.${state}`)}</span>
+          <span class="text-body-m text-on-surface-variant">{[way && l(way.label), (order.refundedAt ?? paidAt) && date((order.refundedAt ?? paidAt)!, true)].filter(Boolean).join(' · ')}</span>
+        </span>
+        <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{money(String(sum.amount), sum.currency)}</span>
+      </div>
+      {refunds?.map((r) => (
+        <p key={r.at} class="flex justify-between gap-3 text-body-m">
+          <span>{t('admin.money.back', { date: date(r.at) })}</span>
+          <span class="tabular-nums">{money(String(r.amount), r.currency)}</span>
+        </p>
+      ))}
+      {reference && (
+        <p class="flex flex-col text-label-m text-on-surface-variant">
+          {t('admin.money.reference')} <span class="break-all">{reference}</span>
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function Tell({ order, i18n: { t } }: { order: ShopOrder; i18n: I18n }) {
+  const said = byHand(order);
+  if (!said) return null;
+  return (
+    <Card title={t('admin.tell')} delay={160}>
+      <p class="rounded-2xl rounded-tl-sm bg-surface-container p-3.5 text-body-m break-words">{said.text}</p>
+      {said.automatic && <p class="text-body-m text-on-surface-variant">{t('admin.tell.automatic', { channel: said.automatic })}</p>}
+      <div class="flex items-center gap-2">
+        {said.link ? (
+          <a href={said.link} target="_blank" rel="noopener noreferrer" data-ripple class="state-layer press-morph inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-outline-variant px-4 text-label-l font-medium">
+            <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+            {t('admin.tell.whatsapp')}
+          </a>
+        ) : (
+          <p class="flex-1 text-body-m text-on-surface-variant">{t('admin.tell.noPhone')}</p>
+        )}
+        <ToolButton icon="content-copy-outline-rounded" label={t('admin.tell.copy')} doneLabel={t('admin.copied')} onClick={() => navigator.clipboard?.writeText(said.text)} />
+      </div>
+    </Card>
+  );
+}
+
+function Cancel({ order, i18n: { t, l, money }, busy, act }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act }) {
+  const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
+  const [reason, setReason] = useState(reasons[0]?.id ?? '');
+  const [refunded, setRefunded] = useState(false);
+  const [asked, setAsked] = useState(false);
+  if (!canCancel(order)) return null;
+  const paid = isPaidOnline(order);
+  const { sum } = receiptOf(order);
+  return (
+    <div class="px-1">
+      <AskFirst
+        label={t('admin.cancel')}
+        question={t('admin.cancelSure')}
+        keep={t('admin.cancelKeep')}
+        yes={t('admin.cancel')}
+        busy={busy}
+        onYes={() => (paid && !refunded ? (setAsked(true), haptic([30, 40, 30])) : void act({ do: 'cancel', reason, ...(paid ? { refunded } : {}) }))}
+      >
+        <div role="radiogroup" aria-label={t('admin.cancelSure')} class="flex flex-wrap gap-2">
+          {reasons.map((r) => (
+            <Chip key={r.id} name="cancel" value={r.id} label={l(r.label)} checked={reason === r.id} onPick={() => setReason(r.id)} />
+          ))}
+        </div>
+        {paid && (
+          <div class="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-3.5">
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-body-m">{t('admin.cancelRefund', { amount: money(String(sum.amount), sum.currency) })}</span>
+              <Switch checked={refunded} onChange={(on) => (setRefunded(on), setAsked(false))} label={t('admin.cancelRefund', { amount: money(String(sum.amount), sum.currency) })} />
+            </div>
+            {asked && <Notice tone="error">{t('admin.cancelRefundFirst')}</Notice>}
+          </div>
+        )}
+      </AskFirst>
+    </div>
+  );
+}
+
+export function AdminOrder({ order, api, i18n, icons, facts, courier, onBack, onChange }: Props) {
+  const { t, l, date } = i18n;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const top = useRef<HTMLElement>(null);
+  const act: Act = async (action) => {
+    setBusy(true);
+    setError('');
+    try {
+      const done = await api.act(order, action);
+      onChange(done.order, done.courier);
+      haptic([10, 40, 10]);
+      return true;
+    } catch (e) {
+      const key = e instanceof AccountError ? e.key : 'auth.error.generic';
+      setError(t(key));
+      haptic([30, 40, 30]);
+      if (key === 'admin.error.changed') {
+        const now = await api.search(orderNumber(order.orderId)).then((r) => r.orders.find((o) => o.orderId === order.orderId), () => undefined);
+        if (now) onChange(now);
+      }
+      return false;
+    } finally {
+      setBusy(false);
+      // What came of it is said at the top, which may be out of sight by now.
+      if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start' });
+    }
+  };
+  const address = order.shipping?.address;
+  const open = (order.returns ?? []).filter((r) => returnStep(r.status)?.next.length);
+  const settled = (order.returns ?? []).filter((r) => !returnStep(r.status)?.next.length);
+  const steps = [
+    ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label) })),
+    ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }) }))),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>
+      <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {onBack && <StepBack label={t('admin.orders')} onClick={onBack} />}
+        <span class="font-display text-headline-s">{t('order.title', { id: orderNumber(order.orderId) })}</span>
+        <StatusBadge order={order} i18n={i18n} icons={icons} />
+        <span class="text-body-m text-on-surface-variant">{t('order.placed', { date: date(order.createdAt, true) })}</span>
+      </header>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/order:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)]">
+        <div class="flex min-w-0 flex-col gap-4">
+          {open.map((ret) => (
+            <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} />
+          ))}
+          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} courier={courier} busy={busy} act={act} />}
+          <section class="flex min-w-0 flex-col gap-3">
+            <h3 class={`px-1 ${LABEL}`}>{t('courier.items')}</h3>
+            <PieceList items={order.items} facts={facts} i18n={i18n} />
+          </section>
+          <Tell order={order} i18n={i18n} />
+          {settled.length > 0 && (
+            <Card title={t('admin.settled')}>
+              <ul class="flex flex-col gap-2">
+                {settled.map((r) => (
+                  <li key={r.id} class="flex flex-col text-body-m">
+                    <span class="font-medium">{l(returnStep(r.status)?.label)}</span>
+                    <span class="text-on-surface-variant">{r.items.map((i) => returnLine(i, order, facts, i18n)).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+        <div class="flex min-w-0 flex-col gap-4">
+          {address && (
+            <AddressPanel id="customer" heading="h3" address={address} i18n={i18n} label={t('admin.customer')}>
+              {address.phone && (
+                <a href={whatsApp('', address.phone)} target="_blank" rel="noopener noreferrer" data-ripple class={`${panelAction} border border-on-night/40`}>
+                  <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+                  WhatsApp
+                </a>
+              )}
+            </AddressPanel>
+          )}
+          <Money order={order} icons={icons} i18n={i18n} />
+          <Card title={t('order.history')} delay={200}>
+            <ol class="flex flex-col gap-2">
+              {steps.map((s, i) => (
+                <li key={`${s.at}${i}`} class="flex items-baseline justify-between gap-3 text-body-m">
+                  <span class={i ? 'text-on-surface-variant' : 'font-medium'}>{s.text}</span>
+                  <span class="text-label-m whitespace-nowrap text-on-surface-variant">{date(s.at, true)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <Cancel key={order.status} order={order} i18n={i18n} busy={busy} act={act} />
+        </div>
+      </div>
+    </article>
+  );
+}

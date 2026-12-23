@@ -1,4 +1,4 @@
-"""See what customers send back, and take each return to its next step, until the shop has its own admin pages.
+"""See what customers send back, and take each return to its next step, as the shop's own pages do.
 
 Usage (from the repo root):
     pnpm returns -- --table <OrdersTableName output>                           every return still open

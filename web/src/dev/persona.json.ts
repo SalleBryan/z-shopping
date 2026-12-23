@@ -5,6 +5,7 @@
 import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
 import type { Order } from '@/lib/account';
+import type { Address } from '@/lib/address';
 import { getBrandMap, getProducts } from '@/lib/catalog';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
@@ -24,6 +25,15 @@ interface Pick {
   returns?: { steps: { status: string; note?: string }[]; outcome: OrderReturn['outcome']; items: ReturnItem[] }[];
   tracking?: Order['tracking'];
   handover?: Order['handover'];
+  updates?: Order['updates'];
+  cancelledBecause?: string;
+}
+/** Someone else's orders, for the owner's pages. */
+interface Customer {
+  email: string;
+  locale?: string;
+  address: Address;
+  orders: Pick[];
 }
 
 export const GET: APIRoute = async () => {
@@ -53,16 +63,16 @@ export const GET: APIRoute = async () => {
     }),
   );
 
-  const orders = (picks.orders as Pick[]).map(({ code, daysAgo, steps, items, returns, ...rest }: Pick): Order => {
+  const orderOf = ({ code, daysAgo, steps, items, returns, ...rest }: Pick, address: Address, locale?: string): Order => {
     const lines = items.map(({ id, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
     const itemsCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
-    const delivery = deliveryOptions(picks.address, itemsCents / 100)[0]!;
+    const delivery = deliveryOptions(address, itemsCents / 100)[0]!;
     const shippingCents = delivery.cost * 100;
     const createdAt = ago(daysAgo * DAY);
     const cents = itemsCents + shippingCents;
     // Paid online or on delivery, as the steps say; not picked yet while it waits.
     const online = steps.includes('PAID') || (steps.includes('CONFIRMED') ? false : undefined);
-    const way = waysToPay({ payer: picks.address.country, receiver: picks.address.country, area: delivery.area, cents }).find((w) => paymentMethod(w.method)?.online === online);
+    const way = waysToPay({ payer: address.country, receiver: address.country, area: delivery.area, cents }).find((w) => paymentMethod(w.method)?.online === online);
     const order: Order = {
       orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
       status: steps.at(-1)!,
@@ -72,9 +82,10 @@ export const GET: APIRoute = async () => {
       shippingCents,
       totalCents: cents,
       currency: shop.currency,
-      shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address: picks.address },
+      shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address },
       ...(way ? { payment: { ...way, ...(online ? { attempts: [{ ...way, id: `preview-${code}`, at: createdAt, url: '', state: 'paid' as const }] } : {}) } } : {}),
-      history: steps.map((status, i) => ({ status, at: ago((daysAgo - i * 0.6) * DAY) })),
+      history: steps.map((status, i) => ({ status, at: ago(Math.max(0, daysAgo - i * Math.min(0.6, daysAgo / steps.length)) * DAY) })),
+      ...(locale ? { locale } : {}),
       ...rest,
     };
     for (const { steps: moves, outcome, items: back } of returns ?? []) {
@@ -90,8 +101,10 @@ export const GET: APIRoute = async () => {
       });
     }
     return order;
-  });
+  };
+  const orders = (picks.orders as Pick[]).map((pick) => orderOf(pick, picks.address));
+  const customers = Object.fromEntries((picks.customers as Customer[]).map((c) => [c.email, c.orders.map((pick) => orderOf(pick, c.address, c.locale)).reverse()]));
 
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers }), { headers: { 'content-type': 'application/json' } });
 };

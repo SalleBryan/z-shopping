@@ -20,6 +20,8 @@ export interface Account {
   picture?: string;
   /** Where they shop from (ISO code): decides the currency prices are shown in. */
   country?: string;
+  /** Runs the shop: may open its order pages. The API checks it again. */
+  staff?: boolean;
 }
 
 export type SignInResult = { done: true } | { done: false; next: 'confirm-sign-up' | 'totp' };
@@ -50,11 +52,13 @@ export interface Order {
   history?: { status: string; at: string }[];
   /** Until when it keeps its pieces unpaid; missing when there is no limit. */
   holdUntil?: string;
-  /** `unpaid`: it ran out of time. */
+  /** `unpaid`: it ran out of time; any other is one of the shop's reasons (src/data/admin.json). */
   cancelledBecause?: string;
-  tracking?: { carrier: string; number: string; url?: string };
-  /** Brought by the shop's courier: the code to tell them, then when it was handed over. `link` says nothing by itself. */
-  handover?: { link: string; code?: string; at?: string };
+  /** When its money was given back, for a paid order the shop cancelled. */
+  refundedAt?: string;
+  tracking?: { carrier: string; number?: string; url?: string };
+  /** Brought by the shop's courier: the code to tell them, then when it was handed over, `by` the shop's word when no code was given. `link` says nothing by itself. */
+  handover?: { link: string; code?: string; at?: string; by?: string };
   /** What was sent back, or asked to be, oldest first. */
   returns?: OrderReturn[];
   /** Where they asked to be told about it; missing when they did not. */

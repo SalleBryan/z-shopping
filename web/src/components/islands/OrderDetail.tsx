@@ -21,7 +21,7 @@ import { ReturnsCard } from './ReturnsCard';
 import { SvgIcon } from './SvgIcon';
 import { UpdatesCard } from './Updates';
 import { useStock } from './use-stock';
-import { EmptyPage, EmptyPageLink, LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
+import { EmptyPage, EmptyPageLink, LocalPreviewNotice, PriceBar, Spinner, Notice, ToolButton, useDone } from './ui';
 
 type Facts = Record<string, ReorderFacts>;
 
@@ -47,38 +47,6 @@ function putBack(item: OrderLine, f: ReorderFacts) {
       path: f.path,
     },
     Math.min(item.quantity, MAX_QUANTITY),
-  );
-}
-
-/** A button that briefly turns into a tick after it has done its job. */
-function useDone(ms = 1800): [boolean, () => void] {
-  const [done, setDone] = useState(false);
-  return [
-    done,
-    () => {
-      setDone(true);
-      window.setTimeout(() => setDone(false), ms);
-    },
-  ];
-}
-
-function ToolButton({ icon, label, doneLabel, onClick }: { icon: 'content-copy-outline-rounded' | 'print-outline-rounded'; label: string; doneLabel?: string; onClick: () => Promise<void> | void }) {
-  const [done, flash] = useDone();
-  const shown = done && doneLabel ? doneLabel : label;
-  return (
-    <button
-      type="button"
-      data-ripple
-      aria-label={shown}
-      data-tooltip={shown}
-      class="state-layer press-morph grid size-10 place-items-center rounded-full border border-outline-variant text-on-surface transition-[border-color,translate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:-translate-y-0.5 hover:border-outline"
-      onClick={async () => {
-        await onClick();
-        if (doneLabel) (flash(), haptic(8));
-      }}
-    >
-      <SvgIcon key={String(done)} name={done ? 'check-rounded' : icon} class="size-5 animate-pop-in" />
-    </button>
   );
 }
 
@@ -220,7 +188,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   const dayMonth = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
   const lines = order.items.map((item) => ({ item, r: reorderable(item, facts, stock) }));
   const ready = lines.filter((x) => x.r.ok);
-  const tracking = order.tracking?.url?.startsWith('https://') ? order.tracking : undefined;
+  const tracking = order.tracking;
 
   let when: { title: string; text: string; tip?: string } | undefined;
   if (estimate?.kind === 'window')
@@ -315,19 +283,25 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                     </span>
                   </div>
                 )}
-                {tracking && (
+                {tracking?.url?.startsWith('https://') && (
                   <a
                     href={tracking.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-ripple
                     class="state-layer press-morph inline-flex h-12 max-w-full items-center gap-2 bg-on-night px-5 text-label-l font-medium tracking-[0.12em] text-night uppercase"
-                    data-tooltip={`${tracking.carrier} · ${tracking.number}`}
+                    data-tooltip={[tracking.carrier, tracking.number].filter(Boolean).join(' · ')}
                   >
                     <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
                     <span class="truncate">{t('order.trackParcel', { carrier: tracking.carrier })}</span>
                     <SvgIcon name="open-in-new-rounded" class="size-4 shrink-0" />
                   </a>
+                )}
+                {tracking && !tracking.url?.startsWith('https://') && (
+                  <span class="flex items-center gap-2 text-body-l">
+                    <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
+                    {[tracking.carrier, tracking.number].filter(Boolean).join(' · ')}
+                  </span>
                 )}
               </div>
             )}

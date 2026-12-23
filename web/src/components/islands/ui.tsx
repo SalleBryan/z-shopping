@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { backendMode } from '@/lib/backend';
 import type { I18n } from '@/lib/i18n';
 import { SvgIcon } from './SvgIcon';
-import { haptic, LoadingIndicator } from './fields';
+import { haptic, LoadingIndicator, Reveal } from './fields';
 
 export { Field, PasswordField, LoadingIndicator, Reveal, haptic } from './fields';
 
@@ -78,12 +78,13 @@ export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, 
 }
 
 /** Segmented control whose pill slides to the chosen option. */
+/** `value` can be none of them, while something else decides what is shown. */
 export function Segments<T extends string>({ value, options, onChange, label, tone = 'surface' }: { value: T; options: { id: T; label: string; count?: number }[]; onChange: (f: T) => void; label: string; tone?: 'surface' | 'night' }) {
   const refs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({});
   const [pill, setPill] = useState({ left: 0, width: 0 });
   useLayoutEffect(() => {
     const el = refs.current[value];
-    if (!el) return;
+    if (!el) return setPill({ left: 0, width: 0 });
     const place = () => setPill({ left: el.offsetLeft, width: el.offsetWidth });
     place();
     // Text changes width when a phone is folded or turned, or its font arrives.
@@ -279,5 +280,65 @@ export function EmptyPageLink({ href, main = false, children }: { href: string; 
     <a href={href} data-ripple class={`state-layer press-morph inline-flex h-12 items-center gap-2 px-6 text-label-l font-medium tracking-[0.16em] uppercase ${main ? 'bg-inverse-surface text-inverse-on-surface' : 'border border-outline-variant'}`}>
       {children}
     </a>
+  );
+}
+
+/** A button that briefly turns into a tick after it has done its job. */
+export function useDone(ms = 1800): [boolean, () => void] {
+  const [done, setDone] = useState(false);
+  return [
+    done,
+    () => {
+      setDone(true);
+      window.setTimeout(() => setDone(false), ms);
+    },
+  ];
+}
+
+export function ToolButton({ icon, label, doneLabel, onClick }: { icon: Parameters<typeof SvgIcon>[0]['name']; label: string; doneLabel?: string; onClick: () => Promise<void> | void }) {
+  const [done, flash] = useDone();
+  const shown = done && doneLabel ? doneLabel : label;
+  return (
+    <button
+      type="button"
+      data-ripple
+      aria-label={shown}
+      data-tooltip={shown}
+      class="state-layer press-morph grid size-10 place-items-center rounded-full border border-outline-variant text-on-surface transition-[border-color,translate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:-translate-y-0.5 hover:border-outline"
+      onClick={async () => {
+        await onClick();
+        if (doneLabel) (flash(), haptic(8));
+      }}
+    >
+      <SvgIcon key={String(done)} name={done ? 'check-rounded' : icon} class="size-5 animate-pop-in" />
+    </button>
+  );
+}
+
+/** Something that cannot be undone: a quiet button that first asks, with what else is needed to do it. */
+export function AskFirst({ label, question, keep, yes, busy, disabled, onYes, children }: { label: string; question: string; keep: string; yes: string; busy?: boolean; disabled?: boolean; onYes: () => void; children?: ComponentChildren }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <div>
+      <Reveal open={!asking}>
+        <button type="button" data-ripple disabled={disabled} onClick={() => setAsking(true)} class="state-layer press-morph -ml-3 inline-flex h-10 items-center rounded-full px-3 text-label-l font-medium underline underline-offset-4 disabled:opacity-60">
+          {label}
+        </button>
+      </Reveal>
+      <Reveal open={asking}>
+        <div class="flex flex-col gap-3">
+          <p class="text-body-m font-medium">{question}</p>
+          {children}
+          <span class="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="text" onClick={() => setAsking(false)}>
+              {keep}
+            </Button>
+            <Button type="button" variant="inverse" busy={busy} onClick={onYes}>
+              {yes}
+            </Button>
+          </span>
+        </div>
+      </Reveal>
+    </div>
   );
 }

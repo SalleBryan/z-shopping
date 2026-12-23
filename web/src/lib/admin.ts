@@ -1,0 +1,126 @@
+// The shop's own side of its orders: the lists they are kept in, who a search
+// means, and what to write to a customer by hand. The lists and the reasons to
+// cancel are in src/data/admin.json, which the order API reads too
+// (infra/functions/admin.py); admin.cases.json holds the examples both are
+// tested with. Only the API decides who may see any of it.
+import adminJson from '@/data/admin.json';
+import messagesJson from '@/data/messages.json';
+import type { Order } from '@/lib/account';
+import { backendMode } from '@/lib/backend';
+import { deliveryEstimate, isLate } from '@/lib/delivery';
+import { isLocale, DEFAULT_LOCALE, pick, type Localized } from '@/lib/i18n';
+import { messageChannels } from '@/lib/messages';
+import { returnStep } from '@/lib/returns';
+import { shop } from '@/lib/shop';
+import { orderNumber, orderStatuses } from '@/lib/site-data';
+
+export interface OrderView {
+  id: string;
+  statuses: string[];
+  /** Orders with a return under way, whatever their status. */
+  returns?: boolean;
+  first: string;
+  count: boolean;
+  label: Localized;
+}
+export interface CancelReason {
+  id: string;
+  when: string[];
+  resell?: boolean;
+  label: Localized;
+  /** What the customer reads. */
+  told: Localized;
+}
+/** An order with whose it is. It never has the customer's handover code. */
+export type ShopOrder = Order & { userId: string };
+
+export type OrderAction =
+  | { do: 'pack' }
+  | { do: 'send'; by: 'courier' }
+  | { do: 'send'; by: 'carrier'; carrier: string; number?: string; url?: string }
+  | { do: 'deliver' }
+  | { do: 'cancel'; reason: string; refunded?: boolean }
+  | { do: 'return'; return: string; status: string; note?: string; resell?: boolean };
+
+export interface OrderPage {
+  orders: ShopOrder[];
+  /** Asks for the page after this one. */
+  next?: string;
+  /** How many wait in each list, with its first page. */
+  counts?: Record<string, number>;
+  /** A search that did not look at every order, or found more than it shows. */
+  cut?: boolean;
+}
+export interface AdminBackend {
+  list(view: string, after?: string): Promise<OrderPage>;
+  search(asked: string): Promise<OrderPage>;
+  /** `courier`: the secret of a new courier's link, given this once. */
+  act(order: ShopOrder, action: OrderAction): Promise<{ order: ShopOrder; courier?: string }>;
+}
+
+export const STAFF = adminJson.group;
+export const PAGE_SIZE = adminJson.pageSize;
+export const orderViews: OrderView[] = adminJson.views;
+export const cancelReasons: CancelReason[] = adminJson.cancelReasons;
+
+/** The same modules as accountBackend() in account.ts, so a page loads only one. */
+export async function adminBackend(): Promise<AdminBackend | null> {
+  if (backendMode === 'off') return null;
+  return (await (backendMode === 'aws' ? import('@/lib/account-aws') : import('@/lib/local-backend'))).admin;
+}
+
+export const hasOpenReturn = (order: Pick<Order, 'returns'>) => (order.returns ?? []).some((r) => returnStep(r.status)?.next.length);
+export const inView = (order: Order, view: OrderView) => (view.returns ? hasOpenReturn(order) : view.statuses.includes(order.status));
+
+/** Small letters without accents. */
+const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Whether an order is one someone means by its number, its customer's name or their phone. */
+export function matches(order: { orderId: string; shipping?: { address: { name: string; phone?: string } } }, asked: string): boolean {
+  const words = plain(asked).split(/\s+/).filter(Boolean);
+  const digits = asked.replace(/\D/g, '').replace(/^0+/, '');
+  const address = order.shipping?.address;
+  if (words.length === 1 && words[0]!.length >= 3 && orderNumber(order.orderId).toLowerCase().startsWith(words[0]!.replace(/^#+/, ''))) return true;
+  if (digits.length >= 4 && /^[\d\s().+/-]+$/.test(asked) && (address?.phone ?? '').replace(/\D/g, '').includes(digits)) return true;
+  return words.length > 0 && words.every((w) => plain(address?.name ?? '').includes(w));
+}
+
+export const isPaidOnline = (order: Pick<Order, 'history'>) => !!order.history?.some((h) => h.status === 'PAID');
+/** One its customer may be paying right now ends by itself. */
+export const canCancel = (order: Order) => cancelReasons.some((r) => r.when.includes(order.status)) && !(order.status === 'PENDING_PAYMENT' && (order.holdUntil || order.payment?.attempts?.length));
+export const lateBy = (order: Order, now = new Date()) => {
+  const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, order.shipping?.address.country);
+  return isLate(estimate, now) && estimate?.kind === 'window' ? estimate.to : undefined;
+};
+
+const EVENTS = Object.entries(messagesJson.events) as [string, { when: string[]; text: Localized }][];
+const RETURNS = messagesJson.returns as Record<string, Localized>;
+
+export interface ByHand {
+  text: string;
+  /** Opens WhatsApp with the text, addressed to them; missing without a phone number. */
+  link?: string;
+  /** Where they are told of this by themselves, when they are. */
+  automatic?: string;
+}
+
+/** What the latest thing that happened to an order calls for telling its customer, in their language; nothing when they did it themselves. */
+export function byHand(order: Order, now = new Date()): ByHand | undefined {
+  const moved = [...(order.returns ?? [])].sort((a, b) => a.history.at(-1)!.at.localeCompare(b.history.at(-1)!.at)).at(-1);
+  const locale = isLocale(order.locale) ? order.locale : DEFAULT_LOCALE;
+  const event = lateBy(order, now) ? 'late' : EVENTS.find(([id, e]) => id !== 'late' && e.when.includes(order.status))?.[0];
+  const said = moved ? RETURNS[moved.status] : EVENTS.find(([id]) => id === event)?.[1].text;
+  if (!said) return undefined;
+  const values: Record<string, string> = {
+    shop: shop.name,
+    order: orderNumber(order.orderId),
+    link: `${shop.url.replace(/\/$/, '')}/${locale}/account/order/?id=${encodeURIComponent(order.orderId)}`,
+  };
+  const text = pick(said, locale).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
+  const phone = order.updates?.phone ?? order.shipping?.address.phone;
+  const channel = !moved && order.updates && messageChannels().find((c) => c.id === order.updates!.channel);
+  return { text, ...(phone ? { link: whatsApp(text, phone) } : {}), ...(channel ? { automatic: pick(channel.label, locale) } : {}) };
+}
+
+/** A link that opens WhatsApp with a text, for this number or for a contact picked there. */
+export const whatsApp = (text: string, phone = '') => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;

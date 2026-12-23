@@ -1,0 +1,19 @@
+{
+  "_comment": "The shop's own order pages (src/lib/admin.ts and infra/functions/admin.py). views: the lists orders are kept in, by status; returns lists orders with a return still under way instead. first: whether the oldest or the newest comes first; count: whether to show how many wait there. cancelReasons: why the shop may cancel an order, from which statuses; told is what the customer reads, and resell false keeps the pieces out of the stock.",
+  "group": "admin",
+  "pageSize": 30,
+  "searchDepth": 1000,
+  "views": [
+    { "id": "send", "statuses": ["PAID", "CONFIRMED", "PACKED"], "first": "oldest", "count": true, "label": { "en": "To send", "fr": "À envoyer" } },
+    { "id": "way", "statuses": ["SHIPPED"], "first": "oldest", "count": true, "label": { "en": "On the way", "fr": "En route" } },
+    { "id": "returns", "statuses": [], "returns": true, "first": "oldest", "count": true, "label": { "en": "Returns", "fr": "Retours" } },
+    { "id": "unpaid", "statuses": ["PENDING_PAYMENT"], "first": "newest", "count": true, "label": { "en": "Not paid", "fr": "Non payées" } },
+    { "id": "done", "statuses": ["DELIVERED", "CANCELLED"], "first": "newest", "count": false, "label": { "en": "Finished", "fr": "Terminées" } }
+  ],
+  "cancelReasons": [
+    { "id": "asked", "when": ["PENDING_PAYMENT", "PAID", "CONFIRMED", "PACKED", "SHIPPED"], "label": { "en": "The customer asked", "fr": "Annulation demandée" }, "told": { "en": "It was cancelled because you asked for it.", "fr": "Elle a été annulée à votre demande." } },
+    { "id": "stock", "when": ["PENDING_PAYMENT", "PAID", "CONFIRMED", "PACKED"], "resell": false, "label": { "en": "A piece is missing or damaged", "fr": "Article manquant ou abîmé" }, "told": { "en": "A piece was missing or damaged, so the shop could not send it. We are sorry.", "fr": "Un article manquait ou était abîmé, la boutique n'a donc pas pu l'envoyer. Nous en sommes désolés." } },
+    { "id": "unreachable", "when": ["CONFIRMED", "PACKED", "SHIPPED"], "label": { "en": "The customer cannot be reached", "fr": "Destinataire injoignable" }, "told": { "en": "The shop could not reach you to deliver it.", "fr": "La boutique n'a pas réussi à vous joindre pour la livrer." } },
+    { "id": "refused", "when": ["SHIPPED"], "label": { "en": "The parcel was refused", "fr": "Colis refusé" }, "told": { "en": "The parcel was not accepted at the door.", "fr": "Le colis n'a pas été accepté à la livraison." } }
+  ]
+}
