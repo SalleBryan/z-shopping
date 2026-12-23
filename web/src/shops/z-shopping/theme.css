@@ -19,6 +19,8 @@
   --md-on-tertiary-container: light-dark(#3d4b27, #d8e9b8);
   --md-error: light-dark(#ba1a1a, #ffb4ab);
   --md-on-error: light-dark(#ffffff, #690005);
+  --md-error-container: light-dark(#ffdad6, #93000a);
+  --md-on-error-container: light-dark(#93000a, #ffdad6);
   --md-surface: light-dark(#fff8f4, #18120c);
   --md-on-surface: light-dark(#211a13, #eee0d4);
   --md-on-surface-variant: light-dark(#504539, #d4c4b5);

@@ -20,7 +20,7 @@ const ROLES = [
   'primary', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
   'secondary', 'onSecondary', 'secondaryContainer', 'onSecondaryContainer',
   'tertiary', 'onTertiary', 'tertiaryContainer', 'onTertiaryContainer',
-  'error', 'onError', 'surface', 'onSurface', 'onSurfaceVariant',
+  'error', 'onError', 'errorContainer', 'onErrorContainer', 'surface', 'onSurface', 'onSurfaceVariant',
   'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest',
   'inverseSurface', 'inverseOnSurface', 'inversePrimary', 'outline', 'outlineVariant',
 ];
