@@ -3,7 +3,7 @@
 // step is checked again by the order API, which also refuses one that somebody
 // else has taken meanwhile; the order is then loaded again.
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, whatsApp, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
@@ -13,6 +13,7 @@ import { receiptOf } from '@/lib/receipt';
 import type { ReorderFacts } from '@/lib/reorder';
 import { NOTE_LENGTH, reasonById, refundBy, returnStep, type OrderReturn } from '@/lib/returns';
 import { orderNumber, statusById } from '@/lib/site-data';
+import { needed } from '@/lib/staff';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, type StatusIcons } from './orders-ui';
 import { returnLine } from './ReturnsCard';
@@ -22,6 +23,8 @@ import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, StepBack, ToolB
 interface Props {
   order: ShopOrder;
   api: AdminBackend;
+  /** What this person's role allows. */
+  can: string[];
   i18n: I18n;
   icons: StatusIcons;
   facts: Record<string, ReorderFacts>;
@@ -32,6 +35,9 @@ interface Props {
 }
 /** Sends a step to the shop's server; false when it was refused. */
 type Act = (action: OrderAction) => Promise<boolean>;
+
+/** Whether this person may take a step. */
+type May = (action: OrderAction) => boolean;
 
 const CARD = 'flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 p-4 sm:p-5';
 const LABEL = 'text-label-m tracking-[0.2em] text-on-surface-variant uppercase';
@@ -116,7 +122,17 @@ function CourierLink({ order, secret, i18n: { t, href } }: { order: ShopOrder; s
   );
 }
 
-function NextStep({ order, i18n, courier, busy, act }: { order: ShopOrder; i18n: I18n; courier?: string; busy: boolean; act: Act }) {
+/** Why there is nothing to press here. */
+function Reading({ children }: { children: ComponentChildren }) {
+  return (
+    <p class="flex items-start gap-2.5 text-body-m text-on-surface-variant">
+      <SvgIcon name="visibility-outline-rounded" class="mt-0.5 size-5 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
+function NextStep({ order, i18n, courier, busy, act, may }: { order: ShopOrder; i18n: I18n; courier?: string; busy: boolean; act: Act; may: May }) {
   const { t, l, date, money } = i18n;
   const [early, setEarly] = useState(false);
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
@@ -156,7 +172,8 @@ function NextStep({ order, i18n, courier, busy, act }: { order: ShopOrder; i18n:
         <p class="max-w-prose text-body-m text-on-surface-variant">{text}</p>
         {due.state === 'due' && order.status !== 'PENDING_PAYMENT' && <p class="text-body-m font-medium">{t('admin.collect', { amount: money(String(due.sum.amount), due.sum.currency) })}</p>}
       </div>
-      {['PAID', 'CONFIRMED'].includes(order.status) && (
+      {!may({ do: 'pack' }) && ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status) && <Reading>{t('admin.reading')}</Reading>}
+      {may({ do: 'pack' }) && ['PAID', 'CONFIRMED'].includes(order.status) && (
         <div>
           <Reveal open={!early}>
             <div class="flex flex-wrap items-center gap-2">
@@ -173,8 +190,8 @@ function NextStep({ order, i18n, courier, busy, act }: { order: ShopOrder; i18n:
           </Reveal>
         </div>
       )}
-      {order.status === 'PACKED' && <SendForm order={order} i18n={i18n} busy={busy} act={act} />}
-      {order.status === 'SHIPPED' && (
+      {may({ do: 'pack' }) && order.status === 'PACKED' && <SendForm order={order} i18n={i18n} busy={busy} act={act} />}
+      {may({ do: 'pack' }) && order.status === 'SHIPPED' && (
         <>
           {courier && <CourierLink order={order} secret={courier} i18n={i18n} />}
           <div class="flex flex-col gap-1">
@@ -201,7 +218,7 @@ function NextStep({ order, i18n, courier, busy, act }: { order: ShopOrder; i18n:
 }
 
 /** A return under way, with the steps that can follow. */
-function ReturnWork({ ret, order, i18n, icons, facts, busy, act }: { ret: OrderReturn; order: ShopOrder; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; busy: boolean; act: Act }) {
+function ReturnWork({ ret, order, i18n, icons, facts, busy, act, may }: { ret: OrderReturn; order: ShopOrder; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; busy: boolean; act: Act; may: May }) {
   const { t, l, money, intl } = i18n;
   const [how, setHow] = useState('');
   const [why, setWhy] = useState('');
@@ -212,6 +229,7 @@ function ReturnWork({ ret, order, i18n, icons, facts, busy, act }: { ret: OrderR
   const by = refundBy(order, ret);
   const forward = ret.status === 'REQUESTED' ? 'ACCEPTED' : ret.status === 'ACCEPTED' ? 'RECEIVED' : ret.outcome === 'refund' ? 'REFUNDED' : 'EXCHANGED';
   const last = !returnStep(forward)!.next.length;
+  const allowed = may({ do: 'return', return: ret.id, status: forward });
   const sellable = ret.items.some((i) => reasonById(i.reason)?.resell !== false);
   const send = (status: string, note = '') => void act({ do: 'return', return: ret.id, status, ...(note.trim() ? { note: note.trim() } : {}), ...(last && !resell ? { resell: false } : {}) });
   const need = (field: 'how' | 'why', value: string, status: string) => {
@@ -245,17 +263,20 @@ function ReturnWork({ ret, order, i18n, icons, facts, busy, act }: { ret: OrderR
       </ul>
       {ret.note && <p class="border-l-2 border-outline-variant pl-3 text-body-m whitespace-pre-line italic">{ret.note}</p>}
       {ret.status !== 'RECEIVED' && <p class="text-body-m text-on-surface-variant">{t(`admin.return.sendBack.${ret.sendBack}`)}</p>}
-      {forward === 'ACCEPTED' && <Field label={t('admin.return.how')} value={how} onInput={type('how', setHow)} maxLength={NOTE_LENGTH} hint={t('admin.return.howHint')} error={missing.how ? t('admin.return.howMissing') : ''} shake={shake.how} />}
-      {last && sellable && (
+      {!allowed && <Reading>{t(may({ do: 'pack' }) ? 'admin.refunder' : 'admin.reading')}</Reading>}
+      {allowed && forward === 'ACCEPTED' && <Field label={t('admin.return.how')} value={how} onInput={type('how', setHow)} maxLength={NOTE_LENGTH} hint={t('admin.return.howHint')} error={missing.how ? t('admin.return.howMissing') : ''} shake={shake.how} />}
+      {allowed && last && sellable && (
         <div class="flex items-center justify-between gap-4">
           <span class="text-body-m">{t('admin.return.resell')}</span>
           <Switch checked={resell} onChange={setResell} label={t('admin.return.resell')} />
         </div>
       )}
-      <Button type="button" variant="inverse" busy={busy} onClick={() => (forward === 'ACCEPTED' ? need('how', how, forward) : send(forward))} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
-        {t(`admin.return.do.${forward}`)}
-      </Button>
-      {step.next.includes('REFUSED') && (
+      {allowed && (
+        <Button type="button" variant="inverse" busy={busy} onClick={() => (forward === 'ACCEPTED' ? need('how', how, forward) : send(forward))} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
+          {t(`admin.return.do.${forward}`)}
+        </Button>
+      )}
+      {may({ do: 'return', return: ret.id, status: 'REFUSED' }) && step.next.includes('REFUSED') && (
         <AskFirst label={t('admin.return.refuse')} question={t('admin.return.refuseSure')} keep={t('common.cancel')} yes={t('admin.return.refuse')} busy={busy} onYes={() => need('why', why, 'REFUSED')}>
           <div class="pt-2">
             <Field label={t('admin.return.why')} value={why} onInput={type('why', setWhy)} maxLength={NOTE_LENGTH} error={missing.why ? t('admin.return.whyMissing') : ''} shake={shake.why} />
@@ -316,12 +337,13 @@ function Tell({ order, i18n: { t } }: { order: ShopOrder; i18n: I18n }) {
   );
 }
 
-function Cancel({ order, i18n: { t, l, money }, busy, act }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act }) {
+function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
   const [reason, setReason] = useState(reasons[0]?.id ?? '');
   const [refunded, setRefunded] = useState(false);
   const [asked, setAsked] = useState(false);
   if (!canCancel(order)) return null;
+  if (!may({ do: 'cancel', reason })) return may({ do: 'pack' }) ? <Reading>{t('admin.cancelRefunder')}</Reading> : null;
   const paid = isPaidOnline(order);
   const { sum } = receiptOf(order);
   return (
@@ -353,11 +375,16 @@ function Cancel({ order, i18n: { t, l, money }, busy, act }: { order: ShopOrder;
   );
 }
 
-export function AdminOrder({ order, api, i18n, icons, facts, courier, onBack, onChange }: Props) {
+export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBack, onChange }: Props) {
   const { t, l, date } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const top = useRef<HTMLElement>(null);
+  const [did, setDid] = useState<Record<string, string>>({});
+  const may: May = (action) => can.includes(needed(action, isPaidOnline(order)));
+  // Who did what is beside the order, never on it: the customer gets the order as it is.
+  const moves = (order.history?.length ?? 0) + (order.returns ?? []).reduce((n, r) => n + r.history.length, 0);
+  useEffect(() => void api.done(order.orderId).then((all) => setDid(Object.fromEntries(all.map((d) => [d.at, d.by]))), () => undefined), [order.orderId, moves]);
   const act: Act = async (action) => {
     setBusy(true);
     setError('');
@@ -400,14 +427,14 @@ export function AdminOrder({ order, api, i18n, icons, facts, courier, onBack, on
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/order:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)]">
         <div class="flex min-w-0 flex-col gap-4">
           {open.map((ret) => (
-            <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} />
+            <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} may={may} />
           ))}
-          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} courier={courier} busy={busy} act={act} />}
+          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} courier={courier} busy={busy} act={act} may={may} />}
           <section class="flex min-w-0 flex-col gap-3">
             <h3 class={`px-1 ${LABEL}`}>{t('courier.items')}</h3>
             <PieceList items={order.items} facts={facts} i18n={i18n} />
           </section>
-          <Tell order={order} i18n={i18n} />
+          {may({ do: 'pack' }) && <Tell order={order} i18n={i18n} />}
           {settled.length > 0 && (
             <Card title={t('admin.settled')}>
               <ul class="flex flex-col gap-2">
@@ -437,13 +464,16 @@ export function AdminOrder({ order, api, i18n, icons, facts, courier, onBack, on
             <ol class="flex flex-col gap-2">
               {steps.map((s, i) => (
                 <li key={`${s.at}${i}`} class="flex items-baseline justify-between gap-3 text-body-m">
-                  <span class={i ? 'text-on-surface-variant' : 'font-medium'}>{s.text}</span>
+                  <span class={i ? 'text-on-surface-variant' : 'font-medium'}>
+                    {s.text}
+                    {did[s.at] && <span class="block text-label-m font-normal text-on-surface-variant">{t('admin.by', { name: did[s.at]! })}</span>}
+                  </span>
                   <span class="text-label-m whitespace-nowrap text-on-surface-variant">{date(s.at, true)}</span>
                 </li>
               ))}
             </ol>
           </Card>
-          <Cancel key={order.status} order={order} i18n={i18n} busy={busy} act={act} />
+          <Cancel key={order.status} order={order} i18n={i18n} busy={busy} act={act} may={may} />
         </div>
       </div>
     </article>

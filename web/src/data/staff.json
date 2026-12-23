@@ -1,0 +1,60 @@
+{
+  "_comment": "Who runs a shop, and what each of them may do. The site shows it and the APIs check it on every request (infra/functions/staff.py), so a permission is listed here only once something checks it. can: what a role always may. may: what an owner can add for one person. twoStep: the role cannot be used without a second step at sign-in. platform: the people who sell the shops; they name a shop's first owner, and see its orders only while an owner lets them.",
+  "permissions": [
+    { "id": "orders.view", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
+    { "id": "orders.handle", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
+    { "id": "orders.refund", "label": { "en": "Confirm refunds", "fr": "Confirmer les remboursements" } },
+    { "id": "team.manage", "label": { "en": "Decide who works here", "fr": "Décider qui travaille ici" } }
+  ],
+  "roles": [
+    {
+      "id": "owner",
+      "icon": "key-outline-rounded",
+      "can": ["orders.view", "orders.handle", "orders.refund", "team.manage"],
+      "may": [],
+      "twoStep": true,
+      "label": { "en": "Owner", "fr": "Propriétaire" },
+      "text": { "en": "Everything, including who works here", "fr": "Tout, y compris qui travaille ici" }
+    },
+    {
+      "id": "manager",
+      "icon": "storefront-outline-rounded",
+      "can": ["orders.view", "orders.handle", "orders.refund"],
+      "may": [],
+      "label": { "en": "Manager", "fr": "Responsable" },
+      "text": { "en": "Runs the shop day to day, except the team", "fr": "Gère la boutique au quotidien, sauf l'équipe" }
+    },
+    {
+      "id": "orders",
+      "icon": "package-2-outline-rounded",
+      "can": ["orders.view", "orders.handle"],
+      "may": ["orders.refund"],
+      "label": { "en": "Orders", "fr": "Commandes" },
+      "text": { "en": "Packs, sends and answers returns", "fr": "Prépare, envoie et répond aux retours" }
+    },
+    {
+      "id": "accounts",
+      "icon": "receipt-long-outline-rounded",
+      "can": ["orders.view"],
+      "may": [],
+      "label": { "en": "Accounts", "fr": "Comptabilité" },
+      "text": { "en": "Sees orders and payments, changes nothing", "fr": "Voit les commandes et les paiements, ne change rien" }
+    }
+  ],
+  "platform": {
+    "can": ["team.first"],
+    "visiting": ["orders.view"],
+    "twoStep": true,
+    "label": { "en": "Platform support", "fr": "Assistance de la plateforme" }
+  },
+  "supportDays": [1, 3, 7],
+  "inviteDays": 7,
+  "logSize": 30,
+  "invitation": {
+    "subject": { "en": "You can now work in {shop}", "fr": "Vous pouvez maintenant travailler dans {shop}" },
+    "text": {
+      "en": "{name}, you have been invited to help run {shop}.<br><br>Sign in at <a href=\"{link}\">{link}</a><br>Email: {email}<br>Password for the first time: {password}<br><br>You then choose your own. This password works for {days} days. If you did not expect this, ignore this email.",
+      "fr": "{name}, on vous invite à aider à gérer {shop}.<br><br>Connectez-vous sur <a href=\"{link}\">{link}</a><br>E-mail : {email}<br>Mot de passe pour la première fois : {password}<br><br>Vous choisirez ensuite le vôtre. Ce mot de passe fonctionne pendant {days} jours. Si vous ne vous y attendiez pas, ignorez cet e-mail."
+    }
+  }
+}

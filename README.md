@@ -43,6 +43,9 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:test` | Run the Python tests (uv installs the Python dependencies) |
 | `pnpm infra:synth` | Generate the CloudFormation template |
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
+| `pnpm platform:synth` | Generate the template of what all the shops share |
+| `pnpm platform:deploy` | Deploy it, once, before the first shop |
+| `pnpm staff -- --add <email> --name <name>` | Give someone an account to run the platform (see "Who gets in") |
 | `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
 | `pnpm dispatch -- --table <OrdersTableName> --order <number>` | Send an order out with a courier (see "Handover code") |
 | `pnpm message -- --table <OrdersTableName> --order <number>` | Write a customer the message their order calls for (see "Order messages") |
@@ -68,8 +71,9 @@ To add a shop, with no change to the code:
    Prices are whole units of the shop's currency. Only departments with products are shown, and a shop that
    sells just its own label has no brands page.
 4. Set `persona.json`, the invented people used to review pages on the dev
-   server (`?as=shopper`, `?as=new`, `?as=guest`, and `?as=owner` or
-   `?as=opening` for the shop's own pages).
+   server: `?as=shopper`, `?as=new` or `?as=guest` in the shop, and
+   `?as=owner`, `opening`, `manager`, `packer`, `accounts`, `support`,
+   `unstaffed` or `passerby` on the shop's own pages.
 5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
    Astro keeps its work in progress in `web/.astro/`, so building or checking
    one shop breaks a dev server running for another until it restarts.
@@ -183,7 +187,7 @@ field in the data files; the build lists anything still missing.
 
 Sign-in, sign-up, password reset, the account page, checkout and order
 tracking run in the browser against Cognito and the order API. The web app
-finds them through four settings, set as Amplify environment variables (or in
+finds them through these settings, set as Amplify environment variables (or in
 `web/.env.local` for local work), using the stack outputs:
 
 | Setting | Stack output |
@@ -196,6 +200,9 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
 | `PUBLIC_PAYMENT_PROVIDERS` | `PaymentProviders` (once a payment provider is on) |
 | `PUBLIC_MESSAGE_CHANNELS` | `MessageChannels` (once messages are on) |
+| `PUBLIC_STAFF_API_URL` | `StaffApiUrl`, from the `ShopPlatform` stack |
+| `PUBLIC_STAFF_POOL_ID` | `StaffPoolId`, from the `ShopPlatform` stack |
+| `PUBLIC_STAFF_CLIENT_ID` | `StaffClientId`, from the `ShopPlatform` stack |
 
 Social sign-in (Google, Facebook and Instagram) is optional. Store each
 app secret in Secrets Manager (`<shop>/google-client-secret`,
@@ -238,29 +245,59 @@ VAT, so it does not replace a tax invoice where the law asks for one.
 ## The shop's own pages
 
 The people who run the shop work from `/<language>/admin/`, made for a phone
-first. Every plan has it. So far it holds the orders, in five lists: to send,
+first. Every plan has it. So far it holds the orders and the team. The orders
+are in five lists: to send,
 on the way, returns, not paid and finished. An order opens on what to do next:
 pack it, send it with a courier or a carrier, mark it as arrived, answer a
 return, or cancel it. It also gives the customer's phone, address and payment,
 and writes the message the order calls for, in their language, ready to send on
 WhatsApp. An order is found by its number, name or phone.
 
-- **Who gets in.** Only accounts in the `admin` group, which the order API
-  checks on every request (`infra/functions/admin.py`). Have the person create
-  an account in the shop, then add it, and have them sign in again:
-  `aws cognito-idp admin-add-user-to-group --user-pool-id <UserPoolId>
-  --username <email> --group-name admin`. `admin-remove-user-from-group` takes
-  it back, at the latest an hour later.
 - **Proof.** Staff never see a customer's handover code. Marking a parcel as
   arrived without it is possible, and the order then says it was the shop's word.
 - **Money.** None moves by itself. A paid order can only be cancelled once you
   confirm you gave the money back, on the provider's site.
 - **Stock.** Cancelled pieces go back on sale, unless they are missing or damaged.
 - **Two people at once.** A step already taken by someone else is refused, and
-  the order shows where it is now. The logs keep which account did what.
+  the order shows where it is now. Its history names who took each step; the
+  customer never sees that.
 
 `web/src/data/admin.json` holds the lists and the reasons to cancel, each with
 what the customer reads. The commands below do the same from a computer.
+
+### Who gets in
+
+The people who run shops have accounts of their own, apart from the shoppers',
+in a user pool that every shop shares: one person can work in several shops
+with one sign-in. There is no way to sign up. An owner invites someone from the
+Team page, and they get a first password by email.
+
+`web/src/data/staff.json` holds the roles and what each may do; the site and
+both APIs read it.
+
+| Role | What it may do |
+|---|---|
+| Owner | Everything, including who works in the shop. Needs a second step to sign in |
+| Manager | The orders and refunds, not the team |
+| Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
+| Accounts | Look at orders and payments, and change nothing |
+
+- **Checked every time.** The APIs look a person's role up on each request
+  (`infra/functions/staff.py`), so taking it away works at once. Hiding a button
+  is only a courtesy.
+- **Never locked out.** A shop cannot lose its last owner, and nobody can change
+  their own access. The Team page suggests a second owner while there is one.
+- **The platform.** Whoever runs the platform can name a shop's first owner, and
+  after that only see its team. They see its orders once an owner lets them in,
+  for 1, 3 or 7 days, and can change nothing.
+- **What changed.** The Team page shows the latest invitations, changes and
+  departures, and who made them.
+
+To start, after deploying the platform (see "Deploying"), run
+`pnpm staff -- --add <email> --name <name>` for yourself and for a second person.
+Sign in on a shop at `/<language>/admin/`, set up the second step, and name the
+shop's owner. If someone loses the phone that gives their codes,
+`pnpm staff -- --unlock <email>` lets them set it up again.
 
 ## Stock
 
@@ -386,13 +423,17 @@ browser.
 
 ## Deploying
 
-1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
+1. **Platform:** with AWS credentials set up, run `pnpm platform:deploy` once for
+   all the shops. It holds the accounts of the people who run them. It accepts
+   every shop's `url` in `shop.json`, so deploy it again when a shop is added;
+   `-c siteOrigins=<address>,<address>` adds other addresses, such as Amplify's.
+2. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
    passing your Amplify domain as `siteOrigins` so the API accepts calls from
    it. Note the outputs (API URL, region, user pool ids, products and stock
    tables), then run `pnpm seed` with both tables.
-2. **Site:** in the Amplify console, connect this GitHub repository. Amplify
+3. **Site:** in the Amplify console, connect this GitHub repository. Amplify
    reads `amplify.jsonc`, installs with pnpm and serves `web/dist`. Add the
-   four `PUBLIC_*` settings above as environment variables. Turn on
+   `PUBLIC_*` settings above as environment variables. Turn on
    password protection for every branch except `main` under
    *Hosting > Access control*.
 
@@ -408,6 +449,9 @@ browser.
   ignores any price the browser sends.
 - **Accounts:** Cognito handles passwords and email verification; the web
   client has no secret, and order routes need a valid Cognito token.
+- **Staff:** a shopper's account opens none of the shop's own pages, and a staff
+  account cannot shop. The staff table, not the token, says who may do what.
+  Owners and the platform's people need a code from an authenticator app.
 - **Secrets:** none belong in the repo. Payment and sign-in keys are kept in
   AWS Secrets Manager, and only the function that needs one can read it.
 - **Payments:** card numbers and wallet PINs are only ever typed on the payment

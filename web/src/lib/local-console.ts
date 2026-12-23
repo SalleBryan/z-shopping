@@ -1,0 +1,154 @@
+// The console in the local stand-in, for `astro dev`. It follows
+// infra/functions/console.py, so the pages behave the same against AWS. No
+// email is sent: the code shown on the pages is also everyone's first password.
+import { AccountError } from '@/lib/account';
+import type { ConsoleBackend } from '@/lib/console';
+import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
+import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
+import { shop } from '@/lib/shop';
+import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
+
+const now = () => new Date().toISOString();
+const note = (s: StaffStore, line: Omit<TeamChange, 'id' | 'at'>) => void (s.log = [{ id: crypto.randomUUID(), at: now(), ...line }, ...s.log].slice(0, logSize));
+const owners = (s: StaffStore) => s.people.filter((p) => p.role === 'owner' && p.status === 'active').length;
+const order = (p: LocalPerson) => roles.findIndex((r) => r.id === p.role);
+const team = (s: StaffStore): Team => ({
+  people: [...s.people].sort((a, b) => order(a) - order(b) || a.since.localeCompare(b.since)).map(({ hash: _, twoStep: __, ...p }) => p),
+  log: s.log,
+  ...(visiting(s) ? { support: s.support } : {}),
+});
+const waiting = (s: StaffStore) => {
+  const found = s.people.find((p) => p.person === s.waiting);
+  if (!found) throw new AccountError('auth.error.generic');
+  return found;
+};
+const signedIn = (s: StaffStore, person: string) => {
+  s.signedIn = person;
+  delete s.waiting;
+  saveStaff(s);
+  return { done: true } as const;
+};
+
+const impl: ConsoleBackend = {
+  accounts: {
+    async me() {
+      const s = loadStaff();
+      if (!s.signedIn) return null;
+      const place = { id: shop.id, name: shop.name, url: location.origin };
+      const p = s.people.find((x) => x.person === s.signedIn);
+      if (!p) {
+        const ours = s.platform?.person === s.signedIn ? s.platform : undefined;
+        return { id: s.signedIn, name: ours?.name ?? '', email: ours?.email ?? s.signedIn, shops: ours ? [{ ...place, role: 'platform', can: [...platformRole.can, ...(visiting(s) ? platformRole.visiting : [])] }] : [] };
+      }
+      const twoStep = !!roleById(p.role)?.twoStep && !p.twoStep;
+      if (!twoStep) {
+        if (p.status === 'invited') {
+          Object.assign(p, { status: 'active', since: now() });
+          note(s, { what: 'join', about: p.name, role: p.role });
+        }
+        p.seen = now();
+        saveStaff(s);
+      }
+      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra) }], ...(twoStep ? { twoStep } : {}) };
+    },
+    async signIn(email, password) {
+      await wait();
+      const s = loadStaff();
+      const id = email.toLowerCase();
+      const p = s.people.find((x) => x.email === id);
+      if (!p || (p.hash ? p.hash !== (await hash(id, password)) : password !== LOCAL_CODE)) throw new AccountError('auth.error.credentials');
+      s.waiting = p.person;
+      saveStaff(s);
+      if (p.status === 'invited' && !p.hash) return { done: false, next: 'new-password' };
+      return p.twoStep ? { done: false, next: 'totp' } : signedIn(s, p.person);
+    },
+    async newPassword(password) {
+      await wait();
+      const s = loadStaff();
+      const p = waiting(s);
+      if (!strong(password)) throw new AccountError('auth.error.password');
+      p.hash = await hash(p.email, password);
+      return signedIn(s, p.person);
+    },
+    async confirmTotp(code) {
+      await wait();
+      const s = loadStaff();
+      if (code !== LOCAL_CODE) throw new AccountError('auth.error.code');
+      return signedIn(s, waiting(s).person);
+    },
+    async startTwoStep() {
+      const { signedIn: email } = loadStaff();
+      const secret = 'PREVIEWPREVIEWPREVIEWPREVIEW2345';
+      return { secret, uri: `otpauth://totp/${encodeURIComponent(`${shop.name}:${email}`)}?secret=${secret}&issuer=${encodeURIComponent(shop.name)}` };
+    },
+    async finishTwoStep(code) {
+      await wait();
+      const s = loadStaff();
+      const p = s.people.find((x) => x.person === s.signedIn);
+      if (!p || code !== LOCAL_CODE) throw new AccountError('auth.error.code');
+      p.twoStep = true;
+      saveStaff(s);
+    },
+    requestReset: async () => void (await wait()),
+    async confirmReset(email, code, password) {
+      await wait();
+      const s = loadStaff();
+      const p = s.people.find((x) => x.email === email.toLowerCase());
+      if (!p || code !== LOCAL_CODE) throw new AccountError('auth.error.code');
+      if (!strong(password)) throw new AccountError('auth.error.password');
+      p.hash = await hash(p.email, password);
+      saveStaff(s);
+    },
+    async signOut() {
+      saveStaff({ ...loadStaff(), signedIn: null });
+    },
+  },
+  orders: admin,
+  async team() {
+    await wait();
+    const { s, can } = enter();
+    if (!can.some((c) => c === 'team.manage' || c === 'team.first')) throw new AccountError('admin.error.role');
+    return team(s);
+  },
+  async change(_shop, action) {
+    await wait();
+    const { s, who, can, platform } = enter();
+    if (!can.some((c) => c === 'team.manage' || c === 'team.first') || (platform && !['invite', 'resend', 'remove'].includes(action.do))) throw new AccountError('admin.error.role');
+    const by = { by: who.name, ...(platform ? { platform } : {}) };
+    if (action.do === 'support') {
+      if (action.days) s.support = new Date(Date.now() + action.days * 86_400_000).toISOString();
+      else delete s.support;
+      note(s, { what: action.days ? 'support' : 'supportEnd', ...by, ...(action.days ? { days: action.days } : {}) });
+    } else if (action.do === 'invite') {
+      const email = action.email.trim().toLowerCase();
+      if (s.people.some((p) => p.email === email)) throw new AccountError('admin.error.already');
+      if (platform && (action.role !== 'owner' || owners(s))) throw new AccountError('admin.error.role');
+      const { name, role, extra } = action;
+      s.people.push({ person: email, name: name.trim(), email, role, ...(extra.length ? { extra } : {}), status: 'invited', since: now() });
+      note(s, { what: 'invite', ...by, about: name.trim(), role });
+    } else {
+      const p = s.people.find((x) => x.person === action.person);
+      if (!p || (action.do === 'resend' && p.status !== 'invited')) throw new AccountError('team.error.changed');
+      if (p.person === who.person) throw new AccountError('admin.error.self');
+      if (platform && p.status !== 'invited') throw new AccountError('admin.error.role');
+      const last = p.role === 'owner' && p.status === 'active' && owners(s) < 2;
+      if (action.do === 'resend') {
+        p.since = now();
+        delete p.hash;
+        note(s, { what: 'resend', ...by, about: p.name });
+      } else if (action.do === 'change') {
+        if (last && action.role !== 'owner') throw new AccountError('team.error.changed');
+        note(s, { what: 'change', ...by, about: p.name, role: action.role, was: p.role });
+        Object.assign(p, { role: action.role, extra: action.extra });
+      } else {
+        if (last) throw new AccountError('team.error.changed');
+        s.people = s.people.filter((x) => x !== p);
+        note(s, { what: 'remove', ...by, about: p.name, was: p.role });
+      }
+    }
+    saveStaff(s);
+    return { ...team(s), ...(action.do === 'invite' ? { known: false } : {}) };
+  },
+};
+
+export default impl;

@@ -1,0 +1,95 @@
+// The console on AWS: staff accounts in a Cognito user pool of their own, the
+// team on the platform's API, and orders on the shop's (infra/).
+import { Amplify } from 'aws-amplify';
+import {
+  confirmResetPassword,
+  confirmSignIn,
+  fetchAuthSession,
+  getCurrentUser,
+  resetPassword,
+  setUpTOTP,
+  signIn,
+  signOut,
+  updateMFAPreference,
+  verifyTOTPSetup,
+} from 'aws-amplify/auth';
+import { AccountError, type SignInResult } from '@/lib/account';
+import type { AdminBackend } from '@/lib/admin';
+import { callApi } from '@/lib/api';
+import { backend } from '@/lib/backend';
+import type { ConsoleBackend } from '@/lib/console';
+import { shop } from '@/lib/shop';
+import { guard } from '@/lib/sign-in-errors';
+import type { Me, Team } from '@/lib/staff';
+
+Amplify.configure({ Auth: { Cognito: { userPoolId: backend.staffPoolId!, userPoolClientId: backend.staffClientId! } } });
+
+function step(result: { isSignedIn: boolean; nextStep: { signInStep: string } }): SignInResult {
+  if (result.isSignedIn) return { done: true };
+  switch (result.nextStep.signInStep) {
+    case 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED':
+      return { done: false, next: 'new-password' };
+    case 'CONFIRM_SIGN_IN_WITH_TOTP_CODE':
+      return { done: false, next: 'totp' };
+    default:
+      throw new AccountError('auth.error.reset-required');
+  }
+}
+
+const token = async () => (await fetchAuthSession()).tokens?.accessToken?.toString();
+const platform = async <T>(path: string, body?: object) =>
+  callApi<T>(`${backend.staffApiUrl}${path}`, await token(), body && { method: 'POST', body: JSON.stringify(body) });
+const ofShop = async <T>(path: string, body?: object) => callApi<T>(`${backend.apiUrl}${path}`, await token(), body && { method: 'POST', body: JSON.stringify(body) });
+/** The same refusal, in the words of the page it happens on. */
+const inWords = (words: Record<string, string>) => (e: unknown) => {
+  throw e instanceof AccountError && words[e.key] ? new AccountError(words[e.key]!) : e;
+};
+
+const orders: AdminBackend = {
+  list: (view, after) => ofShop(`/admin/orders?${new URLSearchParams({ view, ...(after ? { after } : {}) })}`),
+  search: (asked) => ofShop(`/admin/orders?${new URLSearchParams({ q: asked })}`),
+  done: (id) => ofShop<{ done: Awaited<ReturnType<AdminBackend['done']>> }>(`/admin/orders/${encodeURIComponent(id)}`).then((r) => r.done),
+  act: ({ orderId, userId }, action) =>
+    ofShop<Awaited<ReturnType<AdminBackend['act']>>>(`/admin/orders/${encodeURIComponent(orderId)}`, { customer: userId, ...action }).catch(
+      inWords({ 'checkout.error.rejected': 'admin.error.rejected', 'order.error.not-found': 'admin.error.changed' }),
+    ),
+};
+const teamPath = (shopId: string) => `/shops/${encodeURIComponent(shopId)}/team`;
+
+const impl: ConsoleBackend = {
+  accounts: {
+    signIn: (email, password) => guard(async () => step(await signIn({ username: email, password }))),
+    confirmTotp: (code) => guard(async () => step(await confirmSignIn({ challengeResponse: code }))),
+    newPassword: (password) => guard(async () => step(await confirmSignIn({ challengeResponse: password }))),
+    requestReset: (email) => guard(async () => void (await resetPassword({ username: email }))),
+    confirmReset: (email, code, password) => guard(() => confirmResetPassword({ username: email, confirmationCode: code, newPassword: password })),
+    signOut: () => guard(() => signOut()),
+    async me() {
+      try {
+        await getCurrentUser();
+      } catch {
+        return null;
+      }
+      return platform<Me>('/me').catch((e) => {
+        // Signed out elsewhere, or the account was closed.
+        if (e instanceof AccountError && e.key === 'auth.error.signed-out') return null;
+        throw e;
+      });
+    },
+    startTwoStep: () =>
+      guard(async () => {
+        const [setup, session] = await Promise.all([setUpTOTP(), fetchAuthSession()]);
+        return { secret: setup.sharedSecret, uri: setup.getSetupUri(shop.name, String(session.tokens?.idToken?.payload.email ?? '')).toString() };
+      }),
+    finishTwoStep: (code) =>
+      guard(async () => {
+        await verifyTOTPSetup({ code });
+        await updateMFAPreference({ totp: 'PREFERRED' });
+      }),
+  },
+  orders,
+  team: (shopId) => platform<Team>(teamPath(shopId)),
+  change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),
+};
+
+export default impl;

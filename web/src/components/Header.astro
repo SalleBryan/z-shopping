@@ -6,6 +6,7 @@
 import { Icon } from 'astro-icon/components';
 import { AccountAvatar, CartBadge, FavoritesBadge } from '@/components/islands/HeaderCounts';
 import HeaderSearch, { type SearchScope } from '@/components/islands/HeaderSearch';
+import { StaffMenu } from '@/components/islands/console-ui';
 import LanguageMenu from '@/components/LanguageMenu.astro';
 import Logo from '@/components/Logo.astro';
 import MobileMenu from '@/components/MobileMenu.astro';
@@ -84,6 +85,7 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
       <div class:list={['flex items-center justify-end gap-0.5', store && 'max-sm:contents']}>
         <span class:list={['flex', store && 'max-sm:hidden']}><ThemeToggle /></span>
         <span class:list={['flex', store && 'max-sm:hidden']}><LanguageMenu /></span>
+        {variant === 'shop' && <span class="flex size-10 sm:size-11"><StaffMenu client:only="preact" locale={locale} /></span>}
         {
           variant === 'store' && (
             <>

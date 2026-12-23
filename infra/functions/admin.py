@@ -1,7 +1,7 @@
-"""The shop's own side of its orders: GET /admin/orders and POST /admin/orders/{orderId}.
+"""The shop's own side of its orders: GET /admin/orders and /admin/orders/{orderId}, and POST to the latter.
 
-Only for accounts in the user pool's `admin` group, which is checked here on
-every call, on the token API Gateway verified. The lists, and the reasons an
+Only for people who work in this shop, each within their role: staff.py looks
+that up on every call. The lists, and the reasons an
 order can be cancelled for, are in web/src/data/admin.json, which the site uses
 too; web/src/lib/admin.cases.json holds the examples both are tested with.
 
@@ -9,6 +9,9 @@ An order moves one step at a time and only from the step it is really at, so
 two people with the same order open cannot undo each other. Two things are
 never possible here: marking an online payment as received, which only its
 provider can, and reading a customer's handover code, which is their proof.
+
+Who took each step is kept beside the order, under `done#<orderId>`, and not on
+it: a customer gets their order as it is stored.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
+import staff
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from handover import CAN_LEAVE, CannotLeave, send_out
 from returns import INDEX as RETURNS_INDEX
@@ -43,15 +47,6 @@ NEEDS_NOTE = ("ACCEPTED", "REFUSED")
 @cache
 def rules() -> dict[str, Any]:
     return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / "admin.json").read_text(encoding="utf-8"))
-
-
-def is_staff(event: dict[str, Any]) -> bool:
-    """Whether the verified token is of someone in the group. API Gateway writes a list as "[admin other]"."""
-    claims = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
-    groups = claims.get("cognito:groups", [])
-    if isinstance(groups, str):
-        groups = re.split(r"[\s,]+", groups.strip("[] "))
-    return isinstance(groups, list) and rules()["group"] in groups
 
 
 def seen(order: dict[str, Any]) -> dict[str, Any]:
@@ -142,6 +137,12 @@ def search(table: Any, asked: str) -> dict[str, Any]:
     found.sort(key=lambda row: row["createdAt"], reverse=True)
     size = rules()["pageSize"]
     return {"orders": [seen(row) for row in found[:size]], "cut": cut or len(found) > size}
+
+
+def done(table: Any, order_id: str) -> list[dict[str, Any]]:
+    """Who took which step of an order, each at the very time its history has."""
+    rows, _ = _pages(table, KeyConditionExpression=Key("userId").eq(f"done#{order_id}"))
+    return [{"at": r["orderId"], "do": r["do"], "by": r["by"]} for r in rows]
 
 
 # ---- What the shop does ----
@@ -254,12 +255,14 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     who = user_id(event)
     if who is None:  # API Gateway should already have rejected this.
         return error(401, "Sign in first.")
-    if not is_staff(event):
-        return error(403, "Only for the shop's staff.")
     resource, now = boto3.resource("dynamodb"), datetime.now(UTC)
-    table = resource.Table(os.environ["ORDERS_TABLE"])
+    table, order_id = resource.Table(os.environ["ORDERS_TABLE"]), (event.get("pathParameters") or {}).get("orderId", "")
     try:
+        member = staff.enter(event, os.environ["SHOP"], now)
+        member.need("orders.view")
         if event["requestContext"]["http"]["method"] == "GET":
+            if order_id:
+                return response(200, {"done": done(table, order_id)})
             asked = event.get("queryStringParameters") or {}
             if "q" in asked:
                 words = asked["q"].strip()
@@ -272,7 +275,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             page = listed(table, view, asked.get("after"))
             return response(200, page if asked.get("after") else page | {"counts": counts(table)})
 
-        body, order_id = parse_json_body(event), (event.get("pathParameters") or {}).get("orderId", "")
+        body = parse_json_body(event)
         action = ACTIONS.get(body["do"]) if isinstance(body, dict) and isinstance(body.get("do"), str) else None
         if action is None or not isinstance(body.get("customer"), str):
             raise BadRequest("Send the 'customer' and what to 'do'.")
@@ -281,12 +284,16 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         order = table.get_item(Key=key, ConsistentRead=True).get("Item") if ORDER_ID.match(order_id) and body["customer"] else None
         if order is None or "status" not in order:
             return error(404, "Order not found.")
+        member.need(staff.needed(body, paid_online(order)))
         extra = action(resource, order, body, now)
-        # Who did what, by account id only.
+        table.put_item(Item={"userId": f"done#{order_id}", "orderId": now.isoformat(), "do": body["do"], "by": member.name, "byId": member.id})
+        # The log has the account id only.
         logger.info("Order %s: %s by %s", order_id, body["do"], who)
         return response(200, {"order": seen(table.get_item(Key=key, ConsistentRead=True)["Item"])} | (extra or {}))
     except BadRequest as exc:
         return error(400, str(exc))
+    except staff.NotYours as exc:
+        return response(403, {"error": str(exc), "code": exc.code})
     except (NotAllowed, CannotLeave) as exc:
         return response(409, {"error": str(exc), "code": "changed"})
     except Changed:

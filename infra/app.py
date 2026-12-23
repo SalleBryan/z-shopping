@@ -3,6 +3,7 @@ import os
 import aws_cdk as cdk
 
 from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, SocialSignIn
+from z_shopping.platform_stack import PlatformStack
 
 app = cdk.App()
 
@@ -44,19 +45,28 @@ payments = Payments(pawapay=ctx("pawapay"), stripe=ctx("stripe"))
 #   cdk deploy -c sms=ZSHOPPING -c whatsapp=<phone number id>
 messages = Messages(sms=ctx("sms"), whatsapp=ctx("whatsapp"))
 
+env = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region=os.environ.get("CDK_DEFAULT_REGION"))
+site_origins = [o.strip() for o in origins.split(",") if o.strip()]
+
+if ctx("platform"):
+    # What all shops share, deployed once and before them: the accounts of the
+    # people who run them. siteOrigins then lists the sites of every shop whose
+    # address differs from the `url` in its shop.json.
+    #   cdk deploy -c platform=true
+    PlatformStack(app, "ShopPlatform", site_origins=site_origins, env=env)
+    app.synth()
+    raise SystemExit
+
 BackendStack(
     app,
     # z-shopping is ZShoppingBackend.
     "".join(part.capitalize() for part in shop.split("-")) + "Backend",
     shop=shop,
-    site_origins=[o.strip() for o in origins.split(",") if o.strip()],
+    site_origins=site_origins,
     social=social,
     payments=payments,
     messages=messages,
-    env=cdk.Environment(
-        account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
-        region=os.environ.get("CDK_DEFAULT_REGION"),
-    ),
+    env=env,
 )
 
 app.synth()

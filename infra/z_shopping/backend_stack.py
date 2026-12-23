@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,7 @@ from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_lambda_event_sources as event_sources
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_secretsmanager as secretsmanager
+from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
@@ -34,6 +36,8 @@ FUNCTIONS_DIR = Path(__file__).resolve().parent.parent / "functions"
 # countries and languages.
 SHOPS = Path(__file__).resolve().parents[2] / "web" / "src" / "shops"
 DEFAULT_SHOP = "z-shopping"
+# Where platform_stack.py leaves the names of what every shop shares.
+STAFF_PARAMETERS = "/shops/staff/"
 # Every country's address and phone rules, shared by all shops and with the site.
 SHARED_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
 
@@ -141,6 +145,55 @@ class _AccessLogs:
         )
 
 
+def lambda_function(scope: Construct, name: str, handler: str, env: dict[str, str], seconds: int = 10) -> lambda_.Function:
+    log_group = logs.LogGroup(
+        scope, f"{name}Logs", retention=logs.RetentionDays.ONE_MONTH,
+        removal_policy=RemovalPolicy.DESTROY,
+    )
+    return lambda_.Function(
+        scope, name,
+        runtime=lambda_.Runtime.PYTHON_3_13,
+        architecture=lambda_.Architecture.ARM_64,
+        handler=handler,
+        code=lambda_.Code.from_asset(str(FUNCTIONS_DIR), exclude=["__pycache__", "*.pyc"]),
+        memory_size=256,
+        timeout=Duration.seconds(seconds),
+        environment=env,
+        log_group=log_group,
+    )
+
+
+def data_layer(scope: Construct, name: str, folder: Path, files: list[str], description: str) -> lambda_.LayerVersion:
+    return lambda_.LayerVersion(
+        scope, name, description=description,
+        code=lambda_.Code.from_asset(str(folder), exclude=["*", *(f"!{f}" for f in files)]),
+    )
+
+
+def open_api(scope: Construct, site_origins: list[str]) -> tuple[apigw.HttpApi, apigw.HttpStage]:
+    """An API with CORS only for the site's own origins, throttled against abuse."""
+    api = apigw.HttpApi(
+        scope, "Api",
+        create_default_stage=False,
+        cors_preflight=apigw.CorsPreflightOptions(
+            allow_origins=site_origins,
+            allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+            allow_headers=["authorization", "content-type"],
+            max_age=Duration.days(1),
+        ),
+    )
+    access_logs = logs.LogGroup(scope, "ApiAccessLogs", retention=logs.RetentionDays.THREE_MONTHS)
+    stage = apigw.HttpStage(
+        scope, "DefaultStage",
+        http_api=api,
+        stage_name="$default",
+        auto_deploy=True,
+        throttle=apigw.ThrottleSettings(rate_limit=20, burst_limit=40),
+        access_log_settings=_AccessLogs(access_logs),
+    )
+    return api, stage
+
+
 class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
@@ -227,28 +280,9 @@ class BackendStack(Stack):
             deletion_protection=True,
             removal_policy=RemovalPolicy.RETAIN,
         )
-        cognito.CfnUserPoolGroup(
-            self, "AdminGroup", user_pool_id=user_pool.user_pool_id, group_name="admin",
-            description="Staff who run the shop from its admin pages",
-        )
 
         # Functions: Python on ARM (cheaper), each with only the access it needs.
-        def python_function(name: str, handler: str, env: dict[str, str], seconds: int = 10) -> lambda_.Function:
-            log_group = logs.LogGroup(
-                self, f"{name}Logs", retention=logs.RetentionDays.ONE_MONTH,
-                removal_policy=RemovalPolicy.DESTROY,
-            )
-            return lambda_.Function(
-                self, name,
-                runtime=lambda_.Runtime.PYTHON_3_13,
-                architecture=lambda_.Architecture.ARM_64,
-                handler=handler,
-                code=lambda_.Code.from_asset(str(FUNCTIONS_DIR), exclude=["__pycache__", "*.pyc"]),
-                memory_size=256,
-                timeout=Duration.seconds(seconds),
-                environment=env,
-                log_group=log_group,
-            )
+        python_function = partial(lambda_function, self)
 
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
         stock_fn = python_function("StockFunction", "stock.handler", {"STOCK_TABLE": stock.table_name})
@@ -265,11 +299,7 @@ class BackendStack(Stack):
         })
         # The site's own data files, so both apply the same rules. Each lands in
         # /opt under its name; the rest of its folder is only for the site.
-        def rules_layer(name: str, folder: Path, files: list[str], description: str) -> lambda_.LayerVersion:
-            return lambda_.LayerVersion(
-                self, name, description=description,
-                code=lambda_.Code.from_asset(str(folder), exclude=["*", *(f"!{f}" for f in files)]),
-            )
+        rules_layer = partial(data_layer, self)
 
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
@@ -362,15 +392,27 @@ class BackendStack(Stack):
         orders.grant(returns_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
         products.grant(returns_fn, "dynamodb:BatchGetItem")
         stock.grant(returns_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
-        # The shop's staff see and move every order here, and nobody else (functions/admin.py).
-        admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json"], "The shop's lists of orders and its reasons to cancel")
+        # The people who run shops have accounts of their own, shared by every shop (platform_stack.py).
+        staff_table_name, staff_pool_id, staff_client_id = (
+            ssm.StringParameter.value_for_string_parameter(self, STAFF_PARAMETERS + name) for name in ("table", "pool", "client")
+        )
+        # They see and move every order here, each within their role, and nobody else (functions/admin.py).
+        admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json", "staff.json"], "The shop's lists of orders, its reasons to cancel and what each role may do")
         admin_fn = python_function("AdminFunction", "admin.handler", {
             "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name,
+            "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
         }, seconds=20)
         admin_fn.add_layers(address_rules, money_rules, shop_rules, return_rules, admin_rules)
         # Sending out writes the courier's link and takes the one before it away.
         orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+        # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
+        admin_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
+            conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [shop, "*"]}},
+        ))
+        staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
+        staff_pool.grant(admin_fn, "cognito-idp:AdminGetUser")
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
@@ -383,26 +425,7 @@ class BackendStack(Stack):
         stock.grant(orders_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
         stock.grant(stock_fn, "dynamodb:BatchGetItem")
 
-        # API. CORS only for the site's own origins; throttled against abuse.
-        api = apigw.HttpApi(
-            self, "Api",
-            create_default_stage=False,
-            cors_preflight=apigw.CorsPreflightOptions(
-                allow_origins=site_origins,
-                allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
-                allow_headers=["authorization", "content-type"],
-                max_age=Duration.days(1),
-            ),
-        )
-        access_logs = logs.LogGroup(self, "ApiAccessLogs", retention=logs.RetentionDays.THREE_MONTHS)
-        stage = apigw.HttpStage(
-            self, "DefaultStage",
-            http_api=api,
-            stage_name="$default",
-            auto_deploy=True,
-            throttle=apigw.ThrottleSettings(rate_limit=20, burst_limit=40),
-            access_log_settings=_AccessLogs(access_logs),
-        )
+        api, stage = open_api(self, site_origins)
 
         # Social sign-in: a Cognito domain for the OAuth round trip, and each
         # provider whose id is configured. Users come back to the sign-in page
@@ -471,6 +494,9 @@ class BackendStack(Stack):
         signed_in = authorizers.HttpUserPoolAuthorizer(
             "CustomerAuthorizer", user_pool, user_pool_clients=[web_client]
         )
+        staff_only = authorizers.HttpUserPoolAuthorizer(
+            "StaffAuthorizer", staff_pool, user_pool_clients=[cognito.UserPoolClient.from_user_pool_client_id(self, "StaffClient", staff_client_id)]
+        )
         products_integration = integrations.HttpLambdaIntegration("ProductsIntegration", products_fn)
         orders_integration = integrations.HttpLambdaIntegration("OrdersIntegration", orders_fn)
         api.add_routes(path="/products", methods=[apigw.HttpMethod.GET], integration=products_integration)
@@ -504,8 +530,8 @@ class BackendStack(Stack):
             integration=integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn), authorizer=signed_in,
         )
         admin_integration = integrations.HttpLambdaIntegration("AdminIntegration", admin_fn)
-        api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=signed_in)
-        api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.POST], integration=admin_integration, authorizer=signed_in)
+        api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=staff_only)
+        api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=admin_integration, authorizer=staff_only)
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)

@@ -4,6 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
+import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 
 const KEYS = {
@@ -25,8 +26,14 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   guest: { label: 'Guest', note: 'Signed out, empty cart', signedIn: false },
   shopper: { label: 'Returning shopper', note: 'Signed in, cart, saved address, orders at every stage', signedIn: true },
   new: { label: 'New account', note: 'Signed in, nothing yet', signedIn: true },
-  owner: { label: 'Shop owner', note: 'Runs the shop, with orders at every stage from several customers', signedIn: true },
-  opening: { label: 'Owner of a new shop', note: 'Runs the shop, no order yet', signedIn: true },
+  owner: { label: 'Shop owner', note: 'Runs the shop and its team, with orders at every stage from several customers', signedIn: false },
+  opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
+  manager: { label: 'Manager', note: 'Runs the orders, not the team', signedIn: false },
+  packer: { label: 'Orders', note: 'Packs and sends, cannot confirm refunds', signedIn: false },
+  accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
+  support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
+  unstaffed: { label: 'Platform support, new shop', note: 'Has to name the first owner', signedIn: false },
+  passerby: { label: 'Someone from another shop', note: 'Has a staff account, but not here', signedIn: false },
 };
 
 const EMAIL = 'amina.preview@example.test';
@@ -37,23 +44,43 @@ export interface ShopperPast {
   cart: unknown[];
   orders: Order[];
   viewed: unknown[];
-  /** Other people's orders, for the owner, by their email. */
+  /** Other people's orders, for the shop's own pages, by their email. */
   customers: Record<string, Order[]>;
+  /** Who works in the shop, its owner first. */
+  team: LocalPerson[];
+}
+
+/** The people who open the shop's own pages, and which of the team each one is. */
+const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
+export const hasPast = (id: string) => id === 'shopper' || id in STAFF;
+
+function staffOf(id: string, past: ShopperPast): StaffStore {
+  const people = id === 'opening' ? past.team.slice(0, 1) : id === 'unstaffed' ? [] : past.team;
+  const platform = { person: 'support.preview@example.test', name: 'Bryan', email: 'support.preview@example.test' };
+  const log = people.map((p) => ({ id: p.person, at: p.since, what: p.status === 'active' ? ('join' as const) : ('invite' as const), about: p.name, role: p.role, ...(p.status === 'active' ? {} : { by: people[0]!.name }) }));
+  return {
+    people,
+    log: log.sort((a, b) => b.at.localeCompare(a.at)),
+    ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
+    signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id])!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
+  };
 }
 
 /** Write a persona's state into this origin's localStorage (every page of the site reads it). */
 export function applyPersona(id: string, past?: ShopperPast) {
   const persona = PERSONAS[id] ?? PERSONAS.guest!;
   const shopper = id === 'shopper' ? past : undefined;
-  const staff = id === 'owner' || id === 'opening';
-  const name = shopper ? 'Amina Ngo' : staff ? 'Sam Diallo' : 'Léa Martin';
-  const email = shopper ? EMAIL : staff ? 'owner.preview@example.test' : 'lea.preview@example.test';
+  const staff = id in STAFF;
+  const name = shopper ? 'Amina Ngo' : 'Léa Martin';
+  const email = shopper ? EMAIL : 'lea.preview@example.test';
+  if (staff) localStorage.setItem(STAFF_KEY, JSON.stringify(staffOf(id, past!)));
+  else localStorage.removeItem(STAFF_KEY);
   localStorage.setItem(
     KEYS.backend,
     JSON.stringify({
       // No password hash: preview sign-ins happen by state, not by typing one.
-      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(staff ? { staff } : {}), ...(shopper ? { address: shopper.address } : {}) } } : {},
-      orders: shopper ? { [email]: [...shopper.orders].reverse() } : id === 'owner' ? past?.customers : {},
+      users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(shopper ? { address: shopper.address } : {}) } } : {},
+      orders: shopper ? { [email]: [...shopper.orders].reverse() } : staff && id !== 'opening' && id !== 'unstaffed' ? past?.customers : {},
       signedIn: persona.signedIn ? email : null,
     }),
   );

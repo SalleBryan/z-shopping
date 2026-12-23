@@ -30,13 +30,14 @@ function publicEnv() {
 const env = publicEnv();
 const backendOrigins = [
   env.PUBLIC_API_URL && new URL(env.PUBLIC_API_URL).origin,
+  env.PUBLIC_STAFF_API_URL && new URL(env.PUBLIC_STAFF_API_URL).origin,
   env.PUBLIC_AWS_REGION && `https://cognito-idp.${env.PUBLIC_AWS_REGION}.amazonaws.com`,
   // Social sign-in swaps its code for tokens at the Cognito domain.
   env.PUBLIC_AUTH_DOMAIN && `https://${env.PUBLIC_AUTH_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
 ].filter(Boolean);
 
 /**
- * Dev server only: ?as=guest|shopper|new on any page seeds an invented shopper
+ * Dev server only: ?as=guest|shopper|new|owner on any page seeds an invented person
  * (src/dev/persona-switch.ts), so pages can be reviewed signed in or out
  * exactly as the platform looks. Nothing of this reaches a production build.
  */

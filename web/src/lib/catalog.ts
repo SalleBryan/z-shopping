@@ -11,6 +11,7 @@ import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
 import admin from '@/data/admin.json';
+import staff from '@/data/staff.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -20,6 +21,7 @@ const localized = z.union([z.string().min(1), z.record(z.string(), z.string().mi
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 const countryCodes = z.array(z.string().regex(/^[A-Z]{2}$/)).min(1);
 /** Build-time checks for the small data files islands import directly. */
+const permissionIds = z.array(z.enum(staff.permissions.map((p) => p.id)));
 const siteDataSchemas = {
   shop: z.strictObject({
     id: z.string().regex(/^[a-z0-9-]+$/),
@@ -89,11 +91,23 @@ const siteDataSchemas = {
   }),
   admin: z.strictObject({
     _comment: z.string(),
-    group: z.string(),
     pageSize: z.number().int().min(1).max(100),
     searchDepth: z.number().int().positive(),
     views: z.array(z.strictObject({ id: slug, statuses: z.array(z.enum(orderStatuses.map((s) => s.id))), returns: z.boolean().optional(), first: z.enum(['oldest', 'newest']), count: z.boolean(), label: localized })).min(1),
     cancelReasons: z.array(z.strictObject({ id: slug, when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), resell: z.boolean().optional(), label: localized, told: localized })).min(1),
+  }),
+  staff: z.strictObject({
+    _comment: z.string(),
+    permissions: z.array(z.strictObject({ id: z.string(), label: localized })).min(1),
+    roles: z
+      .array(z.strictObject({ id: slug, icon: z.string(), can: permissionIds.min(1), may: permissionIds, twoStep: z.boolean().optional(), label: localized, text: localized }))
+      .min(1)
+      .refine((all) => all.some((r) => r.id === 'owner' && r.twoStep && r.can.includes('team.manage')), 'must have an owner, with a second step, who manages the team'),
+    platform: z.strictObject({ can: z.array(z.string()).min(1), visiting: permissionIds, twoStep: z.boolean(), label: localized }),
+    supportDays: z.array(z.number().int().positive()).min(1),
+    inviteDays: z.number().int().min(1).max(365),
+    logSize: z.number().int().positive().max(100),
+    invitation: z.strictObject({ subject: localized, text: localized.refine((v) => typeof v !== 'string' && Object.values(v).every((x) => x.includes('{password}') && x.includes('{email}')), 'must hold {email} and {password}') }),
   }),
   returns: z.strictObject({
     _comment: z.string(),
@@ -163,6 +177,7 @@ function validate(): Promise<void> {
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],
       ['admin.json', siteDataSchemas.admin, admin],
+      ['staff.json', siteDataSchemas.staff, staff],
       ['returns.json', siteDataSchemas.returns, shopReturns],
       ['return-steps.json', siteDataSchemas.returnSteps, returnRules],
       ['return-rights.json', siteDataSchemas.returnRights, returnRights],
@@ -225,6 +240,7 @@ function validate(): Promise<void> {
       ['order-statuses', orderStatuses],
       ['messages', messages],
       ['admin', admin],
+      ['staff', staff],
       ['return-steps', returnRules],
     ];
     for (const [name, data] of sources)

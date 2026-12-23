@@ -3,6 +3,9 @@ interface ImportMetaEnv {
   readonly PUBLIC_AWS_REGION?: string;
   readonly PUBLIC_USER_POOL_ID?: string;
   readonly PUBLIC_USER_POOL_CLIENT_ID?: string;
+  readonly PUBLIC_STAFF_API_URL?: string;
+  readonly PUBLIC_STAFF_POOL_ID?: string;
+  readonly PUBLIC_STAFF_CLIENT_ID?: string;
   readonly PUBLIC_AUTH_DOMAIN?: string;
   readonly PUBLIC_AUTH_PROVIDERS?: string;
   readonly PUBLIC_PAYMENT_PROVIDERS?: string;

@@ -1,0 +1,330 @@
+"""The people who run shops: GET /me, and GET and POST /shops/{shop}/team.
+
+One API for every shop, on accounts apart from the customers'. staff.py says
+who may do what. An owner invites people, changes their role and removes them;
+the platform's own people can only name an owner for a shop that has none yet.
+Nobody changes their own access, nor gives more than they have, and the last
+owner who has signed in stays. Each change is written with a line of the log,
+in one transaction.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from botocore.exceptions import ClientError
+
+import staff
+from common import BadRequest, error, logger, parse_json_body, response, user_id
+from staff import PLATFORM, Member, NotYours, cans, role_of, rules
+
+EMAIL = re.compile(r"[^\s@<>\"]{1,64}@[^\s@<>\"]+\.[^\s@<>\"]{2,}")
+INVITED, ACTIVE = "invited", "active"
+
+
+class Changed(Exception):
+    """Someone else changed it meanwhile, or it would leave the shop without an owner."""
+
+
+@cache
+def shops() -> dict[str, dict[str, Any]]:
+    """Every shop there is, from the shop.json of each."""
+    folder = Path(os.environ.get("SHOPS_DATA", "/opt/shops"))
+    return {p.parent.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*/shop.json"))}
+
+
+def _text(raw: Any, longest: int, what: str) -> str:
+    text = " ".join(raw.split()) if isinstance(raw, str) else ""
+    if not 1 <= len(text) <= longest:
+        raise BadRequest(f"Send {what}.")
+    return text
+
+
+# ---- Writing ----
+
+def _write(shop: str, changes: list[dict[str, Any]], who: Member | None, line: dict[str, Any], now: datetime, *, owners: int = 0, none_yet: bool = False) -> None:
+    """Changes with their line of the log. `owners` is how many owners who signed in are added or taken away."""
+    table = os.environ["STAFF_TABLE"]
+    counter: dict[str, Any] = {"TableName": table, "Key": {"shop": shop, "id": "owners"}, "ExpressionAttributeNames": {"#n": "n"}}
+    if none_yet:
+        changes = [*changes, {"ConditionCheck": counter | {"ConditionExpression": "attribute_not_exists(#n) OR #n = :none", "ExpressionAttributeValues": {":none": 0}}}]
+    elif owners > 0:
+        changes = [*changes, {"Update": counter | {"UpdateExpression": "ADD #n :one", "ExpressionAttributeValues": {":one": 1}}}]
+    elif owners < 0:
+        changes = [*changes, {"Update": counter | {"UpdateExpression": "ADD #n :less", "ConditionExpression": "#n > :one", "ExpressionAttributeValues": {":less": -1, ":one": 1}}}]
+    entry = {"shop": shop, "id": f"log#{now.isoformat()}#{secrets.token_hex(3)}", "at": now.isoformat(), **({"by": who.name, "byId": who.id, **({"platform": True} if who.platform else {})} if who else {}), **line}
+    try:
+        boto3.resource("dynamodb").meta.client.transact_write_items(TransactItems=[*changes, {"Put": {"TableName": table, "Item": entry}}])
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "TransactionCanceledException":
+            raise Changed from exc
+        raise
+
+
+def _seen_now(person: dict[str, Any], sets: dict[str, Any]) -> dict[str, Any]:
+    """An update of someone, if they are still as they were read."""
+    return {"Update": {
+        "TableName": os.environ["STAFF_TABLE"], "Key": {"shop": person["shop"], "id": person["id"]},
+        "UpdateExpression": "SET " + ", ".join(f"#{k} = :{k}" for k in sets),
+        "ConditionExpression": "#role = :was AND #status = :state",
+        "ExpressionAttributeNames": {f"#{k}": k for k in {*sets, "role", "status"}},
+        "ExpressionAttributeValues": {f":{k}": v for k, v in sets.items()} | {":was": person["role"], ":state": person["status"]},
+    }}
+
+
+# ---- Accounts ----
+
+def _pool() -> tuple[Any, str]:
+    return boto3.client("cognito-idp"), os.environ["STAFF_POOL"]
+
+
+def _account(email: str, name: str, about: str) -> tuple[str, bool]:
+    """The account of an email, and whether it was there before. A new one is written to, with a first password."""
+    cognito, pool = _pool()
+    attributes = [{"Name": k, "Value": v} for k, v in (("email", email), ("email_verified", "true"), ("name", name), ("custom:invite", about))]
+    try:
+        user, known = cognito.admin_create_user(UserPoolId=pool, Username=email, UserAttributes=attributes, DesiredDeliveryMediums=["EMAIL"])["User"], False
+    except cognito.exceptions.UsernameExistsException:
+        user, known = cognito.admin_get_user(UserPoolId=pool, Username=email), True
+    return next(a["Value"] for a in user.get("Attributes", user.get("UserAttributes", [])) if a["Name"] == "sub"), known
+
+
+def _forget(person: str, shop: str) -> None:
+    """Closes the account of someone who worked in no other shop than this one."""
+    left = boto3.resource("dynamodb").Table(os.environ["STAFF_TABLE"]).query(IndexName="person", KeyConditionExpression=Key("person").eq(person))["Items"]
+    # The index is a moment behind, so it may still have the row just taken away.
+    if all(r["shop"] == shop for r in left):
+        cognito, pool = _pool()
+        try:
+            cognito.admin_delete_user(UserPoolId=pool, Username=person)
+        except cognito.exceptions.UserNotFoundException:
+            pass
+
+
+def invitation(event: dict[str, Any], _context: Any) -> dict[str, Any]:
+    """Cognito asks what to write to someone who was just invited."""
+    if event["triggerSource"] != "CustomMessage_AdminCreateUser":
+        return event
+    asked, about = event["request"], event["request"]["userAttributes"]
+    shop_id, _, locale = about.get("custom:invite", "").partition("|")
+    shop, words = shops().get(shop_id), rules()["invitation"]
+    if shop is None:
+        return event
+    if locale not in words["text"]:
+        locale = next(iter(words["text"]))
+    values = {
+        "shop": shop["name"], "name": about.get("name", ""), "days": str(rules()["inviteDays"]),
+        "link": f"{shop['url'].rstrip('/')}/{locale}/admin/sign-in/",
+        # Cognito puts the real ones in place of these.
+        "email": asked["usernameParameter"], "password": asked["codeParameter"],
+    }
+    fill = lambda text, safe: re.sub(r"\{(\w+)\}", lambda m: safe(values[m[1]]), text)  # noqa: E731
+    event["response"]["emailSubject"] = fill(words["subject"][locale], str)
+    event["response"]["emailMessage"] = fill(words["text"][locale], html.escape)
+    return event
+
+
+# ---- What an owner does ----
+
+def _give(who: Member, body: dict[str, Any]) -> tuple[str, list[str]]:
+    """The role and extras asked for, when this person may give them."""
+    role, extra = body.get("role"), body.get("extra", [])
+    found = role_of(role) if isinstance(role, str) else None
+    if found is None or not isinstance(extra, list) or any(e not in found["may"] for e in extra):
+        raise BadRequest("Send one of the roles, and only what it can be given.")
+    if who.platform:
+        if role != "owner":
+            raise NotYours("You can only name the owner.")
+    elif not cans(role, extra) <= who.can:
+        raise NotYours("You cannot give more than you have.")
+    return role, sorted(set(extra))
+
+
+def _person(shop: str, who: Member, body: dict[str, Any]) -> dict[str, Any]:
+    """The one it is about: someone else, who may do no more than the one asking."""
+    found = staff.row(shop, f"person#{body['person']}") if isinstance(body.get("person"), str) and body["person"] else None
+    if found is None:
+        raise Changed
+    if found["person"] == who.id:
+        raise NotYours("Another owner has to change your access.", "self")
+    if who.platform:
+        if found["status"] != INVITED:
+            raise NotYours("Only the owner can change the team.")
+    elif not cans(found["role"], found.get("extra", [])) <= who.can:
+        raise NotYours("They may do more than you.")
+    return found
+
+
+def invite(shop: str, who: Member, body: dict[str, Any], now: datetime) -> dict[str, Any]:
+    role, extra = _give(who, body)
+    name, email = _text(body.get("name"), 80, "their name"), _text(body.get("email"), 254, "their email").lower()
+    if not EMAIL.fullmatch(email):
+        raise BadRequest("Send a working email address.")
+    if any(p["email"] == email for p in people(shop)):
+        raise NotYours("They are already in the team.", "already")
+    if who.platform and (staff.row(shop, "owners") or {}).get("n", 0):
+        raise NotYours("This shop has an owner, who decides.")
+    locale = body.get("locale") if body.get("locale") in rules()["invitation"]["text"] else ""
+    person, known = _account(email, name, f"{shop}|{locale}")
+    row = {
+        "shop": shop, "id": f"person#{person}", "person": person, "email": email, "name": name, "role": role,
+        **({"extra": extra} if extra else {}), "status": INVITED, "since": now.isoformat(), "by": who.name,
+        # Someone with an account already keeps their own password, so nothing runs out.
+        **({"known": True} if known else {}),
+    }
+    put = {"Put": {"TableName": os.environ["STAFF_TABLE"], "Item": row, "ConditionExpression": "attribute_not_exists(id)"}}
+    try:
+        _write(shop, [put], who, {"what": "invite", "about": name, "role": role, **({"extra": extra} if extra else {})}, now, none_yet=who.platform)
+    except Changed:
+        if not known:
+            _forget(person, shop)
+        raise
+    return {"known": known}
+
+
+def resend(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    """A new first password, for someone who has not used theirs."""
+    person = _person(shop, who, body)
+    if person["status"] != INVITED or person.get("known"):
+        raise Changed
+    cognito, pool = _pool()
+    locale = body.get("locale") if body.get("locale") in rules()["invitation"]["text"] else ""
+    cognito.admin_update_user_attributes(UserPoolId=pool, Username=person["person"], UserAttributes=[{"Name": "custom:invite", "Value": f"{shop}|{locale}"}])
+    try:
+        cognito.admin_create_user(UserPoolId=pool, Username=person["email"], MessageAction="RESEND", DesiredDeliveryMediums=["EMAIL"])
+    except cognito.exceptions.UnsupportedUserStateException as exc:  # They have just signed in.
+        raise Changed from exc
+    _write(shop, [_seen_now(person, {"since": now.isoformat()})], who, {"what": "resend", "about": person["name"]}, now)
+
+
+def change(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    who.need("team.manage")
+    person, (role, extra) = _person(shop, who, body), _give(who, body)
+    was = person["role"]
+    counted = person["status"] == ACTIVE and was != role and (1 if role == "owner" else -1 if was == "owner" else 0)
+    _write(
+        shop, [_seen_now(person, {"role": role, "extra": extra})], who,
+        {"what": "change", "about": person["name"], "role": role, "was": was, **({"extra": extra} if extra else {})}, now, owners=int(counted),
+    )
+
+
+def remove(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    person = _person(shop, who, body)
+    gone = {"Delete": {
+        "TableName": os.environ["STAFF_TABLE"], "Key": {"shop": shop, "id": person["id"]},
+        "ConditionExpression": "#role = :was AND #status = :state", "ExpressionAttributeNames": {"#role": "role", "#status": "status"},
+        "ExpressionAttributeValues": {":was": person["role"], ":state": person["status"]},
+    }}
+    _write(shop, [gone], who, {"what": "remove", "about": person["name"], "was": person["role"]}, now, owners=-1 if person["status"] == ACTIVE and person["role"] == "owner" else 0)
+    _forget(person["person"], shop)
+
+
+def support(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    """Let the platform's support look at the orders for some days, or stop."""
+    who.need("team.manage")
+    days = body.get("days")
+    if days is not None and (isinstance(days, bool) or days not in rules()["supportDays"]):
+        raise BadRequest("Send one of the lengths, or null to stop.")
+    until = (now + timedelta(days=days)).isoformat() if days else ""
+    put = {"Put": {"TableName": os.environ["STAFF_TABLE"], "Item": {"shop": shop, "id": "support", "until": until}}}
+    _write(shop, [put], who, {"what": "support" if days else "supportEnd", **({"days": days} if days else {})}, now)
+
+
+ACTIONS = {"invite": invite, "resend": resend, "change": change, "remove": remove, "support": support}
+
+
+# ---- What is shown ----
+
+def _rows(shop: str, prefix: str, **query: Any) -> list[dict[str, Any]]:
+    table = boto3.resource("dynamodb").Table(os.environ["STAFF_TABLE"])
+    return table.query(KeyConditionExpression=Key("shop").eq(shop) & Key("id").begins_with(prefix), ConsistentRead=True, **query)["Items"]
+
+
+def people(shop: str) -> list[dict[str, Any]]:
+    return _rows(shop, "person#")
+
+
+def team(shop: str, now: datetime) -> dict[str, Any]:
+    """Everyone in a shop, in the order of the roles, and what changed lately."""
+    order = [r["id"] for r in rules()["roles"]]
+    until = (staff.row(shop, "support") or {}).get("until") or ""
+    return {
+        "people": [
+            {k: v for k, v in p.items() if k not in ("shop", "id")}
+            for p in sorted(people(shop), key=lambda p: (order.index(p["role"]) if p["role"] in order else len(order), p["since"]))
+        ],
+        "log": [{k: v for k, v in e.items() if k not in ("shop", "byId")} for e in _rows(shop, "log#", ScanIndexForward=False, Limit=rules()["logSize"])],
+        **({"support": until} if until > now.isoformat() else {}),
+    }
+
+
+def me(person: str, now: datetime) -> dict[str, Any]:
+    """Who is signed in and where they work. Coming here the first time is what accepts an invitation."""
+    table = boto3.resource("dynamodb").Table(os.environ["STAFF_TABLE"])
+    rows = table.query(IndexName="person", KeyConditionExpression=Key("person").eq(person))["Items"]
+    ours = next((r for r in rows if r["shop"] == PLATFORM), None)
+    wants = any((role_of(r["role"]) or {}).get("twoStep") for r in rows) or bool(ours and rules()["platform"]["twoStep"])
+    missing = wants and not staff.has_two_step(person)
+    for r in [] if missing else rows:
+        try:
+            if r["status"] == INVITED:
+                owner = r["shop"] != PLATFORM and r["role"] == "owner"
+                _write(r["shop"], [_seen_now(r, {"status": ACTIVE, "since": now.isoformat(), "seen": now.isoformat()})], None, {"what": "join", "about": r["name"], "role": r["role"]}, now, owners=int(owner))
+            else:
+                table.update_item(
+                    Key={"shop": r["shop"], "id": r["id"]}, UpdateExpression="SET seen = :now", ConditionExpression="attribute_exists(id)",
+                    ExpressionAttributeValues={":now": now.isoformat()},
+                )
+        except (Changed, ClientError):  # Changed or removed this very moment: the next request says so.
+            logger.info("Could not note a visit to %s", r["shop"])
+    about = lambda s: {"id": s, "name": shops()[s]["name"], "url": shops()[s]["url"]}  # noqa: E731
+    mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", [])))} for r in rows if r["shop"] in shops()}
+    if ours:
+        rule = rules()["platform"]
+        for s in shops():
+            mine.setdefault(s, about(s) | {"role": "platform", "can": [*rule["can"], *(rule["visiting"] if staff.visiting(s, now) else [])]})
+    first = rows[0] if rows else {}
+    return {"id": person, "name": first.get("name", ""), "email": first.get("email", ""), "shops": [mine[s] for s in shops() if s in mine], **({"twoStep": True} if missing else {})}
+
+
+def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
+    who, now = user_id(event), datetime.now(UTC)
+    if who is None:  # API Gateway should already have rejected this.
+        return error(401, "Sign in first.")
+    shop = (event.get("pathParameters") or {}).get("shop")
+    try:
+        if shop is None:
+            return response(200, me(who, now))
+        if shop not in shops():
+            return error(404, "There is no such shop.")
+        member = staff.enter(event, shop, now)
+        if not member.can & {"team.manage", "team.first"}:
+            raise NotYours("Only an owner sees the team.")
+        extra = None
+        if event["requestContext"]["http"]["method"] == "POST":
+            body = parse_json_body(event)
+            action = ACTIONS.get(body["do"]) if isinstance(body, dict) and isinstance(body.get("do"), str) else None
+            if action is None:
+                raise BadRequest("Send what to 'do'.")
+            extra = action(shop, member, body, now)
+            logger.info("Team of %s: %s by %s", shop, body["do"], who)
+        return response(200, team(shop, now) | (extra or {}))
+    except BadRequest as exc:
+        return error(400, str(exc))
+    except NotYours as exc:
+        return response(403, {"error": str(exc), "code": exc.code})
+    except Changed:
+        return response(409, {"error": "The team has just changed. Look at it again.", "code": "changed"})
+    except Exception:
+        logger.exception("Unhandled error in console handler")
+        return error(500, "Something went wrong.")

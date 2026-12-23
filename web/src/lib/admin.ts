@@ -6,7 +6,6 @@
 import adminJson from '@/data/admin.json';
 import messagesJson from '@/data/messages.json';
 import type { Order } from '@/lib/account';
-import { backendMode } from '@/lib/backend';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { isLocale, DEFAULT_LOCALE, pick, type Localized } from '@/lib/i18n';
 import { messageChannels } from '@/lib/messages';
@@ -56,18 +55,13 @@ export interface AdminBackend {
   search(asked: string): Promise<OrderPage>;
   /** `courier`: the secret of a new courier's link, given this once. */
   act(order: ShopOrder, action: OrderAction): Promise<{ order: ShopOrder; courier?: string }>;
+  /** Who took which of its steps, each at the very time the order's history has. */
+  done(orderId: string): Promise<{ at: string; by: string }[]>;
 }
 
-export const STAFF = adminJson.group;
 export const PAGE_SIZE = adminJson.pageSize;
 export const orderViews: OrderView[] = adminJson.views;
 export const cancelReasons: CancelReason[] = adminJson.cancelReasons;
-
-/** The same modules as accountBackend() in account.ts, so a page loads only one. */
-export async function adminBackend(): Promise<AdminBackend | null> {
-  if (backendMode === 'off') return null;
-  return (await (backendMode === 'aws' ? import('@/lib/account-aws') : import('@/lib/local-backend'))).admin;
-}
 
 export const hasOpenReturn = (order: Pick<Order, 'returns'>) => (order.returns ?? []).some((r) => returnStep(r.status)?.next.length);
 export const inView = (order: Order, view: OrderView) => (view.returns ? hasOpenReturn(order) : view.statuses.includes(order.status));
