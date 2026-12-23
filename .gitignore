@@ -19,3 +19,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .idea/
+
+# Working notes: README.md is the only Markdown file that is published
+*.md
+!README.md
