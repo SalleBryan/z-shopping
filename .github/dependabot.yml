@@ -7,6 +7,10 @@ updates:
     groups:
       astro:
         patterns: ["astro", "@astrojs/*"]
+    ignore:
+      # Kept on the Node version the project runs on (ci.yml).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /infra
     schedule:

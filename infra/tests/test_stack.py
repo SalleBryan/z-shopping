@@ -15,7 +15,7 @@ def template():
 
 
 def test_tables_are_on_demand_with_point_in_time_recovery(template):
-    template.resource_count_is("AWS::DynamoDB::GlobalTable", 2)
+    template.resource_count_is("AWS::DynamoDB::GlobalTable", 3)
     template.all_resources_properties(
         "AWS::DynamoDB::GlobalTable",
         {
@@ -69,27 +69,45 @@ def test_user_pool_uses_strong_passwords_and_no_client_secret(template):
     )
 
 
-def _dynamodb_actions(template, handler):
-    """What the function behind a handler may do to the tables."""
-    role = next(
-        f["Properties"]["Role"]["Fn::GetAtt"][0] for f in template.find_resources("AWS::Lambda::Function").values()
-        if f["Properties"]["Handler"] == handler
-    )
-    actions = set()
+def _access(template):
+    """What each function may do to each table: {(handler, table): actions}."""
+    roles = {
+        f["Properties"]["Role"]["Fn::GetAtt"][0]: f["Properties"]["Handler"]
+        for f in template.find_resources("AWS::Lambda::Function").values()
+    }
+    tables = {name: name.rstrip("0123456789ABCDEF") for name in template.find_resources("AWS::DynamoDB::GlobalTable")}
+    can = {}
     for policy in template.find_resources("AWS::IAM::Policy").values():
-        if {"Ref": role} not in policy["Properties"]["Roles"]:
-            continue
+        handlers = [roles[r["Ref"]] for r in policy["Properties"]["Roles"] if r["Ref"] in roles]
         for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
             listed = statement["Action"]
-            actions.update(listed if isinstance(listed, list) else [listed])
-    return {a for a in actions if a.startswith("dynamodb:")}
+            where = json.dumps(statement["Resource"])
+            for table, name in tables.items():
+                if table in where:
+                    for handler in handlers:
+                        can.setdefault((handler, name), set()).update(listed if isinstance(listed, list) else [listed])
+    return can
 
 
-def test_only_payments_can_change_an_order_and_nothing_can_delete_one(template):
-    can = {h: _dynamodb_actions(template, h) for h in ("products.handler", "orders.handler", "payments.handler")}
-    assert "dynamodb:PutItem" in can["orders.handler"]
-    assert [h for h, actions in can.items() if "dynamodb:UpdateItem" in actions] == ["payments.handler"]
-    assert set().union(*can.values()) & {"dynamodb:DeleteItem", "dynamodb:*"} == set()
+WRITES = {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem", "dynamodb:*"}
+
+
+def _writers(template):
+    return {where: actions & WRITES for where, actions in _access(template).items() if actions & WRITES}
+
+
+def test_who_can_change_what(template):
+    assert _writers(template) == {
+        ("orders.handler", "Orders"): {"dynamodb:PutItem"},
+        ("orders.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("payments.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
+    }
+
+
+def test_stock_can_be_read_by_anyone(template):
+    template.has_resource_properties(
+        "AWS::ApiGatewayV2::Route", {"RouteKey": "GET /availability", "AuthorizationType": "NONE"}
+    )
 
 
 def test_functions_carry_the_sites_rules(template):
@@ -104,6 +122,8 @@ def test_payment_providers_are_off_unless_configured(template):
         "AWS::Lambda::Function",
         {"Handler": "payments.handler", "Environment": {"Variables": Match.object_like({"PAYMENT_PROVIDERS": "{}"})}},
     )
+    # Nothing to wait for, so no order runs out of time.
+    template.resource_count_is("AWS::Events::Rule", 0)
     template.has_resource_properties(
         "AWS::ApiGatewayV2::Route", {"RouteKey": "POST /orders/{orderId}/payment", "AuthorizationType": "JWT"}
     )
@@ -122,13 +142,17 @@ def test_another_shop_gets_its_own_delivery_rules_and_languages():
         payments=Payments(pawapay="sandbox"),
     )
     other = Template.from_stack(stack)
-    other.has_resource_properties("AWS::Lambda::LayerVersion", {"Description": "How maison-sanaga delivers and is paid"})
+    other.has_resource_properties("AWS::Lambda::LayerVersion", {"Description": "How maison-sanaga sells, delivers and is paid"})
     other.has_resource_properties(
         "AWS::Cognito::UserPoolClient",
         {"CallbackURLs": ["https://sanaga.example.com/fr/account/sign-in/", "https://sanaga.example.com/en/account/sign-in/"]},
     )
     other.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /payments/{provider}", "AuthorizationType": "NONE"})
     assert "maison-sanaga/pawapay-key" in json.dumps(other.find_resources("AWS::IAM::Policy"))
+    # Unpaid orders are looked at every few minutes, and give their pieces back.
+    other.has_resource_properties("AWS::Events::Rule", {"ScheduleExpression": "rate(5 minutes)", "State": "ENABLED"})
+    writers = _writers(other)
+    assert writers["holds.handler", "Orders"] == writers["holds.handler", "Stock"] == {"dynamodb:UpdateItem"}
     other.has_output("PaymentProviders", {"Value": "pawapay"})
     secrets = json.dumps(other.find_resources("AWS::Cognito::UserPoolIdentityProvider"))
     assert "resolve:secretsmanager:maison-sanaga/google-client-secret" in secrets

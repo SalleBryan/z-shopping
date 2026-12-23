@@ -1,0 +1,138 @@
+"""Live stock: how many of each colour and size are left to sell.
+
+GET /availability?ids=a,b   what is left of some products
+
+One item per product in the Stock table: {"id", "left": {"<colour>|<size>": n}}.
+A product or variant that is not there is not counted, and always available.
+An order takes its pieces in the same transaction that saves it, so the last
+pair can only be sold once, and the order keeps a list of what it took (`held`).
+That is given back when the order is cancelled for not being paid in time
+(holds.py), and only then.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from collections import defaultdict
+from typing import Any
+
+import boto3
+from botocore.exceptions import ClientError
+
+from common import error, logger, response
+
+SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
+MAX_IDS = 100  # What one BatchGetItem can read.
+TRIES = 4
+
+Levels = dict[str, dict[str, int]]
+
+
+class OutOfStock(Exception):
+    """Someone else got there first. Carries what is left of the products asked for."""
+
+    def __init__(self, levels: Levels) -> None:
+        super().__init__("Some pieces are no longer available in that quantity.")
+        self.levels = levels
+
+
+def read_levels(resource: Any, ids: list[str]) -> Levels:
+    """What is left of the counted products among these, as it is right now."""
+    name = os.environ["STOCK_TABLE"]
+    levels: Levels = {}
+    request = {name: {"Keys": [{"id": i} for i in sorted(set(ids))], "ConsistentRead": True}}
+    while request:
+        page = resource.batch_get_item(RequestItems=request)
+        for item in page["Responses"].get(name, []):
+            levels[item["id"]] = {variant: int(n) for variant, n in item["left"].items()}
+        request = page.get("UnprocessedKeys")
+    return levels
+
+
+def _by_product(lines: list[dict[str, Any]]) -> Levels:
+    """Lines added up per product and variant: one item can only be written once per transaction."""
+    wanted: Levels = defaultdict(lambda: defaultdict(int))
+    for line in lines:
+        wanted[line["productId"]][f"{line['color']}|{line['size']}"] += int(line["quantity"])
+    return wanted
+
+
+def _change(product: str, variants: dict[str, int], sign: str) -> dict[str, Any]:
+    """The write that takes ("-") or gives back ("+") these pieces of a product."""
+    names, values, sets, checks = {"#left": "left"}, {}, [], []
+    for i, (variant, quantity) in enumerate(variants.items()):
+        names[f"#v{i}"], values[f":q{i}"] = variant, quantity
+        sets.append(f"#left.#v{i} = #left.#v{i} {sign} :q{i}")
+        checks.append(f"#left.#v{i} >= :q{i}" if sign == "-" else f"attribute_exists(#left.#v{i})")
+    return {"Update": {
+        "TableName": os.environ["STOCK_TABLE"], "Key": {"id": product},
+        "UpdateExpression": "SET " + ", ".join(sets), "ConditionExpression": " AND ".join(checks),
+        "ExpressionAttributeNames": names, "ExpressionAttributeValues": values,
+    }}
+
+
+def _refused(exc: ClientError) -> bool:
+    """Whether a transaction lost to another one, or to a condition; anything else is a fault."""
+    return exc.response["Error"]["Code"] in ("TransactionCanceledException", "TransactionConflictException")
+
+
+def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str, Any]:
+    """Save an order (with the `save` write) and take its pieces: both happen, or neither."""
+    wanted = _by_product(order["items"])
+    for _ in range(TRIES):
+        levels = read_levels(resource, list(wanted))
+        counted = {p: {v: n for v, n in variants.items() if v in levels.get(p, {})} for p, variants in wanted.items()}
+        if any(levels[p][v] < n for p, variants in counted.items() for v, n in variants.items()):
+            raise OutOfStock(levels)
+        counted = {p: variants for p, variants in counted.items() if variants}
+        held = [
+            {"productId": p, "color": v.split("|")[0], "size": v.split("|")[1], "quantity": n}
+            for p, variants in counted.items() for v, n in variants.items()
+        ]
+        order = order | {"held": held}
+        try:
+            resource.meta.client.transact_write_items(TransactItems=[
+                {"Put": save | {"Item": order}}, *(_change(p, variants, "-") for p, variants in counted.items()),
+            ])
+            return order
+        except ClientError as exc:
+            if not _refused(exc):
+                raise
+            # Another order moved the same pieces in between: look again.
+    raise OutOfStock(read_levels(resource, list(wanted)))
+
+
+def give_back(resource: Any, order: dict[str, Any], change: dict[str, Any]) -> bool:
+    """Change an order (with the `change` write) and put its pieces back on sale, or do neither."""
+    held = _by_product(order.get("held", []))
+    for _ in range(TRIES):
+        levels = read_levels(resource, list(held)) if held else {}
+        # What the shop has stopped counting since has nowhere to go back to.
+        back = {p: {v: n for v, n in variants.items() if v in levels.get(p, {})} for p, variants in held.items()}
+        try:
+            resource.meta.client.transact_write_items(TransactItems=[
+                {"Update": change}, *(_change(p, variants, "+") for p, variants in back.items() if variants),
+            ])
+            return True
+        except ClientError as exc:
+            if not _refused(exc):
+                raise
+            reasons = exc.response.get("CancellationReasons") or [{}]
+            if reasons[0].get("Code") == "ConditionalCheckFailed":
+                return False  # The order itself moved on: paid at the last moment, most likely.
+    return False
+
+
+def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
+    ids = ((event.get("queryStringParameters") or {}).get("ids") or "").split(",")
+    if not 1 <= len(ids) <= MAX_IDS or not all(SLUG.match(i) for i in ids):
+        return error(400, f"Send 'ids': 1 to {MAX_IDS} product ids, separated by commas.")
+    try:
+        result = response(200, {"availability": read_levels(boto3.resource("dynamodb"), ids)})
+        # Moving between pages need not ask again every time.
+        result["headers"]["cache-control"] = "public, max-age=10"
+        return result
+    except Exception:
+        logger.exception("Unhandled error in stock handler")
+        return error(500, "Something went wrong.")

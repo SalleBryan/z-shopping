@@ -1,2 +1,8 @@
 packages:
   - web
+
+# Build tools still ask for domutils 3, which has two known denial-of-service
+# faults (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). Drop this once
+# `pnpm why domutils` shows 4.1 or newer without it.
+overrides:
+  domutils: ^4.1.0

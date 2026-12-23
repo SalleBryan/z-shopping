@@ -9,12 +9,13 @@ import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createI18n } from '@/lib/i18n';
 import { pageCountry } from '@/lib/market';
-import { fetchAvailability, variantStock, type Availability } from '@/lib/inventory';
+import { variantStock, type Availability } from '@/lib/inventory';
 import { countryDelivery } from '@/lib/delivery-areas';
 import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, setQuantity, type CartLine } from '@/stores/cart';
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { useStock } from './use-stock';
 
 /** Why a line cannot be ordered as it stands, if it cannot. */
 export function lineProblem(line: CartLine, stock: Record<string, Availability>) {
@@ -22,15 +23,6 @@ export function lineProblem(line: CartLine, stock: Record<string, Availability>)
   if (s.state === 'out_of_stock') return { key: 'cart.soldOut' as const, left: 0 };
   if (s.left !== undefined && line.quantity > s.left) return { key: 'cart.onlyLeft' as const, left: s.left };
   return null;
-}
-
-/** The stock snapshot, refreshed from the API when live stock is on. */
-export function useStock(snapshot: Record<string, Availability>, ids: string[]) {
-  const [stock, setStock] = useState(snapshot);
-  useEffect(() => {
-    fetchAvailability(ids).then((live) => live && setStock((s) => ({ ...s, ...live })));
-  }, [ids.join(',')]);
-  return stock;
 }
 
 const UNDO_MS = 6000;
@@ -47,7 +39,7 @@ export default function CartView({ locale, availability }: Props) {
   const subtotal = useStore($cartSubtotal);
   const saved = useStore($favoriteIds);
   const favourites = useStore($favoriteCount);
-  const stock = useStock(availability, lines.map((x) => x.id));
+  const [stock] = useStock(availability, lines.map((x) => x.id));
   const blocked = lines.some((line) => lineProblem(line, stock));
   const [undo, setUndo] = useState<{ line: CartLine; index: number; kind: 'removed' | 'saved'; favAdded: boolean } | null>(null);
   const [barOn, setBarOn] = useState(false);

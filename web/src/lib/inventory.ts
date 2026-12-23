@@ -1,9 +1,8 @@
-// Stock on the client. Today it comes from src/data/availability.json, a
-// snapshot the inventory service will produce; when PUBLIC_LIVE_STOCK is set,
-// islands refresh it from the API. A product that is not listed is not
-// tracked yet and counts as available; so does an unlisted variant.
+// Stock on the client. Pages are built with the shop's availability.json, its
+// opening stock, and then ask the API what is left now. A product that is not
+// listed is not counted and always available; so is an unlisted variant.
 import { shop } from '@/lib/shop';
-import { backend } from '@/lib/backend';
+import { backend, backendMode } from '@/lib/backend';
 
 /** Units left per "color|size" for the variants that are tracked. */
 export type Availability = Record<string, number>;
@@ -25,14 +24,32 @@ export function isSoldOut(availability: Availability | undefined, colors: string
   return colors.every((c) => sizes.every((s) => variantStock(availability, c, s).state === 'out_of_stock'));
 }
 
-/** Live stock for some products, or null to keep the build-time snapshot. */
+/** The same, knowing only how many variants there are. */
+export const allGone = (availability: Availability | undefined, variants: number) => {
+  const left = Object.values(availability ?? {});
+  return left.length >= variants && left.every((n) => n <= 0);
+};
+
+/** As many products as the API gives at once. */
+const PER_REQUEST = 100;
+
+/**
+ * Live stock for some products, or null to keep what the page was built with.
+ * A product that is no longer counted comes back with nothing listed.
+ */
 export async function fetchAvailability(ids: string[]): Promise<Record<string, Availability> | null> {
-  if (!backend.liveStock || !backend.apiUrl || ids.length === 0) return null;
+  if (backendMode === 'off' || ids.length === 0) return null;
   try {
-    const res = await fetch(`${backend.apiUrl}/availability?ids=${ids.map(encodeURIComponent).join(',')}`);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { availability?: Record<string, Availability> };
-    return body.availability ?? null;
+    if (backendMode === 'local') return await (await import('@/lib/local-backend')).localAvailability(ids);
+    const parts = Array.from({ length: Math.ceil(ids.length / PER_REQUEST) }, (_, i) => ids.slice(i * PER_REQUEST, (i + 1) * PER_REQUEST));
+    const answers = await Promise.all(
+      parts.map(async (part) => {
+        const res = await fetch(`${backend.apiUrl}/availability?ids=${part.map(encodeURIComponent).join(',')}`);
+        if (!res.ok) throw new Error(String(res.status));
+        return ((await res.json()) as { availability: Record<string, Availability> }).availability;
+      }),
+    );
+    return { ...Object.fromEntries(ids.map((id) => [id, {}])), ...Object.assign({}, ...answers) };
   } catch {
     return null;
   }

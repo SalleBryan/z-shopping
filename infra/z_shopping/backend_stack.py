@@ -18,6 +18,8 @@ from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_events as events
+from aws_cdk import aws_events_targets as targets
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
@@ -134,6 +136,23 @@ class BackendStack(Stack):
             ),
             deletion_protection=True,
             removal_policy=RemovalPolicy.RETAIN,
+            # Only orders that hold their pieces for a limited time are in it (functions/holds.py).
+            global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
+                index_name="holds",
+                partition_key=dynamodb.Attribute(name="hold", type=dynamodb.AttributeType.STRING),
+                sort_key=dynamodb.Attribute(name="holdUntil", type=dynamodb.AttributeType.STRING),
+                projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+            )],
+        )
+        # What is left of each product. Apart from the catalogue, so loading that again leaves it alone.
+        stock = dynamodb.TableV2(
+            self, "Stock",
+            partition_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
+            billing=dynamodb.Billing.on_demand(),
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
         )
 
         # Accounts. Cognito stores and checks passwords; this code never sees them.
@@ -164,7 +183,7 @@ class BackendStack(Stack):
         )
 
         # Functions: Python on ARM (cheaper), each with only the access it needs.
-        def python_function(name: str, handler: str, env: dict[str, str]) -> lambda_.Function:
+        def python_function(name: str, handler: str, env: dict[str, str], seconds: int = 10) -> lambda_.Function:
             log_group = logs.LogGroup(
                 self, f"{name}Logs", retention=logs.RetentionDays.ONE_MONTH,
                 removal_policy=RemovalPolicy.DESTROY,
@@ -176,16 +195,22 @@ class BackendStack(Stack):
                 handler=handler,
                 code=lambda_.Code.from_asset(str(FUNCTIONS_DIR), exclude=["__pycache__", "*.pyc"]),
                 memory_size=256,
-                timeout=Duration.seconds(10),
+                timeout=Duration.seconds(seconds),
                 environment=env,
                 log_group=log_group,
             )
 
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
-        orders_fn = python_function(
-            "OrdersFunction", "orders.handler",
-            {"PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name},
-        )
+        stock_fn = python_function("StockFunction", "stock.handler", {"STOCK_TABLE": stock.table_name})
+        modes = (payments or Payments()).modes()
+        providers_on = json.dumps(modes, separators=(",", ":"))
+        orders_fn = python_function("OrdersFunction", "orders.handler", {
+            "PRODUCTS_TABLE": products.table_name,
+            "ORDERS_TABLE": orders.table_name,
+            "STOCK_TABLE": stock.table_name,
+            # Orders only have a time limit when they can be paid.
+            "PAYMENT_PROVIDERS": providers_on,
+        })
         # The site's own data files, so both apply the same rules. Each lands in
         # /opt under its name; the rest of its folder is only for the site.
         def rules_layer(name: str, folder: Path, files: list[str], description: str) -> lambda_.LayerVersion:
@@ -196,26 +221,45 @@ class BackendStack(Stack):
 
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
-        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shipping.json", "payments.json"], f"How {shop} delivers and is paid")
+        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json"], f"How {shop} sells, delivers and is paid")
         orders_fn.add_layers(address_rules, money_rules, shop_rules)
 
-        modes = (payments or Payments()).modes()
         payments_fn = python_function("PaymentsFunction", "payments.handler", {
             "ORDERS_TABLE": orders.table_name,
             "SITE_ORIGINS": ",".join(site_origins),
             "DEFAULT_LOCALE": site_locales(shop)[0],
             "SHOP": shop,
-            "PAYMENT_PROVIDERS": json.dumps(modes, separators=(",", ":")),
+            "PAYMENT_PROVIDERS": providers_on,
         })
         # orders.py, which it shares code with, reads the address rules too.
         payments_fn.add_layers(address_rules, money_rules, shop_rules)
-        for name in modes:
-            secretsmanager.Secret.from_secret_name_v2(self, f"{name}Key", f"{shop}/{name}-key").grant_read(payments_fn)
-        # The only function that may change an order.
+        keys = [secretsmanager.Secret.from_secret_name_v2(self, f"{name}Key", f"{shop}/{name}-key") for name in modes]
+        for key in keys:
+            key.grant_read(payments_fn)
+        if modes:
+            # Cancels what was not paid in time and puts it back on sale.
+            holds_fn = python_function("HoldsFunction", "holds.handler", {
+                "ORDERS_TABLE": orders.table_name,
+                "STOCK_TABLE": stock.table_name,
+                "SHOP": shop,
+                "PAYMENT_PROVIDERS": providers_on,
+            }, seconds=120)
+            holds_fn.add_layers(address_rules, money_rules, shop_rules)
+            for key in keys:
+                key.grant_read(holds_fn)
+            orders.grant(holds_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem")
+            stock.grant(holds_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+            events.Rule(
+                self, "ReleaseHolds", schedule=events.Schedule.rate(Duration.minutes(5)),
+                targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
+            )
+        # With the one above, the only functions that may change an order.
         orders.grant(payments_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem")
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
         orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query", "dynamodb:GetItem")
+        stock.grant(orders_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+        stock.grant(stock_fn, "dynamodb:BatchGetItem")
 
         # API. CORS only for the site's own origins; throttled against abuse.
         api = apigw.HttpApi(
@@ -310,6 +354,10 @@ class BackendStack(Stack):
         api.add_routes(path="/products", methods=[apigw.HttpMethod.GET], integration=products_integration)
         api.add_routes(path="/products/{id}", methods=[apigw.HttpMethod.GET], integration=products_integration)
         api.add_routes(
+            path="/availability", methods=[apigw.HttpMethod.GET],
+            integration=integrations.HttpLambdaIntegration("StockIntegration", stock_fn),
+        )
+        api.add_routes(
             path="/orders",
             methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
             integration=orders_integration,
@@ -340,6 +388,7 @@ class BackendStack(Stack):
         CfnOutput(self, "UserPoolId", value=user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
         CfnOutput(self, "ProductsTableName", value=products.table_name)
+        CfnOutput(self, "StockTableName", value=stock.table_name)
 
     def _instagram_bridge(self, shop: str, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
         """The OIDC bridge for Instagram, and the Cognito provider that uses it."""

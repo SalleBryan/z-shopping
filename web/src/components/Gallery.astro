@@ -13,8 +13,12 @@ interface Props {
   productId: string;
   images: { src: ImageMetadata; alt: Localized; color?: string | undefined }[];
   tag?: string | undefined;
+  /** When the page was built; kept up to date by stock-badges.ts. */
+  soldOut: boolean;
+  /** How many colours and sizes it comes in. */
+  variants: number;
 }
-const { productId, images, tag } = Astro.props;
+const { productId, images, tag, soldOut, variants } = Astro.props;
 const { t, l } = useI18n(Astro);
 const many = images.length > 1;
 const arrow =
@@ -45,7 +49,10 @@ const arrow =
       }
     </ul>
 
-    {tag && <span class="pointer-events-none absolute top-4 left-4 rounded-full bg-surface/85 px-4 py-1.5 text-label-m font-medium tracking-[0.16em] uppercase backdrop-blur">{tag}</span>}
+    <span class="group pointer-events-none absolute top-4 left-4 rounded-full bg-surface/85 text-label-m font-medium tracking-[0.16em] uppercase backdrop-blur" data-stock={productId} data-variants={variants} data-sold-out={soldOut || undefined}>
+      <span class="hidden px-4 py-1.5 group-data-sold-out:block">{t('product.soldOut')}</span>
+      {tag && <span class="block px-4 py-1.5 group-data-sold-out:hidden">{tag}</span>}
+    </span>
 
     {
       many && (

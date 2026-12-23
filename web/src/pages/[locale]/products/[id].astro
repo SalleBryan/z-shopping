@@ -71,7 +71,7 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
   <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
     <!-- The gallery stays in view while the right column scrolls -->
     <div class="lg:sticky lg:top-28">
-      <Gallery productId={p.id} images={p.images} tag={soldOut ? t('product.soldOut') : p.tag && t(`tag.${p.tag}`)} />
+      <Gallery productId={p.id} images={p.images} tag={p.tag && t(`tag.${p.tag}`)} soldOut={soldOut} variants={p.colors.length * p.sizes.length} />
     </div>
 
     <div class="flex min-w-0 flex-col gap-7 lg:gap-5">

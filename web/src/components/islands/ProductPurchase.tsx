@@ -5,10 +5,11 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createI18n, type Localized } from '@/lib/i18n';
-import { fetchAvailability, isSoldOut, variantStock, type Availability } from '@/lib/inventory';
+import { isSoldOut, variantStock, type Availability } from '@/lib/inventory';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { useStock } from './use-stock';
 
 interface Props {
   id: string;
@@ -29,7 +30,8 @@ interface Props {
 
 export default function ProductPurchase(props: Props) {
   const { t, l, price } = createI18n(props.locale);
-  const [stock, setStock] = useState(props.availability);
+  const [all] = useStock(props.availability ? { [props.id]: props.availability } : {}, [props.id]);
+  const stock = all[props.id];
   const [color, setColor] = useState(props.colors[0]!.id);
   const [size, setSize] = useState(props.sizes.length === 1 ? props.sizes[0]! : '');
   const [added, setAdded] = useState(false);
@@ -39,10 +41,6 @@ export default function ProductPurchase(props: Props) {
   const [barOn, setBarOn] = useState(false);
   const mainButton = useRef<HTMLButtonElement>(null);
   const sizes = useRef<HTMLFieldSetElement>(null);
-
-  useEffect(() => {
-    fetchAvailability([props.id]).then((live) => live?.[props.id] && setStock(live[props.id]));
-  }, [props.id]);
 
   // Landing on a colour's photo in the gallery selects that colour here.
   useEffect(() => {

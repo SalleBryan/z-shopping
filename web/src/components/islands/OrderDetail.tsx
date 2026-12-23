@@ -5,26 +5,26 @@ import { useEffect, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend, type Order, type OrderLine } from '@/lib/account';
 import { deliveryEstimate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
-import { variantStock } from '@/lib/inventory';
+import { variantStock, type Availability } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
 import { deliveryMethods } from '@/lib/delivery-areas';
 import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
-import { StatusBadge, StatusTimeline, orderNumber, type StatusIcons } from './orders-ui';
+import { StatusBadge, StatusTimeline, orderNumber, statusNote, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
 import { PaymentPanel } from './PaymentPanel';
 import { SvgIcon } from './SvgIcon';
+import { useStock } from './use-stock';
 import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
 type Facts = Record<string, ReorderFacts>;
 
-
 /** The line as it can go back in the bag today, or why it cannot. */
-function reorderable(item: OrderLine, facts: Facts) {
+function reorderable(item: OrderLine, facts: Facts, stock: Record<string, Availability>) {
   const f = facts[item.productId];
   if (!f || !f.colors[item.color] || !f.sizes.includes(item.size)) return { facts: f, ok: false as const, reason: 'gone' as const };
-  if (variantStock(f.availability, item.color, item.size).state === 'out_of_stock') return { facts: f, ok: false as const, reason: 'soldOut' as const };
+  if (variantStock(stock[item.productId], item.color, item.size).state === 'out_of_stock') return { facts: f, ok: false as const, reason: 'soldOut' as const };
   return { facts: f, ok: true as const };
 }
 
@@ -77,9 +77,9 @@ function ToolButton({ icon, label, doneLabel, onClick }: { icon: 'content-copy-o
   );
 }
 
-function ItemCard({ item, facts, i18n, index }: { item: OrderLine; facts: Facts; i18n: I18n; index: number }) {
+function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts: Facts; stock: Record<string, Availability>; i18n: I18n; index: number }) {
   const { t, l, href, cents, price, size } = i18n;
-  const r = reorderable(item, facts);
+  const r = reorderable(item, facts, stock);
   const f = r.facts;
   const [added, flash] = useDone();
   const photo = f ? (f.colorImages[item.color] ?? f.image) : undefined;
@@ -166,6 +166,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
   const [unavailable, setUnavailable] = useState(false);
   const [allAdded, flashAll] = useDone(2200);
   const [api, setApi] = useState<AccountBackend>();
+  const ids = [...new Set((order?.items ?? []).map((item) => item.productId))];
+  const [stock] = useStock(Object.fromEntries(Object.entries(facts).map(([id, f]) => [id, f.availability ?? {}])), ids);
   const query = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
   const returned = query.has('paid');
 
@@ -219,7 +221,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, a?.country);
   const dayMonth = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
-  const lines = order.items.map((item) => ({ item, r: reorderable(item, facts) }));
+  const lines = order.items.map((item) => ({ item, r: reorderable(item, facts, stock) }));
   const ready = lines.filter((x) => x.r.ok);
   const tracking = order.tracking?.url?.startsWith('https://') ? order.tracking : undefined;
 
@@ -283,7 +285,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
               <StatusBadge order={order} i18n={i18n} icons={statusIcons} />
               <span class="text-label-m tracking-[0.16em] text-on-night/70 uppercase">{t('common.items', { count })}</span>
             </div>
-            {status && <p class="max-w-prose text-body-l text-on-night/85">{l(status.note)}</p>}
+            {status && <p class="max-w-prose text-body-l text-on-night/85">{statusNote(order, i18n)}</p>}
           </div>
 
           {!cancelled && (
@@ -372,7 +374,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
             </div>
             <ul class="flex flex-col gap-2.5">
               {order.items.map((item, i) => (
-                <ItemCard key={`${item.productId}|${item.color}|${item.size}`} item={item} facts={facts} i18n={i18n} index={i} />
+                <ItemCard key={`${item.productId}|${item.color}|${item.size}`} item={item} facts={facts} stock={stock} i18n={i18n} index={i} />
               ))}
             </ul>
           </section>

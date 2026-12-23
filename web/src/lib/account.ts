@@ -6,6 +6,7 @@ import type { Address } from '@/lib/address';
 import { backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
+import type { Availability } from '@/lib/inventory';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
 import { setSession } from '@/stores/session';
 
@@ -45,6 +46,10 @@ export interface Order {
   payment?: OrderPayment;
   /** Status changes, oldest first. */
   history?: { status: string; at: string }[];
+  /** Until when it keeps its pieces unpaid; missing when there is no limit. */
+  holdUntil?: string;
+  /** `unpaid`: it ran out of time. */
+  cancelledBecause?: string;
   tracking?: { carrier: string; number: string; url?: string };
 }
 
@@ -91,7 +96,11 @@ export interface AccountBackend {
 
 /** Failure with a message key from src/i18n, so the UI can show it in any language. */
 export class AccountError extends Error {
-  constructor(public readonly key: string) {
+  constructor(
+    public readonly key: string,
+    /** What is left of the pieces asked for, when that is why. */
+    public readonly stock?: Record<string, Availability>,
+  ) {
     super(key);
   }
 }

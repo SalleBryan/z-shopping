@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createI18n } from '@/lib/i18n';
 import FavoriteButton from './FavoriteButton';
 import { rank } from '@/lib/search';
+import { loadIndex } from '@/lib/search-index';
 import { SearchBar } from './fields';
 
 export interface SearchEntry {
@@ -43,10 +44,7 @@ export default function SearchView({ locale, categories, brands }: Props) {
 
   useEffect(() => {
     setFilters(readParams());
-    fetch(href('/search-index.json'))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: SearchEntry[]) => setEntries(data))
-      .catch(() => setFailed(true));
+    loadIndex<SearchEntry>(href('/search-index.json'), setEntries).catch(() => setFailed(true));
   }, []);
 
   // Keep the address bar in step so results can be shared or bookmarked.

@@ -56,6 +56,13 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
     return () => ((gone = true), window.clearTimeout(timer));
   }, [asking]);
 
+  // The time alone when it is today, which it nearly always is.
+  const end = order.holdUntil ? new Date(order.holdUntil) : undefined;
+  const held =
+    end && end.getTime() > Date.now()
+      ? new Intl.DateTimeFormat(intl, { timeStyle: 'short', ...(end.toDateString() === new Date().toDateString() ? {} : { dateStyle: 'medium' }) }).format(end)
+      : undefined;
+
   const frame = 'flex animate-rise-in flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 p-4 sm:p-5';
   const payment = order.payment;
   const method = payment && paymentMethod(payment.method);
@@ -131,7 +138,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
         <h2 id="payment-title" class="font-display text-headline-s">
           {t('payment.title')}
         </h2>
-        <p class="text-body-m text-on-surface-variant">{t('payment.lead')}</p>
+        <p class="text-body-m text-on-surface-variant">{held ? t('payment.held', { time: held }) : t('payment.lead')}</p>
       </div>
       {last?.state === 'failed' && <Notice tone="error">{t(`payment.reason.${last.reason ?? 'other'}`, { wallet: names })}</Notice>}
       {returned && last?.state === 'open' && !asking && !error && <Notice>{t('payment.left')}</Notice>}

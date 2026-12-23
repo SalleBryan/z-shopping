@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -37,11 +38,14 @@ class Table:
         if item["status"] != ExpressionAttributeValues[":unpaid"]:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
         changes = {ExpressionAttributeNames[n]: ExpressionAttributeValues[v] for n, v in re.findall(r"(#\w+) = (:\w+)", UpdateExpression)}
-        self.items[Key["userId"], Key["orderId"]] = item | changes
+        dropped = [ExpressionAttributeNames[n] for n in re.findall(r"#\w+", UpdateExpression.partition(" REMOVE ")[2])]
+        self.items[Key["userId"], Key["orderId"]] = {k: v for k, v in item.items() if k not in dropped} | changes
 
 
 class Fake:
     """A provider whose payments the test decides."""
+
+    page_minutes = 15
 
     def __init__(self, name):
         self.name, self.states, self.returned_to = name, {}, []
@@ -152,7 +156,8 @@ def test_a_page_is_used_again_while_it_lasts(world):
     first = pay()[1]["url"]
     assert pay()[1]["url"] == first
     attempt = saved(world)["payment"]["attempts"][0]
-    attempt["at"] = (datetime.now(UTC) - timedelta(minutes=16)).isoformat()
+    # Not given again when it is about to close.
+    attempt["until"] = (datetime.now(UTC) + timedelta(minutes=1)).isoformat()
     assert pay()[1]["url"] != first
 
 
@@ -281,7 +286,10 @@ def test_pawapay_refusal_is_an_error():
 def test_stripe_opens_its_page_in_its_own_units(amount, currency, units):
     wire = Wire({"id": "cs_test_1", "url": "https://checkout.stripe.com/c/pay/cs_test_1"})
     assert Stripe("sandbox", lambda: "sk_test_x", wire).start(ORDER, {"amount": amount, "currency": currency}, "https://shop.example/r").id == "cs_test_1"
-    assert f"unit_amount%5D={units}&" in wire.sent[0].data.decode()
+    sent = wire.sent[0].data.decode()
+    assert f"unit_amount%5D={units}&" in sent
+    # Closes before the order gives its pieces back, and no sooner than Stripe allows.
+    assert 30 * 60 < int(re.search(r"expires_at=(\d+)", sent)[1]) - time.time() <= 31 * 60
 
 
 @pytest.mark.parametrize(("status", "paid", "state"), [("complete", "paid", "paid"), ("open", "unpaid", "open"), ("expired", "unpaid", "failed"), ("complete", "unpaid", "processing")])
