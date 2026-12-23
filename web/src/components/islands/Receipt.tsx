@@ -16,6 +16,8 @@ import { addressText } from './address-form';
 import { orderNumber } from './orders-ui';
 
 const LABEL = 'text-[7.5pt] leading-[11pt] tracking-[0.16em] text-on-surface-variant uppercase';
+/** Seller, customer and order; the totals further down keep to the last one. */
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] gap-x-[6mm]';
 const NUMBER = 'pl-[5mm] text-right whitespace-nowrap lining-nums tabular-nums';
 
 export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I18n; facts: Record<string, ReorderFacts>; emblem: string }) {
@@ -64,16 +66,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
         <h1 class="font-display text-[25pt] leading-none">{title}</h1>
       </header>
 
-      <dl class="grid grid-cols-4 gap-x-[6mm] gap-y-[3mm] py-[6mm]">
-        {details.map(([label, value]) => (
-          <div key={label}>
-            <dt class={LABEL}>{label}</dt>
-            <dd class="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div class="grid grid-cols-2 gap-[6mm] pb-[8mm]">
+      <div class={`${COLUMNS} py-[8mm] wrap-anywhere`}>
         <section>
           <h2 class={LABEL}>{t('receipt.seller')}</h2>
           <p class="font-medium">{seller?.name ?? shop.name}</p>
@@ -95,15 +88,26 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
             ))}
           </section>
         )}
+        <section class="col-start-3">
+          <h2 class={LABEL}>{t('order.label')}</h2>
+          <dl>
+            {details.map(([label, value]) => (
+              <div key={label} class="flex justify-between gap-[4mm]">
+                <dt class="whitespace-nowrap">{label}</dt>
+                <dd class="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
 
       <table class="w-full border-collapse">
         <thead>
           <tr class={`border-y border-outline-variant ${LABEL}`}>
             <th scope="col" class="py-[2mm] text-left font-normal">{t('receipt.item')}</th>
-            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.quantity')}</th>
-            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.unit')}</th>
-            <th scope="col" class={`py-[2mm] font-normal ${NUMBER}`}>{t('receipt.amount')}</th>
+            <th scope="col" class={`w-[24mm] py-[2mm] font-normal ${NUMBER}`}>{t('receipt.quantity')}</th>
+            <th scope="col" class={`w-[33mm] py-[2mm] font-normal ${NUMBER}`}>{t('receipt.unit')}</th>
+            <th scope="col" class={`w-[33mm] py-[2mm] font-normal ${NUMBER}`}>{t('receipt.amount')}</th>
           </tr>
         </thead>
         <tbody>
@@ -125,30 +129,32 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
         </tbody>
       </table>
 
-      <div class="ml-auto w-[84mm] max-w-full break-inside-avoid pt-[4mm]">
-        <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-y-[1.5mm]">
-          <dt>{t('order.subtotalItems', { count })}</dt>
-          <dd class={NUMBER}>{cents(itemsCents)}</dd>
-          {order.shippingCents !== undefined && (
-            <>
-              <dt>{delivery ? l(delivery.label) : t('checkout.shippingCost')}</dt>
-              <dd class={NUMBER}>{order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)}</dd>
-            </>
+      <div class={`${COLUMNS} break-inside-avoid pt-[4mm]`}>
+        <div class="col-start-3">
+          <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-y-[1.5mm]">
+            <dt>{t('order.subtotalItems', { count })}</dt>
+            <dd class={NUMBER}>{cents(itemsCents)}</dd>
+            {order.shippingCents !== undefined && (
+              <>
+                <dt>{delivery ? l(delivery.label) : t('checkout.shippingCost')}</dt>
+                <dd class={NUMBER}>{order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)}</dd>
+              </>
+            )}
+            <dt class="mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt]">{t('checkout.total')}</dt>
+            <dd class={`mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt] ${NUMBER}`}>{cents(order.totalCents)}</dd>
+            {state !== 'cancelled' && (
+              <>
+                <dt class="font-medium">{t(`receipt.state.${state}`)}</dt>
+                <dd class={`font-medium ${NUMBER}`}>{sum(receipt.sum)}</dd>
+              </>
+            )}
+          </dl>
+          {receipt.reference && (
+            <p class="pt-[2mm] text-[8pt] leading-[11pt] break-all text-on-surface-variant">
+              {t('receipt.reference')} <span class="inline-block">{receipt.reference}</span>
+            </p>
           )}
-          <dt class="mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt]">{t('checkout.total')}</dt>
-          <dd class={`mt-[1.5mm] border-t border-on-surface pt-[2.5mm] font-display text-[15pt] leading-[18pt] ${NUMBER}`}>{cents(order.totalCents)}</dd>
-          {state !== 'cancelled' && (
-            <>
-              <dt class="font-medium">{t(`receipt.state.${state}`)}</dt>
-              <dd class={`font-medium ${NUMBER}`}>{sum(receipt.sum)}</dd>
-            </>
-          )}
-        </dl>
-        {receipt.reference && (
-          <p class="pt-[2mm] text-[8pt] leading-[11pt] break-all text-on-surface-variant">
-            {t('receipt.reference')} <span class="inline-block">{receipt.reference}</span>
-          </p>
-        )}
+        </div>
       </div>
 
       {state !== 'paid' && <p class="break-inside-avoid pt-[8mm] font-medium">{t(`receipt.note.${state}`)}</p>}

@@ -8,6 +8,7 @@ import type { Order } from '@/lib/account';
 import { getBrandMap, getProducts } from '@/lib/catalog';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
+import { paymentMethod, waysToPay } from '@/lib/payments';
 import picks from '@shop/persona.json';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -46,6 +47,10 @@ export const GET: APIRoute = async () => {
     const delivery = deliveryOptions(picks.address, itemsCents / 100)[0]!;
     const shippingCents = delivery.cost * 100;
     const createdAt = ago(daysAgo * DAY);
+    const cents = itemsCents + shippingCents;
+    // Paid online or on delivery, as the steps say; not picked yet while it waits.
+    const online = steps.includes('PAID') || (steps.includes('CONFIRMED') ? false : undefined);
+    const way = waysToPay({ payer: picks.address.country, receiver: picks.address.country, area: delivery.area, cents }).find((w) => paymentMethod(w.method)?.online === online);
     return {
       orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
       status: steps.at(-1)!,
@@ -53,9 +58,10 @@ export const GET: APIRoute = async () => {
       items: lines,
       itemsCents,
       shippingCents,
-      totalCents: itemsCents + shippingCents,
+      totalCents: cents,
       currency: shop.currency,
       shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address: picks.address },
+      ...(way ? { payment: { ...way, ...(online ? { attempts: [{ ...way, id: `preview-${code}`, at: createdAt, url: '', state: 'paid' as const }] } : {}) } } : {}),
       history: steps.map((status, i) => ({ status, at: ago((daysAgo - i * 0.6) * DAY) })),
       ...rest,
     };
