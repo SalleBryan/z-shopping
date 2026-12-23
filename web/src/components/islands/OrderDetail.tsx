@@ -80,7 +80,7 @@ function ToolButton({ icon, label, doneLabel, onClick }: { icon: 'content-copy-o
 }
 
 function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts: Facts; stock: Record<string, Availability>; i18n: I18n; index: number }) {
-  const { t, l, href, cents, price, size } = i18n;
+  const { t, l, href, cents, price, sizeLabel } = i18n;
   const r = reorderable(item, facts, stock);
   const f = r.facts;
   const [added, flash] = useDone();
@@ -101,7 +101,7 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
               {l(item.name)}
             </a>
             <span class="text-body-m text-on-surface-variant">
-              {[f?.colors[item.color] ? l(f.colors[item.color]) : '', t('cart.size', { size: size(item.size) }), t('order.qty', { count: item.quantity })].filter(Boolean).join(' · ')}
+              {[f?.colors[item.color] ? l(f.colors[item.color]) : '', sizeLabel(item.size), t('order.qty', { count: item.quantity })].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>
