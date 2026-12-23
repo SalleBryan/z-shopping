@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_AUTH_DOMAIN?: string;
   readonly PUBLIC_AUTH_PROVIDERS?: string;
   readonly PUBLIC_PAYMENT_PROVIDERS?: string;
+  readonly PUBLIC_MESSAGE_CHANNELS?: string;
 }
 
 interface ImportMeta {

@@ -3,7 +3,7 @@
 // and every step with its time.
 import { useEffect, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend, type Order, type OrderLine } from '@/lib/account';
-import { deliveryEstimate } from '@/lib/delivery';
+import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { variantStock, type Availability } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
@@ -16,6 +16,7 @@ import { addressText } from './address-form';
 import { HandoverCode } from './HandoverCode';
 import { PaymentPanel } from './PaymentPanel';
 import { SvgIcon } from './SvgIcon';
+import { UpdatesCard } from './Updates';
 import { useStock } from './use-stock';
 import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
@@ -159,7 +160,7 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
   );
 }
 
-export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; facts: Facts; localCode: string }) {
+export default function OrderDetail({ locale, statusIcons, paymentIcons, channelIcons, facts, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; channelIcons: Record<string, string>; facts: Facts; localCode: string }) {
   const i18n = createI18n(locale);
   const { t, l, href, cents, charged, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
@@ -221,6 +222,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, a?.country);
+  const late = isLate(estimate);
   const dayMonth = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
   const lines = order.items.map((item) => ({ item, r: reorderable(item, facts, stock) }));
   const ready = lines.filter((x) => x.r.ok);
@@ -229,8 +231,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
   let when: { title: string; text: string; tip?: string } | undefined;
   if (estimate?.kind === 'window')
     when = {
-      title: t('order.expected'),
-      text: dayMonth.formatRange(estimate.from, estimate.to),
+      title: t(late ? 'order.late' : 'order.expected'),
+      text: late ? t('order.lateDue', { date: dayMonth.format(estimate.to) }) : dayMonth.formatRange(estimate.from, estimate.to),
       tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: order.shipping!.days![0], to: order.shipping!.days![1], date: date(estimate.since.toISOString()) }),
     };
   else if (estimate?.kind === 'afterPayment') when = { title: t('order.expected'), text: t('order.afterPayment', { from: estimate.from, to: estimate.to }) };
@@ -286,7 +288,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
               <StatusBadge order={order} i18n={i18n} icons={statusIcons} />
               <span class="text-label-m tracking-[0.16em] text-on-night/70 uppercase">{t('common.items', { count })}</span>
             </div>
-            {status && <p class="max-w-prose text-body-l text-on-night/85">{statusNote(order, i18n)}</p>}
+            {status && <p class="max-w-prose text-body-l text-on-night/85">{late ? t('order.lateNote') : statusNote(order, i18n)}</p>}
           </div>
 
           {api && order.status === 'SHIPPED' && order.handover?.code && <HandoverCode order={order} api={api} i18n={i18n} onOrder={setOrder} />}
@@ -310,7 +312,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
               {when && (
                 <div class="flex items-center gap-3" data-tooltip={when.tip}>
                   <span class="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-(--chart-1)">
-                    <SvgIcon name="event-outline-rounded" class="size-5" />
+                    <SvgIcon name={late ? 'schedule-outline-rounded' : 'event-outline-rounded'} class="size-5" />
                   </span>
                   <span class="flex flex-col">
                     <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{when.title}</span>
@@ -400,6 +402,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, facts, 
             <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
             {charged(0) && order.payment?.currency !== i18n.currency && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
           </section>
+
+          {api && a && <UpdatesCard order={order} api={api} i18n={i18n} icons={channelIcons} onOrder={setOrder} />}
 
           {/* Delivery */}
           {a && (

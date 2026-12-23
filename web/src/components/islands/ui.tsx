@@ -1,5 +1,6 @@
 // Small Material 3 building blocks shared by the account, checkout and order islands.
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { backendMode } from '@/lib/backend';
 import type { I18n } from '@/lib/i18n';
 import { SvgIcon } from './SvgIcon';
@@ -71,6 +72,48 @@ export function ChoiceCard({ name, value, checked, onPick, icon, title, detail, 
         </span>
       </span>
     </label>
+  );
+}
+
+/** Segmented control whose pill slides to the chosen option. */
+export function Segments<T extends string>({ value, options, onChange, label, tone = 'surface' }: { value: T; options: { id: T; label: string; count?: number }[]; onChange: (f: T) => void; label: string; tone?: 'surface' | 'night' }) {
+  const refs = useRef<Partial<Record<T, HTMLButtonElement | null>>>({});
+  const [pill, setPill] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const el = refs.current[value];
+    if (!el) return;
+    const place = () => setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    place();
+    // Text changes width when a phone is folded or turned, or its font arrives.
+    const watch = new ResizeObserver(place);
+    watch.observe(el.parentElement!);
+    return () => watch.disconnect();
+  }, [value, options.map((o) => `${o.label}${o.count}`).join()]);
+  const night = tone === 'night';
+  return (
+    <div role="radiogroup" aria-label={label} class={`scroll-row relative flex w-fit max-w-full shrink-0 overflow-x-auto rounded-full p-1 ${night ? 'border border-white/12 bg-black/25' : 'bg-surface-container'}`}>
+      <span
+        aria-hidden="true"
+        class={`absolute top-1 bottom-1 rounded-full transition-[left,width] duration-(--duration-spatial) ease-(--ease-spatial-fast) ${night ? 'bg-on-night' : 'bg-inverse-surface'}`}
+        style={{ left: `${pill.left}px`, width: `${pill.width}px` }}
+      />
+      {options.map((o) => (
+        <button
+          key={o.id}
+          ref={(el) => void (refs.current[o.id] = el)}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          onClick={() => (onChange(o.id), haptic(6))}
+          class={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-label-l font-medium whitespace-nowrap transition-colors duration-(--duration-effects) ${
+            o.id === value ? (night ? 'text-night' : 'text-inverse-on-surface') : night ? 'text-on-night/70 hover:text-on-night' : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          {o.label}
+          {o.count !== undefined && <span class="text-label-m tabular-nums opacity-70">{o.count}</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 

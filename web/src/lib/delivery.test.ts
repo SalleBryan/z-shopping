@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addWorkingDays, deliveryEstimate, weekendOf } from '@/lib/delivery';
+import { addWorkingDays, deliveryEstimate, isLate, weekendOf } from '@/lib/delivery';
+import { cases } from '@/lib/delivery.cases.json';
 
 const statuses = [
   { id: 'PENDING_PAYMENT', step: 0 },
@@ -25,6 +26,23 @@ describe('delivery estimate', () => {
     expect(weekendOf('not a country')).toEqual([6, 0]);
     // Thursday 3 Dec 2026 plus one working day in Egypt is Sunday.
     expect(ymd(addWorkingDays(day('2026-12-03'), 1, weekendOf('EG')))).toBe('2026-12-06');
+  });
+
+  it.each(cases)('promises $last for $days working days from $since in $country', ({ since, days, country, last }) => {
+    expect(ymd(addWorkingDays(day(since), days, weekendOf(country)))).toBe(last);
+  });
+
+  it('is late from noon the day after the last one promised, until it arrives', () => {
+    const at = day('2026-12-01').toISOString();
+    const order = { status: 'SHIPPED', createdAt: at, history: [{ status: 'PAID', at }] };
+    const estimate = deliveryEstimate(order, statuses, [3, 5]);
+    expect(isLate(estimate, new Date('2026-12-08T20:00:00'))).toBe(false);
+    expect(isLate(estimate, new Date('2026-12-09T11:59:00'))).toBe(false);
+    expect(isLate(estimate, new Date('2026-12-09T12:00:00'))).toBe(true);
+    const later = new Date('2027-01-31T12:00:00');
+    expect(isLate(deliveryEstimate({ ...order, status: 'DELIVERED' }, statuses, [3, 5]), later)).toBe(false);
+    expect(isLate(deliveryEstimate({ ...order, status: 'CANCELLED' }, statuses, [3, 5]), later)).toBe(false);
+    expect(isLate(deliveryEstimate({ ...order, status: 'PENDING_PAYMENT' }, statuses, [3, 5]), later)).toBe(false);
   });
 
   it('counts the window from when payment was confirmed', () => {

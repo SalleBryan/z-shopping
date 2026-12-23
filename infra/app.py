@@ -2,7 +2,7 @@ import os
 
 import aws_cdk as cdk
 
-from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Payments, SocialSignIn
+from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, SocialSignIn
 
 app = cdk.App()
 
@@ -38,6 +38,12 @@ social = (
 #   cdk deploy -c pawapay=sandbox -c stripe=sandbox
 payments = Payments(pawapay=ctx("pawapay"), stripe=ctx("stripe"))
 
+# Messages to customers (optional, from the Pro plan): the sender name of text
+# messages, and Meta's id of the shop's WhatsApp number, with its token in
+# Secrets Manager (<shop>/whatsapp-token):
+#   cdk deploy -c sms=ZSHOPPING -c whatsapp=<phone number id>
+messages = Messages(sms=ctx("sms"), whatsapp=ctx("whatsapp"))
+
 BackendStack(
     app,
     # z-shopping is ZShoppingBackend.
@@ -46,6 +52,7 @@ BackendStack(
     site_origins=[o.strip() for o in origins.split(",") if o.strip()],
     social=social,
     payments=payments,
+    messages=messages,
     env=cdk.Environment(
         account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
         region=os.environ.get("CDK_DEFAULT_REGION"),

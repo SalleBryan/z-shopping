@@ -23,6 +23,7 @@ from delivery import delivery_rules, quote
 from holds import new_hold, rules as hold_rules
 from payment_rules import choose, shop_methods
 from stock import OutOfStock, take
+from updates import check_updates
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
@@ -162,6 +163,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             # An order can be saved before a way to pay is picked; one paid on
             # delivery is confirmed at once, any other waits for its payment.
             payment = choose_payment(body["payment"], priced) if body.get("payment") is not None else None
+            updates = check_updates(body["updates"], priced["shipping"]["address"]["country"]) if body.get("updates") is not None else None
             steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
             now = datetime.now(UTC)
             order = {
@@ -173,6 +175,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 "history": [{"status": s, "at": now.isoformat()} for s in steps],
                 **priced,
                 **({"payment": payment} if payment else {}),
+                **({"updates": updates} if updates else {}),
                 **(new_hold(now) if steps[-1] == "PENDING_PAYMENT" else {}),
             }
             save = {"TableName": os.environ["ORDERS_TABLE"], "ConditionExpression": "attribute_not_exists(orderId)"}

@@ -4,7 +4,7 @@ import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
-from z_shopping.backend_stack import BackendStack, Payments, SocialSignIn
+from z_shopping.backend_stack import BackendStack, Messages, Payments, SocialSignIn, has_feature
 
 
 @pytest.fixture(scope="module")
@@ -244,3 +244,47 @@ def test_accounts_keep_a_country_for_their_currency(template):
             "StringAttributeConstraints": {"MinLength": "2", "MaxLength": "2"},
         })])},
     )
+
+
+@pytest.fixture(scope="module")
+def messages_template():
+    app = cdk.App()
+    return Template.from_stack(BackendStack(
+        app, "Talks", site_origins=["https://shop.example.com"], messages=Messages(sms="ZSHOPPING", whatsapp="106540352242922"),
+    ))
+
+
+def test_messages_are_off_unless_configured(template):
+    template.resource_properties_count_is("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /orders/{orderId}/updates"}, 0)
+    template.resource_count_is("AWS::Lambda::EventSourceMapping", 0)
+
+
+def test_messages_follow_the_orders_and_change_none(messages_template):
+    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 4)
+    messages_template.has_resource_properties("AWS::Lambda::EventSourceMapping", {
+        "FilterCriteria": {"Filters": [{"Pattern": json.dumps({"dynamodb": {"NewImage": {"status": {"S": [{"exists": True}]}}}}, separators=(",", ":"))}]},
+    })
+    messages_template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"TimeToLiveSpecification": {"AttributeName": "expires", "Enabled": True}})
+    messages_template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /orders/{orderId}/updates", "AuthorizationType": "JWT"})
+    messages_template.has_resource_properties("AWS::Events::Rule", {"ScheduleExpression": "rate(15 minutes)"})
+    messages_template.has_output("MessageChannels", {"Value": "whatsapp,sms"})
+    writers = _writers(messages_template)
+    assert writers["messages.handler", "Messages"] == {"dynamodb:PutItem", "dynamodb:UpdateItem"}
+    assert writers["updates.handler", "Orders"] == {"dynamodb:UpdateItem"}
+    assert ("messages.handler", "Orders") not in writers
+    policies = json.dumps(messages_template.find_resources("AWS::IAM::Policy"))
+    assert "z-shopping/whatsapp-token" in policies
+    assert '"Effect": "Deny", "Resource": "arn:aws:sns:*:*:*"' in policies
+
+
+def test_a_plan_without_messages_cannot_turn_them_on():
+    assert has_feature("z-shopping", "autoMessages") and not has_feature("maison-sanaga", "autoMessages")
+    with pytest.raises(ValueError, match="plan"):
+        Messages(sms="SANAGA").channels("maison-sanaga")
+    assert Messages().channels("maison-sanaga") == {}
+
+
+@pytest.mark.parametrize("given", [{"sms": "Z-SHOP"}, {"sms": "12345"}, {"sms": "AB"}, {"sms": "TWELVELETTER"}, {"whatsapp": "+33612345678"}])
+def test_misspelt_senders_are_refused(given):
+    with pytest.raises(ValueError, match="must be"):
+        Messages(**given).channels("z-shopping")

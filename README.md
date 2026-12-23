@@ -36,7 +36,7 @@ Run everything from the repo root with pnpm:
 | `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
 | `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm address:data` | Refresh the address and phone rules of every country |
-| `pnpm market:data` | Refresh the exchange rates and the country of every time zone |
+| `pnpm market:data` | Refresh the exchange rates and every country's time zones, hours and days off |
 | `pnpm check` | Type-check the site |
 | `pnpm build` | Build the static site into `web/dist` |
 | `pnpm preview` | Serve the built site, with the production CSP |
@@ -45,6 +45,8 @@ Run everything from the repo root with pnpm:
 | `pnpm infra:deploy -- -c siteOrigins=https://<your-amplify-domain>` | Deploy the backend |
 | `pnpm seed -- --table <ProductsTableName> --stock-table <StockTableName>` | Load the catalogue and opening stock into DynamoDB (`--shop <shop>` for another one) |
 | `pnpm dispatch -- --table <OrdersTableName> --order <number>` | Send an order out with a courier (see "Handover code") |
+| `pnpm message -- --table <OrdersTableName> --order <number>` | Write a customer the message their order calls for (see "Order messages") |
+| `pnpm message:templates` | Print the WhatsApp templates to have approved |
 | `pnpm stock -- ...` | Change how many are left of one colour and size (see "Stock") |
 
 ## Shops
@@ -164,8 +166,8 @@ On the dev server, a test page stands in for both providers.
 
 `web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
 that has each feature; code asks `hasFeature()` (`web/src/lib/plan.ts`).
-Loyalty tiers are the first feature gated this way. A feature with an API
-must be refused there too, since hiding it on the site is not a lock.
+Loyalty tiers and automatic order messages are gated this way. A feature with
+an API must be refused there too, since hiding it on the site is not a lock.
 
 ## Languages
 
@@ -191,6 +193,7 @@ finds them through four settings, set as Amplify environment variables (or in
 | `PUBLIC_AUTH_DOMAIN` | `AuthDomain` (social sign-in only) |
 | `PUBLIC_AUTH_PROVIDERS` | `AuthProviders` (social sign-in only) |
 | `PUBLIC_PAYMENT_PROVIDERS` | `PaymentProviders` (once a payment provider is on) |
+| `PUBLIC_MESSAGE_CHANNELS` | `MessageChannels` (once messages are on) |
 
 Social sign-in (Google, Facebook and Instagram) is optional. Store each
 app secret in Secrets Manager (`<shop>/google-client-secret`,
@@ -267,6 +270,40 @@ tried before the link locks (`tries`) and how long the link works (`days`).
 With `pnpm dev`, open `/__dev/send` to send out an order placed in that browser
 and try both sides.
 
+## Order messages
+
+Customers are told when their order is confirmed, leaves, runs late, arrives or
+is cancelled. `web/src/data/messages.json` holds the texts, which name no one
+and never contain the handover code.
+
+An order is late from noon, where it is going, on the day after the last
+working day promised. Its page then says so, on every plan.
+
+**By hand, on every plan.** `pnpm message -- --table <OrdersTableName> --order
+A1B2C3D4` prints the text the order calls for, in the customer's language, and
+a link that opens WhatsApp with it (`--event late` for the late one).
+
+**By themselves, from the Pro plan.** At checkout, or later on the order's page,
+a customer can choose WhatsApp or SMS and a number; nobody gets a message
+without choosing. Each change of an order then sends its message once
+(`infra/functions/messages.py`), and one that fails is tried three times, about
+15 minutes apart. Both channels are off until you switch them on:
+
+1. **SMS** goes through Amazon SNS. Deploy with `-c sms=<sender name>`, 3 to 11
+   letters and digits. A new AWS account only reaches numbers you have verified
+   until you ask AWS to lift that, and some countries want the sender name
+   registered first.
+2. **WhatsApp** goes through Meta's Cloud API. Open a WhatsApp Business account,
+   store its permanent token as `<shop>/whatsapp-token` in Secrets Manager, have
+   the templates that `pnpm message:templates` prints approved, then deploy with
+   `-c whatsapp=<phone number id>`. Changing a text means having it approved
+   again.
+3. Build the site with `PUBLIC_MESSAGE_CHANNELS`, such as `whatsapp,sms`.
+
+Both companies charge for each message; texts are kept to two SMS parts.
+With `pnpm dev`, open `/__dev/messages` to read what would have been sent and to
+make an order late.
+
 ## Deploying
 
 1. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
@@ -297,10 +334,14 @@ and try both sides.
   company's own page. An order becomes paid on that company's answer to our
   server, for the exact amount and currency asked; never on what a
   notification or a page address says. Only that function, the one that cancels
-  unpaid orders and the handover function can change an order.
+  unpaid orders and the handover function can change an order's status.
 - **Couriers:** a courier's link is a secret of its own, of which only a hash is
   kept. It shows one parcel and never the code, and shows no
   address once the parcel is delivered.
+
+- **Messages:** a customer's number stays on their order; the record of what was
+  sent does not repeat it, and is deleted after 90 days. The function that sends
+  messages can read orders but not change them.
 
 ## Content
 

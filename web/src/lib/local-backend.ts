@@ -7,7 +7,9 @@ import { AccountError, type Account, type AccountBackend, type Order, type SignI
 import { isComplete } from '@/lib/address';
 import { DEFAULT_LOCALE } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
+import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { deliveryOptions } from '@/lib/delivery-areas';
+import { orderStatuses } from '@/lib/site-data';
 import { variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
@@ -18,6 +20,9 @@ export const LOCAL_CODE = '123456';
 const KEY = 'shop:local-backend';
 /** What the test payment page (src/dev/pay.astro) decided, by payment id. */
 export const LOCAL_PAYMENTS = 'shop:local-payments';
+
+/** Messages sent, for the dev server's page (src/dev/messages.astro). */
+const MESSAGES = 'shop:local-messages';
 
 interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
@@ -92,6 +97,37 @@ function advance(order: Order, status: string) {
   order.status = status;
   delete order.holdUntil;
   order.history = [...(order.history ?? []), { status, at: new Date().toISOString() }];
+  tell(order, status);
+}
+
+export interface LocalMessage {
+  orderId: string;
+  /** The new status, or "late". */
+  about: string;
+  at: string;
+  channel: string;
+  phone: string;
+  locale?: string;
+}
+const sent = (): LocalMessage[] => JSON.parse(localStorage.getItem(MESSAGES) ?? '[]');
+/** Follows infra/functions/messages.py: each once, and only to those who asked. */
+function tell({ orderId, updates, locale }: Order, about: string) {
+  if (!updates || sent().some((m) => m.orderId === orderId && m.about === about)) return;
+  localStorage.setItem(MESSAGES, JSON.stringify([...sent(), { orderId, about, at: new Date().toISOString(), ...updates, locale }]));
+}
+export function localMessages(): LocalMessage[] {
+  for (const order of localOrders()) if (isLate(deliveryEstimate(order, orderStatuses, order.shipping?.days, order.shipping?.address.country))) tell(order, 'late');
+  return sent();
+}
+/** Moves an order back in time, past the last day promised. */
+export function localMakeLate(orderId: string) {
+  const s = load();
+  const order = Object.values(s.orders).flat().find((o) => o.orderId === orderId);
+  if (!order) return;
+  const back = (at: string) => new Date(Date.parse(at) - (order.shipping?.days?.[1] ?? 0) * 2 * 86_400_000 - 4 * 86_400_000).toISOString();
+  order.createdAt = back(order.createdAt);
+  order.history = order.history?.map((h) => ({ ...h, at: back(h.at) }));
+  save(s);
 }
 function choose(order: Order, choice: PaymentChoice) {
   const { address, area } = order.shipping!;
@@ -287,6 +323,8 @@ const impl: AccountBackend = {
       currency: shop.currency,
       shipping: { ...order.shipping, area: delivery.area, days: delivery.days },
       history: [{ status: 'PENDING_PAYMENT', at: now }],
+      locale: order.locale,
+      ...(order.updates ? { updates: order.updates } : {}),
     };
     if (order.payment) {
       placed.payment = choose(placed, order.payment);
@@ -326,6 +364,16 @@ const impl: AccountBackend = {
     }
     save(s);
     return { order, ...(url ? { url } : {}) };
+  },
+  async setUpdates(orderId, updates) {
+    await wait();
+    const s = load();
+    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    if (!order) throw new AccountError('order.error.not-found');
+    if (updates) order.updates = updates;
+    else delete order.updates;
+    save(s);
+    return order;
   },
   async checkPayment(orderId) {
     await wait();

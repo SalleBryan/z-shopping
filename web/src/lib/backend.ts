@@ -16,6 +16,8 @@ export const backend = {
   authProviders: list(env.PUBLIC_AUTH_PROVIDERS),
   /** Payment companies the order API can use (the stack's PaymentProviders output), such as pawapay,stripe. */
   paymentProviders: list(env.PUBLIC_PAYMENT_PROVIDERS),
+  /** Where the order API can write to customers (the stack's MessageChannels output), such as whatsapp,sms. */
+  messageChannels: list(env.PUBLIC_MESSAGE_CHANNELS),
 };
 
 export type BackendMode = 'aws' | 'local' | 'off';

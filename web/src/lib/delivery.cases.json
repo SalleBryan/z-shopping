@@ -1,0 +1,11 @@
+{
+  "_comment": "The last promised day, tested on the site (delivery.test.ts) and in the API (infra/tests/test_messages.py).",
+  "cases": [
+    { "since": "2026-12-01", "days": 5, "country": "FR", "last": "2026-12-08" },
+    { "since": "2026-12-04", "days": 1, "country": "CM", "last": "2026-12-07" },
+    { "since": "2026-12-03", "days": 1, "country": "EG", "last": "2026-12-06" },
+    { "since": "2026-12-05", "days": 1, "country": "IN", "last": "2026-12-07" },
+    { "since": "2026-12-05", "days": 1, "country": "US", "last": "2026-12-07" },
+    { "since": "2026-12-23", "days": 9, "country": "CM", "last": "2027-01-05" }
+  ]
+}

@@ -1,0 +1,66 @@
+---
+// Dev server only: the messages the orders in this browser would have sent
+// (infra/functions/messages.py sends them on AWS). An order can be made late
+// here, since that is otherwise days away.
+import messages from '@/data/messages.json';
+import { shop } from '@/lib/shop';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Messages sent</title>
+    <style is:global>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; padding: 1.5rem 1rem; background: light-dark(#eef1f5, #14171c); }
+      main { display: grid; gap: 0.75rem; max-width: 32rem; margin: auto; }
+      h1, h2, p { margin: 0; }
+      ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+      li { display: grid; gap: 0.5rem; padding: 1rem; border-radius: 1rem; background: light-dark(#fff, #1f242c); overflow-wrap: anywhere; }
+      li small { opacity: 0.7; }
+      button { justify-self: start; min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 999px; background: #1d4ed8; color: #fff; font: inherit; cursor: pointer; }
+    </style>
+  </head>
+  <body data-shop={JSON.stringify({ name: shop.name, locale: shop.locales[0]!.id })} data-messages={JSON.stringify(messages)}>
+    <main>
+      <h1>Messages sent</h1>
+      <p>This stands in for the customer's phone. Only orders with updates turned on send anything.</p>
+      <ul id="sent"></ul>
+      <h2>Make an order late</h2>
+      <ul id="orders"></ul>
+    </main>
+    <script>
+      import { localMakeLate, localMessages, localOrders } from '@/lib/local-backend';
+      const { name, locale: first } = JSON.parse(document.body.dataset.shop!);
+      const { events, stop, channels } = JSON.parse(document.body.dataset.messages!) as typeof import('@/data/messages.json');
+      const number = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
+      const row = (list: string, ...lines: string[]) => {
+        const li = document.createElement('li');
+        for (const [i, line] of lines.entries()) li.append(Object.assign(document.createElement(i ? 'span' : 'small'), { textContent: line }));
+        document.querySelector(list)!.append(li);
+        return li;
+      };
+      const show = () => {
+        document.querySelectorAll('ul').forEach((ul) => ul.replaceChildren());
+        for (const m of localMessages().reverse()) {
+          const event = Object.entries(events).find(([id, e]) => (m.about === 'late' ? id === 'late' : id !== 'late' && e.when.includes(m.about)));
+          if (!event) continue;
+          const lang = (m.locale ?? first) as 'en' | 'fr';
+          const link = `${location.origin}/${lang}/account/order/?id=${encodeURIComponent(m.orderId)}`;
+          const text = `${event[1].text[lang]} ${stop[lang]}`.replace('{shop}', name).replace('{order}', number(m.orderId)).replace('{link}', link);
+          row('#sent', `${channels.find((c) => c.id === m.channel)?.label.en} to ${m.phone}, ${new Date(m.at).toLocaleString()}`, text);
+        }
+        if (!document.querySelector('#sent li')) row('#sent', 'Nothing yet.');
+        for (const order of localOrders().reverse().filter((o) => ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(o.status))) {
+          const button = Object.assign(document.createElement('button'), { textContent: 'Make it late' });
+          button.addEventListener('click', () => (localMakeLate(order.orderId), show()));
+          row('#orders', `${number(order.orderId)} (${order.status})`).append(button);
+        }
+      };
+      show();
+    </script>
+  </body>
+</html>

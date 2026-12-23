@@ -1,8 +1,12 @@
 // When an order should arrive. The window is the working days promised when it
 // was placed (from the shop's shipping.json), counted from the moment payment was
 // confirmed (the first step after "awaiting payment" in order-statuses.json).
-// The weekend is that of the country it goes to. Nothing is promised for a
+// The weekend is that of the country it goes to (src/data/weekends.json). The
+// API tells customers about a late order by the same rule
+// (infra/functions/message_rules.py). Nothing is promised for a
 // cancelled order, and a delivered one shows when it arrived.
+import { lateHour } from '@/data/messages.json';
+import { countries as weekends } from '@/data/weekends.json';
 import type { Order } from '@/lib/account';
 
 export interface StatusStep {
@@ -16,18 +20,8 @@ export type DeliveryEstimate =
   | { kind: 'delivered'; at?: Date }
   | null;
 
-type WeekInfo = { weekend: number[] };
-/** Days off in a country, 0 being Sunday; Saturday and Sunday where the browser cannot tell. */
-export function weekendOf(country?: string): number[] {
-  try {
-    const locale = new Intl.Locale(`und-${country}`) as Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
-    const info = locale.getWeekInfo?.() ?? locale.weekInfo;
-    if (info?.weekend.length) return info.weekend.map((d) => d % 7);
-  } catch {
-    // An unknown country has the usual weekend.
-  }
-  return [6, 0];
-}
+/** Days off in a country, 0 being Sunday. */
+export const weekendOf = (country = ''): number[] => (weekends as Record<string, number[]>)[country] ?? [6, 0];
 
 /** The date `days` working days after `start`, skipping weekends. */
 export function addWorkingDays(start: Date, days: number, weekend = [6, 0]): Date {
@@ -58,3 +52,7 @@ export function deliveryEstimate(order: Pick<Order, 'status' | 'createdAt' | 'hi
   const weekend = weekendOf(country);
   return { kind: 'window', from: addWorkingDays(since, days[0], weekend), to: addWorkingDays(since, days[1], weekend), since };
 }
+
+/** Whether an order still under way has missed the last day promised, from `lateHour` the day after. */
+export const isLate = (estimate: DeliveryEstimate, now = new Date()): boolean =>
+  estimate?.kind === 'window' && now >= new Date(estimate.to.getFullYear(), estimate.to.getMonth(), estimate.to.getDate() + 1, lateHour);

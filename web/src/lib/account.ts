@@ -7,6 +7,7 @@ import { backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
+import type { Updates } from '@/lib/messages';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
 import { setSession } from '@/stores/session';
 
@@ -53,12 +54,17 @@ export interface Order {
   tracking?: { carrier: string; number: string; url?: string };
   /** Brought by the shop's courier: the code to tell them, then when it was handed over. `link` says nothing by itself. */
   handover?: { link: string; code?: string; at?: string };
+  /** Where they asked to be told about it; missing when they did not. */
+  updates?: Updates;
+  /** The language it was placed in. */
+  locale?: string;
 }
 
 export interface NewOrder {
   items: { productId: string; size: string; color: string; quantity: number }[];
   shipping: { method: string; address: Address };
   payment?: PaymentChoice;
+  updates?: Updates;
   locale: string;
 }
 
@@ -94,6 +100,8 @@ export interface AccountBackend {
   startPayment(orderId: string, choice?: PaymentChoice): Promise<{ order: Order; url?: string }>;
   /** The order, after asking the provider about any payment still undecided. */
   checkPayment(orderId: string): Promise<Order>;
+  /** Ask for messages about an order, or null to stop them. */
+  setUpdates(orderId: string, updates: Updates | null): Promise<Order>;
 }
 
 /** Failure with a message key from src/i18n, so the UI can show it in any language. */

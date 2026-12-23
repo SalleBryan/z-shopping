@@ -6,6 +6,7 @@ Every shop gets its own stack, so its data, accounts and faults stay its own.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -20,8 +21,10 @@ from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_lambda_event_sources as event_sources
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_secretsmanager as secretsmanager
 from constructs import Construct
@@ -85,6 +88,37 @@ class Payments:
         return modes
 
 
+@dataclass(frozen=True)
+class Messages:
+    """How this shop writes to customers by itself, from cdk context (see app.py).
+
+    sms: the sender's name shown on the phone. whatsapp: Meta's id for the
+    shop's WhatsApp number, whose token is stored by hand in Secrets Manager as
+    <shop>/whatsapp-token.
+    """
+
+    sms: str | None = None
+    whatsapp: str | None = None
+
+    def channels(self, shop: str) -> dict[str, str]:
+        on = {k: str(v) for k, v in (("whatsapp", self.whatsapp), ("sms", self.sms)) if v}
+        if on and not has_feature(shop, "autoMessages"):
+            raise ValueError(f"{shop}'s plan does not include automatic messages")
+        # Letters and digits only: some countries refuse a dash.
+        if "sms" in on and not re.fullmatch(r"(?=.*[A-Za-z])[A-Za-z0-9]{3,11}", on["sms"]):
+            raise ValueError("sms must be a sender name of 3 to 11 letters and digits, with a letter")
+        if "whatsapp" in on and not re.fullmatch(r"[0-9]{5,20}", on["whatsapp"]):
+            raise ValueError("whatsapp must be the phone number id from Meta, digits only")
+        return on
+
+
+def has_feature(shop: str, feature: str) -> bool:
+    """Whether a shop's plan has a feature (the same rule as web/src/lib/plan.ts)."""
+    settings, rules = shop_data(shop, "shop.json"), json.loads((SHARED_DATA / "plans.json").read_text(encoding="utf-8"))
+    plans = rules["plans"]
+    return feature in settings.get("extras", []) or plans.index(settings["plan"]) >= plans.index(rules["features"][feature])
+
+
 def site_locales(shop: str) -> list[str]:
     return [l["id"] for l in shop_data(shop, "shop.json")["locales"]]
 
@@ -111,10 +145,11 @@ class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
         shop: str = DEFAULT_SHOP, social: SocialSignIn | None = None,
-        payments: Payments | None = None, **kwargs,
+        payments: Payments | None = None, messages: Messages | None = None, **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
+        channels = (messages or Messages()).channels(shop)
 
         # Data. Encrypted at rest by default; point-in-time recovery for mistakes.
         products = dynamodb.TableV2(
@@ -135,6 +170,8 @@ class BackendStack(Stack):
                 point_in_time_recovery_enabled=True
             ),
             deletion_protection=True,
+            # Every change goes to the function that writes to customers, when there is one.
+            dynamo_stream=dynamodb.StreamViewType.NEW_AND_OLD_IMAGES if channels else None,
             removal_policy=RemovalPolicy.RETAIN,
             # Only orders that hold their pieces for a limited time are in it (functions/holds.py).
             global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
@@ -204,12 +241,14 @@ class BackendStack(Stack):
         stock_fn = python_function("StockFunction", "stock.handler", {"STOCK_TABLE": stock.table_name})
         modes = (payments or Payments()).modes()
         providers_on = json.dumps(modes, separators=(",", ":"))
+        channels_on = json.dumps(channels, separators=(",", ":"))
         orders_fn = python_function("OrdersFunction", "orders.handler", {
             "PRODUCTS_TABLE": products.table_name,
             "ORDERS_TABLE": orders.table_name,
             "STOCK_TABLE": stock.table_name,
             # Orders only have a time limit when they can be paid.
             "PAYMENT_PROVIDERS": providers_on,
+            "MESSAGE_CHANNELS": channels_on,
         })
         # The site's own data files, so both apply the same rules. Each lands in
         # /opt under its name; the rest of its folder is only for the site.
@@ -253,11 +292,58 @@ class BackendStack(Stack):
                 self, "ReleaseHolds", schedule=events.Schedule.rate(Duration.minutes(5)),
                 targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
             )
+        if channels:
+            message_rules = rules_layer("MessageRules", SHARED_DATA, ["messages.json", "weekends.json", "utc-offsets.json"], "What messages say, and the days off and hours of each country")
+            # Whether, and where, a customer wants messages about an order.
+            updates_fn = python_function("UpdatesFunction", "updates.handler", {"ORDERS_TABLE": orders.table_name, "MESSAGE_CHANNELS": channels_on})
+            # orders.py, which it shares code with, reads the other rules.
+            updates_fn.add_layers(address_rules, money_rules, shop_rules)
+            orders.grant(updates_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
+            # One row per order and message, gone 90 days after it was due.
+            outbox = dynamodb.TableV2(
+                self, "Messages",
+                partition_key=dynamodb.Attribute(name="orderId", type=dynamodb.AttributeType.STRING),
+                sort_key=dynamodb.Attribute(name="event", type=dynamodb.AttributeType.STRING),
+                billing=dynamodb.Billing.on_demand(),
+                point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                    point_in_time_recovery_enabled=True
+                ),
+                time_to_live_attribute="expires",
+                removal_policy=RemovalPolicy.RETAIN,
+                # Only what is still to be sent is in it (functions/messages.py).
+                global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="queue",
+                    partition_key=dynamodb.Attribute(name="queue", type=dynamodb.AttributeType.STRING),
+                    sort_key=dynamodb.Attribute(name="dueAt", type=dynamodb.AttributeType.STRING),
+                )],
+            )
+            messages_fn = python_function("MessagesFunction", "messages.handler", {
+                "ORDERS_TABLE": orders.table_name, "MESSAGES_TABLE": outbox.table_name,
+                "SHOP": shop, "MESSAGE_CHANNELS": channels_on,
+            }, seconds=60)
+            messages_fn.add_layers(address_rules, shop_rules, message_rules)
+            orders.grant(messages_fn, "dynamodb:GetItem")
+            outbox.grant(messages_fn, "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query")
+            messages_fn.add_event_source(event_sources.DynamoEventSource(
+                orders, starting_position=lambda_.StartingPosition.LATEST, batch_size=5,
+                bisect_batch_on_error=True, retry_attempts=5,
+                filters=[lambda_.FilterCriteria.filter({"dynamodb": {"NewImage": {"status": {"S": lambda_.FilterRule.exists()}}}})],
+            ))
+            events.Rule(
+                self, "SendMessages", schedule=events.Schedule.rate(Duration.minutes(15)),
+                targets=[targets.LambdaFunction(messages_fn, retry_attempts=0)],
+            )
+            if "whatsapp" in channels:
+                secretsmanager.Secret.from_secret_name_v2(self, "WhatsAppToken", f"{shop}/whatsapp-token").grant_read(messages_fn)
+            if "sms" in channels:
+                # A phone number has no ARN: allow publishing, then refuse every topic.
+                messages_fn.add_to_role_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=["*"]))
+                messages_fn.add_to_role_policy(iam.PolicyStatement(effect=iam.Effect.DENY, actions=["sns:Publish"], resources=["arn:aws:sns:*:*:*"]))
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
         orders.grant(handover_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
-        # With the two above, the only functions that may change an order.
+        # With the ones above, the only functions that may change an order.
         orders.grant(payments_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem")
         products.grant_read_data(products_fn)
         products.grant_read_data(orders_fn)
@@ -385,6 +471,13 @@ class BackendStack(Stack):
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
             CfnOutput(self, "PaymentProviders", value=",".join(modes))
+
+        if channels:
+            api.add_routes(
+                path="/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST],
+                integration=integrations.HttpLambdaIntegration("UpdatesIntegration", updates_fn), authorizer=signed_in,
+            )
+            CfnOutput(self, "MessageChannels", value=",".join(channels))
 
         # Open, since couriers have no account: the secret in the link is the key (functions/handover.py).
         api.add_routes(
