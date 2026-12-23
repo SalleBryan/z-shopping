@@ -1,6 +1,7 @@
 // Order summaries and the status timeline, driven by src/data/order-statuses.json.
 import type { Order } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
+import { returnStep, standing } from '@/lib/returns';
 import { orderSteps, statusById } from '@/lib/site-data';
 import { SvgIcon } from './SvgIcon';
 
@@ -28,6 +29,8 @@ export function StatusBadge({ order, i18n, icons }: { order: Order; i18n: I18n; 
 export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I18n; icons: StatusIcons; thumbs: Record<string, string> }) {
   const { t, l, href, cents, date } = i18n;
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
+  // The latest return that is still under way.
+  const back = returnStep(standing(order).findLast((r) => returnStep(r.status)?.next.length)?.status ?? '');
   return (
     <a
       href={href(`/account/order/?id=${encodeURIComponent(order.orderId)}`)}
@@ -46,6 +49,12 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
         <span class="truncate text-body-m text-on-surface-variant">
           {date(order.createdAt)} · {t('common.items', { count })} · {order.items.map((item) => l(item.name)).join(', ')}
         </span>
+        {back && (
+          <span class="flex items-center gap-1.5 text-label-l">
+            <SvgIcon name="replay-rounded" class="size-4 shrink-0" />
+            {t('return.badge', { step: l(back.label) })}
+          </span>
+        )}
       </span>
       {/* On phones the status and total take their own line under the summary. */}
       <span class="flex items-center gap-4 max-sm:w-full max-sm:justify-between">

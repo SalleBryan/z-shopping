@@ -13,6 +13,7 @@
 import type { Order } from '@/lib/account';
 import insightRules from '@/data/insights.json';
 import { hasFeature } from '@/lib/plan';
+import { kept as keptOf, refundedCents } from '@/lib/returns';
 import { shop, type LoyaltyTier } from '@/lib/shop';
 import { statusById } from '@/lib/site-data';
 
@@ -42,7 +43,7 @@ const counts = (o: Order) => (statusById(o.status)?.step ?? 0) >= 0;
 
 export function shopperInsights(orders: Order[], pieces: Record<string, PieceFacts>, now = Date.now(), rules: Rules = insightRules, loyalty: LoyaltyTier[] = hasFeature('loyalty') ? (shop.loyaltyTiers ?? []) : []): Insights {
   const kept = orders.filter(counts);
-  const spentCents = kept.reduce((n, o) => n + o.totalCents, 0);
+  const spentCents = kept.reduce((n, o) => n + o.totalCents - refundedCents(o), 0);
   const tiers = [...loyalty].sort((a, b) => a.minSpend - b.minSpend);
   const tier = [...tiers].reverse().find((t) => spentCents >= t.minSpend * 100) ?? tiers[0];
   const above = tier && tiers.find((t) => t.minSpend > tier.minSpend);
@@ -56,7 +57,7 @@ export function shopperInsights(orders: Order[], pieces: Record<string, PieceFac
   const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
   for (const o of kept) {
     const w = weight(o);
-    for (const line of o.items) {
+    for (const line of keptOf(o)) {
       const facts = pieces[line.productId];
       if (!facts) continue;
       const value = line.unitPriceCents * line.quantity * w;

@@ -8,6 +8,7 @@ import { accountBackend, AccountError, type Account, type AccountBackend, type O
 import { cleanAddress, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
+import { kept, refundedCents } from '@/lib/returns';
 import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { $cartCount } from '@/stores/cart';
 import { $favoriteCount } from '@/stores/favorites';
@@ -244,12 +245,12 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   for (const o of list) counts[group(o)] += 1;
   const shown = list.filter((o) => filter === 'all' || group(o) === filter);
   const counted = filter === 'cancelled' ? shown : shown.filter((o) => group(o) !== 'cancelled');
-  const spent = counted.reduce((n, o) => n + o.totalCents, 0);
+  const spent = counted.reduce((n, o) => n + o.totalCents - refundedCents(o), 0);
   const pieceCount = shown.reduce((n, o) => n + o.items.reduce((m, it) => m + it.quantity, 0), 0);
   const average = counted.length ? Math.round(spent / counted.length) : 0;
   const byCategory = new Map<string, number>();
   for (const o of counted)
-    for (const it of o.items) {
+    for (const it of kept(o)) {
       const cat = pieces[it.productId]?.category ?? 'other';
       byCategory.set(cat, (byCategory.get(cat) ?? 0) + it.unitPriceCents * it.quantity);
     }

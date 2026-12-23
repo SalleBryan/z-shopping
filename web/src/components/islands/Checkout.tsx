@@ -20,7 +20,7 @@ import { SvgIcon } from './SvgIcon';
 import { readUpdates, UpdatesFields, type UpdatesDraft } from './Updates';
 import { useStock } from './use-stock';
 import { PaymentOptions } from './PaymentOptions';
-import { Button, ChoiceCard, LocalPreviewNotice, Notice, Spinner } from './ui';
+import { Button, ChoiceCard, LocalPreviewNotice, Notice, Spinner, StepBack, StepNext, Steps } from './ui';
 
 interface Props {
   locale: string;
@@ -218,18 +218,6 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
 
   const kept = cleanAddress(address);
   const deliverTo = [kept.name, ...addressText(kept, i18n), ...(kept.phone ? [kept.phone] : [])];
-  const back = (to: Step) => (
-    <button type="button" data-ripple onClick={() => go(to)} class="state-layer press-morph inline-flex h-12 items-center gap-1.5 rounded-full pr-5 pl-3 text-label-l font-medium text-on-surface-variant">
-      <SvgIcon name="arrow-back-rounded" class="size-5" />
-      {t('common.back')}
-    </button>
-  );
-  const next = (label: string) => (
-    <button type="submit" data-ripple class="state-layer press-morph group inline-flex h-14 items-center gap-2 rounded-full bg-inverse-surface px-7 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase">
-      {label}
-      <SvgIcon name="arrow-forward-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
-    </button>
-  );
 
   return (
     <form onSubmit={place} class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8" noValidate>
@@ -243,22 +231,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
 
       <div id="checkout-steps" class="flex min-w-0 scroll-mt-24 flex-col gap-5 max-lg:order-2">
         {/* Where you are: completed steps can be reopened */}
-        <ol class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2" aria-label={t('checkout.steps')}>
-          {STEPS.map((s, i) => {
-            const state = i < at ? 'done' : i === at ? 'now' : 'next';
-            return (
-              <li key={s} aria-current={state === 'now' ? 'step' : undefined}>
-                <button type="button" disabled={state === 'next'} onClick={() => go(s)} class="group flex w-full flex-col gap-2 text-left disabled:cursor-default">
-                  <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{state !== 'next' && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
-                  <span class={`flex items-center gap-1.5 text-label-m tracking-[0.14em] uppercase ${state === 'next' ? 'text-on-surface-variant/60' : 'text-on-surface'}`}>
-                    {state === 'done' && <SvgIcon name="check-rounded" class="size-4 shrink-0" />}
-                    <span class="truncate group-enabled:group-hover:underline">{t(`checkout.step.${s}`)}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        <Steps steps={STEPS.map((id) => ({ id, label: t(`checkout.step.${id}`) }))} at={step} label={t('checkout.steps')} onGo={go} />
 
         <LocalPreviewNotice i18n={i18n} code={localCode} />
 
@@ -311,7 +284,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                 </div>
               )}
               {error && <Notice tone="error">{error}</Notice>}
-              <div class="flex justify-end pt-1">{next(t('checkout.toMethod'))}</div>
+              <div class="flex justify-end pt-1"><StepNext label={t('checkout.toMethod')} /></div>
             </>
           )}
 
@@ -347,8 +320,8 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                 </UpdatesFields>
               )}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                {back('address')}
-                {next(t('checkout.toReview'))}
+                <StepBack label={t('common.back')} onClick={() => go('address')} />
+                <StepNext label={t('checkout.toReview')} />
               </div>
             </>
           )}
@@ -396,7 +369,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               {error && <Notice tone="error">{error}</Notice>}
               {blocked && !error && <Notice tone="error">{t('checkout.error.blocked')}</Notice>}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                {back('method')}
+                <StepBack label={t('common.back')} onClick={() => go('method')} />
                 <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
                   {online ? t('payment.pay', { amount: exact! }) : `${t('checkout.place')} · ${totalText}`}
                 </Button>

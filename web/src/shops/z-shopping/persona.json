@@ -37,6 +37,116 @@
       ]
     },
     {
+      "code": "f6a1b2c3d4e5",
+      "daysAgo": 12,
+      "steps": [
+        "PENDING_PAYMENT",
+        "PAID",
+        "PACKED",
+        "SHIPPED",
+        "DELIVERED"
+      ],
+      "items": [
+        {
+          "id": "plaid-overshirt",
+          "size": "L",
+          "color": "black-white",
+          "quantity": 2
+        },
+        {
+          "id": "gucci-tassel-loafer",
+          "size": "42",
+          "color": "black",
+          "quantity": 1
+        }
+      ],
+      "returns": [
+        {
+          "outcome": "refund",
+          "items": [
+            {
+              "productId": "plaid-overshirt",
+              "size": "L",
+              "color": "black-white",
+              "quantity": 1,
+              "reason": "changed_mind"
+            }
+          ],
+          "steps": [
+            {
+              "status": "REQUESTED"
+            },
+            {
+              "status": "ACCEPTED",
+              "note": "Drop it at any Mondial Relay point with your order number inside."
+            },
+            {
+              "status": "RECEIVED"
+            },
+            {
+              "status": "REFUNDED"
+            }
+          ]
+        },
+        {
+          "outcome": "exchange",
+          "items": [
+            {
+              "productId": "gucci-tassel-loafer",
+              "size": "42",
+              "color": "black",
+              "quantity": 1,
+              "reason": "too_small",
+              "to": {
+                "color": "black",
+                "size": "43"
+              }
+            }
+          ],
+          "steps": [
+            {
+              "status": "REQUESTED"
+            },
+            {
+              "status": "ACCEPTED",
+              "note": "Drop it at any Mondial Relay point with your order number inside."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "a7b8c9d0e1f2",
+      "daysAgo": 6,
+      "steps": [
+        "PENDING_PAYMENT",
+        "PAID",
+        "PACKED",
+        "SHIPPED",
+        "DELIVERED"
+      ],
+      "items": [
+        {
+          "id": "tipped-johnny-collar-polo",
+          "size": "M",
+          "color": "black",
+          "quantity": 2
+        },
+        {
+          "id": "amiri-ma-1-low",
+          "size": "43",
+          "color": "white-black",
+          "quantity": 1
+        },
+        {
+          "id": "woven-rope-tote",
+          "size": "one-size",
+          "color": "cream",
+          "quantity": 1
+        }
+      ]
+    },
+    {
       "code": "b2c3d4e5f6a1",
       "daysAgo": 4,
       "steps": [

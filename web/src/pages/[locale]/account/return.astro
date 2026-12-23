@@ -1,0 +1,17 @@
+---
+// Asking for a return: one static page, for the order whose id comes from ?id=.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ReturnFlow from '@/components/islands/ReturnFlow';
+import { LOCAL_CODE } from '@/lib/local-backend';
+import { localeParams, useI18n } from '@/lib/page';
+import { getReorderFacts } from '@/lib/reorder';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const facts = await getReorderFacts();
+---
+
+<!-- One job on this page, so the slim header. -->
+<BaseLayout title={t('return.title')} noindex header="focus">
+  <ReturnFlow client:only="preact" locale={locale} facts={facts} localCode={LOCAL_CODE} />
+</BaseLayout>

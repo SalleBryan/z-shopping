@@ -6,10 +6,13 @@ import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
 import { areaProblems, deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
 import { paymentMethods, shopPayments } from '@/lib/payments';
+import { returnSteps, shopReturns } from '@/lib/returns';
 import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
 import subdivisions from '@/data/address/subdivisions.json';
 import messages from '@/data/messages.json';
+import returnRights from '@/data/return-rights.json';
+import returnRules from '@/data/return-steps.json';
 import { rates } from '@/data/rates.json';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
@@ -80,6 +83,37 @@ const siteDataSchemas = {
     lateHour: z.number().int().min(0).max(23),
     stop: localized,
     events: z.record(slug, z.strictObject({ when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), text: localized })),
+    // What the shop did to a return; the customer's own steps are not told to them.
+    returns: z.partialRecord(z.enum(returnSteps.map((s) => s.id)), localized),
+  }),
+  returns: z.strictObject({
+    _comment: z.string(),
+    days: z.number().int().positive(),
+    refundDays: z.number().int().positive(),
+    sendBack: z.enum(['customer', 'shop']),
+    outcomes: z.array(z.enum(['refund', 'exchange'])).min(1),
+  }),
+  returnSteps: z.strictObject({
+    _comment: z.string(),
+    noteLength: z.number().int().positive(),
+    reasons: z.array(z.strictObject({ id: z.string(), ours: z.boolean().optional(), resell: z.boolean().optional(), label: localized })).min(1),
+    steps: z.array(z.strictObject({ id: z.string(), step: z.number().int(), next: z.array(z.enum(returnSteps.map((s) => s.id))), icon: z.string(), label: localized, note: localized })).min(1),
+  }),
+  returnRights: z.strictObject({
+    _comment: z.string(),
+    rules: z.record(
+      slug,
+      z.strictObject({
+        days: z.number().int().positive(),
+        working: z.boolean().optional(),
+        refund: z.strictObject({ days: z.number().int().positive(), working: z.boolean().optional() }).optional(),
+        sendBack: z.enum(['customer', 'shop']),
+        delivery: z.boolean().optional(),
+        law: z.string().min(1),
+        source: z.url(),
+      }),
+    ),
+    countries: z.record(z.string().regex(/^[A-Z]{2}$/), z.enum(Object.keys(returnRights.rules))),
   }),
   statuses: z.array(z.object({ id: z.string(), step: z.number().int(), icon: z.string(), label: localized, note: localized })).min(1),
 };
@@ -119,6 +153,9 @@ function validate(): Promise<void> {
       ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],
+      ['returns.json', siteDataSchemas.returns, shopReturns],
+      ['return-steps.json', siteDataSchemas.returnSteps, returnRules],
+      ['return-rights.json', siteDataSchemas.returnRights, returnRights],
     ] as const) {
       const result = schema.safeParse(data);
       if (!result.success) problems.push(`${name}: ${result.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
@@ -177,6 +214,7 @@ function validate(): Promise<void> {
       ['payment-methods', paymentMethods],
       ['order-statuses', orderStatuses],
       ['messages', messages],
+      ['return-steps', returnRules],
     ];
     for (const [name, data] of sources)
       for (const [path, value] of localizedValues(data, name))

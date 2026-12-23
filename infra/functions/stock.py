@@ -7,7 +7,8 @@ A product or variant that is not there is not counted, and always available.
 An order takes its pieces in the same transaction that saves it, so the last
 pair can only be sold once, and the order keeps a list of what it took (`held`).
 That is given back when the order is cancelled for not being paid in time
-(holds.py), and only then.
+(holds.py). Returns (returns.py) take what an exchange sets aside in the same
+way, and put back what can be sold again.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import os
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 import boto3
@@ -37,11 +39,15 @@ class OutOfStock(Exception):
         self.levels = levels
 
 
+class Changed(Exception):
+    """What was to be saved with the pieces has moved on since it was read."""
+
+
 def read_levels(resource: Any, ids: list[str]) -> Levels:
     """What is left of the counted products among these, as it is right now."""
     name = os.environ["STOCK_TABLE"]
     levels: Levels = {}
-    request = {name: {"Keys": [{"id": i} for i in sorted(set(ids))], "ConsistentRead": True}}
+    request = {name: {"Keys": [{"id": i} for i in sorted(set(ids))], "ConsistentRead": True}} if ids else {}
     while request:
         page = resource.batch_get_item(RequestItems=request)
         for item in page["Responses"].get(name, []):
@@ -77,9 +83,14 @@ def _refused(exc: ClientError) -> bool:
     return exc.response["Error"]["Code"] in ("TransactionCanceledException", "TransactionConflictException")
 
 
-def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str, Any]:
-    """Save an order (with the `save` write) and take its pieces: both happen, or neither."""
-    wanted = _by_product(order["items"])
+def _lost(exc: ClientError) -> bool:
+    """Whether it is the first write, the one that is not about stock, whose condition failed."""
+    return (exc.response.get("CancellationReasons") or [{}])[0].get("Code") == "ConditionalCheckFailed"
+
+
+def reserve(resource: Any, lines: list[dict[str, Any]], write: Callable[[list[dict[str, Any]]], dict[str, Any]]) -> list[dict[str, Any]]:
+    """Take these pieces together with a write that keeps the list of them: both happen, or neither."""
+    wanted = _by_product(lines)
     for _ in range(TRIES):
         levels = read_levels(resource, list(wanted))
         counted = {p: {v: n for v, n in variants.items() if v in levels.get(p, {})} for p, variants in wanted.items()}
@@ -90,24 +101,30 @@ def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str
             {"productId": p, "color": v.split("|")[0], "size": v.split("|")[1], "quantity": n}
             for p, variants in counted.items() for v, n in variants.items()
         ]
-        order = order | {"held": held}
         try:
             resource.meta.client.transact_write_items(TransactItems=[
-                {"Put": save | {"Item": order}}, *(_change(p, variants, "-") for p, variants in counted.items()),
+                write(held), *(_change(p, variants, "-") for p, variants in counted.items()),
             ])
-            return order
+            return held
         except ClientError as exc:
             if not _refused(exc):
                 raise
+            if _lost(exc):
+                raise Changed from exc
             # Another order moved the same pieces in between: look again.
     raise OutOfStock(read_levels(resource, list(wanted)))
+
+
+def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str, Any]:
+    """Save an order (with the `save` write) and take its pieces: both happen, or neither."""
+    return order | {"held": reserve(resource, order["items"], lambda held: {"Put": save | {"Item": order | {"held": held}}})}
 
 
 def give_back(resource: Any, order: dict[str, Any], change: dict[str, Any]) -> bool:
     """Change an order (with the `change` write) and put its pieces back on sale, or do neither."""
     held = _by_product(order.get("held", []))
     for _ in range(TRIES):
-        levels = read_levels(resource, list(held)) if held else {}
+        levels = read_levels(resource, list(held))
         # What the shop has stopped counting since has nowhere to go back to.
         back = {p: {v: n for v, n in variants.items() if v in levels.get(p, {})} for p, variants in held.items()}
         try:
@@ -118,8 +135,7 @@ def give_back(resource: Any, order: dict[str, Any], change: dict[str, Any]) -> b
         except ClientError as exc:
             if not _refused(exc):
                 raise
-            reasons = exc.response.get("CancellationReasons") or [{}]
-            if reasons[0].get("Code") == "ConditionalCheckFailed":
+            if _lost(exc):
                 return False  # The order itself moved on: paid at the last moment, most likely.
     return False
 

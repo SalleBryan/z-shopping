@@ -102,6 +102,8 @@ def test_who_can_change_what(template):
         ("orders.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("payments.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
         ("handover.handler", "Orders"): {"dynamodb:UpdateItem"},
+        ("returns.handler", "Orders"): {"dynamodb:UpdateItem"},
+        ("returns.handler", "Stock"): {"dynamodb:UpdateItem"},
     }
 
 
@@ -121,9 +123,15 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 3)
+    template.resource_count_is("AWS::Lambda::LayerVersion", 4)
     for handler in ("orders.handler", "payments.handler"):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * 3})
+
+
+def test_returns_need_a_signed_in_customer(template):
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /orders/{orderId}/returns", "AuthorizationType": "JWT"})
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "returns.handler", "Layers": [Match.any_value()] * 4})
+    assert _access(template)["returns.handler", "Products"] == {"dynamodb:BatchGetItem"}
 
 
 def test_payment_providers_are_off_unless_configured(template):

@@ -138,12 +138,23 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (res.status === 400) throw new AccountError('checkout.error.rejected');
   if (res.status === 409) {
     const { code, availability } = (await res.json()) as { code?: string; availability?: Record<string, Availability> };
-    throw new AccountError(code === 'unpaid' ? 'checkout.error.unpaid' : 'checkout.error.stock', availability);
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed' };
+    throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');
   if (!res.ok) throw new AccountError('auth.error.generic');
   return (await res.json()) as T;
 }
+
+/** The order after a change to its returns; what the API refuses has its own words here. */
+const aboutReturn = (id: string, body: object) =>
+  api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/returns`, { method: 'POST', body: JSON.stringify(body) }).then(
+    (r) => r.order,
+    (e) => {
+      const words: Record<string, string> = { 'checkout.error.rejected': 'return.error.rejected', 'checkout.error.stock': 'return.error.stock' };
+      throw e instanceof AccountError && words[e.key] ? new AccountError(words[e.key]!, e.stock) : e;
+    },
+  );
 
 const impl: AccountBackend = {
   current,
@@ -187,6 +198,8 @@ const impl: AccountBackend = {
   startPayment: (id, payment) => api<{ order: Order; url?: string }>(`/orders/${encodeURIComponent(id)}/payment`, { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
   checkPayment: (id) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/payment`).then((r) => r.order),
   setUpdates: (id, updates) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/updates`, { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
+  askReturn: (id, wanted) => aboutReturn(id, wanted),
+  cancelReturn: (id, returnId) => aboutReturn(id, { cancel: returnId }),
 };
 
 export default impl;

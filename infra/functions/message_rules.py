@@ -70,6 +70,15 @@ def last_day(since: datetime, days: int, country: str) -> datetime:
     return day
 
 
+def compose_return(status: str, order: dict[str, Any]) -> str:
+    """What to tell a customer whose return took this step, to send by hand."""
+    return _file("messages.json")["returns"][status][locale_of(order)].format(**values(order))
+
+
+def local_clock(country: str) -> timezone:
+    return timezone(timedelta(hours=_file("utc-offsets.json")["countries"].get(country, 0)))
+
+
 def late_from(order: dict[str, Any]) -> datetime | None:
     """When an order still under way is late: the day after the last one promised, by the clock where it goes."""
     promised = (order.get("shipping") or {}).get("days")
@@ -77,6 +86,6 @@ def late_from(order: dict[str, Any]) -> datetime | None:
     if not promised or since is None:
         return None
     country = order["shipping"]["address"]["country"]
-    local = timezone(timedelta(hours=_file("utc-offsets.json")["countries"].get(country, 0)))
+    local = local_clock(country)
     last = last_day(datetime.fromisoformat(since).astimezone(local), int(promised[1]), country)
     return datetime.combine(last.date() + timedelta(days=1), time(_file("messages.json")["lateHour"]), local)

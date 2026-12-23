@@ -13,6 +13,7 @@ import common
 import message_channels
 import message_rules
 import messages
+import return_rules
 import updates
 from conftest import DATA
 from message_channels import NotSent, Sms, WhatsApp, placeholders
@@ -268,6 +269,15 @@ def test_every_message_is_short_and_plain_enough_for_any_phone(any_shop):
             # Two parts of 153 at most, since every part is paid for.
             assert len(text) <= 306, (name, locale["id"], len(text))
             assert "A1B2C3D4" in text and f"/{locale['id']}/account/order/?id={ORDER['orderId']}" in text
+
+
+def test_what_is_said_about_a_return_is_too(any_shop):
+    moved_by_the_shop = {name for name, step in return_rules.steps().items() if name not in ("REQUESTED", "CANCELLED")}
+    assert set(message_rules._file("messages.json")["returns"]) == moved_by_the_shop
+    for locale in common.shop_settings()["locales"]:
+        for name in moved_by_the_shop:
+            text = message_rules.compose_return(name, ORDER | {"locale": locale["id"]})
+            assert set(text) <= GSM and len(text) <= 306, (name, locale["id"], set(text) - GSM, len(text))
 
 
 def test_templates_are_ones_whatsapp_takes(any_shop):

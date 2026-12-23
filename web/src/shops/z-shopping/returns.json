@@ -1,0 +1,7 @@
+{
+  "_comment": "The shop's own terms for returns; the law of a country can only make them kinder (src/data/return-rights.json). days: how long a customer may ask for, from the day after it reached them. refundDays: how long the shop takes to give the money back once the pieces are back. sendBack: who pays for the way back when nothing was wrong, customer or shop. outcomes: what can be asked for. See \"Returns\" in the README.",
+  "days": 14,
+  "refundDays": 14,
+  "sendBack": "customer",
+  "outcomes": ["refund", "exchange"]
+}

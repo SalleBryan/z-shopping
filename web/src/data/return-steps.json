@@ -1,0 +1,22 @@
+{
+  "_comment": "Why something can come back, and the steps a return goes through. reasons: ours is true when the shop is at fault, which means it pays for the way back; resell is false for pieces that do not go back on sale. steps: next lists what can follow; step is how far along it is, below 0 when it ended without going through.",
+  "noteLength": 300,
+  "reasons": [
+    { "id": "too_small", "label": { "en": "Too small", "fr": "Trop petit" } },
+    { "id": "too_big", "label": { "en": "Too big", "fr": "Trop grand" } },
+    { "id": "changed_mind", "label": { "en": "I changed my mind", "fr": "J'ai changé d'avis" } },
+    { "id": "not_as_shown", "ours": true, "label": { "en": "Not what the page showed", "fr": "Différent de ce que montrait la page" } },
+    { "id": "damaged", "ours": true, "resell": false, "label": { "en": "Damaged or faulty", "fr": "Abîmé ou défectueux" } },
+    { "id": "wrong_piece", "ours": true, "label": { "en": "Not the one I ordered", "fr": "Ce n'est pas ce que j'ai commandé" } },
+    { "id": "too_late", "ours": true, "label": { "en": "It came too late", "fr": "Arrivé trop tard" } }
+  ],
+  "steps": [
+    { "id": "REQUESTED", "step": 0, "next": ["ACCEPTED", "RECEIVED", "REFUSED", "CANCELLED"], "icon": "schedule-outline-rounded", "label": { "en": "Asked for", "fr": "Demandé" }, "note": { "en": "The shop will tell you here how to send it back.", "fr": "La boutique vous dira ici comment renvoyer le colis." } },
+    { "id": "ACCEPTED", "step": 1, "next": ["RECEIVED", "REFUSED", "CANCELLED"], "icon": "package-2-outline-rounded", "label": { "en": "To send back", "fr": "À renvoyer" }, "note": { "en": "Here is how to send it back:", "fr": "Voici comment le renvoyer :" } },
+    { "id": "RECEIVED", "step": 2, "next": ["REFUNDED", "EXCHANGED", "REFUSED"], "icon": "storefront-outline-rounded", "label": { "en": "Back at the shop", "fr": "Reçu par la boutique" }, "note": { "en": "We have it and are checking it.", "fr": "Nous l'avons reçu et nous le vérifions." } },
+    { "id": "REFUNDED", "step": 3, "next": [], "icon": "payments-outline-rounded", "label": { "en": "Money given back", "fr": "Remboursé" }, "note": { "en": "We have given your money back. It can take a few days to show.", "fr": "Nous vous avons rendu votre argent. Il peut mettre quelques jours à apparaître." } },
+    { "id": "EXCHANGED", "step": 3, "next": [], "icon": "local-shipping-outline-rounded", "label": { "en": "Exchanged", "fr": "Échangé" }, "note": { "en": "The new one is on its way to you.", "fr": "Le nouvel article est en route." } },
+    { "id": "REFUSED", "step": -1, "next": [], "icon": "block-rounded", "label": { "en": "Not accepted", "fr": "Non accepté" }, "note": { "en": "The shop's reason:", "fr": "La raison donnée par la boutique :" } },
+    { "id": "CANCELLED", "step": -1, "next": [], "icon": "cancel-outline-rounded", "label": { "en": "Called off", "fr": "Annulé" }, "note": { "en": "You called this return off.", "fr": "Vous avez annulé ce retour." } }
+  ]
+}

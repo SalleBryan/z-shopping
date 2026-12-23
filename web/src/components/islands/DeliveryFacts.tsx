@@ -1,12 +1,14 @@
 // What a product page can say about delivery before there is an address: how
 // long it takes to the shopper's country, from what price, and from how much
-// it is free (src/lib/delivery-areas.ts). The page is built for the shop's own
+// it is free (src/lib/delivery-areas.ts). It also says how long there is to
+// return something. The page is built for the shop's own
 // country and changed to the shopper's as it opens.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { countryDelivery } from '@/lib/delivery-areas';
 import { createI18n } from '@/lib/i18n';
 import { pageCountry } from '@/lib/market';
+import { returnTerms, shopReturns } from '@/lib/returns';
 import { shop } from '@/lib/shop';
 import { SvgIcon } from './SvgIcon';
 
@@ -30,6 +32,10 @@ export default function DeliveryFacts({ locale, view }: Props) {
     return <>{before}{amount(value)}{after}</>;
   };
   const place = i18n.country(country);
+  const { within, sendBack } = returnTerms(country);
+  const returns = t(shopReturns.outcomes.length > 1 ? 'product.returns' : `product.returnsOnly.${shopReturns.outcomes[0]}`, {
+    period: t(`return.period.${within.working ? 'working' : 'days'}`, { count: within.days }),
+  });
 
   if (view === 'methods')
     return (
@@ -46,6 +52,9 @@ export default function DeliveryFacts({ locale, view }: Props) {
               </li>
             ))}
             <li>{t('product.deliveryAtCheckout')}</li>
+            <li class="border-t border-outline-variant/60 pt-3">
+              {returns} {t(`product.returnsCost.${sendBack}`)}
+            </li>
           </>
         ) : (
           <li>{t('delivery.none', { country: place })}</li>
@@ -65,6 +74,7 @@ export default function DeliveryFacts({ locale, view }: Props) {
     <ul class="contents">
       {facts ? row('local-shipping-outline-rounded', t('product.deliveryWindow', { country: place, from: facts.days[0], to: facts.days[1] })) : row('local-shipping-outline-rounded', t('delivery.none', { country: place }))}
       {facts?.freeOver !== undefined && row('redeem-rounded', withAmount('product.freeOver', facts.freeOver))}
+      {facts && row('replay-rounded', returns)}
     </ul>
   );
 }

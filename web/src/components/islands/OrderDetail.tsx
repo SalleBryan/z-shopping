@@ -17,10 +17,11 @@ import { addressText } from './address-form';
 import { HandoverCode } from './HandoverCode';
 import { PaymentPanel } from './PaymentPanel';
 import { Receipt } from './Receipt';
+import { ReturnsCard } from './ReturnsCard';
 import { SvgIcon } from './SvgIcon';
 import { UpdatesCard } from './Updates';
 import { useStock } from './use-stock';
-import { LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
+import { EmptyPage, EmptyPageLink, LocalPreviewNotice, PriceBar, Spinner, Notice } from './ui';
 
 type Facts = Record<string, ReorderFacts>;
 
@@ -144,25 +145,16 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
 function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
   const { t, href } = i18n;
   return (
-    <section class="mx-auto flex max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center">
-      <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
-        <SvgIcon name="search-off-rounded" class="size-8" />
-      </span>
-      <h1 class="font-display text-headline-m">{t('order.missing.title')}</h1>
-      <p class="text-body-l text-on-surface-variant">{message}</p>
-      <div class="flex flex-wrap justify-center gap-3 pt-2">
-        <a href={href('/account/')} data-ripple class="state-layer press-morph inline-flex h-12 items-center gap-2 bg-inverse-surface px-6 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase">
-          {t('order.back')}
-        </a>
-        <a href={href('/')} data-ripple class="state-layer press-morph inline-flex h-12 items-center gap-2 border border-outline-variant px-6 text-label-l font-medium tracking-[0.16em] uppercase">
-          {t('common.keepShopping')}
-        </a>
-      </div>
-    </section>
+    <EmptyPage icon="search-off-rounded" title={t('order.missing.title')} text={message}>
+      <EmptyPageLink main href={href('/account/')}>
+        {t('order.back')}
+      </EmptyPageLink>
+      <EmptyPageLink href={href('/')}>{t('common.keepShopping')}</EmptyPageLink>
+    </EmptyPage>
   );
 }
 
-export default function OrderDetail({ locale, statusIcons, paymentIcons, channelIcons, facts, emblem, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; channelIcons: Record<string, string>; facts: Facts; emblem: string; localCode: string }) {
+export default function OrderDetail({ locale, statusIcons, paymentIcons, channelIcons, returnIcons, facts, emblem, localCode }: { locale: string; statusIcons: StatusIcons; paymentIcons: Record<string, string>; channelIcons: Record<string, string>; returnIcons: StatusIcons; facts: Facts; emblem: string; localCode: string }) {
   const i18n = createI18n(locale);
   const { t, l, href, cents, charged, date, intl } = i18n;
   const [order, setOrder] = useState<Order | null>();
@@ -356,6 +348,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
 
           <div class="flex min-w-0 flex-col gap-4">
             {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
+
+            {api && <ReturnsCard order={order} api={api} i18n={i18n} icons={returnIcons} facts={facts} onOrder={setOrder} />}
 
             {/* The pieces */}
             <section aria-labelledby="items-title" class="flex flex-col gap-3">

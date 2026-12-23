@@ -15,6 +15,7 @@ import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, se
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
+import { QuantityStepper } from './ui';
 import { useStock } from './use-stock';
 
 /** Why a line cannot be ordered as it stands, if it cannot. */
@@ -164,24 +165,14 @@ export default function CartView({ locale, availability }: Props) {
                       </p>
                     )}
                     <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <div class="flex h-10 items-center rounded-full border border-outline-variant" role="group" aria-label={t('product.quantity')}>
-                        <button type="button" data-ripple class="state-layer press-morph grid size-10 place-items-center rounded-full disabled:opacity-40" aria-label={t('cart.decrease', { name })} disabled={line.quantity <= 1} onClick={() => (setQuantity(key, line.quantity - 1), haptic(6))}>
-                          <SvgIcon name="remove-rounded" class="size-5" />
-                        </button>
-                        <output key={line.quantity} class="w-6 animate-pop-in text-center text-label-l tabular-nums" aria-live="polite">
-                          {line.quantity}
-                        </output>
-                        <button
-                          type="button"
-                          data-ripple
-                          class="state-layer press-morph grid size-10 place-items-center rounded-full disabled:opacity-40"
-                          aria-label={t('cart.increase', { name })}
-                          disabled={gone || line.quantity >= Math.min(MAX_QUANTITY, stockLeft ?? MAX_QUANTITY)}
-                          onClick={() => (setQuantity(key, line.quantity + 1), haptic(6))}
-                        >
-                          <SvgIcon name="add-rounded" class="size-5" />
-                        </button>
-                      </div>
+                      <QuantityStepper
+                        value={line.quantity}
+                        max={gone ? line.quantity : Math.min(MAX_QUANTITY, stockLeft ?? MAX_QUANTITY)}
+                        onChange={(n) => setQuantity(key, n)}
+                        label={t('product.quantity')}
+                        less={t('cart.decrease', { name })}
+                        more={t('cart.increase', { name })}
+                      />
                       <div class="flex items-center gap-1">
                         <button type="button" data-ripple class="state-layer press-morph inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-label-l text-on-surface-variant hover:text-on-surface" aria-label={t('cart.saveForLater', { name })} data-tooltip={t('cart.saveForLaterTip')} onClick={() => takeOut(line, 'saved')}>
                           <SvgIcon name={saved.has(line.id) ? 'favorite-rounded' : 'favorite-outline-rounded'} class="size-5" />
