@@ -16,7 +16,7 @@ export async function callApi<T>(url: string, token: string | undefined, init: R
     const { code, availability, products } = (await res.json()) as { code?: string; availability?: Record<string, Availability>; products?: Record<string, Offer> };
     // The bag takes up the prices the order was refused for.
     noteOffers(products);
-    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', full: 'places.error.full' };
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full' };
     throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');

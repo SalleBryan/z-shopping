@@ -1,6 +1,7 @@
 """How an order can be paid: which ways, by country and delivery area, and what each one charges.
 
-The shop's ways to pay are its web/src/shops/<shop>/payments.json. Mobile
+The shop's ways to pay are its web/src/shops/<shop>/payments.json, with what it
+changed since (settings.py). Mobile
 money countries and the official currency parities are shared by every shop
 (web/src/data/wallets.json and markets.json). The stack ships all of them as
 layers, and the site applies the same rules (web/src/lib/payments.ts);
@@ -24,12 +25,13 @@ def _file(name: str, folder_env: str) -> dict[str, Any]:
     return json.loads((Path(os.environ.get(folder_env, "/opt")) / name).read_text(encoding="utf-8"))
 
 
-def shop_methods() -> list[dict[str, Any]]:
-    return _file("payments.json", "SHOP_RULES")["methods"]
-
-
 def wallets() -> dict[str, dict[str, Any]]:
     return _file("wallets.json", "SHARED_RULES")["countries"]
+
+
+def countries() -> list[str]:
+    """Every country there is, by its code."""
+    return list(_file("wallets.json", "SHARED_RULES")["currencies"])
 
 
 def _parities() -> dict[str, float]:
@@ -97,6 +99,17 @@ def ways_to_pay(methods: list[dict[str, Any]], *, payer: str, receiver: str, are
         else:
             ways.append(way | {"currency": currency, "amount": plain(cents)})
     return ways
+
+
+def choose_from(choice: Any, offers: list[list[dict[str, Any]]], **order: Any) -> dict[str, Any]:
+    """The same, from what the shop accepts now or else what it accepted until just before (settings.selling)."""
+    refused = None
+    for methods in offers:
+        try:
+            return choose(choice, methods, **order)
+        except BadRequest as exc:
+            refused = refused or exc
+    raise refused or BadRequest("Choose one of the ways to pay for that order.")
 
 
 def choose(choice: Any, methods: list[dict[str, Any]], *, receiver: str, area: str, cents: int, currency: str) -> dict[str, Any]:

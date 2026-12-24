@@ -3,11 +3,27 @@
 // (infra/functions/settings.py); settings.cases.json holds the examples both
 // are tested with. A change is a draft until it is published.
 import { same } from '@/lib/same';
+import methodsJson from '@/data/payment-methods.json';
 import settingsJson from '@/data/settings.json';
+import { areaProblems, fold, type DeliveryArea, type DeliveryMethod, type DeliveryTerms } from '@/lib/delivery-areas';
 import type { I18n, Localized } from '@/lib/i18n';
+import { COUNTRIES } from '@/lib/market';
+import type { ShopPayment } from '@/lib/payments';
 import type { ShopReturns } from '@/lib/returns';
 import { shop, type Business } from '@/lib/shop';
+// As the shop started, whatever it changed since.
+import paymentsFile from '@shop/payments.json?raw';
 
+interface Areas {
+  type: 'areas';
+  most: number;
+  /** The most cities, regions or postcodes of one. */
+  parts: number;
+  /** The longest name of one. */
+  max: number;
+  amount: number;
+  days: number;
+}
 interface Line {
   type: 'line';
   max: number;
@@ -23,6 +39,9 @@ type Spec =
   | { type: 'choice' | 'choices'; of: string[] }
   | { type: 'lines'; max: number; most: number; required?: boolean }
   | { type: 'rows'; most: number; required?: boolean; fields: Record<string, Spec> }
+  | Areas
+  | { type: 'methods'; most: number; max: number; icons: string[] }
+  | { type: 'payments'; most: number; areas: number; amount: number }
   | { type: 'group'; optional?: boolean; required?: boolean; fields: Record<string, Spec> };
 
 /** Every setting by its name; null where the shop has none. */
@@ -33,6 +52,9 @@ export type Values = Record<string, unknown> & {
   'returns.refundDays': number;
   'returns.sendBack': ShopReturns['sendBack'];
   'returns.outcomes': ShopReturns['outcomes'];
+  'shipping.areas': DeliveryArea[];
+  'shipping.methods': DeliveryMethod[];
+  'payments.methods': ShopPayment[];
 };
 export type Field = keyof typeof settingsJson.fields;
 
@@ -66,10 +88,18 @@ export type SettingsAction =
   /** Tries the update of the site again. */
   | { do: 'update' };
 
-export const { historySize, updateMinutes, sections } = settingsJson;
+export const { historySize, updateMinutes, pages, sections } = settingsJson;
+export type SettingsPageId = 'shop' | 'delivery';
 const specs = settingsJson.fields as unknown as Record<string, Spec>;
 export const FIELDS = Object.keys(specs) as Field[];
 export const businessFields = settingsJson.fields['shop.business'].fields;
+export const areaLimits = settingsJson.fields['shipping.areas'];
+export const methodLimits = settingsJson.fields['shipping.methods'];
+export const paymentLimits = settingsJson.fields['payments.methods'];
+/** What the shop delivers and is paid by: they name each other, so they are checked together. */
+export const SELLING = ['shipping.areas', 'shipping.methods', 'payments.methods'] as const satisfies Field[];
+/** The ways to pay the shop was set up with, and who takes the money for each; neither is the shop's to change. */
+export const connected = (JSON.parse(paymentsFile) as { methods: ShopPayment[] }).methods;
 
 const REFUSED = Symbol('refused');
 const refuse = (): never => {
@@ -98,6 +128,73 @@ function group(fields: Record<string, Spec>, value: unknown): Record<string, unk
   if (!Object.keys(kept).length) return null;
   return Object.entries(fields).some(([k, spec]) => 'required' in spec && spec.required && !(k in kept)) ? refuse() : kept;
 }
+
+type Row = Record<string, unknown>;
+const SLUG = /^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$/;
+const id = (value: unknown): string => (typeof value === 'string' && SLUG.test(value) ? value : refuse());
+const whole = (value: unknown, least: number, most: number): number => (Number.isInteger(value) && (value as number) >= least && (value as number) <= most ? (value as number) : refuse());
+const known = (value: unknown, required: string[], optional: string[] = []): Row => {
+  if (typeof value !== 'object' || !value || Array.isArray(value)) return refuse();
+  const keys = Object.keys(value);
+  return required.every((k) => keys.includes(k)) && keys.every((k) => required.includes(k) || optional.includes(k)) ? (value as Row) : refuse();
+};
+/** Things that each have an id of their own. */
+function several<T extends { id: string }>(most: number, value: unknown, one: (v: unknown) => T): T[] {
+  if (!Array.isArray(value) || !value.length || value.length > most) return refuse();
+  const each = value.map(one);
+  return new Set(each.map((x) => x.id)).size === each.length ? each : refuse();
+}
+/** Texts that are all different, as `same` compares them. */
+function texts(value: unknown, most: number, one: (v: unknown) => string, same = (s: string) => s): string[] {
+  if (!Array.isArray(value) || value.length > most) return refuse();
+  const kept = new Map<string, string>();
+  for (const text of value.map(one)) if (!kept.has(same(text))) kept.set(same(text), text);
+  return [...kept].filter(([key]) => key).map(([, text]) => text);
+}
+const countryCode = (value: unknown): string => (COUNTRIES.includes(value as string) ? (value as string) : refuse());
+/** The beginning of a postcode, as it is compared. */
+export const postcodeStart = (value: string) => value.replace(/[\s-]/g, '').toUpperCase();
+const postcode = (value: unknown): string => {
+  const text = typeof value === 'string' ? postcodeStart(value) : '';
+  return /^[A-Z0-9]{1,10}$/.test(text) ? text : refuse();
+};
+
+function terms(spec: Areas, value: unknown): DeliveryTerms {
+  const { price, freeOver, days } = known(value, ['price', 'days'], ['freeOver']);
+  if (!Array.isArray(days) || days.length !== 2) return refuse();
+  const soonest = whole(days[0], 0, spec.days);
+  return { price: whole(price, 0, spec.amount), ...(freeOver == null ? {} : { freeOver: whole(freeOver, 1, spec.amount) }), days: [soonest, whole(days[1], soonest, spec.days)] };
+}
+function area(spec: Areas, value: unknown): DeliveryArea {
+  const v = known(value, ['id', 'countries', 'methods'], ['except', 'regions', 'cities', 'postcodes']);
+  const methods = v.methods;
+  if (typeof methods !== 'object' || !methods || Array.isArray(methods)) return refuse();
+  const everywhere = v.countries === '*';
+  const countries = everywhere ? '*' : texts(v.countries, COUNTRIES.length, countryCode);
+  if (!countries.length) return refuse();
+  const parts = {
+    except: everywhere ? texts(v.except ?? [], COUNTRIES.length, countryCode) : [],
+    regions: texts(v.regions ?? [], spec.parts, (x) => line(spec, x)),
+    cities: texts(v.cities ?? [], spec.parts, (x) => line(spec, x), fold),
+    postcodes: texts(v.postcodes ?? [], spec.parts, postcode),
+  };
+  return {
+    id: id(v.id),
+    countries,
+    ...Object.fromEntries(Object.entries(parts).filter(([, all]) => all.length)),
+    methods: Object.fromEntries(Object.entries(methods).map(([m, t]) => [id(m), terms(spec, t)])),
+  };
+}
+function payment(spec: { areas: number; amount: number }, value: unknown): ShopPayment {
+  const v = known(value, ['id'], ['provider', 'areas', 'upTo']);
+  const way = methodsJson.methods.find((m) => m.id === v.id);
+  const provider = connected.find((m) => m.id === v.id)?.provider;
+  if (!way || (v.provider ?? undefined) !== provider || (way.online && !provider)) return refuse();
+  const areas = v.areas == null ? undefined : texts(v.areas, spec.areas, id);
+  if (areas && !areas.length) return refuse();
+  return { id: way.id, ...(provider ? { provider } : {}), ...(areas ? { areas } : {}), ...(v.upTo == null ? {} : { upTo: whole(v.upTo, 1, spec.amount) }) };
+}
+
 function clean(spec: Spec, value: unknown): unknown {
   switch (spec.type) {
     case 'words':
@@ -105,7 +202,7 @@ function clean(spec: Spec, value: unknown): unknown {
     case 'line':
       return spec.words && typeof value === 'object' ? words(spec, value) : line(spec, value);
     case 'number':
-      return Number.isInteger(value) && (value as number) >= spec.min && (value as number) <= spec.max ? value : refuse();
+      return whole(value, spec.min, spec.max);
     case 'choice':
       return spec.of.includes(value as string) ? value : refuse();
     case 'choices':
@@ -118,6 +215,15 @@ function clean(spec: Spec, value: unknown): unknown {
     }
     case 'group':
       return group(spec.fields, value) ?? (spec.optional ? null : refuse());
+    case 'areas':
+      return several(spec.most, value, (v) => area(spec, v));
+    case 'methods':
+      return several(spec.most, value, (v): DeliveryMethod => {
+        const m = known(v, ['id', 'icon', 'label']);
+        return { id: id(m.id), icon: spec.icons.includes(m.icon as string) ? (m.icon as string) : refuse(), label: words(spec, m.label) };
+      });
+    case 'payments':
+      return several(spec.most, value, (v) => payment(spec, v));
   }
 }
 
@@ -130,6 +236,11 @@ export function check<F extends Field>(field: F, value: unknown): Values[F] | un
     throw e;
   }
 }
+/** Whether the settings go together: no area that is never reached, no way to pay in one that is gone. */
+export const fits = (v: Values, regionCodes?: Record<string, string[]>): boolean =>
+  !areaProblems(v['shipping.areas'], v['shipping.methods'], regionCodes).length &&
+  v['payments.methods'].every((p) => (p.areas ?? []).every((a) => v['shipping.areas'].some((x) => x.id === a)));
+
 /** Whether one text of the business's details could be saved. */
 export const lineFits = (spec: { max: number; pattern?: string }, text: string) => {
   try {
@@ -143,6 +254,12 @@ export { same };
 /** What the shop would be with the draft published. */
 export const withDraft = (s: Settings): Values => ({ ...s.values, ...s.draft?.values }) as Values;
 export const changedFields = (s: Settings): Field[] => FIELDS.filter((f) => s.draft && f in s.draft.values);
+/** What to save to take one change back: with it, the changes that would not go without it. */
+export function undoing(s: Settings, field: Field): Partial<Values> {
+  const one = { [field]: s.values[field] } as Partial<Values>;
+  if (!(SELLING as readonly Field[]).includes(field) || fits({ ...withDraft(s), ...one } as Values)) return one;
+  return Object.fromEntries(SELLING.map((f) => [f, s.values[f]])) as Partial<Values>;
+}
 export const termsIn = (v: Values): ShopReturns => ({ days: v['returns.days'], refundDays: v['returns.refundDays'], sendBack: v['returns.sendBack'], outcomes: v['returns.outcomes'] });
 
 /**
@@ -160,6 +277,7 @@ export function standing(s: Settings, shown: number | undefined, now = Date.now(
 /** A setting's value in a few words, to say what changed. */
 export function inShort(field: Field, value: unknown, { t, l, intl }: Pick<I18n, 't' | 'l' | 'intl'>): string {
   if (value == null) return t('settings.nothing');
+  const list = (all: string[]) => new Intl.ListFormat(intl).format(all);
   switch (specs[field]!.type) {
     case 'words':
       return l(value as Localized);
@@ -167,8 +285,14 @@ export function inShort(field: Field, value: unknown, { t, l, intl }: Pick<I18n,
       return (value as Business).name;
     case 'number':
       return t('return.period.days', { count: value as number });
+    case 'areas':
+      return t('settings.count.areas', { count: (value as DeliveryArea[]).length });
+    case 'methods':
+      return list((value as DeliveryMethod[]).map((m) => l(m.label)));
+    case 'payments':
+      return list((value as ShopPayment[]).map((p) => l(methodsJson.methods.find((m) => m.id === p.id)!.label)));
     case 'choices':
-      return new Intl.ListFormat(intl).format((value as string[]).map((v) => t(`settings.${field}.${v}`)));
+      return list((value as string[]).map((v) => t(`settings.${field}.${v}`)));
     default:
       return t(`settings.${field}.${value as string}`);
   }

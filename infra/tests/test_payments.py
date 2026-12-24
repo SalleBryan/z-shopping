@@ -74,7 +74,7 @@ def world(monkeypatch):
     table.fakes = {"pawapay": Fake("pawapay"), "stripe": Fake("stripe")}
     monkeypatch.setattr(payments, "_table", lambda: table)
     monkeypatch.setattr(payments, "provider", lambda name: table.fakes[name])
-    monkeypatch.setattr(orders, "shop_methods", lambda: METHODS)
+    monkeypatch.setattr(payments, "selling", lambda _now: [{"payments": METHODS}])
     monkeypatch.setenv("SITE_ORIGINS", "https://shop.example,https://www.shop.example")
     monkeypatch.setenv("DEFAULT_LOCALE", "en")
     monkeypatch.setenv("PAYMENT_PROVIDERS", '{"pawapay":"sandbox","stripe":"sandbox"}')

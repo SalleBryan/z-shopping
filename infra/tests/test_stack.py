@@ -131,8 +131,8 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 8)
-    for handler, layers in (("orders.handler", 4), ("payments.handler", 3)):
+    template.resource_count_is("AWS::Lambda::LayerVersion", 9)
+    for handler, layers in (("orders.handler", 4), ("payments.handler", 4), ("settings.handler", 4)):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * layers})
 
 

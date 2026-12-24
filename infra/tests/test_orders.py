@@ -13,6 +13,8 @@ CATALOGUE = {
              "sizes": ["one-size"], "colors": [{"id": "cream", "label": {"en": "Cream"}, "hex": "#eeeeee"}]},
 }
 RULES = {
+    "methods": [{"id": "standard", "label": {"en": "Standard"}}, {"id": "express", "label": {"en": "Express"}}],
+    "payments": [],
     "areas": [{"id": "near", "countries": ["FR", "BE"], "methods": {
         "standard": {"price": 6, "freeOver": 150, "days": [3, 5]},
         "express": {"price": 15, "days": [1, 2]},
@@ -34,11 +36,11 @@ def body(items=None, method="express", address=None, **extra):
 
 
 def build(payload):
-    return orders.build_order(payload, lookup, RULES)
+    return orders.build_order(payload, lookup, [RULES])
 
 
 def test_prices_come_from_the_catalogue_not_the_request():
-    order = build(body([line(unitPriceCents=1, price=1)], shippingCents=0, totalCents=1))
+    order = build(body([line(unitPriceCents=1, price=1)], totalCents=1))
     assert order["items"][0]["unitPriceCents"] == 5500
     assert order["itemsCents"] == 11000
     assert order["shippingCents"] == 1500
@@ -58,7 +60,7 @@ def test_delivery_is_free_over_the_methods_threshold():
 
 def test_address_and_method_are_kept_and_trimmed():
     order = build(body(address=ADDRESS | {"line1": "  12 rue de la Paix  ", "phone": ""}, locale="fr"))
-    assert order["shipping"] == {"method": "express", "area": "near", "days": [1, 2], "address": ADDRESS}
+    assert order["shipping"] == {"method": "express", "area": "near", "days": [1, 2], "address": ADDRESS, "label": {"en": "Express"}}
     assert order["locale"] == "fr"
 
 
@@ -142,7 +144,7 @@ def orders_table(monkeypatch):
     monkeypatch.setenv("PRODUCTS_TABLE", "products")
     monkeypatch.setattr(orders, "_resource", lambda: FakeResource(table))
     monkeypatch.setattr(orders, "_lookup_products", lookup)
-    monkeypatch.setattr(orders, "delivery_rules", lambda: RULES)
+    monkeypatch.setattr(orders, "selling", lambda _now: [RULES])
     monkeypatch.setattr(orders, "return_terms", lambda _now: TERMS)
 
     # Taking stock has its own tests, against a simulated database (test_stock.py).
@@ -218,7 +220,7 @@ def test_malformed_order_ids_are_404(orders_table, order_id):
 
 @pytest.fixture
 def ways(monkeypatch):
-    monkeypatch.setattr(orders, "shop_methods", lambda: [{"id": "card", "provider": "stripe"}, {"id": "cash", "areas": ["near"], "upTo": 130}])
+    monkeypatch.setattr(orders, "selling", lambda _now: [RULES | {"payments": [{"id": "card", "provider": "stripe"}, {"id": "cash", "areas": ["near"], "upTo": 130}]}])
 
 
 def test_an_order_paid_online_waits_for_its_payment(orders_table, ways):
@@ -237,3 +239,45 @@ def test_a_way_to_pay_not_on_offer_saves_nothing(orders_table, ways):
     over = body([line(quantity=3)], payment={"method": "cash"})
     assert orders.handler(event("POST", over), None)["statusCode"] == 400
     assert orders_table.items == []
+
+
+# ---- When the shop has just changed its delivery ----
+
+def priced_at(price, days=(1, 2), **more):
+    return RULES | {"areas": [{"id": "near", "countries": ["FR"], "methods": {"express": {"price": price, "days": list(days)}}}]} | more
+
+
+@pytest.mark.parametrize(("now", "before", "pays"), [(20, 15, 15), (10, 15, 10), (15, 15, 15)])
+def test_the_lower_price_while_the_site_catches_up(now, before, pays):
+    order = orders.build_order(body(), lookup, [priced_at(now), priced_at(before)])
+    assert order["shippingCents"] == pays * 100
+
+
+def test_a_way_that_was_offered_until_just_before():
+    gone = RULES | {"areas": [{"id": "near", "countries": ["FR"], "methods": {"standard": {"price": 5, "days": [3, 5]}}}]}
+    order = orders.build_order(body(), lookup, [gone, priced_at(15)])
+    assert (order["shippingCents"], order["shipping"]["days"], order["shipping"]["label"]) == (1500, [1, 2], {"en": "Express"})
+
+
+@pytest.mark.parametrize(("price", "shown", "status"), [(20, 1500, 409), (20, 0, 409), (15, 1500, 201), (10, 1500, 201), (20, None, 201)])
+def test_nobody_pays_more_for_delivery_than_they_saw(orders_table, monkeypatch, price, shown, status):
+    monkeypatch.setattr(orders, "selling", lambda _now: [priced_at(price)])
+    result = orders.handler(event("POST", body(**({} if shown is None else {"shippingCents": shown}))), None)
+    assert result["statusCode"] == status
+    assert len(orders_table.items) == (status == 201)
+    if status == 409:
+        assert json.loads(result["body"])["code"] == "delivery"
+
+
+def test_a_page_that_still_offers_what_is_gone(orders_table, monkeypatch):
+    monkeypatch.setattr(orders, "selling", lambda _now: [priced_at(15)])
+    result = orders.handler(event("POST", body(method="standard", shippingCents=600)), None)
+    assert (result["statusCode"], json.loads(result["body"])["code"]) == (409, "delivery")
+
+
+def test_a_way_to_pay_that_was_offered_until_just_before(orders_table, monkeypatch):
+    cash = [{"id": "cash", "areas": ["near"]}]
+    monkeypatch.setattr(orders, "selling", lambda _now: [RULES | {"payments": [{"id": "card", "provider": "stripe"}]}, RULES | {"payments": cash}])
+    assert orders.handler(event("POST", body(payment={"method": "cash"})), None)["statusCode"] == 201
+    monkeypatch.setattr(orders, "selling", lambda _now: [RULES | {"payments": [{"id": "card", "provider": "stripe"}]}])
+    assert orders.handler(event("POST", body(payment={"method": "cash"})), None)["statusCode"] == 400

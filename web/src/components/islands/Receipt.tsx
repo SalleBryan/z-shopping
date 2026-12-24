@@ -5,7 +5,7 @@
 // paid in the currency it was paid in: never converted at today's rate.
 import { useEffect } from 'preact/hooks';
 import type { Order } from '@/lib/account';
-import { deliveryMethods } from '@/lib/delivery-areas';
+import { orderMethod } from '@/lib/delivery-areas';
 import type { I18n } from '@/lib/i18n';
 import { currencyDisplay } from '@/lib/market';
 import { paymentMethod } from '@/lib/payments';
@@ -32,7 +32,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const way = receipt.method && paymentMethod(receipt.method);
-  const delivery = deliveryMethods.find((m) => m.id === order.shipping?.method);
+  const delivery = orderMethod(order.shipping);
   const to = order.shipping?.address;
   const seller = shop.business;
   const site = new URL(shop.url).host;
@@ -60,7 +60,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
     [t('order.subtotalItems', { count }), cents(itemsCents)],
     ...(order.shippingCents === undefined
       ? []
-      : [[delivery ? l(delivery.label) : t('checkout.shippingCost'), order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)] as [string, string]]),
+      : [[delivery ? l(delivery) : t('checkout.shippingCost'), order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)] as [string, string]]),
   ];
 
   return (

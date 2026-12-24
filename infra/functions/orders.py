@@ -1,7 +1,7 @@
 """Signed-in customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
 
 Prices always come from the products table and delivery prices from the
-shop's delivery areas (its shipping.json, see delivery.py).
+shop's delivery areas (see delivery.py and settings.py).
 Whatever price the browser shows or sends is ignored, so a customer cannot
 change what they pay.
 """
@@ -19,10 +19,10 @@ from boto3.dynamodb.conditions import Key
 
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
-from delivery import delivery_rules, quote
+from delivery import kindest_quote
 from holds import new_hold, rules as hold_rules
-from payment_rules import choose, shop_methods
-from settings import return_terms
+from payment_rules import choose_from
+from settings import return_terms, selling
 from stock import HIDDEN, OutOfStock, take, whole
 from updates import check_updates
 
@@ -41,6 +41,10 @@ class PriceChanged(Exception):
         self.products = products
 
 
+class DeliveryChanged(Exception):
+    """Delivering it would cost more than the customer agreed to, or is no longer done that way."""
+
+
 class ProductLookup(Protocol):
     def __call__(self, product_ids: list[str]) -> dict[str, dict[str, Any]]: ...
 
@@ -50,7 +54,7 @@ def _colour_ids(product: dict[str, Any]) -> set[str]:
     return {c.get("id") or c.get("name") for c in product.get("colors", [])}
 
 
-def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict[str, Any]:
+def build_order(body: Any, lookup: ProductLookup, terms: list[dict[str, Any]]) -> dict[str, Any]:
     """Validate the requested lines and delivery, and price them from the catalogue."""
     if not isinstance(body, dict) or not isinstance(body.get("items"), list):
         raise BadRequest("Send an object with an 'items' list.")
@@ -109,7 +113,16 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
     # Nobody pays more, or less, than what they saw when they ordered.
     if body.get("itemsCents", items_cents) != items_cents:
         raise PriceChanged({p: {"price": whole(product["price_cents"])} for p, product in products.items()})
-    delivery = quote(shipping.get("method"), address, items_cents, rules)
+    shown = body.get("shippingCents")
+    try:
+        delivery = kindest_quote(shipping.get("method"), address, items_cents, terms)
+    except BadRequest as exc:
+        if shown is None:
+            raise
+        # The page offered what the shop did when it was opened.
+        raise DeliveryChanged from exc
+    if isinstance(shown, int) and delivery["cents"] > shown:
+        raise DeliveryChanged
     locale = body.get("locale")
     return {
         "items": lines,
@@ -118,15 +131,15 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
         "totalCents": items_cents + delivery["cents"],
         "currency": currencies.pop(),
         # The days are kept as promised, whatever the shop changes later.
-        "shipping": {"method": shipping["method"], "area": delivery["area"], "days": delivery["days"], "address": address},
+        "shipping": {"method": shipping["method"], "area": delivery["area"], "days": delivery["days"], "address": address, **({"label": delivery["label"]} if "label" in delivery else {})},
         **({"locale": locale} if isinstance(locale, str) and SLUG.match(locale) else {}),
     }
 
 
-def choose_payment(choice: Any, order: dict[str, Any]) -> dict[str, Any]:
+def choose_payment(choice: Any, order: dict[str, Any], terms: list[dict[str, Any]]) -> dict[str, Any]:
     """The way an order will be paid, checked against the shop's rules for that order."""
-    return choose(
-        choice, shop_methods(), receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
+    return choose_from(
+        choice, [t["payments"] for t in terms], receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
         cents=int(order["totalCents"]), currency=order["currency"],
     )
 
@@ -176,13 +189,14 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
                 # Otherwise one account could empty the shop without paying.
                 return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
-            priced = build_order(body, _lookup_products, delivery_rules())
+            now = datetime.now(UTC)
+            terms = selling(now)
+            priced = build_order(body, _lookup_products, terms)
             # An order can be saved before a way to pay is picked; one paid on
             # delivery is confirmed at once, any other waits for its payment.
-            payment = choose_payment(body["payment"], priced) if body.get("payment") is not None else None
+            payment = choose_payment(body["payment"], priced, terms) if body.get("payment") is not None else None
             updates = check_updates(body["updates"], priced["shipping"]["address"]["country"]) if body.get("updates") is not None else None
             steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
-            now = datetime.now(UTC)
             order = {
                 "userId": customer,
                 # Sortable by time, unique by the random suffix.
@@ -205,6 +219,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(400, str(exc))
     except PriceChanged as exc:
         return response(409, {"error": str(exc), "code": "price", "products": exc.products})
+    except DeliveryChanged:
+        return response(409, {"error": "The shop changed its delivery meanwhile.", "code": "delivery"})
     except OutOfStock as exc:
         return response(409, {"error": str(exc), "code": "stock", "availability": exc.levels})
     except Exception:

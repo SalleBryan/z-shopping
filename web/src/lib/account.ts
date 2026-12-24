@@ -50,7 +50,7 @@ export interface Order {
   totalCents: number;
   currency: string;
   /** `days`: the working days promised when it was placed. */
-  shipping?: { method: string; area?: string; days?: [number, number]; address: Address };
+  shipping?: { method: string; area?: string; days?: [number, number]; address: Address; /** What the way to deliver it was called that day. */ label?: Localized };
   /** How it is or will be paid; missing until a way is picked. */
   payment?: OrderPayment;
   /** Status changes, oldest first. */
@@ -82,6 +82,8 @@ export interface NewOrder {
   updates?: Updates;
   /** What the customer was shown for the pieces. The order is refused if they cost something else by now. */
   itemsCents: number;
+  /** And for its delivery: it is refused if that costs more by now. */
+  shippingCents: number;
   locale: string;
 }
 
