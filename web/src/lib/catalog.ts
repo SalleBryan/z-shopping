@@ -99,7 +99,7 @@ const siteDataSchemas = {
   }),
   staff: z.strictObject({
     _comment: z.string(),
-    permissions: z.array(z.strictObject({ id: z.string(), label: localized })).min(1),
+    permissions: z.array(z.strictObject({ id: z.string(), icon: z.string(), label: localized })).min(1),
     roles: z
       .array(z.strictObject({ id: slug, icon: z.string(), can: permissionIds.min(1), may: permissionIds, twoStep: z.boolean().optional(), label: localized, text: localized }))
       .min(1)

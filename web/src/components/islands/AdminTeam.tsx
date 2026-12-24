@@ -12,7 +12,9 @@ import { inviteDays, inviteEnds, onlyOwner, permissions, platformRole, roleById,
 import { ConsoleHead, Doorstep, Monogram, useDoor, type Inside } from './console-ui';
 import { Field, Reveal, Switch, haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
+import { Beside } from './stage';
 import { SvgIcon } from './SvgIcon';
+import { Door, Doors, DoorsInShort, Letter } from './team-visuals';
 import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, Spinner, ToolButton } from './ui';
 
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
@@ -26,7 +28,7 @@ function RolePick({ name, role, extra, only, icons, i18n: { t, l }, onChange }: 
   const may = roleById(role)?.may ?? [];
   return (
     <div class="flex flex-col gap-3">
-      <div role="radiogroup" aria-label={t('team.role')} class="grid gap-2 @xl:grid-cols-2">
+      <div role="radiogroup" aria-label={t('team.role')} class="grid gap-2 @lg:grid-cols-2">
         {roles
           .filter((r) => !only || r.id === only)
           .map((r) => (
@@ -88,14 +90,23 @@ function InviteForm({ start, only, busy, icons, i18n, act, onClose }: { start: s
           </span>
         )}
       </div>
-      <div class="grid gap-3 @xl:grid-cols-2">
-        <Field label={t('auth.name')} icon="person-outline-rounded" value={name} onInput={setName} maxLength={80} autoComplete="off" inputRef={first} required {...field('name')} />
-        <Field label={t('auth.email')} icon="mail-outline-rounded" type="email" inputMode="email" value={email} onInput={setEmail} maxLength={254} autoComplete="off" required {...field('email')} />
-      </div>
-      <RolePick name="invite-role" role={role} extra={extra} only={only} icons={icons} i18n={i18n} onChange={(r, e) => (setRole(r), setExtra(e))} />
-      <Button type="submit" variant="inverse" busy={busy} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
-        {t('team.invite.send')}
-      </Button>
+      <Beside
+        stage={
+          <div class="flex flex-col gap-3">
+            <Letter name={name} i18n={i18n} />
+            <Doors role={role} extra={extra} icons={icons} i18n={i18n} />
+          </div>
+        }
+      >
+        <div class="grid gap-3 @lg:grid-cols-2">
+          <Field label={t('auth.name')} icon="person-outline-rounded" value={name} onInput={setName} maxLength={80} autoComplete="off" inputRef={first} required {...field('name')} />
+          <Field label={t('auth.email')} icon="mail-outline-rounded" type="email" inputMode="email" value={email} onInput={setEmail} maxLength={254} autoComplete="off" required {...field('email')} />
+        </div>
+        <RolePick name="invite-role" role={role} extra={extra} only={only} icons={icons} i18n={i18n} onChange={(r, e) => (setRole(r), setExtra(e))} />
+        <Button type="submit" variant="inverse" busy={busy} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
+          {t('team.invite.send')}
+        </Button>
+      </Beside>
     </form>
   );
 }
@@ -121,7 +132,11 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
   const invited = person.status === 'invited';
   const face = (
     <>
-      <Monogram name={person.name} quiet={invited} />
+      <span class="relative grid size-14 shrink-0 place-items-center">
+        {!invited && <span aria-hidden="true" class="lux-portrait-ring absolute inset-0 rounded-full" />}
+        {!invited && <span aria-hidden="true" class="absolute inset-0.5 rounded-full bg-surface" />}
+        <Monogram name={person.name} quiet={invited} class={`relative text-title-l ${invited ? 'size-13' : 'size-11'}`} />
+      </span>
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span class="text-title-m font-medium break-words">{person.name}</span>
@@ -139,6 +154,12 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
           <span class="truncate">{person.email}</span>
           {mine ? <span>{t('team.you')}</span> : <Standing person={person} i18n={i18n} />}
         </span>
+        <span class="mt-1.5 flex sm:hidden">
+          <DoorsInShort role={person.role} extra={person.extra} i18n={i18n} />
+        </span>
+      </span>
+      <span class="hidden self-center sm:flex">
+        <DoorsInShort role={person.role} extra={person.extra} i18n={i18n} />
       </span>
     </>
   );
@@ -147,7 +168,7 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
       {editable ? (
         <button type="button" data-ripple aria-expanded={open} onClick={() => (onOpen(), haptic(6))} class="state-layer flex w-full items-start gap-3.5 rounded-[1.5rem] p-4 text-left sm:p-5">
           {face}
-          <SvgIcon name="expand-more-rounded" class={`mt-2.5 size-6 shrink-0 text-on-surface-variant transition-[rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${open ? 'rotate-180' : ''}`} />
+          <SvgIcon name="expand-more-rounded" class={`size-6 shrink-0 self-center text-on-surface-variant transition-[rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${open ? 'rotate-180' : ''}`} />
         </button>
       ) : (
         <div class="flex items-start gap-3.5 p-4 sm:p-5">{face}</div>
@@ -156,14 +177,14 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
         <Reveal open={open}>
           <div class="@container flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
             {!first && (
-              <>
+              <Beside stage={<Doors role={role} extra={extra} icons={icons} i18n={i18n} />}>
                 <RolePick name={`role-${person.person}`} role={role} extra={extra} icons={icons} i18n={i18n} onChange={(r, e) => (setRole(r), setExtra(e))} />
                 <Reveal open={!same} class={same ? '-mb-4' : ''}>
                   <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'change', person: person.person, role, extra }, person.name)} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto">
                     {t('common.save')}
                   </Button>
                 </Reveal>
-              </>
+              </Beside>
             )}
             <div class="flex flex-col gap-1">
               {invited && !person.known && (
@@ -188,7 +209,8 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
 }
 
 /** Nobody else yet: who usually joins, each a tap away from being invited. */
-function Alone({ icons, i18n: { t, l }, onInvite }: { icons: StatusIcons; i18n: I18n; onInvite: (role: string) => void }) {
+function Alone({ icons, i18n, onInvite }: { icons: StatusIcons; i18n: I18n; onInvite: (role: string) => void }) {
+  const { t, l } = i18n;
   return (
     <section class="@container flex animate-rise-in flex-col gap-4 rounded-[1.75rem] border border-dashed border-outline-variant p-4 sm:p-6">
       <div class="flex flex-col gap-1">
@@ -203,8 +225,14 @@ function Alone({ icons, i18n: { t, l }, onInvite }: { icons: StatusIcons; i18n: 
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="text-title-m font-medium">{l(r.label)}</span>
                 <span class="text-body-m text-on-surface-variant">{l(r.text)}</span>
+                <span class="mt-1.5 flex @md:hidden">
+                  <DoorsInShort role={r.id} i18n={i18n} />
+                </span>
               </span>
-              <SvgIcon name="add-rounded" class="size-5 text-on-surface-variant" />
+              <span class="hidden @md:flex">
+                <DoorsInShort role={r.id} i18n={i18n} />
+              </span>
+              <SvgIcon name="add-rounded" class="size-5 shrink-0 text-on-surface-variant" />
             </button>
           </li>
         ))}
@@ -219,7 +247,7 @@ function Support({ until, busy, i18n: { t, date }, act }: { until?: string; busy
     <section class={CARD}>
       <h2 class={LABEL}>{t('team.support')}</h2>
       <div class="flex items-start gap-3">
-        <IconCircle name={until ? 'visibility-outline-rounded' : 'visibility-off-outline-rounded'} tone={until ? 'inverse' : 'sand'} />
+        <Door open={!!until} class="h-18 w-12 shrink-0" />
         <p class="flex min-w-0 flex-col">
           <span class="text-body-l font-medium">{until ? t('team.support.on', { date: date(until, true) }) : t('team.support.off')}</span>
           <span class="text-body-m text-on-surface-variant">{t(until ? 'team.support.onText' : 'team.support.text')}</span>
@@ -259,11 +287,20 @@ function Changes({ log, i18n: { t, l, ago } }: { log: TeamChange[]; i18n: I18n }
     <section class={CARD}>
       <h2 class={LABEL}>{t('team.log')}</h2>
       {log.length ? (
-        <ol class="flex flex-col gap-2.5">
-          {log.slice(0, all ? log.length : SHOWN).map((e) => (
-            <li key={e.id} class="flex flex-col text-body-m">
-              <span>{said(e)}</span>
-              <span class="text-label-m text-on-surface-variant">{ago(e.at)}</span>
+        <ol class="flex flex-col gap-3.5">
+          {log.slice(0, all ? log.length : SHOWN).map((e, i) => (
+            <li key={e.id} class="lux-thread" style={{ '--d': i }}>
+              {e.platform ? (
+                <span class="relative grid size-9 animate-pop-in place-items-center rounded-full border border-brand/60 bg-surface text-brand">
+                  <SvgIcon name="storefront-outline-rounded" class="size-5" />
+                </span>
+              ) : (
+                <Monogram name={e.by ?? e.about ?? ''} class={`relative size-9 animate-pop-in text-title-m ${i ? '' : 'ring-2 ring-brand ring-offset-2 ring-offset-surface'}`} />
+              )}
+              <span class="flex min-w-0 flex-col text-body-m">
+                <span>{said(e)}</span>
+                <span class="text-label-m text-on-surface-variant">{ago(e.at)}</span>
+              </span>
             </li>
           ))}
         </ol>

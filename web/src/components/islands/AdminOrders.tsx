@@ -14,7 +14,8 @@ import { orderNumber, statusById } from '@/lib/site-data';
 import { AdminOrder } from './AdminOrder';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
-import type { StatusIcons } from './orders-ui';
+import { StepLine, type StatusIcons } from './orders-ui';
+import { ParcelScene, photosOf, sceneOf } from './parcel-scene';
 import { SvgIcon } from './SvgIcon';
 import { Button, Notice, Segments, Spinner, useDone } from './ui';
 
@@ -36,8 +37,6 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
   const back = order.returns?.findLast((r) => returnStep(r.status)?.next.length);
   const late = lateBy(order);
   const cash = order.payment && !isPaidOnline(order) && !order.payment.provider && (status?.step ?? 0) > 0 && !order.payment.paidAt;
-  const first = order.items[0]!;
-  const f = facts[first.productId];
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
   const tag = 'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-label-m font-medium whitespace-nowrap';
   return (
@@ -47,10 +46,14 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
         data-ripple
         aria-current={open || undefined}
         onClick={onOpen}
-        class={`state-layer flex w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition-[border-color,background-color] duration-(--duration-effects) ${open ? 'border-on-surface bg-surface-container-low' : 'border-outline-variant/60 bg-surface hover:border-outline'}`}
+        class={`state-layer group flex w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition-[border-color,background-color] duration-(--duration-effects) ${open ? 'border-on-surface bg-surface-container-low' : 'border-outline-variant/60 bg-surface hover:border-outline'}`}
       >
-        <span class="relative size-14 shrink-0">
-          {f && <img src={f.colorImages[first.color] ?? f.image} alt="" width={56} height={56} class="size-14 rounded-xl object-cover" />}
+        <span class="relative isolate h-19 w-17 shrink-0">
+          {photosOf(order.items, facts)
+            .slice(0, 2)
+            .map((src, i) => (
+              <img key={src} src={src} alt="" width={60} height={76} style={{ zIndex: -i }} class={`absolute inset-y-0 h-19 w-15 rounded-t-full rounded-b-lg object-cover ring-2 ring-surface transition-[translate,rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${i ? 'left-2 origin-bottom rotate-6 brightness-90 group-hover:translate-x-1 group-hover:rotate-12' : 'left-0 group-hover:-translate-y-0.5'}`} />
+            ))}
           {count > 1 && <span class="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full bg-inverse-surface px-1 text-[0.6875rem] font-semibold text-inverse-on-surface tabular-nums">{count}</span>}
         </span>
         <span class="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -70,6 +73,7 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
             {cash && <span class={`${tag} border border-outline-variant`}>{t('admin.cash')}</span>}
           </span>
+          <StepLine order={order} i18n={i18n} class="gap-1" />
         </span>
       </button>
     </li>
@@ -80,11 +84,17 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
 function EmptyList({ view, query, counts, i18n: { t, l }, onGo, onClear }: { view: string; query: string; counts: Record<string, number>; i18n: I18n; onGo: (view: string) => void; onClear: () => void }) {
   const [copied, flash] = useDone();
   const waiting = orderViews.find((v) => v.id !== view && counts[v.id]);
+  const here = orderViews.find((v) => v.id === view)!;
   return (
-    <section class="flex animate-rise-in flex-col items-center gap-3 rounded-[1.75rem] border border-outline-variant/60 px-6 py-10 text-center">
-      <span class="grid size-14 place-items-center rounded-full bg-surface-container text-on-surface-variant">
-        <SvgIcon name={query ? 'search-off-rounded' : 'inbox-outline-rounded'} class="size-7" />
-      </span>
+    <section class="lux-banner relative isolate flex animate-rise-in flex-col items-center gap-3 overflow-clip rounded-[1.75rem] px-6 py-7 text-center">
+      <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10" />
+      {query ? (
+        <span class="grid size-14 place-items-center rounded-full bg-surface text-on-surface-variant">
+          <SvgIcon name="search-off-rounded" class="size-7" />
+        </span>
+      ) : (
+        <ParcelScene key={view} empty scene={here.returns ? 'back' : sceneOf({ status: here.statuses[0]! })} class="h-36" />
+      )}
       <h2 class="font-display text-headline-s">{query ? t('admin.noMatch', { words: query }) : t(`admin.empty.${view}.title`)}</h2>
       <p class="max-w-prose text-body-m text-on-surface-variant">{t(query ? 'admin.noMatchText' : `admin.empty.${view}.text`)}</p>
       {query ? (

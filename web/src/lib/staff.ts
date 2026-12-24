@@ -8,6 +8,7 @@ import type { Localized } from '@/lib/i18n';
 
 export interface Permission {
   id: string;
+  icon: string;
   label: Localized;
 }
 export interface Role {
@@ -75,7 +76,7 @@ export interface Me {
 export const roles: Role[] = staffJson.roles;
 export const permissions: Permission[] = staffJson.permissions;
 export const platformRole = staffJson.platform;
-export const { supportDays, inviteDays, logSize } = staffJson;
+export const { supportDays, inviteDays, logSize, invitation } = staffJson;
 export const roleById = (id: string | undefined) => roles.find((r) => r.id === id);
 export const roleLabel = (id: string | undefined): Localized => (id === 'platform' ? platformRole.label : (roleById(id)?.label ?? ''));
 

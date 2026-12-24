@@ -15,7 +15,8 @@ import { NOTE_LENGTH, reasonById, refundBy, returnStep, type OrderReturn } from 
 import { orderNumber, statusById } from '@/lib/site-data';
 import { needed } from '@/lib/staff';
 import { Field, Reveal, Switch, haptic } from './fields';
-import { AddressPanel, panelAction, PieceList, StatusBadge, type StatusIcons } from './orders-ui';
+import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
+import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, StepBack, ToolButton } from './ui';
@@ -48,6 +49,29 @@ function Card({ title, children, delay = 0 }: { title: string; children: Compone
       <h3 class={LABEL}>{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** What is to be done, in words and beside it (above, on a phone) as a picture. */
+function Work({ scene, photos, order, i18n, fresh, children }: { scene: Scene; photos: string[]; order?: ShopOrder; i18n: I18n; fresh?: boolean; children: ComponentChildren }) {
+  return (
+    <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-4 @lg:grid-cols-[minmax(0,1fr)_13rem]">
+      <div class="lux-banner relative isolate flex flex-col gap-2 overflow-clip rounded-[1.25rem] p-3 @lg:order-last">
+        <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10" />
+        <div class="relative">
+          {fresh && (
+            <span aria-hidden="true" class="absolute inset-0">
+              {Array.from({ length: 16 }, (_, i) => (
+                <i key={i} class="lux-ray" style={{ '--turn': `${i * 22.5}deg` }} />
+              ))}
+            </span>
+          )}
+          <ParcelScene scene={scene} photos={photos} class="mx-auto h-28 max-w-full" />
+        </div>
+        {order && <StepLine order={order} i18n={i18n} tips />}
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -132,7 +156,7 @@ function Reading({ children }: { children: ComponentChildren }) {
   );
 }
 
-function NextStep({ order, i18n, courier, busy, act, may }: { order: ShopOrder; i18n: I18n; courier?: string; busy: boolean; act: Act; may: May }) {
+function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { order: ShopOrder; i18n: I18n; facts: Record<string, ReorderFacts>; fresh: boolean; courier?: string; busy: boolean; act: Act; may: May }) {
   const { t, l, date, money } = i18n;
   const [early, setEarly] = useState(false);
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
@@ -159,28 +183,30 @@ function NextStep({ order, i18n, courier, busy, act, may }: { order: ShopOrder; 
   })();
   return (
     <section aria-labelledby="next-title" class="@container flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.75rem] bg-surface-container-low p-4 sm:p-6">
-      <div class="flex flex-col gap-1.5">
-        {late && (
-          <p class="flex w-fit items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-label-l font-medium text-on-error-container">
-            <SvgIcon name="schedule-outline-rounded" class="size-4" />
-            {t('order.lateDue', { date: date(late.toISOString()) })}
-          </p>
-        )}
-        <h2 id="next-title" class="font-display text-headline-m leading-tight">
-          {title}
-        </h2>
-        <p class="max-w-prose text-body-m text-on-surface-variant">{text}</p>
-        {due.state === 'due' && order.status !== 'PENDING_PAYMENT' && <p class="text-body-m font-medium">{t('admin.collect', { amount: money(String(due.sum.amount), due.sum.currency) })}</p>}
-      </div>
+      <Work scene={sceneOf(order)} photos={photosOf(order.items, facts)} order={order} i18n={i18n} fresh={fresh}>
+        <div class="flex flex-col gap-1.5">
+          {late && (
+            <p class="flex w-fit items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-label-l font-medium text-on-error-container">
+              <SvgIcon name="schedule-outline-rounded" class="size-4" />
+              {t('order.lateDue', { date: date(late.toISOString()) })}
+            </p>
+          )}
+          <h2 id="next-title" class="font-display text-headline-m leading-tight">
+            {title}
+          </h2>
+          <p class="max-w-prose text-body-m text-on-surface-variant">{text}</p>
+          {due.state === 'due' && order.status !== 'PENDING_PAYMENT' && <p class="text-body-m font-medium">{t('admin.collect', { amount: money(String(due.sum.amount), due.sum.currency) })}</p>}
+        </div>
+      </Work>
       {!may({ do: 'pack' }) && ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status) && <Reading>{t('admin.reading')}</Reading>}
       {may({ do: 'pack' }) && ['PAID', 'CONFIRMED'].includes(order.status) && (
         <div>
           <Reveal open={!early}>
             <div class="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'pack' })} class="flex-1 rounded-full tracking-[0.12em] uppercase sm:flex-none">
+              <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'pack' })} class="flex-1 rounded-full whitespace-nowrap tracking-[0.12em] uppercase sm:flex-none">
                 {t('admin.pack')}
               </Button>
-              <Button type="button" variant="text" onClick={() => setEarly(true)} class="flex-1 text-on-surface-variant sm:flex-none">
+              <Button type="button" variant="text" onClick={() => setEarly(true)} class="flex-1 whitespace-nowrap text-on-surface-variant sm:flex-none">
                 {t('admin.sendNow')}
               </Button>
             </div>
@@ -241,10 +267,12 @@ function ReturnWork({ ret, order, i18n, icons, facts, busy, act, may }: { ret: O
   const type = (field: 'how' | 'why', set: (v: string) => void) => (v: string) => (set(v), v.trim() && setMissing((now) => ({ ...now, [field]: false })));
   return (
     <section class="@container flex min-w-0 animate-rise-in flex-col gap-4 rounded-[1.75rem] bg-surface-container-low p-4 sm:p-6">
-      <div class="flex items-start gap-3">
-        <IconCircle body={icons[step.icon]} />
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class={LABEL}>{t('return.badge', { step: l(step.label) })}</span>
+      <Work scene={sceneOfReturn(ret)} photos={photosOf(ret.items, facts)} i18n={i18n}>
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class={`flex items-center gap-2 ${LABEL}`}>
+            <SvgIcon body={icons[step.icon]} class="size-5 shrink-0" />
+            {t('return.badge', { step: l(step.label) })}
+          </span>
           <h2 class="font-display text-headline-s leading-tight">{t(`admin.return.${ret.status}.${ret.outcome}`)}</h2>
           {ret.refund && (
             <p class="text-body-m font-medium">
@@ -252,7 +280,7 @@ function ReturnWork({ ret, order, i18n, icons, facts, busy, act, may }: { ret: O
             </p>
           )}
         </div>
-      </div>
+      </Work>
       <ul class="flex flex-col gap-2">
         {ret.items.map((i) => (
           <li key={`${i.productId}|${i.color}|${i.size}`} class="flex flex-col rounded-xl bg-surface p-3 text-body-m">
@@ -380,6 +408,8 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const top = useRef<HTMLElement>(null);
+  /** A step was just taken here, which its picture celebrates. */
+  const [fresh, setFresh] = useState(false);
   const [did, setDid] = useState<Record<string, string>>({});
   const may: May = (action) => can.includes(needed(action, isPaidOnline(order)));
   // Who did what is beside the order, never on it: the customer gets the order as it is.
@@ -390,6 +420,7 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
     setError('');
     try {
       const done = await api.act(order, action);
+      setFresh(true);
       onChange(done.order, done.courier);
       haptic([10, 40, 10]);
       return true;
@@ -412,8 +443,8 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
   const open = (order.returns ?? []).filter((r) => returnStep(r.status)?.next.length);
   const settled = (order.returns ?? []).filter((r) => !returnStep(r.status)?.next.length);
   const steps = [
-    ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label) })),
-    ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }) }))),
+    ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label), icon: statusById(h.status)?.icon })),
+    ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }), icon: returnStep(h.status)?.icon }))),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>
@@ -429,7 +460,7 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
           {open.map((ret) => (
             <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} may={may} />
           ))}
-          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} courier={courier} busy={busy} act={act} may={may} />}
+          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} facts={facts} fresh={fresh} courier={courier} busy={busy} act={act} may={may} />}
           <section class="flex min-w-0 flex-col gap-3">
             <h3 class={`px-1 ${LABEL}`}>{t('courier.items')}</h3>
             <PieceList items={order.items} facts={facts} i18n={i18n} />
@@ -461,14 +492,16 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
           )}
           <Money order={order} icons={icons} i18n={i18n} />
           <Card title={t('order.history')} delay={200}>
-            <ol class="flex flex-col gap-2">
+            <ol class="flex flex-col gap-3.5">
               {steps.map((s, i) => (
-                <li key={`${s.at}${i}`} class="flex items-baseline justify-between gap-3 text-body-m">
-                  <span class={i ? 'text-on-surface-variant' : 'font-medium'}>
-                    {s.text}
-                    {did[s.at] && <span class="block text-label-m font-normal text-on-surface-variant">{t('admin.by', { name: did[s.at]! })}</span>}
+                <li key={s.at} class="lux-thread" style={{ '--d': i }}>
+                  <span class={`relative grid size-9 animate-pop-in place-items-center rounded-full ${i ? 'border border-brand/60 bg-surface text-brand' : 'bg-inverse-surface text-inverse-on-surface ring-2 ring-brand ring-offset-2 ring-offset-surface'}`}>
+                    <SvgIcon body={icons[s.icon ?? '']} class="size-5" />
                   </span>
-                  <span class="text-label-m whitespace-nowrap text-on-surface-variant">{date(s.at, true)}</span>
+                  <span class="flex min-w-0 flex-col text-body-m">
+                    <span class={i ? '' : 'font-medium'}>{s.text}</span>
+                    <span class="text-label-m text-on-surface-variant">{[date(s.at, true), did[s.at] && t('admin.by', { name: did[s.at]! })].filter(Boolean).join(' · ')}</span>
+                  </span>
                 </li>
               ))}
             </ol>
