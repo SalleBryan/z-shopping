@@ -9,7 +9,7 @@ import { cleanAddress, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
 import { kept, refundedCents } from '@/lib/returns';
-import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
+import { orderStatuses, statusById } from '@/lib/site-data';
 import { $cartCount } from '@/stores/cart';
 import { $favoriteCount } from '@/stores/favorites';
 import { $history, $historyOn, clearHistory, forgetView, setHistoryOn } from '@/stores/history';
@@ -20,7 +20,7 @@ import { PhotoPicker, Portrait } from './avatar';
 import { CountryPicker, Flag, countryHint } from './country-picker';
 import { haptic, Reveal, Switch } from './fields';
 import { HistorySheet } from './history-sheet';
-import { OrderRow, StatusBadge, orderNumber, type StatusIcons } from './orders-ui';
+import { OrderRow, StatusBadge, StepLine, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner, useCountUp } from './ui';
@@ -28,7 +28,6 @@ import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner, useCountU
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
 const FINAL_STEP = Math.max(...orderStatuses.map((s) => s.step));
-const STEPS = orderSteps();
 
 function group(order: Order): Exclude<Filter, 'all'> {
   const step = statusById(order.status)?.step ?? 0;
@@ -515,15 +514,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
                 </p>
               </div>
               {/* Progress through the order's steps */}
-              {heroStatus && heroStatus.step >= 0 && (
-                <ol class="flex gap-1.5" aria-label={l(heroStatus.label)}>
-                  {STEPS.map((s, i) => (
-                    <li key={s.id} class="h-1 flex-1 overflow-hidden rounded-full bg-white/20" data-tooltip={l(s.label)}>
-                      {s.step <= heroStatus.step && <span class="lux-step block h-full rounded-full bg-(--chart-1)" style={{ animationDelay: `${300 + i * 110}ms` }} />}
-                    </li>
-                  ))}
-                </ol>
-              )}
+              <StepLine order={hero} i18n={i18n} rest="bg-white/20" done="bg-(--chart-1)" tips />
               <div class="flex justify-center gap-3 pt-1">
                 <RoundButton tone="glass" icon="local-shipping-outline-rounded" label={t('account.hero.track')} href={href(`/account/order/?id=${encodeURIComponent(hero.orderId)}`)} />
                 <RoundButton tone="glass" icon="checkroom-rounded" label={t('account.hero.piece')} href={href(`/products/${heroItem.productId}/`)} />

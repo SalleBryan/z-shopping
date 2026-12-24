@@ -1018,6 +1018,169 @@ html:has(.lux-sheet[open]) {
   .lux-orbit,
   .lux-gleam::after,
   .lux-seal .lux-portrait-ring { animation: none; }
+  :is(.lux-parcel, .lux-envelope) * { animation-delay: 0s !important; }
+}
+
+/*
+ * Parcels (parcel-scene.tsx): where an order stands. The box takes the dark
+ * panel's colours, its ribbon and seal the gilt, so each shop gets its own.
+ */
+.lux-parcel {
+  --box: color-mix(in oklab, var(--panel-2), var(--panel-3) 45%);
+  --gilt: var(--panel-chart-1);
+}
+.lux-parcel-shade { fill: rgb(0 0 0 / 0.16); }
+.lux-parcel :is(.lux-box-front, .lux-box-lid, .lux-box-flap) {
+  fill: var(--box);
+  stroke: color-mix(in oklab, var(--gilt) 45%, var(--box));
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.lux-parcel .lux-box-lid { fill: color-mix(in oklab, var(--box) 86%, var(--gilt)); }
+.lux-parcel .lux-box-flap { fill: color-mix(in oklab, var(--box) 78%, var(--gilt)); }
+.lux-box-inside { fill: var(--panel-1); }
+.lux-box-edge,
+.lux-ribbon-line {
+  fill: none;
+  stroke: var(--gilt);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.lux-box-edge { stroke-width: 1; }
+/* The pieces drop in one after another. */
+.lux-drop { animation: lux-drop 0.7s calc(0.2s + var(--d) * 0.14s) var(--ease-spatial) both; }
+.lux-drop-ring { fill: var(--gilt); }
+@keyframes lux-drop {
+  from { translate: 0 -34px; opacity: 0; }
+}
+/* The ribbon is drawn round the box, then the seal is set on it. */
+.lux-lid .lux-ribbon-line {
+  stroke-dasharray: 1;
+  animation: lux-tie 0.7s 0.15s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.lux-lid .lux-bow { animation-delay: 0.6s; }
+@keyframes lux-tie {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  5% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.lux-box-seal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lux-stamp 0.6s 1.1s var(--ease-spatial) both;
+}
+.lux-road {
+  fill: none;
+  stroke: color-mix(in oklab, var(--brand) 75%, var(--md-on-surface));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 5;
+}
+.lux-pin {
+  color: var(--md-on-surface);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: pop-in 0.5s 0.3s var(--ease-spatial) both;
+}
+/* It sets off and rests on the way: nobody here knows how far it is. */
+.lux-travel {
+  offset-rotate: 0deg;
+  offset-distance: 58%;
+  animation: lux-travel 2.4s 0.2s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+.lux-travel[data-back] {
+  offset-distance: 42%;
+  animation-name: lux-travel-back;
+}
+@keyframes lux-travel { from { offset-distance: 6%; } }
+@keyframes lux-travel-back { from { offset-distance: 94%; } }
+.lux-doorway {
+  fill: color-mix(in oklab, var(--panel-chart-2) 65%, var(--gilt));
+  stroke: var(--gilt);
+  stroke-width: 1.4;
+  animation: lux-dawn 1.4s ease-out both;
+}
+@keyframes lux-dawn { from { fill: var(--panel-1); } }
+.lux-box-ghost { color: var(--md-on-surface-variant); }
+.lux-box-ghost > :is(path, rect) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+}
+
+/* Doors and letters (team-visuals.tsx): what someone may do, and their invitation. */
+.lux-door {
+  position: relative;
+  display: block;
+  overflow: clip;
+  border-radius: 9999px 9999px 0.2rem 0.2rem;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand) 55%, transparent);
+  perspective: 12rem;
+}
+.lux-door-light {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: var(--panel-1);
+  background: radial-gradient(90% 70% at 50% 75%, var(--panel-chart-2), var(--panel-chart-1));
+}
+.lux-door-leaf {
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--md-surface) 84%, var(--md-on-surface));
+  transform-origin: left;
+  transition: transform 0.7s var(--ease-spatial);
+}
+.lux-door-leaf::after {
+  content: "";
+  position: absolute;
+  top: 56%;
+  right: 12%;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--brand);
+}
+.lux-door[data-open] .lux-door-leaf { transform: rotateY(-82deg); }
+.lux-envelope {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+.lux-envelope::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 5.5rem;
+  background: var(--panel-1);
+}
+.lux-letter { animation: lux-letter 1s 0.2s var(--ease-spatial) both; }
+@keyframes lux-letter { from { translate: 0 45%; } }
+.lux-envelope-front {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5.5rem;
+  filter: drop-shadow(0 -1px 0 var(--panel-chart-1));
+}
+.lux-envelope-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(165deg, var(--panel-2), var(--panel-3));
+}
+.lux-envelope-seal {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  margin: -1.25rem;
+  animation: lux-stamp 0.6s 0.9s var(--ease-spatial) both;
 }
 
 /*

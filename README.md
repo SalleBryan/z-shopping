@@ -309,6 +309,8 @@ both APIs read it.
 | Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
 | Accounts | Look at orders and payments, and change nothing |
 
+- **Seen at a glance.** The Team page draws each permission as a door, open or
+  closed, in the order of `staff.json`, and an invitation as the email will read.
 - **Checked every time.** The APIs look a person's role up on each request
   (`infra/functions/staff.py`), so taking it away works at once. Hiding a button
   is only a courtesy.

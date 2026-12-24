@@ -14,7 +14,8 @@ import settingsJson from '@/data/settings.json';
 import { ConsoleHead, Doorstep, Monogram, useDoor, type Inside } from './console-ui';
 import { Field, haptic, LoadingIndicator, Reveal, Switch } from './fields';
 import type { StatusIcons } from './orders-ui';
-import { Beside, PaperReceipt, ReturnDials, Seal, ShopFront } from './settings-visuals';
+import { PaperReceipt, ReturnDials, Seal, ShopFront } from './settings-visuals';
+import { Beside } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, ChoiceCard, IconCircle, Notice, Spinner, ToolButton } from './ui';
 

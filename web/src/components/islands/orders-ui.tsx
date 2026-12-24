@@ -131,6 +131,21 @@ export function StatusTimeline({ order, i18n, icons }: { order: Order; i18n: I18
   );
 }
 
+/** How far an order has come, one stretch for each step; nothing once it is cancelled. */
+export function StepLine({ order, i18n: { l }, class: className = 'gap-1.5', rest = 'bg-outline-variant/60', done = 'bg-brand', tips }: { order: Pick<Order, 'status' | 'history'>; i18n: I18n; class?: string; rest?: string; done?: string; tips?: boolean }) {
+  const now = statusById(order.status);
+  if (!now || now.step < 0) return null;
+  return (
+    <span role="img" aria-label={l(now.label)} class={`flex ${className}`}>
+      {orderSteps(order.history).map((s, i) => (
+        <span key={s.id} class={`h-1 flex-1 overflow-hidden rounded-full ${rest}`} data-tooltip={tips ? l(s.label) : undefined}>
+          {s.step <= now.step && <span class={`lux-step block h-full rounded-full ${done}`} style={{ animationDelay: `${300 + i * 110}ms` }} />}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Who a parcel goes to and where, with a call and the way there one tap away. */
 export function AddressPanel({ id, address: a, i18n: { t, country }, label, number, heading: Heading = 'h1', children }: { id: string; heading?: 'h1' | 'h3'; address: Address; i18n: I18n; label: string; number?: string; children?: ComponentChildren }) {
   // On few lines, so what comes after it stays in view on a small phone. The

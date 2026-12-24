@@ -6,11 +6,11 @@ import AdminTeam from '@/components/islands/AdminTeam';
 import { getConsolePhotos } from '@/lib/console-photos';
 import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
-import { roles } from '@/lib/staff';
+import { permissions, roles } from '@/lib/staff';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
-const icons = iconBodies(roles.map((r) => r.icon));
+const icons = iconBodies([...roles, ...permissions].map((x) => x.icon));
 const photos = await getConsolePhotos();
 ---
 
