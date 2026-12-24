@@ -47,10 +47,24 @@ function keepPhoto(dir, photo, bytes) {
   return `${photo}.${kind}`;
 }
 
+/** Astro's own, for the pictures it does not see. @type {typeof import('sharp')} */
+const sharp = (...given) => createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp')(...given);
+
 /** Whether the photo can be read to its end: resizing one that cannot would stop the build. @param {Buffer} bytes */
 async function readable(bytes) {
-  const sharp = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp');
   return sharp(bytes).resize(16).toBuffer().then(() => true, () => false);
+}
+
+/**
+ * A photo that was sent, as a WebP no larger than `side`; nothing when it is not there.
+ * @param {string} photo
+ * @param {number} side
+ * @returns {Promise<Buffer | undefined>}
+ */
+export async function sentPhoto(photo, side) {
+  const dir = process.env[PLACE];
+  const file = dir && fileOf(dir, photo);
+  return file ? sharp(join(dir, file)).resize(side, side, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 88 }).toBuffer() : undefined;
 }
 
 /**
@@ -84,6 +98,9 @@ export async function askEdited(apiUrl, shop, published) {
       }
     }));
   }
+  // An emblem whose picture cannot be read leaves its place to the one the shop started with.
+  const emblem = /** @type {{ photo?: string } | null | undefined} */ (published.values['shop.emblem']);
+  if (emblem?.photo && !all.photos[emblem.photo]) delete published.values['shop.emblem'];
   write(dir, all);
   process.env[PLACE] = dir;
   process.env[PUBLISHED] = join(dir, 'published.json');

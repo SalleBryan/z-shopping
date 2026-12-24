@@ -248,6 +248,14 @@ def test_a_name_cannot_put_anything_in_the_email(room):
     assert "<a href=\"https://bad.example" not in message and message.count("<a ") == 1
 
 
+def test_the_shop_goes_by_the_name_it_published(room):
+    staff.call_shop("z-shopping", "Maison <b>Bryan</b>")
+    letter = write("z-shopping|en")
+    assert "Maison <b>Bryan</b>" in letter["emailSubject"] and "<b>Bryan" not in letter["emailMessage"]
+    shops = {s["id"]: s["name"] for s in call("GET", sub="bryan", shop=None)[1]["shops"]}
+    assert shops == {"z-shopping": "Maison <b>Bryan</b>", "maison-sanaga": "Maison Sanaga"}
+
+
 def test_other_emails_are_left_as_they_are(room):
     assert write("z-shopping|en", trigger="CustomMessage_ForgotPassword") == {} and write("gone|en") == {}
 

@@ -40,6 +40,9 @@ export interface Editor {
   i18n: I18n;
 }
 
+/** A colour is seen before it is read. */
+const Dot = ({ field, value }: { field: Setting; value: unknown }) => (field === 'shop.themeSeed' ? <span aria-hidden="true" style={{ backgroundColor: value as string }} class="mr-1.5 inline-block size-3.5 rounded-full align-[-0.15em] ring-1 ring-on-surface/20" /> : null);
+
 type Act = (action: SettingsAction, said?: string) => Promise<boolean>;
 
 /** How many lines of what changed one setting shows. */
@@ -69,10 +72,12 @@ function Publishing({ now, shown, fresh, busy, i18n, act, onPublish }: { now: Se
                     <>
                       <span class="line-clamp-2 text-on-surface-variant line-through decoration-on-surface-variant/50">
                         <span class="sr-only">{t('settings.was')} </span>
+                        <Dot field={field} value={now.values[field]} />
                         {inShort(field, now.values[field], i18n)}
                       </span>
                       <span class="line-clamp-3">
                         <span class="sr-only">{t('settings.becomes')} </span>
+                        <Dot field={field} value={draft.values[field]} />
                         {inShort(field, draft.values[field], i18n)}
                       </span>
                     </>

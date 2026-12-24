@@ -10,6 +10,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import boto3
+
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
@@ -34,6 +36,15 @@ def shared_rules(name: str) -> Any:
 
 def shop_settings() -> dict[str, Any]:
     return shop_file("shop")
+
+
+def shop_name() -> str:
+    """What the shop is called now: the name it published (settings.py), or the one it was set up with."""
+    if table := os.environ.get("SETTINGS_TABLE"):
+        live = boto3.resource("dynamodb").Table(table).get_item(Key={"doc": "settings", "id": "live"}).get("Item", {})
+        if name := live.get("values", {}).get("shop.name"):
+            return name
+    return shop_settings()["name"]
 
 
 def _default(value: Any) -> Any:

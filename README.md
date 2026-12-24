@@ -337,9 +337,10 @@ Texts, photos, colours and sizes, and new products:
 
 ### Settings
 
-Owners and managers change the shop from three pages, listed under `pages` in
+Owners and managers change the shop from four pages, listed under `pages` in
 `settings.json`: its description, who sells (printed on receipts) and the return
-terms in `/admin/settings/`; where it delivers, how, for how much, and how it is
+terms in `/admin/settings/`; its name, emblem and colour in
+`/admin/settings/brand/`; where it delivers, how, for how much, and how it is
 paid in `/admin/settings/delivery/`; and its home page in
 `/admin/settings/home/`. A shop's own files in
 `web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
@@ -368,6 +369,16 @@ within what limits.
   gives its place to the next featured one, and a department with nothing on
   sale to the fullest one not on the page yet (`onSale` in
   `web/src/lib/home.ts`), so nothing on it leads nowhere.
+- **The brand.** A shop has one colour (`themeSeed`), and every shade in light and
+  in dark is drawn from it (`web/src/lib/theme.mjs`, also behind
+  `pnpm shop:theme`), so texts can always be read; one with almost no hue gives a
+  black and white shop. The emblem is the shop's `emblem.svg`, or one drawn from
+  up to three letters or a logo inside a frame (`web/src/lib/emblem.mjs`, frames
+  in `emblem-frames.json`). The build puts both in place of `theme.css` and
+  `emblem.svg`; those files stay as they are, and serve again when the shop goes
+  back to them. The published name is also used in messages to customers and in
+  the console. The registered name on receipts is a setting of its own, and so is
+  the sender of text messages, which is registered with the operators.
 - **Checked together.** Areas, methods and ways to pay depend on each other, so
   they are checked as a whole on every change, by the page and by the API: every
   area can be reached, uses known methods, countries and regions, the shop's own

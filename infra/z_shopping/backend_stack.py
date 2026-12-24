@@ -401,10 +401,12 @@ class BackendStack(Stack):
             )
             messages_fn = python_function("MessagesFunction", "messages.handler", {
                 "ORDERS_TABLE": orders.table_name, "MESSAGES_TABLE": outbox.table_name,
-                "SHOP": shop, "MESSAGE_CHANNELS": channels_on,
+                "SETTINGS_TABLE": settings.table_name, "SHOP": shop, "MESSAGE_CHANNELS": channels_on,
             }, seconds=60)
             messages_fn.add_layers(address_rules, shop_rules, message_rules)
             orders.grant(messages_fn, "dynamodb:GetItem")
+            # What the shop is called now.
+            settings.grant(messages_fn, "dynamodb:GetItem")
             outbox.grant(messages_fn, "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query")
             messages_fn.add_event_source(event_sources.DynamoEventSource(
                 orders, starting_position=lambda_.StartingPosition.LATEST, batch_size=5,
@@ -498,6 +500,11 @@ class BackendStack(Stack):
                 conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [shop, "*"]}},
             ))
             staff_pool.grant(function, "cognito-idp:AdminGetUser")
+        # The shop's name, for the console of every shop; it is kept apart from the teams.
+        settings_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:PutItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
+            conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [f"name#{shop}"]}},
+        ))
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)

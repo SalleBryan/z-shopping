@@ -4,6 +4,12 @@ declare module 'virtual:settings-version' {
   export default version;
 }
 
+/** A file of the shop's look as it was set up, whatever was published since (published.mjs). */
+declare module '*?drawn&raw' {
+  const text: string;
+  export default text;
+}
+
 interface ImportMetaEnv {
   readonly PUBLIC_API_URL?: string;
   readonly PUBLIC_PHOTOS_URL?: string;

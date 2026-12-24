@@ -1,0 +1,19 @@
+---
+// The shop's name, emblem and colours, in the settings: a draft, then
+// published. One static page: the shop's API decides who may see it.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminBrand from '@/components/islands/AdminBrand';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { iconBodies } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+import { pages, sections } from '@/lib/settings';
+
+export const getStaticPaths = localeParams;
+const i18n = useI18n(Astro);
+const photos = await getConsolePhotos();
+const icons = iconBodies([...pages, ...sections].map((x) => x.icon));
+---
+
+<BaseLayout title={i18n.t('settings.brand.pageTitle')} noindex header="shop">
+  <AdminBrand client:only="preact" locale={i18n.locale} icons={icons} photos={photos} />
+</BaseLayout>

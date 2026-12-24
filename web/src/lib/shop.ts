@@ -2,6 +2,7 @@
 // on, from src/shops/<SHOP>/shop.json ("@shop" is that folder, see shop.mjs).
 // Islands import this too, so it stays free of heavy imports; the file is
 // validated at build time in src/lib/catalog.ts.
+import type { Emblem } from '@/lib/emblem.mjs';
 import type { Localized } from '@/lib/i18n';
 import shopJson from '@shop/shop.json';
 
@@ -34,6 +35,8 @@ export interface Shop {
   plan: string;
   /** Features sold on top of the plan. */
   extras?: string[];
+  /** The emblem it chose since it was set up; without one, emblem.svg is as it was drawn. */
+  emblem?: Emblem;
   /** The colour the theme is generated from (pnpm shop:theme). */
   themeSeed: string;
   /** Where the shop is: the market shown when a shopper's own cannot be told. */

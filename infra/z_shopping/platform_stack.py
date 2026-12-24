@@ -17,6 +17,7 @@ from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
@@ -53,8 +54,12 @@ class PlatformStack(Stack):
             self, "Shops", description="Every shop's settings",
             code=lambda_.Code.from_asset(str(SHOPS.parent), exclude=["*", "!shops/", "!shops/*/", "!shops/*/shop.json"], ignore_mode=IgnoreMode.GIT),
         )
-        mail_fn = lambda_function(self, "InvitationFunction", "console.invitation", {})
+        mail_fn = lambda_function(self, "InvitationFunction", "console.invitation", {"STAFF_TABLE": staff.table_name})
         mail_fn.add_layers(shared, shops)
+        # Only what each shop is called now.
+        mail_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:GetItem"], resources=[staff.table_arn], conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["name#*"]}},
+        ))
 
         # Nobody signs up here: an owner invites them.
         pool = cognito.UserPool(

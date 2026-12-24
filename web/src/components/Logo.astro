@@ -12,9 +12,18 @@ interface Props {
   wordmarkClass?: string;
 }
 const { id, compact = false, class: className, wordmarkClass = 'text-brand' } = Astro.props;
+const word = shop.wordmark ?? shop.name;
+// A short word is spaced out like a fashion house's; a longer one is set closer,
+// on two lines where the header has little room (a tablet) or it is a long name.
+const set =
+  word.length <= 10
+    ? 'text-title-l tracking-[0.22em]'
+    : word.length <= 18
+      ? 'text-title-l tracking-[0.16em] max-lg:max-w-40 max-lg:text-title-m max-lg:leading-tight max-lg:tracking-[0.06em]'
+      : 'max-w-64 text-title-m leading-tight tracking-[0.04em] text-balance max-lg:max-w-42';
 ---
 
 <span class:list={['inline-flex items-center gap-2.5', className]}>
   <Fragment set:html={emblemSvg(id, compact ? 'size-10 shrink-0 sm:size-11' : 'size-11 shrink-0')} />
-  <span class:list={['font-display text-title-l tracking-[0.22em]', wordmarkClass, compact && 'hidden md:inline']}>{shop.wordmark ?? shop.name}</span>
+  <span class:list={['font-display wrap-anywhere', set, wordmarkClass, compact && 'hidden md:inline']}>{word}</span>
 </span>

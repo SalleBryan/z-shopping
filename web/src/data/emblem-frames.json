@@ -1,0 +1,12 @@
+{
+  "_comment": "The frames a shop can put its letters or its own logo in (src/lib/emblem.mjs), drawn in a square of 100. outer: the frame, filled; inner: the fine line inside it, which also cuts a picture; room: how wide and how tall what stands in it may be, around the middle; drop: how far below the middle that is. A frame is offered when src/data/settings.json lists it.",
+  "frames": [
+    { "id": "octagon", "outer": "M34 6h32l28 28v32L66 94H34L6 66V34Z", "inner": "M36 11h28l25 25v28L64 89H36L11 64V36Z", "room": [62, 46], "drop": 0 },
+    { "id": "circle", "outer": "M50 4a46 46 0 1 1 0 92a46 46 0 1 1 0-92Z", "inner": "M50 9.5a40.5 40.5 0 1 1 0 81a40.5 40.5 0 1 1 0-81Z", "room": [60, 46], "drop": 0 },
+    { "id": "scallop", "outer": "M41.7 8.3A8.6 8.6 0 0 1 58.3 8.3A8.6 8.6 0 0 1 73.6 14.7A8.6 8.6 0 0 1 85.3 26.4A8.6 8.6 0 0 1 91.7 41.7A8.6 8.6 0 0 1 91.7 58.3A8.6 8.6 0 0 1 85.3 73.6A8.6 8.6 0 0 1 73.6 85.3A8.6 8.6 0 0 1 58.3 91.7A8.6 8.6 0 0 1 41.7 91.7A8.6 8.6 0 0 1 26.4 85.3A8.6 8.6 0 0 1 14.7 73.6A8.6 8.6 0 0 1 8.3 58.3A8.6 8.6 0 0 1 8.3 41.7A8.6 8.6 0 0 1 14.7 26.4A8.6 8.6 0 0 1 26.4 14.7A8.6 8.6 0 0 1 41.7 8.3Z", "inner": "M50 14.5a35.5 35.5 0 1 1 0 71a35.5 35.5 0 1 1 0-71Z", "room": [54, 42], "drop": 0 },
+    { "id": "square", "outer": "M28 6h44a22 22 0 0 1 22 22v44a22 22 0 0 1-22 22H28A22 22 0 0 1 6 72V28A22 22 0 0 1 28 6Z", "inner": "M29 11h42a18 18 0 0 1 18 18v42a18 18 0 0 1-18 18H29A18 18 0 0 1 11 71V29A18 18 0 0 1 29 11Z", "room": [66, 50], "drop": 0 },
+    { "id": "arch", "outer": "M12 95V44a38 38 0 0 1 76 0v51Z", "inner": "M17 90V44a33 33 0 0 1 66 0v46Z", "room": [54, 44], "drop": 4 },
+    { "id": "shield", "outer": "M11 9h78v43c0 23-17 36-39 43C28 88 11 75 11 52Z", "inner": "M16 14h68v38c0 20-15 31-34 37.5C31 83 16 72 16 52Z", "room": [56, 42], "drop": -4 },
+    { "id": "diamond", "outer": "M50 2 98 50 50 98 2 50Z", "inner": "M50 9 91 50 50 91 9 50Z", "room": [46, 34], "drop": 0 }
+  ]
+}
