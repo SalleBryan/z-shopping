@@ -109,6 +109,7 @@ def test_who_can_change_what(template):
         ("admin.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
         ("admin.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("settings.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
+        ("catalogue.handler", "Products"): {"dynamodb:UpdateItem"},
     }
 
 
@@ -128,7 +129,7 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 6)
+    template.resource_count_is("AWS::Lambda::LayerVersion", 7)
     for handler, layers in (("orders.handler", 4), ("payments.handler", 3)):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * layers})
 
@@ -136,13 +137,13 @@ def test_functions_carry_the_sites_rules(template):
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "Condition" in s]
-    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 2
+    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 3
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -156,11 +157,12 @@ def test_settings_are_read_by_the_build_and_changed_by_staff(template):
     assert "amplify:StartJob" not in json.dumps(template.to_json())
 
 
-def test_publishing_can_only_build_this_shops_site():
+def test_staff_changes_can_only_build_this_shops_site():
     template = Template.from_stack(BackendStack(cdk.App(), "Test", site_origins=["https://shop.example.com"], site=Site(app="d1a2b3c4")))
     jobs = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if s["Action"] == "amplify:StartJob"]
-    assert len(jobs) == 1 and json.dumps(jobs[0]["Resource"]).endswith(':apps/d1a2b3c4/branches/main/jobs/*"]]}')
-    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "settings.handler", "Environment": {"Variables": Match.object_like({"AMPLIFY_APP": "d1a2b3c4", "AMPLIFY_BRANCH": "main"})}})
+    assert len(jobs) == 2 and all(json.dumps(j["Resource"]).endswith(':apps/d1a2b3c4/branches/main/jobs/*"]]}') for j in jobs)
+    for handler in ("settings.handler", "catalogue.handler"):
+        template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Environment": {"Variables": Match.object_like({"AMPLIFY_APP": "d1a2b3c4", "AMPLIFY_BRANCH": "main"})}})
     with pytest.raises(ValueError, match="amplifyApp"):
         Site(app="https://main.d123.amplifyapp.com")
 

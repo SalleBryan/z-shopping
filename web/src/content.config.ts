@@ -56,6 +56,8 @@ const products = defineCollection({
       price: z.number().int().positive(),
       // True while the price is a stand-in waiting for the shop to confirm it.
       pricePlaceholder: z.boolean().default(false),
+      // Taken off sale. Staff do it on the Products page (src/lib/catalog.ts); not written in the file.
+      hidden: z.boolean().default(false),
       description: localized,
       colors: z.array(z.object({ id: slug, label: localized, hex: z.string().regex(/^#[0-9a-f]{6}$/i) })).min(1),
       // Size ids: letters and numbers show as they are; word sizes are translated (size.<id>).

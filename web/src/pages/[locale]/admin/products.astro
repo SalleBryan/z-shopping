@@ -1,0 +1,35 @@
+---
+// Prices, and what is on sale. One static page: the shop's API decides who may
+// see it, and has each product's price and place in the shop as they are now.
+import { getImage } from 'astro:assets';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminProducts from '@/components/islands/AdminProducts';
+import { getAllProducts, getBrandMap, getCategories } from '@/lib/catalog';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { localeParams, useI18n } from '@/lib/page';
+import type { ProductFacts } from '@/lib/products';
+
+export const getStaticPaths = localeParams;
+const { t, l, locale } = useI18n(Astro);
+const [products, brands, categories, photos] = await Promise.all([getAllProducts(), getBrandMap(), getCategories(), getConsolePhotos()]);
+const facts: ProductFacts[] = await Promise.all(
+  products.map(async ({ data: p }) => {
+    const department = categories.find((c) => c.id === p.category)!;
+    return {
+      id: p.id,
+      name: l(p.name),
+      brandName: brands.get(p.brand)!.name,
+      category: p.category,
+      subcategory: l(department.subcategories.find((s) => s.id === p.subcategory)!.label),
+      keywords: [l(department.label)],
+      image: (await getImage({ src: p.images[0]!.src, width: 480, height: 480, fit: 'cover' })).src,
+      ...(p.pricePlaceholder ? { placeholder: true } : {}),
+    };
+  }),
+);
+const departments = categories.filter((c) => products.some((p) => p.data.category === c.id)).map((c) => ({ id: c.id, label: l(c.label) }));
+---
+
+<BaseLayout title={t('products.title')} noindex header="shop">
+  <AdminProducts client:only="preact" locale={locale} photos={photos} facts={facts} departments={departments} />
+</BaseLayout>

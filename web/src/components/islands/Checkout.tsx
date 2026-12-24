@@ -193,6 +193,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       const order = await api.placeOrder({
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
         shipping: { method: chosen.method.id, address: clean },
+        itemsCents: Math.round($cartSubtotal.get() * 100),
         ...(way ? { payment: { method: way.method, country: pageCountry() } } : {}),
         ...(wanted ? { updates: wanted } : {}),
         locale,

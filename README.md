@@ -72,8 +72,8 @@ To add a shop, with no change to the code:
    sells just its own label has no brands page.
 4. Set `persona.json`, the invented people used to review pages on the dev
    server: `?as=shopper`, `?as=new` or `?as=guest` in the shop, and
-   `?as=owner`, `opening`, `manager`, `packer`, `accounts`, `support`,
-   `unstaffed` or `passerby` on the shop's own pages.
+   `?as=owner`, `opening`, `manager`, `packer`, `catalogue`, `accounts`,
+   `support`, `unstaffed` or `passerby` on the shop's own pages.
 5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
    Astro keeps its work in progress in `web/.astro/`, so building or checking
    one shop breaks a dev server running for another until it restarts.
@@ -245,9 +245,9 @@ VAT, so it does not replace a tax invoice where the law asks for one.
 ## The shop's own pages
 
 The people who run the shop work from `/<language>/admin/`, made for a phone
-first. Every plan has it. So far it holds the orders, the settings and the team. The orders
-are in five lists: to send,
-on the way, returns, not paid and finished. An order opens on what to do next:
+first. Every plan has it. So far it holds the orders, the products, the settings
+and the team. The orders are in five lists: to send, on the way, returns, not
+paid and finished. An order opens on what to do next:
 pack it, send it with a courier or a carrier, mark it as arrived, answer a
 return, or cancel it. It also gives the customer's phone, address and payment,
 and writes the message the order calls for, in their language, ready to send on
@@ -265,14 +265,43 @@ WhatsApp. An order is found by its number, name or phone.
 `web/src/data/admin.json` holds the lists and the reasons to cancel, each with
 what the customer reads. The commands below do the same from a computer.
 
+### Products and prices
+
+Owners, managers and whoever has the Catalogue role set prices and take products
+off sale from the Products page. `products.json` holds the prices the shop starts
+with; the Products table holds what staff changed since. Adding a product, and
+changing its texts and photos, are still done in the shop's files.
+
+- **In force at once.** The next order pays the new price, and a product off sale
+  cannot be ordered. Pages that are open or were built before ask
+  `GET /availability?ids=`, which answers with the price and what is off sale
+  beside the stock: lists, home page, search, favourites and the bag follow it.
+  The page of a product off sale stays, for whoever has its link, as sold out.
+- **No surprise at the till.** The bag says when a price changed. Checkout sends
+  the total the customer saw, and the order is refused, with the new prices, if it
+  is no longer right.
+- **Prices to check.** Products with `pricePlaceholder` in `products.json` have an
+  example price. They wait in a list of their own until someone changes the price
+  or says that it is right.
+- **Slips of the finger.** A price under half or over twice the one before is
+  asked about first. `web/src/data/catalogue.json` holds these limits, the quick
+  changes on offer and the countries whose price is shown.
+- **What changed.** Each product keeps its last 20 changes, with who made them and
+  when, and any earlier price can be put back. If two people change a price at the
+  same time, the second is refused and sees the new one.
+- **The site is built again** after a change, so its pages start with the right
+  prices, on the Amplify app given under "Settings". Several changes in a row
+  share a build. `pnpm seed` can be run again at any time: it leaves alone the
+  prices and the products off sale that staff changed.
+
 ### Settings
 
 Owners and managers change the shop's description, who sells (printed on
 receipts) and the return terms from the Settings page. A shop's own files in
 `web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
 it changed since. `web/src/data/settings.json` lists what can be changed and
-within what limits. Prices, stock, delivery, photos and the home page are not
-among them yet.
+within what limits. Stock, delivery, photos and the home page are not among them
+yet.
 
 - **Draft, then publish.** A change is kept as soon as it is made, and only the
   team sees it until someone publishes. If someone else changed the draft in the
@@ -305,8 +334,9 @@ both APIs read it.
 | Role | What it may do |
 |---|---|
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
-| Manager | The orders, refunds and settings, not the team |
+| Manager | The orders, refunds, products and settings, not the team |
 | Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
+| Catalogue | Set prices and take products off sale; sees no order |
 | Accounts | Look at orders and payments, and change nothing |
 
 - **Seen at a glance.** The Team page draws each permission as a door, open or
@@ -475,8 +505,8 @@ browser.
   and Cognito origins are added to `connect-src` from the `PUBLIC_*` settings.
   Headers that only work as real HTTP headers
   (HSTS, `frame-ancestors`) would need Astro's server output on Amplify.
-- **Prices:** the order API prices every line from the products table and
-  ignores any price the browser sends.
+- **Prices:** the order API prices every line from the products table. What the
+  browser says it showed can only have the order refused, never priced.
 - **Accounts:** Cognito handles passwords and email verification; the web
   client has no secret, and order routes need a valid Cognito token.
 - **Staff:** a shopper's account opens none of the shop's own pages, and a staff

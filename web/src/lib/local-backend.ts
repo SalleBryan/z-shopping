@@ -6,14 +6,15 @@
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type ShopOrder } from '@/lib/admin';
 import { isComplete } from '@/lib/address';
-import { DEFAULT_LOCALE } from '@/lib/i18n';
+import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 import { needed } from '@/lib/staff';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { orderStatuses } from '@/lib/site-data';
-import { variantKey, variantStock, type Availability } from '@/lib/inventory';
+import { OFF_SALE, variantKey, variantStock, type Availability } from '@/lib/inventory';
+import { noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
@@ -76,9 +77,10 @@ function take(s: Store, items: { productId: string; color: string; size: string;
     of[v] = (of[v] ?? 0) + sign * i.quantity;
   }
 }
-export async function localAvailability(ids: string[]): Promise<Record<string, Availability>> {
+export async function localAvailability(ids: string[]) {
   const all = await stockNow(load());
-  return Object.fromEntries(ids.map((id) => [id, all[id] ?? {}]));
+  const products = offers(ids);
+  return { availability: Object.fromEntries(ids.map((id): [string, Availability] => [id, products[id]?.hidden ? OFF_SALE : (all[id] ?? {})])), products };
 }
 
 /** Follows infra/functions/payments.py: asks the test page's answers, and moves the order on once one is paid. */
@@ -345,18 +347,21 @@ const impl: AccountBackend = {
     await wait();
     const s = load();
     const user = me(s);
-    const stock = await stockNow(s);
+    const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
     if ((s.orders[user] ?? []).filter((o) => o.status === 'CONFIRMED' || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
-    // Price from the published catalogue, as the real API prices from its table.
-    const res = await fetch(`/${DEFAULT_LOCALE}/search-index.json`);
-    const catalogue = (await res.json()) as { id: string; name: string; price: number; sizes: string[]; colors: string[] }[];
+    // Priced from the catalogue and what staff changed in it, as the real API prices from its table.
+    const sold = await catalogue();
     const items = order.items.map((line) => {
-      const p = catalogue.find((c) => c.id === line.productId);
+      const p = sold.find((c) => c.id === line.productId);
       if (!p || !p.sizes.includes(line.size) || !p.colors.includes(line.color)) throw new AccountError('checkout.error.rejected');
       if (line.quantity < 1 || line.quantity > shop.maxQuantityPerLine) throw new AccountError('checkout.error.rejected');
       return { ...line, name: p.name, unitPriceCents: p.price * 100 };
     });
     const itemsCents = items.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
+    if (itemsCents !== order.itemsCents && !Object.values(products).some((p) => p.hidden)) {
+      noteOffers(products);
+      throw new AccountError('checkout.error.price');
+    }
     const delivery = deliveryOptions(order.shipping.address, itemsCents / 100).find((o) => o.method.id === order.shipping.method);
     if (!delivery || !isComplete(order.shipping.address)) throw new AccountError('checkout.error.rejected');
     const shippingCents = Math.round(delivery.cost * 100);

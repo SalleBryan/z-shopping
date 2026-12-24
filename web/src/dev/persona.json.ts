@@ -6,7 +6,8 @@ import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
-import { getBrandMap, getProducts } from '@/lib/catalog';
+import { getBrandMap, getAllProducts } from '@/lib/catalog';
+import type { ProductChange, ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { oursToPay, refundOf, shopReturns, type OrderReturn, type ReturnItem } from '@/lib/returns';
@@ -48,9 +49,9 @@ interface Customer {
 }
 
 export const GET: APIRoute = async () => {
-  const [products, brands] = await Promise.all([getProducts(), getBrandMap()]);
+  const [pieces, brands] = await Promise.all([getAllProducts(), getBrandMap()]);
   const piece = (id: string) => {
-    const found = products.find((p) => p.id === id);
+    const found = pieces.find((p) => p.id === id);
     if (!found) throw new Error(`persona.json: unknown product "${id}"`);
     return found.data;
   };
@@ -123,6 +124,16 @@ export const GET: APIRoute = async () => {
   for (const { by, daysAgo, values } of picks.settings)
     versions.unshift({ version: versions.length + 1, at: ago(daysAgo * DAY), by, changed: Object.keys(values).sort() as (typeof versions)[number]['changed'], values: { ...versions[0]?.values, ...(values as object) } });
 
+  // What was done to a product, oldest first; it ends at the price in the file.
+  const products: Record<string, ShopProduct> = {};
+  for (const { id, daysAgo, ...line } of picks.products as (Omit<ProductChange, 'at'> & { id: string; daysAgo: number })[]) {
+    const p = (products[id] ??= { id, price: piece(id).price, changes: [] });
+    if (line.now) Object.assign(p, { price: line.now, priced: true });
+    if (line.what === 'hide') p.hidden = true;
+    if (line.what === 'show') delete p.hidden;
+    p.changes.unshift({ at: ago(daysAgo * DAY), ...line });
+  }
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products }), { headers: { 'content-type': 'application/json' } });
 };

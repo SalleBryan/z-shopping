@@ -38,7 +38,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             if not SLUG.match(product_id):
                 return error(404, "Product not found.")
             item = table().get_item(Key={"id": product_id}).get("Item")
-            return response(200, public(item)) if item else error(404, "Product not found.")
+            return response(200, public(item)) if item and not item.get("hidden") else error(404, "Product not found.")
 
         query = event.get("queryStringParameters") or {}
         category, subcategory = query.get("category"), query.get("subcategory")
@@ -50,7 +50,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         kwargs: dict[str, Any] = {}
         while True:  # The catalogue is small; a scan keeps this simple and cheap.
             page = table().scan(**kwargs)
-            items.extend(page.get("Items", []))
+            # What the staff hid is not on sale (catalogue.py).
+            items.extend(i for i in page.get("Items", []) if not i.get("hidden"))
             if "LastEvaluatedKey" not in page:
                 break
             kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]

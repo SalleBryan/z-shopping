@@ -101,6 +101,10 @@ def shop(monkeypatch):
             TableName="stock", BillingMode="PAY_PER_REQUEST",
             KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}], AttributeDefinitions=[{"AttributeName": "id"} | text],
         )
+        resource.create_table(
+            TableName="products", BillingMode="PAY_PER_REQUEST",
+            KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}], AttributeDefinitions=[{"AttributeName": "id"} | text],
+        )
         settings_table(resource)
         resource.Table("stock").put_item(Item={"id": "polo", "left": {"black|M": 3, "black|S": 0}})
         yield Shop(resource, provider)
@@ -266,7 +270,7 @@ def ask(ids):
 
 def test_availability_is_what_is_left_now(shop):
     shop.order()
-    assert ask("polo,tote") == (200, {"availability": {"polo": {"black|M": 2, "black|S": 0}}})
+    assert ask("polo,tote") == (200, {"availability": {"polo": {"black|M": 2, "black|S": 0}}, "products": {}})
 
 
 @pytest.mark.parametrize("ids", [None, "", "polo,", "Polo", "../x", ",".join(f"p{i}" for i in range(101))])

@@ -11,7 +11,7 @@ import LanguageMenu from '@/components/LanguageMenu.astro';
 import Logo from '@/components/Logo.astro';
 import MobileMenu from '@/components/MobileMenu.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
-import { getCategories, getProducts, sellsBrands } from '@/lib/catalog';
+import { getCategories, getAllProducts, sellsBrands } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 
 interface Props {
@@ -42,7 +42,7 @@ const searchScope: SearchScope = /^\/(cart|checkout)\//.test(rest)
       : rest.startsWith('/shop/')
         ? categoryScope(rest.split('/')[2])
         : rest.startsWith('/products/')
-          ? categoryScope((await getProducts()).find((p) => p.id === rest.split('/')[2])?.data.category)
+          ? categoryScope((await getAllProducts()).find((p) => p.id === rest.split('/')[2])?.data.category)
           : { kind: 'none' };
 const links = [
   ...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label), active: path.startsWith(href(`/shop/${c.id}`)) })),

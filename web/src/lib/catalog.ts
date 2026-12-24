@@ -1,6 +1,6 @@
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { DEFAULT_LOCALE, LOCALES, MESSAGES } from '@/lib/i18n';
-import { variantKey, type Availability } from '@/lib/inventory';
+import { OFF_SALE, variantKey, type Availability } from '@/lib/inventory';
 import { z } from 'astro/zod';
 import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
@@ -17,6 +17,7 @@ import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
 import { rates } from '@/data/rates.json';
+import { askOffers } from '../../published.mjs';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
 const slug = z.string().regex(/^[a-z0-9-]+$/);
@@ -303,10 +304,25 @@ export async function getBrandMap(): Promise<Map<string, Brand>> {
   return new Map((await getBrands()).map((b) => [b.id, b]));
 }
 
+// The file has the prices the shop was set up with. Staff change them, and hide
+// products, on the Products page, so a build asks the API for both; `astro dev`
+// corrects its pages in the browser (src/scripts/prices.ts).
+let now: Promise<Product[]> | undefined;
+/** Every product, also what the staff took off sale. */
+export function getAllProducts(): Promise<Product[]> {
+  const read = async () => {
+    await validate();
+    const all = await getCollection('products');
+    const offers = await askOffers(import.meta.env.PROD ? import.meta.env.PUBLIC_API_URL : undefined, all.map((p) => p.id));
+    return all.map((p) => (offers[p.id] ? { ...p, data: { ...p.data, ...offers[p.id] } } : p));
+  };
+  // The dev server takes up a changed file at the next page.
+  return import.meta.env.PROD ? (now ??= read()) : read();
+}
+/** The products on sale. */
 export async function getProducts(filter?: (p: Product) => boolean): Promise<Product[]> {
-  await validate();
-  const all = await getCollection('products');
-  return filter ? all.filter(filter) : all;
+  const all = await getAllProducts();
+  return all.filter((p) => !p.data.hidden && (!filter || filter(p)));
 }
 
 /** The stock snapshot per product id, in the shape islands use. */
@@ -315,6 +331,7 @@ export async function getAvailability(): Promise<Record<string, Availability>> {
   const out: Record<string, Availability> = {};
   for (const { data } of await getCollection('availability'))
     out[data.id] = Object.fromEntries(data.variants.map((v) => [variantKey(v.color, v.size), v.quantity]));
+  for (const p of await getAllProducts()) if (p.data.hidden) out[p.id] = OFF_SALE;
   return out;
 }
 

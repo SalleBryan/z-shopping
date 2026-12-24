@@ -194,6 +194,11 @@ class Amplify:
     def __init__(self, fails=False):
         self.asked, self.fails = [], fails
 
+    def list_jobs(self, **_asked):
+        if self.fails:
+            raise ClientError({"Error": {"Code": "LimitExceededException"}}, "ListJobs")
+        return {"jobSummaries": []}
+
     def start_job(self, **asked):
         self.asked.append(asked)
         if self.fails:

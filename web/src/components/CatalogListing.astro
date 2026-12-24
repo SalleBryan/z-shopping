@@ -48,7 +48,7 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
     {
       peek.map((p) => (
         <li class="lux-peek">
-          <a href={href(`/products/${p.id}/`)} class="block overflow-hidden rounded-full" aria-label={l(p.data.name)} data-tooltip={l(p.data.name)}>
+          <a data-listed={p.id} href={href(`/products/${p.id}/`)} class="block overflow-hidden rounded-full" aria-label={l(p.data.name)} data-tooltip={l(p.data.name)}>
             <Image src={p.data.images[0]!.src} alt="" widths={[112, 192]} sizes="(min-width: 64rem) 96px, (min-width: 48rem) 80px, 56px" class="size-14 bg-surface object-cover transition-transform duration-700 ease-(--ease-effects) hover:scale-110 md:size-20 lg:size-24" />
           </a>
         </li>
@@ -106,15 +106,22 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
   </div>
 </div>
 
-<ul data-catalog class="grid scroll-mt-[calc(var(--header-h,0px)+4.5rem)] grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+<ul data-catalog hidden={sorted.length === 0} class="grid scroll-mt-[calc(var(--header-h,0px)+4.5rem)] grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
   {
     sorted.map((p, i) => (
-      <li class="reveal" data-brand={p.data.brand} data-price={p.data.price} data-name={l(p.data.name)} data-order={i}>
+      <li class="reveal" data-brand={p.data.brand} data-name={l(p.data.name)} data-order={i}>
         <ProductCard product={p} eager={i < 4} />
       </li>
     ))
   }
 </ul>
+
+<!-- Everything here was taken off sale, before this page was built or since -->
+<section data-catalog-empty hidden={sorted.length > 0} class="flex flex-col items-center gap-3 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center [&[hidden]]:hidden">
+  <h2 class="font-display text-headline-s">{t('catalog.none')}</h2>
+  <p class="max-w-prose text-body-l text-on-surface-variant">{t('catalog.noneText')}</p>
+  <a href={href('/search/?tag=new')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 items-center rounded-full bg-inverse-surface px-6 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase">{t('nav.new')}</a>
+</section>
 
 <script>
   const controls = document.querySelector<HTMLElement>('[data-catalog-controls]');
@@ -126,10 +133,11 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
     const plural = new Intl.PluralRules(document.documentElement.lang);
     let brand = '';
     let sort = 'featured';
+    const priceOf = (li: HTMLElement) => Number(li.querySelector<HTMLElement>('[data-offer]')?.dataset.money);
     const by: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
       featured: (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
-      'price-asc': (a, b) => Number(a.dataset.price) - Number(b.dataset.price),
-      'price-desc': (a, b) => Number(b.dataset.price) - Number(a.dataset.price),
+      'price-asc': (a, b) => priceOf(a) - priceOf(b),
+      'price-desc': (a, b) => priceOf(b) - priceOf(a),
       name: (a, b) => a.dataset.name!.localeCompare(b.dataset.name!, document.documentElement.lang),
     };
 
@@ -137,7 +145,7 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
       let shown = 0;
       for (const li of items) {
         li.hidden = brand !== '' && li.dataset.brand !== brand;
-        if (li.hidden) continue;
+        if (li.hidden || li.querySelector('[data-listed][data-off]')) continue;
         shown++;
         // The pieces that stay fade back in, so the change reads as one move.
         li.classList.remove('animate-fade-in');
@@ -146,6 +154,8 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
       }
       list.append(...[...items].sort(by[sort]));
       const template = plural.select(shown) === 'one' ? controls.dataset.countOne! : controls.dataset.countOther!;
+      list.hidden = shown === 0;
+      document.querySelector<HTMLElement>('[data-catalog-empty]')!.hidden = shown > 0;
       count.textContent = template.replace('{count}', String(shown));
     };
 
@@ -158,6 +168,8 @@ const sortOptions = ['featured', 'price-asc', 'price-desc', 'name'].map((value) 
         if (list.getBoundingClientRect().top < 0) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }),
     );
+    // The shop changed a price, or hid a piece, since this page was built.
+    document.addEventListener('offerschange', render);
     controls.addEventListener('sortchange', (e) => {
       sort = (e as CustomEvent<string>).detail;
       render();

@@ -6,11 +6,13 @@ import { useI18n } from '@/lib/page';
 interface Props {
   /** Whole base-currency units, as the catalogue stores prices. */
   amount: number;
+  /** The product it is the price of, to follow it when the shop changes it. */
+  of?: string;
   class?: string;
 }
-const { amount, class: className } = Astro.props;
+const { amount, of, class: className } = Astro.props;
 const { price } = useI18n(Astro);
 ---
 
 <!-- Never wraps mid-figure; tabular figures keep widths steady as currencies change. -->
-<data value={amount} data-money={amount} class:list={['whitespace-nowrap tabular-nums lining-nums', className]}>{price(amount)}</data>
+<data value={amount} data-money={amount} data-offer={of} class:list={['whitespace-nowrap tabular-nums lining-nums', className]}>{price(amount)}</data>

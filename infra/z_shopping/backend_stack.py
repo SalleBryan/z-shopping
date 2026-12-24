@@ -309,7 +309,7 @@ class BackendStack(Stack):
         python_function = partial(lambda_function, self)
 
         products_fn = python_function("ProductsFunction", "products.handler", {"PRODUCTS_TABLE": products.table_name})
-        stock_fn = python_function("StockFunction", "stock.handler", {"STOCK_TABLE": stock.table_name})
+        stock_fn = python_function("StockFunction", "stock.handler", {"STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name})
         modes = (payments or Payments()).modes()
         providers_on = json.dumps(modes, separators=(",", ":"))
         channels_on = json.dumps(channels, separators=(",", ":"))
@@ -440,13 +440,21 @@ class BackendStack(Stack):
         settings_fn.add_layers(shop_rules, settings_rules)
         settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         settings.grant(orders_fn, "dynamodb:GetItem")
+        # Its prices, and which products are on sale. In force at once; the site is built again so that its pages start with them.
+        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json"], "Limits for prices, and what each role may do")
+        catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
+            "PRODUCTS_TABLE": products.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+            **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
+        }, seconds=20)
+        catalogue_fn.add_layers(catalogue_rules)
+        products.grant(catalogue_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
         if site:
-            settings_fn.add_to_role_policy(iam.PolicyStatement(
-                actions=["amplify:StartJob"],
-                resources=[self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}/jobs/*")],
-            ))
+            branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}")
+            for function in (settings_fn, catalogue_fn):
+                function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{branch}/jobs/*"]))
+                function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:ListJobs"], resources=[branch, f"{branch}/jobs/*"]))
         staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
-        for function in (admin_fn, settings_fn):
+        for function in (admin_fn, settings_fn, catalogue_fn):
             # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
             function.add_to_role_policy(iam.PolicyStatement(
                 actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
@@ -464,6 +472,7 @@ class BackendStack(Stack):
         orders.grant(orders_fn, "dynamodb:PutItem", "dynamodb:Query", "dynamodb:GetItem")
         stock.grant(orders_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
         stock.grant(stock_fn, "dynamodb:BatchGetItem")
+        products.grant(stock_fn, "dynamodb:BatchGetItem")
 
         api, stage = open_api(self, site_origins)
 
@@ -576,6 +585,10 @@ class BackendStack(Stack):
         # Open: the site's build asks for it, and the site shows all of it.
         api.add_routes(path="/settings", methods=[apigw.HttpMethod.GET], integration=settings_integration)
         api.add_routes(path="/admin/settings", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=settings_integration, authorizer=staff_only)
+        api.add_routes(
+            path="/admin/products", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
+            integration=integrations.HttpLambdaIntegration("CatalogueIntegration", catalogue_fn), authorizer=staff_only,
+        )
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
