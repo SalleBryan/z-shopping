@@ -903,8 +903,8 @@ html:has(.lux-sheet[open]) {
 }
 .lux-arch {
   position: relative;
-  width: 2rem;
-  height: 2.6rem;
+  width: 2.4rem;
+  height: 3.3rem;
   flex-shrink: 0;
   overflow: clip;
   border-radius: 9999px 9999px 0.4rem 0.4rem;
@@ -930,6 +930,17 @@ html:has(.lux-sheet[open]) {
 @keyframes lux-arch {
   from { clip-path: inset(100% -4px 0 -4px); }
   to { clip-path: inset(-4px); }
+}
+/* The console's pages on a phone: room under the page for the bar, and the mark on this page's. */
+@media (width < 40rem) {
+  :root:has(.console-bar) { scroll-padding-bottom: 6rem; }
+  :root:has(.console-bar) #main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+}
+.console-here {
+  animation: console-here 0.5s var(--ease-spatial) both;
+}
+@keyframes console-here {
+  from { scale: 0.4 1; opacity: 0; }
 }
 .lux-settle {
   animation: lux-settle 9s cubic-bezier(0.2, 0.8, 0.2, 1) both;

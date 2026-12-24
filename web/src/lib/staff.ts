@@ -89,11 +89,11 @@ export function cans(role: string, extra: string[] = []): string[] {
 /** The permission a step of an order takes. Saying that money was given back is one of its own. */
 export const needed = (action: OrderAction, paid: boolean) => ((action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
 
-/** The pages of the console, for whoever has one of `needs`. */
+/** The pages of the console, for whoever has one of `needs`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [
-  { id: 'orders', path: '/admin/', label: 'admin.orders', needs: ['orders.view'] },
-  { id: 'settings', path: '/admin/settings/', label: 'settings.title', needs: ['settings.edit'] },
-  { id: 'team', path: '/admin/team/', label: 'team.title', needs: ['team.manage', 'team.first'] },
+  { id: 'orders', path: '/admin/', label: 'admin.orders', icon: 'package-2-outline-rounded', iconOn: 'package-2-rounded', needs: ['orders.view'] },
+  { id: 'settings', path: '/admin/settings/', label: 'settings.title', icon: 'tune-rounded', iconOn: 'tune-rounded', needs: ['settings.edit'] },
+  { id: 'team', path: '/admin/team/', label: 'team.title', icon: 'group-outline-rounded', iconOn: 'group-rounded', needs: ['team.manage', 'team.first'] },
 ] as const;
 export type ConsolePage = (typeof consolePages)[number]['id'];
 export const pagesFor = (can: string[]) => consolePages.filter((p) => p.needs.some((n) => can.includes(n)));

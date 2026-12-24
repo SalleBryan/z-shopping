@@ -582,7 +582,7 @@ function SettingsPage({ visit: { api, here }, icons, photos, front, i18n, onLost
       )}
       {/* On a phone the changes are far below what is being changed. */}
       {changed.length > 0 && (
-        <div class="sticky bottom-3 z-30 flex animate-rise-in items-center justify-between gap-3 rounded-full bg-inverse-surface py-1.5 pr-1.5 pl-5 text-inverse-on-surface shadow-lg lg:hidden">
+        <div class="sticky bottom-3 z-30 flex animate-rise-in items-center max-sm:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] justify-between gap-3 rounded-full bg-inverse-surface py-1.5 pr-1.5 pl-5 text-inverse-on-surface shadow-lg lg:hidden">
           <a href="#changes" class="min-w-0 text-body-m font-medium underline underline-offset-4">
             {t('settings.draft', { count: changed.length })}
           </a>

@@ -79,15 +79,42 @@ function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
   e.currentTarget.style.setProperty('--px', (((e.clientX - box.left) / box.width) * 2 - 1).toFixed(3));
 }
 
+/** The pages of the console on a phone, under the thumb, where the masthead has no room for their names. */
+function ConsoleBar({ page, pages, i18n: { t, href } }: { page: ConsolePage; pages: ReturnType<typeof pagesFor>; i18n: I18n }) {
+  if (pages.length < 2) return null;
+  return (
+    <nav aria-label={t('console.pages')} class="console-bar fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/60 bg-surface-container/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden print:hidden">
+      <ul class="mx-auto flex max-w-md">
+        {pages.map((p) => {
+          const here = p.id === page;
+          return (
+            <li key={p.id} class="min-w-0 flex-1">
+              <a href={href(p.path)} data-ripple aria-current={here ? 'page' : undefined} class={`state-layer flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl ${here ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+                <span class="relative isolate grid h-8 w-16 place-items-center">
+                  {here && <span aria-hidden="true" class="console-here absolute inset-0 -z-1 rounded-full bg-inverse-surface" />}
+                  <SvgIcon name={here ? p.iconOn : p.icon} class={`size-6 ${here ? 'text-inverse-on-surface' : ''}`} />
+                </span>
+                <span class={`max-w-full truncate px-1 text-label-m ${here ? 'font-semibold' : 'font-medium'}`}>{t(p.label)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 /**
  * The masthead: the page's name beside the names of the others this person can
  * open, over the shop's own pieces in arches. `children` is what can be done
  * here. The panel is dark in both themes, so everything on it takes its dark colours.
+ * On a phone it has this page's name only, and the others are in the bar below.
  */
-export function ConsoleHead({ page, can, photos, i18n: { t, href }, children }: { page: ConsolePage; can: string[]; photos: string[]; i18n: I18n; children?: ComponentChildren }) {
+export function ConsoleHead({ page, can, photos, i18n, children }: { page: ConsolePage; can: string[]; photos: string[]; i18n: I18n; children?: ComponentChildren }) {
+  const { t, href } = i18n;
   const pages = pagesFor(can);
   const nav = useRef<HTMLElement>(null);
-  // On a small phone the names may not all fit: bring this page's into view,
+  // The names may not all fit beside the photos: bring this page's into view,
   // again once their font is there and they have their real width.
   useEffect(() => {
     const row = nav.current;
@@ -99,44 +126,47 @@ export function ConsoleHead({ page, can, photos, i18n: { t, href }, children }: 
     return () => watch.disconnect();
   }, []);
   return (
-    <div
-      onPointerMove={lean}
-      onPointerLeave={(e) => e.currentTarget.style.setProperty('--px', '0')}
-      class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-4 pt-3.5 pb-3 text-on-surface scheme-dark sm:px-7 ${children ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]' : ''}`}
-    >
-      <span aria-hidden="true" class="lux-sheen" />
-      <h1 class="sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
-      <p aria-hidden="true" class="flex items-center gap-3 self-center text-label-m tracking-[0.28em] text-brand uppercase">
-        <span class="truncate">{shop.name}</span>
-        <span class="lux-banner-rule h-px w-10 shrink-0 bg-current opacity-60 max-sm:hidden" />
-      </p>
-      <div aria-hidden="true" class={`-mb-1 flex items-end gap-2 self-end sm:row-span-2 sm:gap-2.5 ${children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
-        {photos.map((src, i) => (
-          <span key={src} class="lux-arch max-xl:nth-[n+4]:hidden" style={{ '--d': i }}>
-            <img src={src} alt="" width={120} height={160} decoding="async" />
-          </span>
-        ))}
-      </div>
-      <nav ref={nav} aria-label={t('console.pages')} class="scroll-row relative -mx-2 snap-none overflow-x-auto px-2 max-sm:col-span-2 sm:col-start-1 sm:row-start-2">
-        <ul class="flex items-baseline gap-3.5 sm:gap-7">
-          {pages.map((p) => (
-            <li key={p.id} class="shrink-0">
-              <a
-                href={href(p.path)}
-                aria-current={p.id === page ? 'page' : undefined}
-                class="group relative block py-1.5 font-display text-headline-m leading-tight text-on-surface/60 sm:text-headline-l transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface"
-              >
-                {t(p.label)}
-                {pages.length > 1 && (
-                  <span aria-hidden="true" class={`absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-brand ${p.id === page ? 'lux-step' : 'scale-x-0 opacity-60 transition-[scale] duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-x-100 group-focus-visible:scale-x-100'}`} />
-                )}
-              </a>
-            </li>
+    <>
+      <div
+        onPointerMove={lean}
+        onPointerLeave={(e) => e.currentTarget.style.setProperty('--px', '0')}
+        class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-5 py-5 text-on-surface scheme-dark sm:px-7 sm:pt-3.5 sm:pb-3 ${children ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]' : ''}`}
+      >
+        <span aria-hidden="true" class="lux-sheen" />
+        <h1 class="col-start-1 row-start-2 pt-1 font-display text-headline-l leading-tight sm:sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
+        <p aria-hidden="true" class="flex items-center gap-3 self-center text-label-m tracking-[0.28em] text-brand uppercase">
+          <span class="truncate">{shop.name}</span>
+          <span class="lux-banner-rule h-px w-10 shrink-0 bg-current opacity-60 max-sm:hidden" />
+        </p>
+        <div aria-hidden="true" class={`row-span-2 flex items-end gap-2.5 self-end ${children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
+          {photos.map((src, i) => (
+            <span key={src} class="lux-arch max-xl:nth-[n+4]:hidden max-[24rem]:nth-[n+3]:hidden" style={{ '--d': i }}>
+              <img src={src} alt="" width={120} height={160} decoding="async" />
+            </span>
           ))}
-        </ul>
-      </nav>
-      {children && <div class="col-span-2 grid pt-2 pb-1 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0">{children}</div>}
-    </div>
+        </div>
+        <nav ref={nav} aria-label={t('console.pages')} class="scroll-row relative col-start-1 row-start-2 -mx-2 snap-none overflow-x-auto px-2 max-sm:hidden">
+          <ul class="flex items-baseline gap-7">
+            {pages.map((p) => (
+              <li key={p.id} class="shrink-0">
+                <a
+                  href={href(p.path)}
+                  aria-current={p.id === page ? 'page' : undefined}
+                  class="group relative block py-1.5 font-display text-headline-l leading-tight text-on-surface/60 transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface"
+                >
+                  {t(p.label)}
+                  {pages.length > 1 && (
+                    <span aria-hidden="true" class={`absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-brand ${p.id === page ? 'lux-step' : 'scale-x-0 opacity-60 transition-[scale] duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-x-100 group-focus-visible:scale-x-100'}`} />
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {children && <div class="col-span-2 grid pt-5 sm:pt-2 sm:pb-1 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0">{children}</div>}
+      </div>
+      <ConsoleBar page={page} pages={pages} i18n={i18n} />
+    </>
   );
 }
 
