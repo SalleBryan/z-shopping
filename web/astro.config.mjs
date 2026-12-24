@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
-import { askEdited, editedInPreview } from './products.mjs';
+import { askEdited, editedInPreview, homeChanged } from './products.mjs';
 import { askPublished, publishedSettings } from './published.mjs';
 import { SHOP_DIR, SHOP_ID, shop } from './shop.mjs';
 import { headInit } from './src/scripts/head-init.mjs';
@@ -44,9 +44,9 @@ const photosOrigin = env.PUBLIC_PHOTOS_URL ? [new URL(env.PUBLIC_PHOTOS_URL).ori
 const settings = process.argv.includes('build')
   ? { published: await askPublished(env.PUBLIC_API_URL) }
   : process.argv.includes('dev')
-    ? { devFile: `.astro/published-${SHOP_ID}.json` }
+    ? { devFile: `.astro/published-${SHOP_ID}.json`, homeChanged }
     : {};
-if (process.argv.includes('build')) await askEdited(env.PUBLIC_API_URL, SHOP_ID);
+if (settings.published) await askEdited(env.PUBLIC_API_URL, SHOP_ID, settings.published);
 
 /**
  * Dev server only: ?as=guest|shopper|new|owner on any page seeds an invented person
@@ -83,7 +83,7 @@ export default defineConfig({
   // Each shop has its own logos and files, and its own build cache.
   publicDir: `./${SHOP_DIR}/public`,
   cacheDir: `./node_modules/.astro/${SHOP_ID}`,
-  integrations: [preact(), icon(), devPersonas, editedInPreview(SHOP_ID)],
+  integrations: [preact(), icon(), devPersonas, editedInPreview(SHOP_ID, settings.devFile)],
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {

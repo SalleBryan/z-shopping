@@ -40,7 +40,6 @@
         }
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {
@@ -116,8 +115,7 @@
         "color": "white"
       }
     ],
-    "pricePlaceholder": true,
-    "featured": true
+    "pricePlaceholder": true
   },
   {
     "id": "textured-knit-polo",
@@ -348,7 +346,6 @@
       }
     ],
     "pricePlaceholder": true,
-    "featured": true,
     "tag": "new"
   },
   {
@@ -699,8 +696,7 @@
         }
       }
     ],
-    "pricePlaceholder": true,
-    "featured": true
+    "pricePlaceholder": true
   },
   {
     "id": "woven-rope-tote-tan",
@@ -777,7 +773,6 @@
       }
     ],
     "pricePlaceholder": true,
-    "featured": true,
     "tag": "new"
   },
   {
@@ -893,7 +888,6 @@
         }
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {
@@ -1008,8 +1002,7 @@
           "fr": "Ensemble de bagues dorées"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "puffy-heart-pendant",
@@ -1062,7 +1055,6 @@
         }
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {

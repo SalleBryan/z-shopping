@@ -2,7 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
 import Logo from '@/components/Logo.astro';
-import { getBrandMap, getCategories, getHomeMerchandising, sellsBrands } from '@/lib/catalog';
+import { getBrandMap, getCategories, getHome, sellsBrands } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
 
@@ -10,7 +10,7 @@ const { t, l, href } = useI18n(Astro);
 const year = new Date().getFullYear();
 const categories = await getCategories();
 const brandMap = await getBrandMap();
-const footerBrands = (await getHomeMerchandising()).footerBrands.map((id) => brandMap.get(id)!);
+const footerBrands = (await getHome()).footerBrands.map((id) => brandMap.get(id)!);
 const brandsShown = await sellsBrands();
 const columns = [
   {

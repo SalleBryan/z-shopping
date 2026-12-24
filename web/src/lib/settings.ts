@@ -5,7 +5,9 @@
 import { same } from '@/lib/same';
 import methodsJson from '@/data/payment-methods.json';
 import settingsJson from '@/data/settings.json';
+import taxonomy from '@/data/taxonomy.json';
 import { areaProblems, fold, type DeliveryArea, type DeliveryMethod, type DeliveryTerms } from '@/lib/delivery-areas';
+import type { Cover, Editorial, Featured, SectionId, Tile } from '@/lib/home';
 import type { I18n, Localized } from '@/lib/i18n';
 import { COUNTRIES } from '@/lib/market';
 import type { ShopPayment } from '@/lib/payments';
@@ -34,11 +36,13 @@ interface Line {
 }
 type Spec =
   | Line
-  | { type: 'words'; max: number }
+  | { type: 'words'; max: number; required?: boolean; optional?: boolean }
   | { type: 'number'; min: number; max: number }
-  | { type: 'choice' | 'choices'; of: string[] }
+  | { type: 'choice' | 'choices' | 'order'; of: string[] }
+  | { type: 'photo' | 'department' | 'piece'; required?: boolean }
+  | { type: 'pieces'; least: number; most: number; required?: boolean }
   | { type: 'lines'; max: number; most: number; required?: boolean }
-  | { type: 'rows'; most: number; required?: boolean; fields: Record<string, Spec> }
+  | { type: 'rows'; least?: number; most: number; required?: boolean; fields: Record<string, Spec> }
   | Areas
   | { type: 'methods'; most: number; max: number; icons: string[] }
   | { type: 'payments'; most: number; areas: number; amount: number }
@@ -55,6 +59,13 @@ export type Values = Record<string, unknown> & {
   'shipping.areas': DeliveryArea[];
   'shipping.methods': DeliveryMethod[];
   'payments.methods': ShopPayment[];
+  'home.cover': Cover;
+  'home.tiles': Tile[];
+  'home.spotlight': string;
+  'home.sections': SectionId[];
+  'home.featured': Featured;
+  'home.editorial': Editorial;
+  'home.showcase': string;
 };
 export type Field = keyof typeof settingsJson.fields;
 
@@ -75,6 +86,8 @@ export interface Settings {
   draft?: { values: Partial<Values>; rev: string; at: string; by: string };
   /** Newest first. */
   history: Version[];
+  /** Where to see each photo that was sent. */
+  photos?: Record<string, string>;
   /** Whether publishing updates the site by itself. */
   updates: boolean;
   /** After publishing: whether that update could be started. */
@@ -89,7 +102,7 @@ export type SettingsAction =
   | { do: 'update' };
 
 export const { historySize, updateMinutes, pages, sections } = settingsJson;
-export type SettingsPageId = 'shop' | 'delivery';
+export type SettingsPageId = 'shop' | 'home' | 'delivery';
 const specs = settingsJson.fields as unknown as Record<string, Spec>;
 export const FIELDS = Object.keys(specs) as Field[];
 export const businessFields = settingsJson.fields['shop.business'].fields;
@@ -111,10 +124,12 @@ function line(spec: { max: number; pattern?: string }, value: unknown): string {
   const text = value.trim().replace(/\s+/g, ' ');
   return text.length > spec.max || (text && spec.pattern && !new RegExp(spec.pattern).test(text)) ? refuse() : text;
 }
-function words(spec: { max: number }, value: unknown): Record<string, string> {
+function words(spec: { max: number; optional?: boolean }, value: unknown): Record<string, string> | null {
   const ids = shop.locales.map((x) => x.id);
   if (typeof value !== 'object' || !value || Object.keys(value).length !== ids.length) return refuse();
-  return Object.fromEntries(ids.map((id) => [id, line(spec, (value as Record<string, unknown>)[id]) || refuse()]));
+  const each = ids.map((id) => [id, line(spec, (value as Record<string, unknown>)[id])] as const);
+  if (spec.optional && each.every(([, text]) => !text)) return null;
+  return each.every(([, text]) => text) ? Object.fromEntries(each) : refuse();
 }
 function group(fields: Record<string, Spec>, value: unknown): Record<string, unknown> | null {
   if (typeof (value ?? {}) !== 'object' || Array.isArray(value)) return refuse();
@@ -150,6 +165,15 @@ function texts(value: unknown, most: number, one: (v: unknown) => string, same =
   const kept = new Map<string, string>();
   for (const text of value.map(one)) if (!kept.has(same(text))) kept.set(same(text), text);
   return [...kept].filter(([key]) => key).map(([, text]) => text);
+}
+const PIECE = /^[a-z0-9-]{1,80}$/;
+const piece = (value: unknown): string => (typeof value === 'string' && PIECE.test(value) ? value : refuse());
+const DEPARTMENTS = taxonomy.map((c) => c.id);
+const PHOTO = { src: /^(\.\.\/\.\.\/assets|\.\/assets)(\/[a-z0-9-]+)+\.(jpg|png|webp)$/, photo: /^[0-9a-f]{32}$/ };
+/** One of the site's own files, or one that was sent. */
+function photo(value: unknown): Row {
+  const [[kind, name] = [], ...more] = Object.entries((value ?? {}) as Row);
+  return !more.length && (kind === 'src' || kind === 'photo') && typeof name === 'string' && PHOTO[kind].test(name) ? { [kind]: name } : refuse();
 }
 const countryCode = (value: unknown): string => (COUNTRIES.includes(value as string) ? (value as string) : refuse());
 /** The beginning of a postcode, as it is compared. */
@@ -211,16 +235,28 @@ function clean(spec: Spec, value: unknown): unknown {
     case 'rows': {
       if (!Array.isArray(value)) return refuse();
       const each = value.map((v) => (spec.type === 'lines' ? line(spec, v) : group(spec.fields, v))).filter(Boolean);
-      return each.length > spec.most ? refuse() : each;
+      return each.length > spec.most || each.length < ((spec.type === 'rows' && spec.least) || 0) ? refuse() : each;
     }
     case 'group':
       return group(spec.fields, value) ?? (spec.optional ? null : refuse());
+    case 'order':
+      return Array.isArray(value) && value.length && new Set(value).size === value.length && value.every((v) => spec.of.includes(v)) ? value : refuse();
+    case 'department':
+      return DEPARTMENTS.includes(value as string) ? value : refuse();
+    case 'piece':
+      return piece(value);
+    case 'pieces': {
+      const each = texts(value, spec.most, piece);
+      return each.length < spec.least || each.length !== (value as unknown[]).length ? refuse() : each;
+    }
+    case 'photo':
+      return photo(value);
     case 'areas':
       return several(spec.most, value, (v) => area(spec, v));
     case 'methods':
       return several(spec.most, value, (v): DeliveryMethod => {
         const m = known(v, ['id', 'icon', 'label']);
-        return { id: id(m.id), icon: spec.icons.includes(m.icon as string) ? (m.icon as string) : refuse(), label: words(spec, m.label) };
+        return { id: id(m.id), icon: spec.icons.includes(m.icon as string) ? (m.icon as string) : refuse(), label: words(spec, m.label)! };
       });
     case 'payments':
       return several(spec.most, value, (v) => payment(spec, v));

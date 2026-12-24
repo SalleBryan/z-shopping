@@ -1,6 +1,7 @@
 // The shop's settings in the local stand-in, for `astro dev`. It follows
 // infra/functions/settings.py. What is published here also goes to the dev
 // server (published.mjs), so the shop's own pages show it as after a real one.
+import homeFile from '@shop/home.json?raw';
 import paymentsFile from '@shop/payments.json?raw';
 import returnsFile from '@shop/returns.json?raw';
 import shippingFile from '@shop/shipping.json?raw';
@@ -16,10 +17,13 @@ export interface SettingsStore {
 }
 
 // As they are written, without what was published over them.
-const files: Record<string, Record<string, unknown>> = { shop: JSON.parse(shopFile), returns: JSON.parse(returnsFile), shipping: JSON.parse(shippingFile), payments: JSON.parse(paymentsFile) };
+const files: Record<string, Record<string, unknown>> = { home: JSON.parse(homeFile), shop: JSON.parse(shopFile), returns: JSON.parse(returnsFile), shipping: JSON.parse(shippingFile), payments: JSON.parse(paymentsFile) };
 const load = (): SettingsStore => JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{"versions":[]}') as SettingsStore;
 const every = (changed: Changed): Values =>
   Object.fromEntries(FIELDS.map((f) => [f, f in changed ? changed[f] : (files[f.split('.')[0]!]![f.split('.')[1]!] ?? null)])) as Values;
+
+/** Where to see each photo that was sent. */
+const see = (values: unknown) => Object.fromEntries([...JSON.stringify(values).matchAll(/"photo":"(\w+)"/g)].map(([, photo]) => [photo, `/__dev/photo/${photo}`]));
 
 export function state(s = load()): Settings {
   const live = s.versions[0];
@@ -29,6 +33,7 @@ export function state(s = load()): Settings {
     values: every(live?.values ?? {}),
     ...(s.draft ? { draft: s.draft } : {}),
     history: s.versions.slice(0, historySize).map(({ values: _, ...v }) => v),
+    photos: see([live?.values, s.draft?.values]),
     updates: true,
   };
 }

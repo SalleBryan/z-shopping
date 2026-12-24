@@ -7,6 +7,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { whatChanged } from '@/lib/delivery-draft';
+import { homeChanges } from '@/lib/home';
 import type { I18n } from '@/lib/i18n';
 import { changedFields, check, inShort, pages, same, sections, standing, undoing, withDraft, type Field as Setting, type Settings, type SettingsAction, type SettingsPageId, type Values, type Version } from '@/lib/settings';
 import { ConsoleHead, Monogram, type Inside } from './console-ui';
@@ -30,6 +31,10 @@ export interface Editor {
   keepAll: (values: Partial<Values>) => void;
   /** The field was left, so what was typed is kept without waiting. */
   leave: (field: Setting) => void;
+  /** Sends a photo to be used in the draft, and says what it is called there. */
+  send: (file: Blob) => Promise<string>;
+  /** Where to see the photos that were sent. */
+  sent: Record<string, string>;
   /** Goes up when publishing finds something not right, to shake it. */
   shake: number;
   i18n: I18n;
@@ -53,31 +58,31 @@ function Publishing({ now, shown, fresh, busy, i18n, act, onPublish }: { now: Se
         </div>
         <ul class="flex flex-col gap-2">
           {changed.map((field) => {
-            const lines = whatChanged(field, now.values[field], draft.values[field], withDraft(now)['shipping.methods'], withDraft(now)['shipping.areas'], i18n);
+            const lines = homeChanges(field, now.values[field], draft.values[field], i18n) ?? whatChanged(field, now.values[field], draft.values[field], withDraft(now)['shipping.methods'], withDraft(now)['shipping.areas'], i18n);
             return (
-            <li key={field} class="flex animate-rise-in items-start justify-between gap-3 rounded-2xl bg-surface-container-low py-2.5 pr-2 pl-4">
-              <span class="flex min-w-0 flex-col py-0.5 text-body-m wrap-anywhere">
-                <span class="font-medium">{t(`settings.${field}`)}</span>
-                {lines ? (
-                  lines.slice(0, LINES).map((x) => <span key={x} class="text-on-surface-variant">{x}</span>)
-                ) : (
-                  <>
-                <span class="line-clamp-2 text-on-surface-variant line-through decoration-on-surface-variant/50">
-                  <span class="sr-only">{t('settings.was')} </span>
-                  {inShort(field, now.values[field], i18n)}
+              <li key={field} class="flex animate-rise-in items-start justify-between gap-3 rounded-2xl bg-surface-container-low py-2.5 pr-2 pl-4">
+                <span class="flex min-w-0 flex-col py-0.5 text-body-m wrap-anywhere">
+                  <span class="font-medium">{t(`settings.${field}`)}</span>
+                  {lines ? (
+                    lines.slice(0, LINES).map((x) => <span key={x} class="text-on-surface-variant">{x}</span>)
+                  ) : (
+                    <>
+                      <span class="line-clamp-2 text-on-surface-variant line-through decoration-on-surface-variant/50">
+                        <span class="sr-only">{t('settings.was')} </span>
+                        {inShort(field, now.values[field], i18n)}
+                      </span>
+                      <span class="line-clamp-3">
+                        <span class="sr-only">{t('settings.becomes')} </span>
+                        {inShort(field, draft.values[field], i18n)}
+                      </span>
+                    </>
+                  )}
+                  {lines && lines.length > LINES && <span class="text-on-surface-variant">{t('settings.moreChanges', { count: lines.length - LINES })}</span>}
                 </span>
-                <span class="line-clamp-3">
-                  <span class="sr-only">{t('settings.becomes')} </span>
-                  {inShort(field, draft.values[field], i18n)}
+                <span class="shrink-0">
+                  <ToolButton icon="replay-rounded" label={t('settings.undo', { what: t(`settings.${field}`) })} onClick={() => void act({ do: 'save', values: undoing(now, field) }, 'undo')} />
                 </span>
-                  </>
-                )}
-                {lines && lines.length > LINES && <span class="text-on-surface-variant">{t('settings.moreChanges', { count: lines.length - LINES })}</span>}
-              </span>
-              <span class="shrink-0">
-                <ToolButton icon="replay-rounded" label={t('settings.undo', { what: t(`settings.${field}`) })} onClick={() => void act({ do: 'save', values: undoing(now, field) }, 'undo')} />
-              </span>
-            </li>
+              </li>
             );
           })}
         </ul>
@@ -239,6 +244,8 @@ export function SettingsPage({ page, visit: { api, here }, icons, photos, body, 
   const line = useRef<Promise<unknown>>(Promise.resolve());
   const waiting = useRef(new Map<Setting, { timer: number; value: unknown }>());
   const wrong = useRef(new Set<Setting>());
+  /** The photos sent from here just now. */
+  const [fresh, setFresh] = useState<Record<string, string>>({});
 
   const take = (s: Settings) => {
     latest.current = s;
@@ -296,6 +303,11 @@ export function SettingsPage({ page, visit: { api, here }, icons, photos, body, 
       .then((s) => (setError(''), take(s)), failed)
       .finally(() => setSaving((all) => all.filter((f) => !fields.includes(f as Setting))));
   };
+  const sendPhoto: Editor['send'] = async (file) => {
+    const { photo, url } = await api.photo(file, 'settings');
+    setFresh((all) => ({ ...all, [photo]: url }));
+    return photo;
+  };
   const flush = () => [...waiting.current.keys()].forEach(send);
   // Leaving the page keeps what was just typed.
   useEffect(() => {
@@ -345,7 +357,7 @@ export function SettingsPage({ page, visit: { api, here }, icons, photos, body, 
   };
 
   const changed = now ? changedFields(now) : [];
-  const editor = now && { values: withDraft(now), keep, keepAll, leave: send, shake, i18n };
+  const editor = now && { values: withDraft(now), keep, keepAll, leave: send, send: sendPhoto, sent: { ...now.photos, ...fresh }, shake, i18n };
   return (
     <div ref={top} class="flex scroll-mt-20 flex-col gap-4 pt-4">
       <ConsoleHead page="settings" can={here.can} photos={photos} i18n={i18n} />
