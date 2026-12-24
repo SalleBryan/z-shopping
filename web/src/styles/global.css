@@ -1304,6 +1304,91 @@ html:has(.lux-sheet[open]) {
   height: 100%;
   background: var(--brand);
 }
+/* The stockroom (stock-visuals.tsx): a lit shelf for each size with a box for each piece, small shelves in the list, and the shop in one bar. */
+.lux-cubby {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  height: 4.75rem;
+  padding: 0 0.75rem 0.375rem;
+  overflow: clip;
+  border-radius: 0.9rem 0.9rem 0.35rem 0.35rem;
+  background: radial-gradient(80% 70% at 50% 0, color-mix(in oklab, var(--brand) 26%, transparent), transparent 75%), var(--md-surface-container-high);
+  box-shadow: inset 0 -0.375rem 0 var(--panel-chart-1), inset 0 6px 10px -6px rgb(0 0 0 / 0.25);
+}
+.lux-cubby[data-open] {
+  background: none;
+  box-shadow: none;
+  border: 1px dashed var(--md-outline);
+}
+.lux-cubby > [data-kind] {
+  position: relative;
+  flex: 0 0 0.56rem;
+  width: min(100%, 4.5rem);
+  border-radius: 0.14rem;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.28) 0 28%, transparent 28%), var(--hex);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--md-on-surface) 38%, transparent);
+  animation: lux-shelve 0.42s calc(var(--i) * 45ms) var(--ease-spatial) both;
+}
+.lux-cubby > [data-kind="sold"]::after,
+.lux-cubby > [data-kind="added"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 0.2rem);
+  background: var(--brand);
+}
+/* Sold ones are wrapped for their customers; new ones shine until they are saved. */
+.lux-cubby > [data-kind="sold"] { background: var(--md-surface); }
+.lux-cubby > [data-kind="added"] {
+  background: var(--brand);
+  animation-delay: 0ms;
+}
+.lux-cubby > [data-kind="missing"] {
+  background: none;
+  box-shadow: none;
+  border: 1px dashed var(--md-outline);
+}
+@keyframes lux-shelve { from { opacity: 0; translate: 0 -2.5rem; } }
+.lux-mini {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 1.25rem;
+}
+.lux-mini > span {
+  width: 0.3rem;
+  height: calc(20% + var(--n) * 80%);
+  border-radius: 9999px;
+  background: var(--level, var(--md-outline-variant));
+}
+.lux-mini > [data-level="gone"],
+.lux-mini > [data-level="open"] { height: 0.3rem; }
+.lux-stock-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.75rem;
+}
+.lux-stock-bar > span {
+  flex-basis: 0.5rem;
+  min-width: 0.5rem;
+  border-radius: 9999px;
+  background: var(--level);
+  transition: flex-grow var(--duration-spatial) var(--ease-spatial);
+}
+.lux-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: var(--level);
+}
+[data-level="fine"] { --level: var(--md-on-surface); }
+[data-level="low"] { --level: var(--brand); }
+[data-level="gone"] { --level: color-mix(in oklab, var(--md-error) 80%, var(--brand)); }
+[data-level="open"] { --level: none; }
+.lux-dot[data-level="open"],
+.lux-mini > [data-level="open"],
+.lux-stock-bar > [data-level="open"] { box-shadow: inset 0 0 0 1.5px var(--md-outline); }
 /* Taken off sale after the page was built (src/scripts/prices.ts). */
 [data-off],
 li:has(> [data-off]) {

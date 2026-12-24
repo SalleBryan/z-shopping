@@ -8,6 +8,9 @@ import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
 import { getBrandMap, getAllProducts } from '@/lib/catalog';
 import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
+import { after, type StockChange } from '@/lib/stockroom';
+import { variantKey } from '@/lib/inventory';
+import type { Counts } from '@/lib/local-backend';
 import type { PieceStore } from '@/lib/local-catalogue';
 import type { ProductChange, ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
@@ -17,6 +20,7 @@ import { paymentMethod, waysToPay } from '@/lib/payments';
 import type { SettingsStore } from '@/lib/local-settings';
 import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
+import opening from '@shop/availability.json';
 import productsFile from '@shop/products.json?raw';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -137,6 +141,16 @@ export const GET: APIRoute = async () => {
     p.changes.unshift({ at: ago(daysAgo * DAY), ...line });
   }
 
+  // Deliveries and counts, oldest first, over the opening stock; numbers are by how much each colour and size changed.
+  const stock: Counts = {};
+  const first = Object.fromEntries((opening as { id: string; variants: { color: string; size: string; quantity: number }[] }[]).map((p) => [p.id, Object.fromEntries(p.variants.map((v) => [variantKey(v.color, v.size), v.quantity]))]));
+  for (const { id, daysAgo, by, what, pieces: moved } of picks.stock as unknown as { id: string; daysAgo: number; by: string; what: StockChange['what']; pieces: Record<string, number> }[]) {
+    const s = (stock[piece(id).id] ??= { base: { ...first[id] }, rev: 'preview', changes: [] });
+    const lines = Object.entries(moved).map(([variant, n]) => ({ variant, ...(s.base[variant] === undefined ? {} : { was: s.base[variant] }), now: after(s.base[variant], n) }));
+    for (const { variant, now } of lines) s.base[variant] = now;
+    s.changes.unshift({ at: ago(daysAgo * DAY), by, what, pieces: lines });
+  }
+
   // What is not published yet: changes to a product, or a new one without a photo so far.
   const drafts: PieceStore['drafts'] = {};
   const files = JSON.parse(productsFile) as Parameters<typeof pieceOf>[0][];
@@ -146,5 +160,5 @@ export const GET: APIRoute = async () => {
   }
 
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, drafts }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts }), { headers: { 'content-type': 'application/json' } });
 };

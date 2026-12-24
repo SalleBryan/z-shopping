@@ -7,6 +7,7 @@ import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
 import { change, edit, open, photo, products } from '@/lib/local-catalogue';
 import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { act, state } from '@/lib/local-settings';
+import { changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
 import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
 
@@ -182,6 +183,15 @@ const impl: ConsoleBackend = {
     await wait();
     enter('products.edit');
     return photo(file);
+  },
+  async stock() {
+    await wait();
+    enter('stock.edit');
+    return stock();
+  },
+  async setStock(action) {
+    await wait();
+    return changeStock(action, enter('stock.edit').who.name);
   },
 };
 

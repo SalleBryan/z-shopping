@@ -29,6 +29,12 @@ const contentOf = (id: string, s = loadPieces()) => s.live[id]?.content ?? files
 const every = (s = loadPieces()) => [...new Set([...files.keys(), ...Object.keys(s.live)])];
 const see = (images: Photo[]) => Object.fromEntries(images.flatMap((i) => (i.photo ? [[i.photo, `/__dev/photo/${i.photo}`]] : [])));
 
+/** The colours and sizes of a product of the shop. */
+export function shape(id: string): Pick<Piece, 'colors' | 'sizes'> {
+  const content = contentOf(id);
+  if (!content) throw new AccountError('stock.error.rejected');
+  return { colors: content.colors, sizes: content.sizes };
+}
 /** What orders are priced from. */
 export function catalogue() {
   const s = loadPieces();

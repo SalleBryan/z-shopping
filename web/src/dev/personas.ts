@@ -4,6 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
+import { COUNTS_KEY, type Counts } from '@/lib/local-backend';
 import { CATALOGUE_KEY, PIECES_KEY, showEdited, type PieceStore } from '@/lib/local-catalogue';
 import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
@@ -32,8 +33,8 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   owner: { label: 'Shop owner', note: 'Runs the shop and its team, with orders at every stage from several customers', signedIn: false },
   opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
   manager: { label: 'Manager', note: 'Runs the orders, not the team; packs in another shop too', signedIn: false },
-  packer: { label: 'Orders', note: 'Packs and sends, cannot confirm refunds', signedIn: false },
-  catalogue: { label: 'Catalogue', note: 'Sets prices and hides products, sees no order', signedIn: false },
+  packer: { label: 'Orders', note: 'Packs, sends and counts the stock, cannot confirm refunds', signedIn: false },
+  catalogue: { label: 'Catalogue', note: 'Sets prices, edits products and counts the stock, sees no order', signedIn: false },
   accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
   support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
   unstaffed: { label: 'Platform support, new shop', note: 'Has to name the first owner', signedIn: false },
@@ -56,6 +57,10 @@ export interface ShopperPast {
   versions: SettingsStore['versions'];
   /** What was changed about its products. */
   products: Record<string, ShopProduct>;
+  /** What arrived and was counted, on top of the opening stock. */
+  stock: Counts;
+  /** The products that have an opening stock. */
+  counted: string[];
   /** Its products that wait to be published. */
   drafts: PieceStore['drafts'];
 }
@@ -97,6 +102,10 @@ export async function applyPersona(id: string, past?: ShopperPast) {
   else localStorage.removeItem(CATALOGUE_KEY);
   if (old) localStorage.setItem(PIECES_KEY, JSON.stringify({ drafts: past!.drafts }));
   else localStorage.removeItem(PIECES_KEY);
+  // A new shop has counted nothing yet.
+  if (old) localStorage.setItem(COUNTS_KEY, JSON.stringify(past!.stock));
+  else if (id === 'opening') localStorage.setItem(COUNTS_KEY, JSON.stringify(Object.fromEntries(past!.counted.map((product) => [product, { base: {}, changes: [] }]))));
+  else localStorage.removeItem(COUNTS_KEY);
   await showEdited();
   await showPublished(versions[0]?.version, versions[0]?.values);
   localStorage.setItem(

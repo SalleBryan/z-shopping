@@ -10,6 +10,7 @@ import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
+import type { ShopStock, StockAction } from '@/lib/stockroom';
 
 export type TeamAction =
   | { do: 'invite'; name: string; email: string; role: string; extra: string[]; locale: string }
@@ -44,6 +45,10 @@ export interface ConsoleBackend {
   setPiece(action: PieceAction): Promise<Partial<Opened>>;
   /** Sends a photo, to be used in a draft. */
   photo(file: Blob): Promise<{ photo: string; url: string }>;
+  /** With where to see the photos of the products someone added or edited. */
+  stock(): Promise<{ stock: ShopStock[]; photos: Record<string, string> }>;
+  /** The stock of the product after the change. */
+  setStock(action: StockAction): Promise<ShopStock>;
 }
 
 export async function consoleBackend(): Promise<ConsoleBackend | null> {

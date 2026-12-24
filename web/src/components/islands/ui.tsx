@@ -233,19 +233,41 @@ export function StepNext({ label }: { label: string }) {
   );
 }
 
-/** How many: one less, the number, one more. */
-export function QuantityStepper({ value, max, onChange, label, less, more, disabled = false, size = 'm' }: { value: number; max: number; onChange: (value: number) => void; label: string; less: string; more: string; disabled?: boolean; size?: 'm' | 'l' }) {
+/** How many: one less, the number, one more. With `onType` the number can be typed too, or left empty. */
+export function QuantityStepper({ value, min = 1, max, onChange, onType, label, less, more, disabled = false, size = 'm' }: { value: number | undefined; min?: number; max: number; onChange: (value: number) => void; onType?: (value: number | undefined) => void; label: string; less: string; more: string; disabled?: boolean; size?: 'm' | 'l' }) {
+  const now = value ?? 0;
   const button = `state-layer press-morph grid ${size === 'l' ? 'size-12' : 'size-10'} place-items-center rounded-full disabled:opacity-40`;
   const step = (to: number) => (onChange(to), haptic(6));
   return (
-    <div class={`flex shrink-0 items-center rounded-full border border-outline-variant ${size === 'l' ? 'h-14' : 'h-10'}`} role="group" aria-label={label}>
-      <button type="button" data-ripple aria-label={less} disabled={disabled || value <= 1} onClick={() => step(value - 1)} class={button}>
+    <div class={`flex shrink-0 items-center rounded-full border border-outline-variant ${size === 'l' ? 'h-14' : 'h-10'} ${onType ? 'justify-between transition-colors duration-(--duration-effects) focus-within:border-on-surface' : ''}`} role="group" aria-label={label}>
+      <button type="button" data-ripple aria-label={less} disabled={disabled || value === undefined || now <= min} onClick={() => step(now - 1)} class={button}>
         <SvgIcon name="remove-rounded" class="size-5" />
       </button>
-      <output key={value} class={`w-6 animate-pop-in text-center tabular-nums ${size === 'l' ? 'text-title-m' : 'text-label-l'}`} aria-live="polite">
-        {value}
-      </output>
-      <button type="button" data-ripple aria-label={more} disabled={disabled || value >= max} onClick={() => step(value + 1)} class={button}>
+      {onType ? (
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={label}
+          placeholder="–"
+          disabled={disabled}
+          value={value ?? ''}
+          onFocus={(e) => e.currentTarget.select()}
+          onInput={(e) => {
+            const digits = e.currentTarget.value.replace(/\D/g, '');
+            const typed = digits ? Math.min(max, Number(digits)) : undefined;
+            // What is not a number does not appear at all.
+            e.currentTarget.value = String(typed ?? '');
+            onType(typed);
+          }}
+          class="h-full w-0 min-w-9 flex-1 bg-transparent text-center text-title-m tabular-nums outline-none placeholder:text-on-surface-variant"
+        />
+      ) : (
+        <output key={value} class={`w-6 animate-pop-in text-center tabular-nums ${size === 'l' ? 'text-title-m' : 'text-label-l'}`} aria-live="polite">
+          {value}
+        </output>
+      )}
+      <button type="button" data-ripple aria-label={more} disabled={disabled || now >= max} onClick={() => step(now + 1)} class={button}>
         <SvgIcon name="add-rounded" class="size-5" />
       </button>
     </div>

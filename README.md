@@ -318,8 +318,8 @@ Texts, photos, colours and sizes, and new products:
 - **Limits** (lengths, number and size of photos), the colours on offer and the
   sizes of each department are in `web/src/data/catalogue.json`. Departments, their
   kinds and the brands still come from the data files.
-- **Not counted yet.** A product added here is always available, until its stock is
-  loaded with `pnpm stock`.
+- **Not counted yet.** A product added here is always available, until someone says
+  on the Stock page how many there are.
 
 ### Settings
 
@@ -327,8 +327,7 @@ Owners and managers change the shop's description, who sells (printed on
 receipts) and the return terms from the Settings page. A shop's own files in
 `web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
 it changed since. `web/src/data/settings.json` lists what can be changed and
-within what limits. Stock, delivery, photos and the home page are not among them
-yet.
+within what limits. Delivery and the home page are not among them yet.
 
 - **Draft, then publish.** A change is kept as soon as it is made, and only the
   team sees it until someone publishes. If someone else changed the draft in the
@@ -361,9 +360,9 @@ both APIs read it.
 | Role | What it may do |
 |---|---|
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
-| Manager | The orders, refunds, products and settings, not the team |
-| Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
-| Catalogue | Set prices, take products off sale, add and edit them; sees no order |
+| Manager | The orders, refunds, products, stock and settings, not the team |
+| Orders | Pack, send and answer returns, and count the stock; confirms refunds only if the owner says so |
+| Catalogue | Set prices, take products off sale, add and edit them, and count the stock; sees no order |
 | Accounts | Look at orders and payments, and change nothing |
 
 - **Seen at a glance.** The Team page draws each permission as a door, open or
@@ -408,7 +407,23 @@ delivery have no time limit, and neither has any order while no payment
 provider is on. An account can have at most `holds.unpaidOrders` orders not
 paid yet, so nobody can empty the shop without paying.
 
-Until this is on the shop's own pages, change the numbers with `pnpm stock`:
+Staff change the numbers on the Stock page (`infra/functions/stockroom.py`), and
+it is in force at once:
+
+- **Add a delivery** adds what came in. **Count the shelf** takes what someone
+  counts by hand, and that includes pieces that are sold and not packed yet: they
+  are still there, so the page shows them and takes them off by itself.
+- **Orders go on meanwhile.** The page sends by how many a number changes, so an
+  order placed while someone types is not lost. If someone else of the team
+  changed the product in the meantime, saving is refused and shows how it is now.
+- **Lists.** To restock: a colour and size is sold out, or has
+  `lowStockThreshold` or fewer left, the number from which customers read "Only N
+  left"; those with the most sold out come first. Sold out: all of them are. Not
+  counted: at least one is not. What is off sale is only in the full list.
+- **What changed.** Each product keeps its last 20 deliveries and counts, with who
+  entered them and when. Orders are not among them.
+
+`pnpm stock` does the same from a computer, without a line in that history:
 `pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
 (or `--set 12`, or `--stop` to stop counting it).
 

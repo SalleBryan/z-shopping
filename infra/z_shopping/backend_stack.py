@@ -467,13 +467,23 @@ class BackendStack(Stack):
             conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["product", "product#*"]}},
         ))
         catalogue_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject", "s3:PutObject"], resources=[photos.arn_for_objects("photos/*")]))
+        # What is left of them, for whoever counts and unpacks (functions/stockroom.py).
+        stockroom_fn = python_function("StockroomFunction", "stockroom.handler", {
+            "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, "PHOTOS_BUCKET": photos.bucket_name,
+            "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+        }, seconds=20)
+        stockroom_fn.add_layers(catalogue_rules, catalogue_shop, return_rules)
+        stock.grant(stockroom_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
+        products.grant(stockroom_fn, "dynamodb:Scan", "dynamodb:GetItem")
+        orders.grant(stockroom_fn, "dynamodb:Query")
+        stockroom_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject"], resources=[photos.arn_for_objects("photos/*")]))
         if site:
             branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}")
             for function in (settings_fn, catalogue_fn):
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{branch}/jobs/*"]))
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:ListJobs"], resources=[branch, f"{branch}/jobs/*"]))
         staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
-        for function in (admin_fn, settings_fn, catalogue_fn):
+        for function in (admin_fn, settings_fn, catalogue_fn, stockroom_fn):
             # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
             function.add_to_role_policy(iam.PolicyStatement(
                 actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
@@ -609,6 +619,7 @@ class BackendStack(Stack):
         api.add_routes(path="/catalogue", methods=[apigw.HttpMethod.GET], integration=catalogue_integration)
         api.add_routes(path="/admin/products", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=catalogue_integration, authorizer=staff_only)
         api.add_routes(path="/admin/products/{id}", methods=[apigw.HttpMethod.GET], integration=catalogue_integration, authorizer=staff_only)
+        api.add_routes(path="/admin/stock", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=integrations.HttpLambdaIntegration("StockroomIntegration", stockroom_fn), authorizer=staff_only)
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
