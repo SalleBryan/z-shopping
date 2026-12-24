@@ -7,7 +7,7 @@ import adminJson from '@/data/admin.json';
 import messagesJson from '@/data/messages.json';
 import type { Order } from '@/lib/account';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
-import { isLocale, DEFAULT_LOCALE, pick, type Localized } from '@/lib/i18n';
+import { isLocale, DEFAULT_LOCALE, pick, type Locale, type Localized } from '@/lib/i18n';
 import { messageChannels } from '@/lib/messages';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
@@ -91,15 +91,19 @@ const EVENTS = Object.entries(messagesJson.events) as [string, { when: string[];
 const RETURNS = messagesJson.returns as Record<string, Localized>;
 
 export interface ByHand {
+  /** What they get, in the language they ordered in. */
   text: string;
+  locale: Locale;
+  /** The same for whoever reads it here, when their language is another. */
+  reading?: string;
   /** Opens WhatsApp with the text, addressed to them; missing without a phone number. */
   link?: string;
   /** Where they are told of this by themselves, when they are. */
   automatic?: string;
 }
 
-/** What the latest thing that happened to an order calls for telling its customer, in their language; nothing when they did it themselves. */
-export function byHand(order: Order, now = new Date()): ByHand | undefined {
+/** What the latest thing that happened to an order calls for telling its customer, in their language and in the reader's; nothing when they did it themselves. */
+export function byHand(order: Order, reader?: Locale, now = new Date()): ByHand | undefined {
   const moved = [...(order.returns ?? [])].sort((a, b) => a.history.at(-1)!.at.localeCompare(b.history.at(-1)!.at)).at(-1);
   const locale = isLocale(order.locale) ? order.locale : DEFAULT_LOCALE;
   const event = lateBy(order, now) ? 'late' : EVENTS.find(([id, e]) => id !== 'late' && e.when.includes(order.status))?.[0];
@@ -110,10 +114,11 @@ export function byHand(order: Order, now = new Date()): ByHand | undefined {
     order: orderNumber(order.orderId),
     link: `${shop.url.replace(/\/$/, '')}/${locale}/account/order/?id=${encodeURIComponent(order.orderId)}`,
   };
-  const text = pick(said, locale).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
+  const say = (language: Locale) => pick(said, language).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
+  const text = say(locale);
   const phone = order.updates?.phone ?? order.shipping?.address.phone;
   const channel = !moved && order.updates && messageChannels().find((c) => c.id === order.updates!.channel);
-  return { text, ...(phone ? { link: whatsApp(text, phone) } : {}), ...(channel ? { automatic: pick(channel.label, locale) } : {}) };
+  return { text, locale, ...(reader && reader !== locale ? { reading: say(reader) } : {}), ...(phone ? { link: whatsApp(text, phone) } : {}), ...(channel ? { automatic: pick(channel.label, reader ?? locale) } : {}) };
 }
 
 /** A link that opens WhatsApp with a text, for this number or for a contact picked there. */

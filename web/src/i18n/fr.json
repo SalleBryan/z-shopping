@@ -759,6 +759,8 @@
   "admin.money.back": "Remboursé le {date}",
   "admin.money.reference": "Référence du paiement",
   "admin.tell": "Message à envoyer",
+  "admin.tell.read": "Lire le message en",
+  "admin.tell.language": "Il est envoyé et copié en {language}, la langue de la commande.",
   "admin.tell.automatic": "Ce message part déjà par {channel} : inutile de l'envoyer.",
   "admin.tell.whatsapp": "Écrire sur WhatsApp",
   "admin.tell.noPhone": "Aucun numéro de téléphone n'a été donné.",

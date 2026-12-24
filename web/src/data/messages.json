@@ -1,7 +1,7 @@
 {
   "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. returns: the texts for each step of a return, only sent by hand (pnpm returns). Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
   "channels": [
-    { "id": "whatsapp", "icon": "chat-outline-rounded", "label": { "en": "WhatsApp", "fr": "WhatsApp" } },
+    { "id": "whatsapp", "icon": "simple-icons:whatsapp", "label": { "en": "WhatsApp", "fr": "WhatsApp" } },
     { "id": "sms", "icon": "sms-outline-rounded", "label": { "en": "SMS", "fr": "SMS" } }
   ],
   "lateHour": 12,
