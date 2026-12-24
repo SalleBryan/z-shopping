@@ -38,6 +38,7 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
   const late = lateBy(order);
   const cash = order.payment && !isPaidOnline(order) && !order.payment.provider && (status?.step ?? 0) > 0 && !order.payment.paidAt;
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
+  const photos = photosOf(order.items, facts).slice(0, 2);
   const tag = 'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-label-m font-medium whitespace-nowrap';
   return (
     <li class="animate-rise-in" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
@@ -46,17 +47,15 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
         data-ripple
         aria-current={open || undefined}
         onClick={onOpen}
-        class={`state-layer group flex w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition-[border-color,background-color] duration-(--duration-effects) ${open ? 'border-on-surface bg-surface-container-low' : 'border-outline-variant/60 bg-surface hover:border-outline'}`}
+        class={`state-layer group grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4.5 gap-y-4 rounded-[1.5rem] border p-4 text-left transition-[border-color,background-color] duration-(--duration-effects) ${open ? 'border-on-surface bg-surface-container-low' : 'border-outline-variant/60 bg-surface hover:border-outline'}`}
       >
-        <span class="relative isolate h-19 w-17 shrink-0">
-          {photosOf(order.items, facts)
-            .slice(0, 2)
-            .map((src, i) => (
-              <img key={src} src={src} alt="" width={60} height={76} style={{ zIndex: -i }} class={`absolute inset-y-0 h-19 w-15 rounded-t-full rounded-b-lg object-cover ring-2 ring-surface transition-[translate,rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${i ? 'left-2 origin-bottom rotate-6 brightness-90 group-hover:translate-x-1 group-hover:rotate-12' : 'left-0 group-hover:-translate-y-0.5'}`} />
-            ))}
-          {count > 1 && <span class="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full bg-inverse-surface px-1 text-[0.6875rem] font-semibold text-inverse-on-surface tabular-nums">{count}</span>}
+        <span class="relative isolate h-20 w-18">
+          {photos.map((src, i) => (
+            <img key={src} src={src} alt="" width={72} height={80} style={{ zIndex: -i }} class={`absolute inset-y-0 h-20 rounded-t-full rounded-b-lg object-cover ring-2 ring-surface transition-[translate,rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${photos.length > 1 ? 'w-15' : 'w-18'} ${i ? 'left-2.5 origin-bottom rotate-4 brightness-90 group-hover:rotate-8' : 'left-0 group-hover:-translate-y-0.5'}`} />
+          ))}
+          {count > 1 && <span class="absolute right-0 -bottom-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-inverse-surface px-1 text-[0.6875rem] font-semibold text-inverse-on-surface tabular-nums">{count}</span>}
         </span>
-        <span class="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span class="flex min-w-0 flex-col justify-center gap-2">
           <span class="flex items-baseline justify-between gap-3">
             <span class="truncate text-title-m font-medium">{order.shipping?.address.name}</span>
             <span class="font-display text-title-m whitespace-nowrap lining-nums tabular-nums">{money(String(order.totalCents / 100), order.currency)}</span>
@@ -65,7 +64,7 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
             <span class="truncate">{[orderNumber(order.orderId), order.shipping?.address.city].filter(Boolean).join(' · ')}</span>
             <span class="whitespace-nowrap">{ago(back?.history.at(-1)?.at ?? order.createdAt)}</span>
           </span>
-          <span class="flex flex-wrap gap-1.5">
+          <span class="flex flex-wrap gap-2 pt-0.5">
             <span class={`${tag} ${(status?.step ?? 0) < 0 ? 'bg-error-container text-on-error-container' : 'bg-secondary-container text-on-secondary-container'}`}>
               <SvgIcon body={icons[(back ? returnStep(back.status)! : status!).icon]} class="size-4" />
               {back ? t('return.badge', { step: l(returnStep(back.status)!.label) }) : status && l(status.label)}
@@ -73,8 +72,8 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
             {cash && <span class={`${tag} border border-outline-variant`}>{t('admin.cash')}</span>}
           </span>
-          <StepLine order={order} i18n={i18n} class="gap-1" />
         </span>
+        <StepLine order={order} i18n={i18n} class="col-span-2 gap-1.5" />
       </button>
     </li>
   );
@@ -290,7 +289,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
         <div class={`flex min-w-0 flex-col gap-2.5 ${list?.length || open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 [scrollbar-color:var(--color-outline-variant)_transparent] [scrollbar-width:thin]`}>
           {!list && <Spinner label={t('common.loading')} />}
           {list && list.length > 0 && (
-            <ul class="flex flex-col gap-2.5" aria-label={query ? t('admin.found') : l(orderViews.find((v) => v.id === view)!.label)}>
+            <ul class="flex flex-col gap-3" aria-label={query ? t('admin.found') : l(orderViews.find((v) => v.id === view)!.label)}>
               {list.map((order, i) => (
                 <OrderCard key={order.orderId} order={order} open={order.orderId === open?.orderId} i18n={i18n} icons={icons} facts={facts} index={i} onOpen={() => (pick(order), haptic(6))} />
               ))}
