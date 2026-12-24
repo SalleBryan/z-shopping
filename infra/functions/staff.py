@@ -51,10 +51,16 @@ class Member:
     role: str
     can: frozenset[str]
     platform: bool = False
+    # The one place of the shop they work in (places.py). Without it, everywhere.
+    place: str | None = None
 
     def need(self, permission: str) -> None:
         if permission not in self.can:
             raise NotYours("Your role does not include this.")
+
+    def works_in(self, *places: str) -> None:
+        if self.place and self.place not in places:
+            raise NotYours("You work in another place of the shop.", "place")
 
 
 @cache
@@ -70,6 +76,11 @@ def cans(role: str, extra: list[str]) -> frozenset[str]:
     """What a role may do, with what was added for one person, when the role allows adding it."""
     found = role_of(role)
     return frozenset([*found["can"], *(e for e in extra if e in found["may"])]) if found else frozenset()
+
+
+def place_of(person: dict[str, Any]) -> str | None:
+    """The one place someone works in, when their role is one that can be kept to a place."""
+    return (person.get("place") or None) if (role_of(person["role"]) or {}).get("onePlace") else None
 
 
 def needed(action: dict[str, Any], paid: bool) -> str:
@@ -107,7 +118,7 @@ def enter(event: dict[str, Any], shop: str, now: datetime) -> Member:
     person = user_id(event)
     found = row(shop, f"person#{person}") if person else None
     if found:
-        member = Member(person, found["name"], found["role"], cans(found["role"], found.get("extra", [])))
+        member = Member(person, found["name"], found["role"], cans(found["role"], found.get("extra", [])), place=place_of(found))
         two_step = (role_of(found["role"]) or {}).get("twoStep", False)
     elif person and (found := row(PLATFORM, f"person#{person}")):
         ours = rules()["platform"]

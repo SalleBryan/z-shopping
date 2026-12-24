@@ -339,6 +339,7 @@ def test_messages_follow_the_orders_and_change_none(messages_template):
 
 def test_a_plan_without_messages_cannot_turn_them_on():
     assert has_feature("z-shopping", "autoMessages") and not has_feature("maison-sanaga", "autoMessages")
+    assert has_feature("z-shopping", "warehouses") and not has_feature("maison-sanaga", "warehouses")
     with pytest.raises(ValueError, match="plan"):
         Messages(sms="SANAGA").channels("maison-sanaga")
     assert Messages().channels("maison-sanaga") == {}

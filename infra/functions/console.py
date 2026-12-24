@@ -28,6 +28,7 @@ import staff
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from staff import PLATFORM, Member, NotYours, cans, role_of, rules
 
+PLACE = re.compile(r"[a-z0-9]{1,16}")
 EMAIL = re.compile(r"[^\s@<>\"]{1,64}@[^\s@<>\"]+\.[^\s@<>\"]{2,}")
 INVITED, ACTIVE = "invited", "active"
 
@@ -150,6 +151,14 @@ def _give(who: Member, body: dict[str, Any]) -> tuple[str, list[str]]:
     return role, sorted(set(extra))
 
 
+def _place(role: str, body: dict[str, Any]) -> str:
+    """The one place they work in, or nothing for everywhere. Which places there are, only the shop's own table knows."""
+    place = body.get("place") or ""
+    if place and (not isinstance(place, str) or not PLACE.fullmatch(place) or not role_of(role).get("onePlace")):
+        raise BadRequest("This role is not for one place.")
+    return place
+
+
 def _person(shop: str, who: Member, body: dict[str, Any]) -> dict[str, Any]:
     """The one it is about: someone else, who may do no more than the one asking."""
     found = staff.row(shop, f"person#{body['person']}") if isinstance(body.get("person"), str) and body["person"] else None
@@ -167,6 +176,7 @@ def _person(shop: str, who: Member, body: dict[str, Any]) -> dict[str, Any]:
 
 def invite(shop: str, who: Member, body: dict[str, Any], now: datetime) -> dict[str, Any]:
     role, extra = _give(who, body)
+    place = _place(role, body)
     name, email = _text(body.get("name"), 80, "their name"), _text(body.get("email"), 254, "their email").lower()
     if not EMAIL.fullmatch(email):
         raise BadRequest("Send a working email address.")
@@ -178,7 +188,7 @@ def invite(shop: str, who: Member, body: dict[str, Any], now: datetime) -> dict[
     person, known = _account(email, name, f"{shop}|{locale}")
     row = {
         "shop": shop, "id": f"person#{person}", "person": person, "email": email, "name": name, "role": role,
-        **({"extra": extra} if extra else {}), "status": INVITED, "since": now.isoformat(), "by": who.name,
+        **({"extra": extra} if extra else {}), **({"place": place} if place else {}), "status": INVITED, "since": now.isoformat(), "by": who.name,
         # Someone with an account already keeps their own password, so nothing runs out.
         **({"known": True} if known else {}),
     }
@@ -210,10 +220,10 @@ def resend(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
 def change(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
     who.need("team.manage")
     person, (role, extra) = _person(shop, who, body), _give(who, body)
-    was = person["role"]
+    was, place = person["role"], _place(role, body)
     counted = person["status"] == ACTIVE and was != role and (1 if role == "owner" else -1 if was == "owner" else 0)
     _write(
-        shop, [_seen_now(person, {"role": role, "extra": extra})], who,
+        shop, [_seen_now(person, {"role": role, "extra": extra, "place": place})], who,
         {"what": "change", "about": person["name"], "role": role, "was": was, **({"extra": extra} if extra else {})}, now, owners=int(counted),
     )
 
@@ -260,7 +270,7 @@ def team(shop: str, now: datetime) -> dict[str, Any]:
     until = (staff.row(shop, "support") or {}).get("until") or ""
     return {
         "people": [
-            {k: v for k, v in p.items() if k not in ("shop", "id")}
+            {k: v for k, v in p.items() if k not in ("shop", "id") and (k != "place" or v)}
             for p in sorted(people(shop), key=lambda p: (order.index(p["role"]) if p["role"] in order else len(order), p["since"]))
         ],
         "log": [{k: v for k, v in e.items() if k not in ("shop", "byId")} for e in _rows(shop, "log#", ScanIndexForward=False, Limit=rules()["logSize"])],
@@ -288,7 +298,7 @@ def me(person: str, now: datetime) -> dict[str, Any]:
         except (Changed, ClientError):  # Changed or removed this very moment: the next request says so.
             logger.info("Could not note a visit to %s", r["shop"])
     about = lambda s: {"id": s, "name": shops()[s]["name"], "url": shops()[s]["url"]}  # noqa: E731
-    mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", [])))} for r in rows if r["shop"] in shops()}
+    mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", []))), **({"place": place} if (place := staff.place_of(r)) else {})} for r in rows if r["shop"] in shops()}
     if ours:
         rule = rules()["platform"]
         for s in shops():

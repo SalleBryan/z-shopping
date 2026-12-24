@@ -1,0 +1,26 @@
+{
+  "_comment": "Which place gives which pieces of an order, for infra/functions/places.py and src/lib/places.ts. left: what the shop itself has; at: the other places. given: place, product, variant, pieces.",
+  "places": [
+    { "id": "main", "name": "", "kind": "shop", "sends": true },
+    { "id": "north", "name": "North", "kind": "warehouse", "sends": true },
+    { "id": "back", "name": "Back room", "kind": "warehouse", "sends": false }
+  ],
+  "rows": {
+    "polo": { "left": { "black|S": 2, "black|M": 1 }, "at": { "north": { "black|S": 5, "black|L": 4 }, "back": { "black|S": 9, "black|XL": 3 } } },
+    "cap": { "left": { "red|one-size": 0 }, "at": { "north": { "red|one-size": 3 } } },
+    "bag": { "left": { "tan|one-size": 1 } }
+  },
+  "sellable": {
+    "polo": { "black|S": 7, "black|M": 1, "black|L": 4 },
+    "cap": { "red|one-size": 3 },
+    "bag": { "tan|one-size": 1 }
+  },
+  "share": [
+    { "why": "the first place that has it", "need": [["polo", "black|S", 2]], "given": [["main", "polo", "black|S", 2]] },
+    { "why": "the next one, when only it has enough", "need": [["polo", "black|S", 3]], "given": [["north", "polo", "black|S", 3]] },
+    { "why": "one parcel rather than two", "need": [["polo", "black|S", 1], ["cap", "red|one-size", 1]], "given": [["north", "polo", "black|S", 1], ["north", "cap", "red|one-size", 1]] },
+    { "why": "two parcels when no place has it all", "need": [["cap", "red|one-size", 2], ["bag", "tan|one-size", 1]], "given": [["north", "cap", "red|one-size", 2], ["main", "bag", "tan|one-size", 1]] },
+    { "why": "one size from two places", "need": [["polo", "black|S", 7]], "given": [["north", "polo", "black|S", 5], ["main", "polo", "black|S", 2]] },
+    { "why": "never from a place that only refills", "need": [["polo", "black|XL", 1]], "given": [] }
+  ]
+}

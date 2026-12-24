@@ -3,6 +3,7 @@
   "plans": ["essential", "pro", "prestige"],
   "features": {
     "autoMessages": "pro",
+    "warehouses": "pro",
     "loyalty": "prestige"
   }
 }

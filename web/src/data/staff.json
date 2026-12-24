@@ -1,5 +1,5 @@
 {
-  "_comment": "Who runs a shop, and what each of them may do. The site shows it and the APIs check it on every request (infra/functions/staff.py), so a permission is listed here only once something checks it. can: what a role always may. may: what an owner can add for one person. twoStep: the role cannot be used without a second step at sign-in. platform: the people who sell the shops; they name a shop's first owner, and see its orders only while an owner lets them.",
+  "_comment": "Who runs a shop, and what each of them may do. The site shows it and the APIs check it on every request (infra/functions/staff.py), so a permission is listed here only once something checks it. can: what a role always may. may: what an owner can add for one person. twoStep: the role cannot be used without a second step at sign-in. onePlace: an owner can keep someone with this role to one place of a shop that has several, such as its warehouse. platform: the people who sell the shops; they name a shop's first owner, and see its orders only while an owner lets them.",
   "permissions": [
     { "id": "orders.view", "icon": "visibility-outline-rounded", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
     { "id": "orders.handle", "icon": "package-2-outline-rounded", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
@@ -32,6 +32,7 @@
       "icon": "package-2-outline-rounded",
       "can": ["orders.view", "orders.handle", "stock.edit"],
       "may": ["orders.refund"],
+      "onePlace": true,
       "label": { "en": "Orders", "fr": "Commandes" },
       "text": { "en": "Packs, sends, answers returns and counts the stock", "fr": "Prépare, envoie, répond aux retours et compte le stock" }
     },

@@ -250,3 +250,14 @@ def test_a_name_cannot_put_anything_in_the_email(room):
 
 def test_other_emails_are_left_as_they_are(room):
     assert write("z-shopping|en", trigger="CustomMessage_ForgotPassword") == {} and write("gone|en") == {}
+
+
+def test_someone_can_be_kept_to_one_place(room):
+    ask(role="orders", place="north1")
+    row = next(p for p in do("change", person="grace", role="orders", extra=[], place="abc123")[1]["people"] if p["person"] == "grace")
+    assert row["place"] == "abc123" and next(p for p in staff.boto3.resource("dynamodb").Table("staff").scan()["Items"] if p.get("name") == "Nadia Bello")["place"] == "north1"
+    # Everywhere again, and never for a role that is about the whole shop.
+    row = next(p for p in do("change", person="grace", role="orders", extra=[])[1]["people"] if p["person"] == "grace")
+    assert "place" not in row
+    for wrong in ({"role": "manager", "place": "abc123"}, {"role": "orders", "place": "No Such"}, {"role": "orders", "place": 3}):
+        assert do("change", person="grace", extra=[], **wrong)[0] == 400

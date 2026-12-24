@@ -129,15 +129,15 @@ def test_the_last_piece_is_sold_once(shop):
 
 def test_two_orders_at_the_same_moment(shop, monkeypatch):
     """The other one lands between reading what is left and saving."""
-    read, others = stock.read_levels, ["user-2", "user-3"]
+    read, others = stock.read_rows, ["user-2", "user-3"]
 
     def read_then_lose(resource, ids):
-        levels = read(resource, ids)
+        found = read(resource, ids)
         if others:
             shop.order(sub=others.pop())
-        return levels
+        return found
 
-    monkeypatch.setattr(stock, "read_levels", read_then_lose)
+    monkeypatch.setattr(stock, "read_rows", read_then_lose)
     assert shop.order([line(quantity=2)])[0] == 409
     assert shop.left() == 1
     assert shop.orders.scan()["Count"] == 2

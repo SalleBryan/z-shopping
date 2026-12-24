@@ -20,6 +20,7 @@ from typing import Any
 import boto3
 
 from common import BadRequest, error, logger, parse_json_body, response, user_id
+from places import MAIN, at, used
 from return_rules import country_of, is_open, is_ours, key_of, left_to_return, note_length, own_terms, reasons, refund_of, steps, terms
 from stock import Changed, OutOfStock, give_back, reserve
 
@@ -99,17 +100,20 @@ def check_return(order: dict[str, Any], body: dict[str, Any], lookup: Any, now: 
     }
 
 
-def _write(order: dict[str, Any], returns: list[dict[str, Any]]) -> dict[str, Any]:
-    """The change that saves an order's returns, unless anything about them moved since it was read."""
+def _write(order: dict[str, Any], returns: list[dict[str, Any]], where: list[str] | None = None) -> dict[str, Any]:
+    """The change that saves an order's returns, unless anything about them moved since it was read.
+
+    `where`: the places it has pieces in from now on.
+    """
     before = order.get("returns")
     waiting = [r["history"][-1]["at"] for r in returns if steps()[r["status"]]["next"]]
     return {
         "TableName": os.environ["ORDERS_TABLE"],
         "Key": {"userId": order["userId"], "orderId": order["orderId"]},
-        "UpdateExpression": "SET #returns = :returns" + (", #open = :open, #since = :since" if waiting else " REMOVE #open, #since"),
+        "UpdateExpression": "SET #returns = :returns" + (", #places = :places" if where else "") + (", #open = :open, #since = :since" if waiting else " REMOVE #open, #since"),
         "ConditionExpression": "#status = :delivered AND " + ("attribute_not_exists(#returns)" if before is None else "#returns = :before"),
-        "ExpressionAttributeNames": {"#returns": "returns", "#status": "status", "#open": "returnsOpen", "#since": "returnsSince"},
-        "ExpressionAttributeValues": {":returns": returns, ":delivered": "DELIVERED"}
+        "ExpressionAttributeNames": {"#returns": "returns", "#status": "status", "#open": "returnsOpen", "#since": "returnsSince"} | ({"#places": "places"} if where else {}),
+        "ExpressionAttributeValues": {":returns": returns, ":delivered": "DELIVERED"} | ({":places": where} if where else {})
         | ({} if before is None else {":before": before}) | ({":open": OPEN, ":since": min(waiting)} if waiting else {}),
     }
 
@@ -121,12 +125,21 @@ def ask(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetim
     ret = check_return(order, body, lambda ids: _lookup(resource, ids), now)
     earlier = order.get("returns", [])
     swaps = [{"productId": i["productId"], "quantity": i["quantity"], **i["to"]} for i in ret["items"] if "to" in i]
-    held = reserve(resource, swaps, lambda held: {"Update": _write(order, [*earlier, ret | ({"held": held} if held else {})])})
+
+    def write(held: list[dict[str, Any]], where: list[dict[str, Any]]) -> dict[str, Any]:
+        # Whoever packs in a place has to see the exchanges that leave from it.
+        seen_in = [*dict.fromkeys([*order.get("places", [MAIN]), *used(held, where)])] if held and len(where) > 1 else None
+        return {"Update": _write(order, [*earlier, ret | ({"held": held} if held else {})], seen_in)}
+
+    held = reserve(resource, swaps, write)
     return order | {"returns": [*earlier, ret | ({"held": held} if held else {})]}
 
 
-def move(resource: Any, order: dict[str, Any], return_id: str, status: str, now: datetime, *, note: str = "", resell: bool = True) -> dict[str, Any]:
-    """Take a return to its next step, with what that means for stock."""
+def move(resource: Any, order: dict[str, Any], return_id: str, status: str, now: datetime, *, note: str = "", resell: bool = True, place: str | None = None) -> dict[str, Any]:
+    """Take a return to its next step, with what that means for stock.
+
+    What can be sold again is put away in `place`, or where the order left from.
+    """
     ret = next((r for r in order.get("returns", []) if r["id"] == return_id), None)
     if ret is None:
         raise NotAllowed("There is no such return.")
@@ -136,7 +149,7 @@ def move(resource: Any, order: dict[str, Any], return_id: str, status: str, now:
     if steps()[status]["step"] < 0:
         back = ret.get("held", [])  # Nothing will be sent in exchange.
     elif not steps()[status]["next"] and resell:
-        back = [i for i in ret["items"] if reasons()[i["reason"]].get("resell", True)]
+        back = [i | at(place or order.get("places", [MAIN])[0]) for i in ret["items"] if reasons()[i["reason"]].get("resell", True)]
     moved = {k: v for k, v in ret.items() if k != "held" or steps()[status]["step"] >= 0} | {
         "status": status,
         "history": [*ret["history"], {"status": status, "at": now.isoformat(), **({"note": _note(note)} if note else {})}],
