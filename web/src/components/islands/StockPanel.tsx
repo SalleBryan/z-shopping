@@ -255,7 +255,7 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
         {item.changes.length === 0 && <p class="rounded-[1.25rem] border border-dashed border-outline-variant p-4 text-body-m text-on-surface-variant sm:p-5">{t('stock.history.none')}</p>}
         <ol class="flex flex-col gap-2.5">
           {item.changes.map((c, i) => (
-            <Change key={c.at} change={c} index={i} nameOf={nameOf} by={`${t('admin.by', { name: c.by })} · ${date(c.at, true)}`} i18n={i18n} />
+            <Change key={`${c.at} ${c.pieces?.[0]?.variant}`} change={c} index={i} nameOf={nameOf} by={`${t('admin.by', { name: c.by })} · ${date(c.at, true)}`} i18n={i18n} />
           ))}
         </ol>
       </section>

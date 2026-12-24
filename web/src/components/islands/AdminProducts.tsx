@@ -299,7 +299,7 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
       <ConsoleHead page="products" can={here.can} photos={photos} i18n={i18n}>
         <SearchBar id="product-search" size="compact" label={t('products.search')} placeholder={t('products.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE), setOpenId(undefined))} />
       </ConsoleHead>
-      <div class="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <div class="flex min-w-0 flex-col gap-3 min-[76rem]:flex-row min-[76rem]:items-center min-[76rem]:justify-between">
         <Segments value={query ? ('' as ProductList) : list} label={t('products.lists')} options={productLists.map((id) => ({ id, label: t(`products.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
         <Departments departments={filled} at={query ? undefined : department} onGo={(id) => go({ in: id })} i18n={i18n} />
       </div>
