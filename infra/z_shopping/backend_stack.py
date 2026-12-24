@@ -283,8 +283,8 @@ class BackendStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
-        # The photos staff send for their products (functions/pieces.py). Nobody sees one without an address
-        # signed for it; the site's build copies those of the published products into the site.
+        # The photos staff send for their products and pages (functions/photos.py). Nobody sees one without an address
+        # signed for it; the site's build copies those that are published into the site.
         photos = s3.Bucket(
             self, "Photos",
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL, encryption=s3.BucketEncryption.S3_MANAGED, enforce_ssl=True,
@@ -338,8 +338,8 @@ class BackendStack(Stack):
 
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
-        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json"], f"How {shop} sells, delivers and is paid")
-        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json"], "What a shop can change by itself, and what each role may do")
+        shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json", "home.json"], f"How {shop} sells, delivers and is paid")
+        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json", "taxonomy.json", "catalogue.json"], "What a shop can change by itself, and what each role may do")
         region_rules = rules_layer("RegionRules", SHARED_DATA / "address", ["subdivisions.json"], "The regions of each country")
         orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
 
@@ -447,11 +447,15 @@ class BackendStack(Stack):
         stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
         # What the shop changes by itself. Publishing it has the site built again, on the Amplify app from cdk context.
         settings_fn = python_function("SettingsFunction", "settings.handler", {
-            "SETTINGS_TABLE": settings.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+            "SETTINGS_TABLE": settings.table_name, "PRODUCTS_TABLE": products.table_name, "PHOTOS_BUCKET": photos.bucket_name,
+            "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
             **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
         }, seconds=20)
         settings_fn.add_layers(shop_rules, settings_rules, money_rules, region_rules)
         settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
+        # The home page names products, and shows photos.
+        products.grant(settings_fn, "dynamodb:BatchGetItem")
+        settings_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject", "s3:PutObject"], resources=[photos.arn_for_objects("photos/*")]))
         settings.grant(orders_fn, "dynamodb:GetItem")
         # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,
         # and the site is built again with them.

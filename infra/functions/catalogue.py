@@ -28,6 +28,7 @@ from typing import Any
 import boto3
 from botocore.exceptions import ClientError
 
+import photos
 import pieces
 import staff
 from common import BadRequest, error, logger, parse_json_body, response
@@ -156,7 +157,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in {*ACTIONS, *pieces.ACTIONS, "photo"}:
             raise BadRequest("Say what to 'do'.")
         if body["do"] == "photo":
-            return response(200, pieces.new_photo(body.get("type")))
+            return response(200, photos.new(body.get("type")))
         if body["do"] in pieces.ACTIONS:
             if not (body["do"] == "draft" and body.get("id") is None) and not (isinstance(body.get("id"), str) and SLUG.match(body["id"])):
                 raise BadRequest("Send the 'id' of a product.")
