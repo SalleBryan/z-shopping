@@ -27,6 +27,7 @@ from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_lambda_event_sources as event_sources
 from aws_cdk import aws_logs as logs
+from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_secretsmanager as secretsmanager
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
@@ -282,6 +283,15 @@ class BackendStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
+        # The photos staff send for their products (functions/pieces.py). Nobody sees one without an address
+        # signed for it; the site's build copies those of the published products into the site.
+        photos = s3.Bucket(
+            self, "Photos",
+            block_public_access=s3.BlockPublicAccess.BLOCK_ALL, encryption=s3.BucketEncryption.S3_MANAGED, enforce_ssl=True,
+            object_ownership=s3.ObjectOwnership.BUCKET_OWNER_ENFORCED, removal_policy=RemovalPolicy.RETAIN,
+            cors=[s3.CorsRule(allowed_methods=[s3.HttpMethods.POST], allowed_origins=site_origins, allowed_headers=["content-type"], max_age=86400)],
+        )
+
         # Accounts. Cognito stores and checks passwords; this code never sees them.
         user_pool = cognito.UserPool(
             self, "Customers",
@@ -440,14 +450,23 @@ class BackendStack(Stack):
         settings_fn.add_layers(shop_rules, settings_rules)
         settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         settings.grant(orders_fn, "dynamodb:GetItem")
-        # Its prices, and which products are on sale. In force at once; the site is built again so that its pages start with them.
-        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json"], "Limits for prices, and what each role may do")
+        # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,
+        # and the site is built again with them.
+        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json", "taxonomy.json"], "Limits for products, the departments and what each role may do")
+        catalogue_shop = rules_layer("CatalogueShop", SHOPS / shop, ["shop.json", "brands.json"], "The shop's languages, currency and brands")
         catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
-            "PRODUCTS_TABLE": products.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+            "PRODUCTS_TABLE": products.table_name, "SETTINGS_TABLE": settings.table_name, "PHOTOS_BUCKET": photos.bucket_name,
+            "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
             **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
         }, seconds=20)
-        catalogue_fn.add_layers(catalogue_rules)
-        products.grant(catalogue_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
+        catalogue_fn.add_layers(catalogue_rules, catalogue_shop)
+        products.grant(catalogue_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
+        # Only the drafts and earlier editions of products, not the shop's settings beside them.
+        catalogue_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"], resources=[settings.table_arn],
+            conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["product", "product#*"]}},
+        ))
+        catalogue_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject", "s3:PutObject"], resources=[photos.arn_for_objects("photos/*")]))
         if site:
             branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}")
             for function in (settings_fn, catalogue_fn):
@@ -585,10 +604,11 @@ class BackendStack(Stack):
         # Open: the site's build asks for it, and the site shows all of it.
         api.add_routes(path="/settings", methods=[apigw.HttpMethod.GET], integration=settings_integration)
         api.add_routes(path="/admin/settings", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=settings_integration, authorizer=staff_only)
-        api.add_routes(
-            path="/admin/products", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
-            integration=integrations.HttpLambdaIntegration("CatalogueIntegration", catalogue_fn), authorizer=staff_only,
-        )
+        catalogue_integration = integrations.HttpLambdaIntegration("CatalogueIntegration", catalogue_fn)
+        # Open too, for the same build.
+        api.add_routes(path="/catalogue", methods=[apigw.HttpMethod.GET], integration=catalogue_integration)
+        api.add_routes(path="/admin/products", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=catalogue_integration, authorizer=staff_only)
+        api.add_routes(path="/admin/products/{id}", methods=[apigw.HttpMethod.GET], integration=catalogue_integration, authorizer=staff_only)
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)
@@ -612,6 +632,7 @@ class BackendStack(Stack):
         CfnOutput(self, "Region", value=self.region)
         CfnOutput(self, "UserPoolId", value=user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=web_client.user_pool_client_id)
+        CfnOutput(self, "PhotosUrl", value=f"https://{photos.bucket_regional_domain_name}")
         CfnOutput(self, "ProductsTableName", value=products.table_name)
         CfnOutput(self, "StockTableName", value=stock.table_name)
         CfnOutput(self, "OrdersTableName", value=orders.table_name)

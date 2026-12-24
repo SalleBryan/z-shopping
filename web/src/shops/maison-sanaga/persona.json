@@ -424,5 +424,28 @@
       "by": "Lina Haddad",
       "what": "hide"
     }
+  ],
+  "drafts": [
+    {
+      "id": "new-kaftan",
+      "hoursAgo": 26,
+      "by": "Nadia Bello",
+      "name": {
+        "en": "Embroidered Kaftan",
+        "fr": "Caftan brodé"
+      },
+      "category": "clothing",
+      "subcategory": "dresses",
+      "colors": [
+        "green"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L"
+      ],
+      "price": 38000,
+      "brand": "maison-sanaga"
+    }
   ]
 }

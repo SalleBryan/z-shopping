@@ -29,7 +29,7 @@ from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 import staff
-from common import BadRequest, error, logger, parse_json_body, response, shop_settings
+from common import BadRequest, error, logger, parse_json_body, response, shop_file, shop_settings
 from rebuild import start_update
 
 DOC = "settings"
@@ -45,15 +45,10 @@ def rules() -> dict[str, Any]:
     return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / "settings.json").read_text(encoding="utf-8"))
 
 
-@cache
-def _shop_file(name: str) -> dict[str, Any]:
-    return json.loads((Path(os.environ.get("SHOP_RULES", "/opt")) / f"{name}.json").read_text(encoding="utf-8"))
-
-
 def first(field: str) -> Any:
     """What the shop started with; None for something it did not have."""
     name, setting = field.split(".")
-    return _shop_file(name).get(setting)
+    return shop_file(name).get(setting)
 
 
 # ---- Checking a value ----

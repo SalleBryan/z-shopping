@@ -2,6 +2,7 @@
 // limits is in src/data/settings.json, which the API checks too
 // (infra/functions/settings.py); settings.cases.json holds the examples both
 // are tested with. A change is a draft until it is published.
+import { same } from '@/lib/same';
 import settingsJson from '@/data/settings.json';
 import type { I18n, Localized } from '@/lib/i18n';
 import type { ShopReturns } from '@/lib/returns';
@@ -138,7 +139,7 @@ export const lineFits = (spec: { max: number; pattern?: string }, text: string) 
   }
 };
 
-export const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export { same };
 /** What the shop would be with the draft published. */
 export const withDraft = (s: Settings): Values => ({ ...s.values, ...s.draft?.values }) as Values;
 export const changedFields = (s: Settings): Field[] => FIELDS.filter((f) => s.draft && f in s.draft.values);

@@ -350,7 +350,7 @@ const impl: AccountBackend = {
     const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
     if ((s.orders[user] ?? []).filter((o) => o.status === 'CONFIRMED' || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
     // Priced from the catalogue and what staff changed in it, as the real API prices from its table.
-    const sold = await catalogue();
+    const sold = catalogue();
     const items = order.items.map((line) => {
       const p = sold.find((c) => c.id === line.productId);
       if (!p || !p.sizes.includes(line.size) || !p.colors.includes(line.color)) throw new AccountError('checkout.error.rejected');

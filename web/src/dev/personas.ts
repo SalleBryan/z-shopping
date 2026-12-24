@@ -4,7 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
-import { CATALOGUE_KEY } from '@/lib/local-catalogue';
+import { CATALOGUE_KEY, PIECES_KEY, showEdited, type PieceStore } from '@/lib/local-catalogue';
 import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
 import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
@@ -56,6 +56,8 @@ export interface ShopperPast {
   versions: SettingsStore['versions'];
   /** What was changed about its products. */
   products: Record<string, ShopProduct>;
+  /** Its products that wait to be published. */
+  drafts: PieceStore['drafts'];
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
@@ -93,6 +95,9 @@ export async function applyPersona(id: string, past?: ShopperPast) {
   else localStorage.removeItem(SETTINGS_KEY);
   if (old) localStorage.setItem(CATALOGUE_KEY, JSON.stringify(past!.products));
   else localStorage.removeItem(CATALOGUE_KEY);
+  if (old) localStorage.setItem(PIECES_KEY, JSON.stringify({ drafts: past!.drafts }));
+  else localStorage.removeItem(PIECES_KEY);
+  await showEdited();
   await showPublished(versions[0]?.version, versions[0]?.values);
   localStorage.setItem(
     KEYS.backend,

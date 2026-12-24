@@ -4,7 +4,7 @@
 import { AccountError } from '@/lib/account';
 import type { ConsoleBackend } from '@/lib/console';
 import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
-import { change, products } from '@/lib/local-catalogue';
+import { change, edit, open, photo, products } from '@/lib/local-catalogue';
 import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { act, state } from '@/lib/local-settings';
 import { shop } from '@/lib/shop';
@@ -168,6 +168,20 @@ const impl: ConsoleBackend = {
   async setProduct(action) {
     await wait();
     return change(action, enter('products.edit').who.name);
+  },
+  async piece(id) {
+    await wait();
+    enter('products.edit');
+    return open(id);
+  },
+  async setPiece(action) {
+    await wait();
+    return edit(action, enter('products.edit').who.name);
+  },
+  async photo(file) {
+    await wait();
+    enter('products.edit');
+    return photo(file);
   },
 };
 

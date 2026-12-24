@@ -188,18 +188,21 @@ export function IconCircle({ name, body, tone = 'inverse' }: { name?: Parameters
   );
 }
 
-/** Where you are in a flow of short steps; the ones done can be opened again. */
-export function Steps<T extends string>({ steps, at, label, onGo }: { steps: { id: T; label: string }[]; at: T; label: string; onGo: (step: T) => void }) {
+/**
+ * Where you are in a flow of short steps; the ones done can be opened again.
+ * `free`: any step can be opened, and one is done once it is `ready`.
+ */
+export function Steps<T extends string>({ steps, at, label, onGo, free = false }: { steps: { id: T; label: string; ready?: boolean }[]; at: T; label: string; onGo: (step: T) => void; free?: boolean }) {
   const now = steps.findIndex((s) => s.id === at);
   return (
-    <ol class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2" aria-label={label}>
+    <ol class="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2" aria-label={label}>
       {steps.map((s, i) => {
-        const state = i < now ? 'done' : i === now ? 'now' : 'next';
+        const state = i === now ? 'now' : free ? (s.ready ? 'done' : 'open') : i < now ? 'done' : 'next';
         return (
           <li key={s.id} aria-current={state === 'now' ? 'step' : undefined}>
             <button type="button" disabled={state === 'next'} onClick={() => onGo(s.id)} class="group flex w-full flex-col gap-2 text-left disabled:cursor-default">
-              <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{state !== 'next' && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
-              <span class={`flex items-center gap-1.5 text-label-m tracking-[0.14em] uppercase ${state === 'next' ? 'text-on-surface-variant/60' : 'text-on-surface'}`}>
+              <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{(state === 'now' || state === 'done') && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
+              <span class={`flex items-center gap-1.5 text-label-m uppercase ${free ? 'tracking-[0.14em] max-sm:gap-1 max-sm:tracking-[0.04em]' : 'tracking-[0.14em]'} ${state === 'next' ? 'text-on-surface-variant/60' : state === 'open' ? 'text-on-surface-variant' : 'text-on-surface'}`}>
                 {state === 'done' && <SvgIcon name="check-rounded" class="size-4 shrink-0" />}
                 <span class="truncate group-enabled:group-hover:underline">{s.label}</span>
               </span>

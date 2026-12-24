@@ -222,7 +222,8 @@ function validate(): Promise<void> {
     for (const { data: s } of stock) {
       const p = products.find((x) => x.id === s.id)?.data;
       if (!p) problems.push(`availability: unknown product "${s.id}"`);
-      else
+      // Staff may have taken a colour or a size away since the stock was opened.
+      else if (!p.edition)
         for (const v of s.variants)
           if (!p.colors.some((c) => c.id === v.color) || !p.sizes.includes(v.size))
             problems.push(`availability ${s.id}: no variant ${v.color} / ${v.size}`);
@@ -237,7 +238,7 @@ function validate(): Promise<void> {
       for (const s of home.data.authShowcase) {
         const p = products.find((x) => x.id === s.product);
         if (!p) problems.push(`merchandising: unknown showcase product "${s.product}"`);
-        else if (!p.data.images[s.image]) problems.push(`merchandising: ${s.product} has no photo ${s.image}`);
+        else if (!p.data.images[s.image] && !p.data.edition) problems.push(`merchandising: ${s.product} has no photo ${s.image}`);
       }
     } else problems.push('merchandising: the "home" entry is missing');
 
@@ -274,10 +275,11 @@ function validate(): Promise<void> {
 export async function getCategories(): Promise<Category[]> {
   await validate();
   const used = new Set((await getCollection('products')).map((p) => p.data.category));
-  return (await getCollection('categories'))
-    .map((c) => c.data)
-    .filter((c) => used.has(c.id))
-    .sort((a, b) => a.order - b.order);
+  return (await getAllCategories()).filter((c) => used.has(c.id));
+}
+/** Those with no product too: one can be added to them. */
+export async function getAllCategories(): Promise<Category[]> {
+  return (await getCollection('categories')).map((c) => c.data).sort((a, b) => a.order - b.order);
 }
 
 export async function getCategory(id: string): Promise<Category> {

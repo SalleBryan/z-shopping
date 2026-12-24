@@ -34,21 +34,22 @@ export function withPublished(name, file, values) {
  * was before, so it stops; the site stays as it is.
  * @param {string} url
  * @param {string} what
+ * @param {(res: Response) => Promise<unknown>} [take]
  * @returns {Promise<unknown>}
  */
-async function ask(url, what) {
+export async function ask(url, what, take = (res) => res.json()) {
   let why;
   for (let i = 0; i < 3; i++) {
     if (i) await new Promise((done) => setTimeout(done, 2000 * i));
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-      if (res.ok) return await res.json();
+      if (res.ok) return await take(res);
       why = `it answered ${res.status}`;
     } catch (e) {
       why = String(e);
     }
   }
-  throw new Error(`Could not read ${what} from ${url}: ${why}`);
+  throw new Error(`Could not read ${what} from ${url.split('?')[0]}: ${why}`);
 }
 
 /**

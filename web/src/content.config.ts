@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { file } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { parseProducts } from '../products.mjs';
 import { SHOP_DIR } from '../shop.mjs';
 
 // All catalogue data lives in JSON, not in code, so it can later be served by
@@ -45,7 +46,8 @@ const brands = defineCollection({
 });
 
 const products = defineCollection({
-  loader: file(`${SHOP_DIR}/products.json`),
+  // With what the staff added and edited since (products.mjs).
+  loader: file(`${SHOP_DIR}/products.json`, { parser: parseProducts }),
   schema: ({ image }) =>
     z.object({
       id: slug,
@@ -58,6 +60,8 @@ const products = defineCollection({
       pricePlaceholder: z.boolean().default(false),
       // Taken off sale. Staff do it on the Products page (src/lib/catalog.ts); not written in the file.
       hidden: z.boolean().default(false),
+      // How many times staff published its texts and photos; 0 while it is as the file says.
+      edition: z.number().int().nonnegative().default(0),
       description: localized,
       colors: z.array(z.object({ id: slug, label: localized, hex: z.string().regex(/^#[0-9a-f]{6}$/i) })).min(1),
       // Size ids: letters and numbers show as they are; word sizes are translated (size.<id>).

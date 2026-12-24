@@ -7,6 +7,8 @@ import { getImage } from 'astro:assets';
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
 import { getBrandMap, getAllProducts } from '@/lib/catalog';
+import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
+import type { PieceStore } from '@/lib/local-catalogue';
 import type { ProductChange, ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
@@ -15,6 +17,7 @@ import { paymentMethod, waysToPay } from '@/lib/payments';
 import type { SettingsStore } from '@/lib/local-settings';
 import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
+import productsFile from '@shop/products.json?raw';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const DAY = 24 * 60;
@@ -134,6 +137,14 @@ export const GET: APIRoute = async () => {
     p.changes.unshift({ at: ago(daysAgo * DAY), ...line });
   }
 
+  // What is not published yet: changes to a product, or a new one without a photo so far.
+  const drafts: PieceStore['drafts'] = {};
+  const files = JSON.parse(productsFile) as Parameters<typeof pieceOf>[0][];
+  for (const { id, hoursAgo, by, colors, price, ...changes } of picks.drafts as (Partial<Omit<Piece, 'colors'>> & { id: string; hoursAgo: number; by: string; colors?: string[]; price?: number })[]) {
+    const file = files.find((p) => 'id' in p && p.id === id);
+    drafts[id] = { content: { ...(file ? pieceOf(file) : emptyPiece()), ...changes, ...(colors ? { colors: palette.filter((c) => colors.includes(c.id)) } : {}) }, ...(price ? { price } : {}), rev: 'preview', at: ago(hoursAgo * 60), by };
+  }
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, drafts }), { headers: { 'content-type': 'application/json' } });
 };

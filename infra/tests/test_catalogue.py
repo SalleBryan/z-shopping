@@ -13,19 +13,19 @@ import rebuild
 import staff as people
 import stock
 from orders import PriceChanged
-from people import staff_table, works
+from people import settings_table, staff_table, works
 from scripts.seed_products import load
 from stock import OutOfStock
 from test_orders import RULES, body as order_body, event, line
 
-SHOES = {"id": "polo", "name": "Polo", "brand": "b", "category": "clothing", "subcategory": "t-shirts-polos", "description": "d", "price": 55, "colors": [{"id": "black"}], "sizes": ["M"]}
+SHOES = {"id": "polo", "name": "Polo", "brand": "b", "category": "clothing", "subcategory": "t-shirts-polos", "description": "d", "price": 55, "colors": [{"id": "black"}], "sizes": ["M"], "images": []}
 
 
 @pytest.fixture
 def table(monkeypatch):
     with mock_aws():
         resource = boto3.resource("dynamodb")
-        for name, value in (("PRODUCTS_TABLE", "products"), ("STOCK_TABLE", "stock"), ("STAFF_TABLE", "staff"), ("SHOP", "z-shopping")):
+        for name, value in (("PRODUCTS_TABLE", "products"), ("STOCK_TABLE", "stock"), ("STAFF_TABLE", "staff"), ("SETTINGS_TABLE", "settings"), ("PHOTOS_BUCKET", "photos"), ("SHOP", "z-shopping")):
             monkeypatch.setenv(name, value)
         monkeypatch.delenv("AMPLIFY_APP", raising=False)
         monkeypatch.setattr(people, "has_two_step", lambda _who: True)
@@ -34,6 +34,7 @@ def table(monkeypatch):
         works(team, "aicha", "owner"), works(team, "sam", "manager"), works(team, "cleo", "catalogue"), works(team, "grace", "orders"), works(team, "paul", "accounts")
         works(team, "bryan", "platform", shop="*"), works(team, "lina", "catalogue", shop="maison-sanaga")
         team.put_item(Item={"shop": "z-shopping", "id": "support", "until": "2999-01-01"})
+        settings_table(resource)
         for name in ("products", "stock"):
             resource.create_table(
                 TableName=name, BillingMode="PAY_PER_REQUEST", KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}], AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],

@@ -6,6 +6,7 @@ import type { AccountBackend, SignInResult } from '@/lib/account';
 import type { AdminBackend } from '@/lib/admin';
 import { backend, backendMode } from '@/lib/backend';
 import { shop } from '@/lib/shop';
+import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
@@ -34,9 +35,15 @@ export interface ConsoleBackend {
   change(shopId: string, action: TeamAction): Promise<Team>;
   settings(): Promise<Settings>;
   set(action: SettingsAction): Promise<Settings>;
-  products(): Promise<ShopProduct[]>;
+  /** With where to see the photos of those someone added or edited. */
+  products(): Promise<{ products: ShopProduct[]; photos: Record<string, string> }>;
   /** The product after the change. */
   setProduct(action: ProductAction): Promise<ShopProduct>;
+  piece(id: string): Promise<Opened>;
+  /** The product after it; nothing once a new one was discarded. */
+  setPiece(action: PieceAction): Promise<Partial<Opened>>;
+  /** Sends a photo, to be used in a draft. */
+  photo(file: Blob): Promise<{ photo: string; url: string }>;
 }
 
 export async function consoleBackend(): Promise<ConsoleBackend | null> {

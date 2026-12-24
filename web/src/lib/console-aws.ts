@@ -19,6 +19,7 @@ import { callApi } from '@/lib/api';
 import { backend } from '@/lib/backend';
 import type { ConsoleBackend } from '@/lib/console';
 import { shop } from '@/lib/shop';
+import type { Opened } from '@/lib/piece-draft';
 import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
@@ -56,6 +57,7 @@ const orders: AdminBackend = {
       inWords({ 'checkout.error.rejected': 'admin.error.rejected', 'order.error.not-found': 'admin.error.changed' }),
     ),
 };
+const ofProducts = inWords({ 'checkout.error.rejected': 'products.error.rejected', 'admin.error.changed': 'products.error.changed', 'order.error.not-found': 'products.error.gone' });
 const teamPath = (shopId: string) => `/shops/${encodeURIComponent(shopId)}/team`;
 
 const impl: ConsoleBackend = {
@@ -94,11 +96,23 @@ const impl: ConsoleBackend = {
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),
   settings: () => ofShop<Settings>('/admin/settings'),
   set: (action) => ofShop<Settings>('/admin/settings', action).catch(inWords({ 'checkout.error.rejected': 'settings.error.rejected', 'admin.error.changed': 'settings.error.changed' })),
-  products: () => ofShop<{ products: ShopProduct[] }>('/admin/products').then((r) => r.products),
+  products: () => ofShop<{ products: ShopProduct[]; photos: Record<string, string> }>('/admin/products'),
   setProduct: (action) =>
     ofShop<{ product: ShopProduct }>('/admin/products', action)
       .then((r) => r.product)
-      .catch(inWords({ 'checkout.error.rejected': 'products.error.rejected', 'admin.error.changed': 'products.error.changed' })),
+      .catch(ofProducts),
+  piece: (id) => ofShop<Opened>(`/admin/products/${encodeURIComponent(id)}`).catch(ofProducts),
+  setPiece: (action) => ofShop<Partial<Opened>>('/admin/products', action).catch(ofProducts),
+  async photo(file) {
+    const { photo, url, upload } = await ofShop<{ photo: string; url: string; upload: { url: string; fields: Record<string, string> } }>('/admin/products', { do: 'photo', type: file.type }).catch(ofProducts);
+    // Straight to where photos are kept, which takes this one file and nothing else.
+    const form = new FormData();
+    for (const [name, value] of Object.entries(upload.fields)) form.append(name, value);
+    form.append('file', file);
+    const sent = await fetch(upload.url, { method: 'POST', body: form }).catch(() => undefined);
+    if (!sent?.ok) throw new AccountError('products.error.photo');
+    return { photo, url };
+  },
 };
 
 export default impl;

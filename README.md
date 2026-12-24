@@ -193,6 +193,7 @@ finds them through these settings, set as Amplify environment variables (or in
 | Setting | Stack output |
 |---|---|
 | `PUBLIC_API_URL` | `ApiUrl` |
+| `PUBLIC_PHOTOS_URL` | `PhotosUrl` |
 | `PUBLIC_AWS_REGION` | `Region` |
 | `PUBLIC_USER_POOL_ID` | `UserPoolId` |
 | `PUBLIC_USER_POOL_CLIENT_ID` | `UserPoolClientId` |
@@ -268,9 +269,11 @@ what the customer reads. The commands below do the same from a computer.
 ### Products and prices
 
 Owners, managers and whoever has the Catalogue role set prices and take products
-off sale from the Products page. `products.json` holds the prices the shop starts
-with; the Products table holds what staff changed since. Adding a product, and
-changing its texts and photos, are still done in the shop's files.
+off sale from the Products page, add products, and edit their texts, photos,
+colours and sizes. `products.json` holds what the shop starts with; the Products
+table holds what staff changed since.
+
+A price, and what is on sale:
 
 - **In force at once.** The next order pays the new price, and a product off sale
   cannot be ordered. Pages that are open or were built before ask
@@ -291,8 +294,32 @@ changing its texts and photos, are still done in the shop's files.
   same time, the second is refused and sees the new one.
 - **The site is built again** after a change, so its pages start with the right
   prices, on the Amplify app given under "Settings". Several changes in a row
-  share a build. `pnpm seed` can be run again at any time: it leaves alone the
-  prices and the products off sale that staff changed.
+  share a build. `pnpm seed` can be run again at any time: it leaves alone all
+  that staff changed.
+
+Texts, photos, colours and sizes, and new products:
+
+- **A draft first.** The editor goes through photos, texts, choices and publishing,
+  beside the product as customers will see it, and saves by itself. Only staff see
+  the draft, any of them can go on with it, and it says what is still missing.
+- **Publishing** puts it in the Products table as a new edition and has the site
+  built again. The build asks `GET /catalogue` for the products staff edited or
+  added, copies their photos into the site and lays both over `products.json`
+  (`web/products.mjs`). If the API does not answer, the build stops, and the shop
+  stays as it was.
+- **Going back.** The history of a product says what each edition changed. "Put
+  back how it was before" makes a draft of the edition before it, to look at and
+  publish. Drafts and earlier editions are in the Settings table.
+- **Photos** are made smaller in the browser, which also takes out what the camera
+  wrote in them, such as the place. They go straight to a private bucket of the
+  shop, with a permission for that one file, and the API reads how each one begins
+  before it is used. Its address is the `PhotosUrl` output: without
+  `PUBLIC_PHOTOS_URL` the browser refuses to send or show them.
+- **Limits** (lengths, number and size of photos), the colours on offer and the
+  sizes of each department are in `web/src/data/catalogue.json`. Departments, their
+  kinds and the brands still come from the data files.
+- **Not counted yet.** A product added here is always available, until its stock is
+  loaded with `pnpm stock`.
 
 ### Settings
 
@@ -336,7 +363,7 @@ both APIs read it.
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
 | Manager | The orders, refunds, products and settings, not the team |
 | Orders | Pack, send and answer returns; confirms refunds only if the owner says so |
-| Catalogue | Set prices and take products off sale; sees no order |
+| Catalogue | Set prices, take products off sale, add and edit them; sees no order |
 | Accounts | Look at orders and payments, and change nothing |
 
 - **Seen at a glance.** The Team page draws each permission as a door, open or
@@ -502,7 +529,8 @@ browser.
 - **CSP:** Amplify cannot add response headers to a static site, so Astro
   writes a Content-Security-Policy `<meta>` tag with a hash for every script and
   style. Keep it working by avoiding inline `style="..."` attributes. The API
-  and Cognito origins are added to `connect-src` from the `PUBLIC_*` settings.
+  and Cognito origins are added to `connect-src` from the `PUBLIC_*` settings,
+  and the photo bucket to it and to `img-src`.
   Headers that only work as real HTTP headers
   (HSTS, `frame-ancestors`) would need Astro's server output on Amplify.
 - **Prices:** the order API prices every line from the products table. What the
