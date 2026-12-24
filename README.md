@@ -121,16 +121,23 @@ some `cities`, `regions` (codes as in `subdivisions.json`) or `postcodes`
 so narrow areas come before wide ones. An area with no methods is a place the
 shop does not deliver to, and so is anywhere no area covers.
 
+That file is what a shop starts with; its owner changes areas, prices and
+methods from the Settings page (see "Settings").
+
 Checkout prices delivery once the address is known, and the order API prices it
-again from the same file, shipped to it as a Lambda layer. The bag and product
-pages say only what holds for the shopper's whole country. An order keeps the
-days it was promised, so a later change to the file does not move its dates.
-The build refuses an area that is never reached, or that names an unknown
-country, region or method.
+again from the same rules. The bag and product pages say only what holds for the
+shopper's whole country. The site sends the delivery price it showed
+(`shippingCents`): if delivery now costs more, or is no longer offered, the order
+is refused with a 409 (`delivery`) instead of costing more than agreed. An order
+keeps the days it was promised and the name its method had, so a later change
+moves neither. The build refuses an area that is never reached, or that names an
+unknown country, region or method.
 
 ## Payments
 
-A shop's `payments.json` lists the ways to pay it accepts, in order:
+A shop's `payments.json` lists the ways to pay it starts with, in order. Its
+owner turns them on and off, orders them and limits cash from the Settings page,
+but cannot change the company behind one: that decides where the money goes.
 
 | Way | Offered when | Paid |
 | --- | --- | --- |
@@ -329,11 +336,13 @@ Texts, photos, colours and sizes, and new products:
 
 ### Settings
 
-Owners and managers change the shop's description, who sells (printed on
-receipts) and the return terms from the Settings page. A shop's own files in
+Owners and managers change the shop from two pages, listed under `pages` in
+`settings.json`: its description, who sells (printed on receipts) and the return
+terms in `/admin/settings/`; where it delivers, how, for how much, and how it is
+paid in `/admin/settings/delivery/`. A shop's own files in
 `web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
 it changed since. `web/src/data/settings.json` lists what can be changed and
-within what limits. Delivery and the home page are not among them yet.
+within what limits. The home page is not among them yet.
 
 - **Draft, then publish.** A change is kept as soon as it is made, and only the
   team sees it until someone publishes. If someone else changed the draft in the
@@ -345,8 +354,18 @@ within what limits. Delivery and the home page are not among them yet.
   files (`web/published.mjs`). If it gets no answer the build stops, and the site
   stays as it was. The page tells when the shop shows the new version.
 - **Orders keep their terms.** An order is saved with the return terms of that
-  day. For an hour after a change it gets the kinder of the old and the new ones,
-  since the site takes a few minutes to show them.
+  day. For an hour after a change (`promiseMinutes`) it gets the kinder of the
+  old and the new ones, since the site takes a few minutes to show them. The same
+  goes for delivery (the lower price, the longer days) and for a way to pay that
+  was just turned off.
+- **Checked together.** Areas, methods and ways to pay depend on each other, so
+  they are checked as a whole on every change, by the page and by the API: every
+  area can be reached, uses known methods, countries and regions, the shop's own
+  country keeps a delivery, and at least one way to pay stays on. An area goes in
+  the list by how exact it is: parts of countries, then countries, then the rest.
+- **Try an address.** The delivery page shows what any address would be offered,
+  with the draft, using the same code as checkout. On its map an area stands
+  farther from the shop the more working days its quickest method can take.
 
 For publishing to update the site by itself, deploy the backend with the id of
 the shop's Amplify app: `-c amplifyApp=<app id>`, and `-c amplifyBranch=<branch>`
