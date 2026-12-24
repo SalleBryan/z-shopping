@@ -339,18 +339,21 @@ class BackendStack(Stack):
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
         shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json"], f"How {shop} sells, delivers and is paid")
-        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json"], "What a shop can change by itself, and what each role may do")
+        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json"], "What a shop can change by itself, and what each role may do")
+        region_rules = rules_layer("RegionRules", SHARED_DATA / "address", ["subdivisions.json"], "The regions of each country")
         orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
 
         payments_fn = python_function("PaymentsFunction", "payments.handler", {
             "ORDERS_TABLE": orders.table_name,
+            "SETTINGS_TABLE": settings.table_name,
             "SITE_ORIGINS": ",".join(site_origins),
             "DEFAULT_LOCALE": site_locales(shop)[0],
             "SHOP": shop,
             "PAYMENT_PROVIDERS": providers_on,
         })
         # orders.py, which it shares code with, reads the address rules too.
-        payments_fn.add_layers(address_rules, money_rules, shop_rules)
+        payments_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
+        settings.grant(payments_fn, "dynamodb:GetItem")
         keys = [secretsmanager.Secret.from_secret_name_v2(self, f"{name}Key", f"{shop}/{name}-key") for name in modes]
         for key in keys:
             key.grant_read(payments_fn)
@@ -447,7 +450,7 @@ class BackendStack(Stack):
             "SETTINGS_TABLE": settings.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
             **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
         }, seconds=20)
-        settings_fn.add_layers(shop_rules, settings_rules)
+        settings_fn.add_layers(shop_rules, settings_rules, money_rules, region_rules)
         settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         settings.grant(orders_fn, "dynamodb:GetItem")
         # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,

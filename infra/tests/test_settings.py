@@ -63,6 +63,16 @@ def test_values_are_checked_as_on_the_site(case):
             settings.check(case["field"], case["value"])
 
 
+@pytest.mark.parametrize("case", CASES["together"], ids=lambda c: c["why"])
+def test_settings_go_together_as_on_the_site(case):
+    values = settings.every({}) | case["values"]
+    if case["fits"]:
+        assert settings.together(values) == values
+    else:
+        with pytest.raises(BadRequest):
+            settings.together(values)
+
+
 @pytest.mark.parametrize("case", CASES["kinder"], ids=lambda c: c["why"])
 def test_the_kinder_terms(case):
     assert settings.kinder(case["a"], case["b"]) == settings.kinder(case["b"], case["a"]) == case["both"]
@@ -75,6 +85,7 @@ def test_what_every_shop_starts_with_could_be_saved(shop, monkeypatch):
     try:
         for field in settings.rules()["fields"]:
             assert settings.check(field, settings.first(field)) == settings.first(field)
+        settings.together(settings.every({}))
     finally:
         common.shop_file.cache_clear()
 
@@ -232,3 +243,44 @@ def test_for_an_hour_the_kinder_of_the_old_and_the_new(table):
     published(returns__days=10)
     assert settings.return_terms(now) == {"days": 30, "refundDays": 14, "sendBack": "shop", "outcomes": ["refund", "exchange"]}
     assert settings.return_terms(now + timedelta(minutes=61)) == {"days": 10, "refundDays": 14, "sendBack": "shop", "outcomes": ["exchange"]}
+
+
+HOME = [{"id": "home", "countries": ["FR"], "methods": {"standard": {"price": 5, "days": [1, 2]}}}]
+CASH = [{"id": "cash", "areas": ["home"]}]
+
+
+def test_delivery_and_payments_only_change_together_when_one_needs_the_other(table):
+    assert do("save", values={"shipping.areas": HOME})[0] == 400
+    assert do("save", values={"payments.methods": CASH})[0] == 400
+    assert "draft" not in call("GET")[1]
+    both = do("save", values={"shipping.areas": HOME, "payments.methods": CASH})[1]
+    assert both["draft"]["values"] == {"shipping.areas": HOME, "payments.methods": CASH}
+    # Taking back one of them would leave cash in an area that is not there.
+    assert do("save", values={"shipping.areas": both["values"]["shipping.areas"]})[0] == 400
+
+
+def test_a_long_list_of_areas_is_not_too_much(table):
+    areas = [{"id": f"part-{i}", "countries": ["FR"], "cities": [f"Ville numero {i}-{n}" for n in range(30)], "methods": {}} for i in range(30)]
+    status, now = do("save", values={"shipping.areas": areas + settings.first("shipping.areas")})
+    assert status == 200 and len(now["draft"]["values"]["shipping.areas"]) == 39
+
+
+def test_an_order_is_delivered_and_paid_as_published(table):
+    now = datetime.now(UTC)
+    as_set_up = {"areas": settings.first("shipping.areas"), "methods": settings.first("shipping.methods"), "payments": settings.first("payments.methods")}
+    assert settings.selling(now) == [as_set_up]
+    published(returns__days=30)
+    assert settings.selling(now) == [as_set_up]
+    published(shipping__areas=HOME, payments__methods=CASH)
+    newest, before = settings.selling(now)
+    assert newest == as_set_up | {"areas": HOME, "payments": CASH}
+    assert {k: before[k] for k in as_set_up} == as_set_up
+    # The site shows the change by then.
+    assert settings.selling(now + timedelta(minutes=61)) == [newest]
+
+
+def test_only_the_latest_changes_are_remembered(table):
+    for price in range(1, 9):
+        published(shipping__areas=[HOME[0] | {"methods": {"standard": {"price": price, "days": [1, 2]}}}], payments__methods=CASH)
+    kept = settings.selling(datetime.now(UTC))
+    assert [t["areas"][0]["methods"]["standard"]["price"] for t in kept] == [8, 7, 6, 5, 4, 3]

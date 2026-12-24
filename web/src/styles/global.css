@@ -1475,6 +1475,73 @@ html:has(.lux-sheet[open]) {
 @media (prefers-reduced-motion: reduce) {
   .lux-way > svg { animation: none; }
 }
+/* Delivery (delivery-visuals.tsx): the areas around the shop, and a parcel on its way to one. */
+.lux-reach {
+  transform-origin: center;
+  animation: lux-reach 0.9s calc(var(--d) * 120ms) var(--ease-spatial) both;
+}
+@keyframes lux-reach {
+  from { scale: 0.4; opacity: 0; }
+}
+.lux-spot {
+  animation: lux-spot 0.5s calc(0.25s + var(--i) * 60ms) var(--ease-spatial) both;
+}
+@keyframes lux-spot {
+  from { left: 50%; top: 50%; opacity: 0; }
+}
+.lux-path {
+  animation: lux-path 1.4s linear infinite;
+}
+@keyframes lux-path {
+  to { stroke-dashoffset: -5.5; }
+}
+.lux-sent {
+  animation: lux-sent 2.8s var(--ease-effects) infinite;
+}
+@keyframes lux-sent {
+  0% { opacity: 0; translate: 0 0; }
+  12%, 80% { opacity: 1; }
+  92%, 100% { opacity: 0; translate: var(--to) 0; }
+}
+/* The seam of the parcel's label, and the road under a way to deliver. */
+.lux-stitch {
+  background: linear-gradient(to right, var(--brand) 55%, transparent 0) 0 / 9px 100%;
+  opacity: 0.7;
+}
+.lux-speed {
+  background: linear-gradient(to right, var(--brand) 60%, transparent 0) 0 / 14px 100%;
+  opacity: 0.6;
+  animation: lux-speed 1.6s linear infinite;
+}
+@keyframes lux-speed {
+  to { background-position: -14px 0; }
+}
+/* What someone pays with; without colour while it is turned off. */
+.lux-pay {
+  overflow: visible;
+  opacity: 0.45;
+  filter: grayscale(1);
+  transition: opacity var(--duration-effects) var(--ease-effects), filter var(--duration-effects) var(--ease-effects), rotate var(--duration-spatial) var(--ease-spatial);
+}
+.lux-pay[data-on] {
+  opacity: 1;
+  filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.22));
+  rotate: -3deg;
+}
+.lux-pay .body { fill: var(--panel-1); }
+.lux-pay .back { fill: var(--panel-3); }
+.lux-pay .face { fill: color-mix(in srgb, var(--brand-sand) 82%, var(--panel-1)); }
+.lux-pay .edge { fill: none; stroke: var(--brand-sand); stroke-opacity: 0.45; }
+.lux-pay .coin { fill: var(--brand); }
+.lux-pay .line { fill: none; stroke: var(--brand-sand); stroke-width: 2; stroke-linecap: round; stroke-opacity: 0.8; }
+.lux-pay .tick { fill: none; stroke: var(--panel-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  .lux-reach,
+  .lux-spot,
+  .lux-path,
+  .lux-speed { animation: none; }
+  .lux-sent { animation: none; translate: var(--to) 0; }
+}
 /* Taken off sale after the page was built (src/scripts/prices.ts). */
 [data-off],
 li:has(> [data-off]) {

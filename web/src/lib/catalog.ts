@@ -69,8 +69,8 @@ const siteDataSchemas = {
           methods: z.record(
             z.string(),
             z.strictObject({
-              price: z.number().nonnegative(),
-              freeOver: z.number().positive().optional(),
+              price: z.number().int().nonnegative(),
+              freeOver: z.number().int().positive().optional(),
               days: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).refine(([from, to]) => from <= to, 'must go from the shortest to the longest'),
             }),
           ),
@@ -79,7 +79,7 @@ const siteDataSchemas = {
       .min(1),
   }),
   payments: z
-    .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().positive().optional() }))
+    .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().int().positive().optional() }))
     .min(1),
   paymentMethods: z.array(z.strictObject({ id: z.string(), online: z.boolean(), icon: z.string(), label: localized })).min(1),
   messages: z.strictObject({
@@ -116,9 +116,11 @@ const siteDataSchemas = {
     historySize: z.number().int().min(1).max(100),
     promiseMinutes: z.number().int().positive(),
     updateMinutes: z.number().int().positive(),
-    sections: z.array(z.strictObject({ id: slug, icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
+    earlier: z.number().int().positive(),
+    pages: z.array(z.strictObject({ id: slug, path: z.string().regex(/^\/admin\/settings\/([a-z]+\/)?$/), icon: z.string() })).min(1),
+    sections: z.array(z.strictObject({ id: slug, page: z.enum(settingsJson.pages.map((p) => p.id)), icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
     // What each type holds is checked by the examples (settings.cases.json).
-    fields: z.record(z.string().regex(/^(shop|returns)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'number', 'choice', 'choices']) })),
+    fields: z.record(z.string().regex(/^(shop|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'number', 'choice', 'choices', 'areas', 'methods', 'payments']) })),
   }),
   returns: z.strictObject({
     _comment: z.string(),

@@ -411,6 +411,7 @@ const impl: AccountBackend = {
     const delivery = deliveryOptions(order.shipping.address, itemsCents / 100).find((o) => o.method.id === order.shipping.method);
     if (!delivery || !isComplete(order.shipping.address)) throw new AccountError('checkout.error.rejected');
     const shippingCents = Math.round(delivery.cost * 100);
+    if (shippingCents > order.shippingCents) throw new AccountError('checkout.error.delivery');
     const now = new Date().toISOString();
     const placed: Order = {
       orderId: `${now.replace(/[-:]/g, '').slice(0, 15)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
@@ -421,7 +422,7 @@ const impl: AccountBackend = {
       shippingCents,
       totalCents: itemsCents + shippingCents,
       currency: shop.currency,
-      shipping: { ...order.shipping, area: delivery.area, days: delivery.days },
+      shipping: { ...order.shipping, area: delivery.area, days: delivery.days, label: delivery.method.label },
       history: [{ status: 'PENDING_PAYMENT', at: now }],
       locale: order.locale,
       returnTerms: shopReturns,

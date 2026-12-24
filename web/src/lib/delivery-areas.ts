@@ -43,10 +43,12 @@ export interface DeliveryOption extends DeliveryTerms {
 export type Place = Pick<Address, 'country' | 'city' | 'region' | 'postalCode'>;
 
 export const deliveryMethods = shippingJson.methods as DeliveryMethod[];
+/** How an order is delivered, under the name it had that day; the shop may have stopped doing it since. */
+export const orderMethod = (shipping?: { method: string; label?: Localized }): Localized | undefined => shipping?.label ?? deliveryMethods.find((m) => m.id === shipping?.method)?.label;
 export const deliveryAreas = shippingJson.areas as unknown as DeliveryArea[];
 
 /** Letters and digits only, so "yaounde" and "Yaoundé" are one city. */
-const fold = (s = '') => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+export const fold = (s = '') => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 export const inCountry = (area: DeliveryArea, country: string) =>
   !area.except?.includes(country) && (area.countries === '*' || area.countries.includes(country));
@@ -64,9 +66,12 @@ function covers(area: DeliveryArea, to: Place): boolean {
   );
 }
 
+/** The area an address is in, also when nothing is delivered there. */
+export const areaFor = (to: Place, areas = deliveryAreas): DeliveryArea | undefined => areas.find((a) => covers(a, to));
+
 /** Every way to deliver a basket of this value to an address; none when the shop does not go there. */
 export function deliveryOptions(to: Place, subtotal: number, areas = deliveryAreas, methods = deliveryMethods): DeliveryOption[] {
-  const area = areas.find((a) => covers(a, to));
+  const area = areaFor(to, areas);
   if (!area) return [];
   return methods.flatMap((method) => {
     const terms = Object.hasOwn(area.methods, method.id) ? area.methods[method.id] : undefined;
@@ -112,8 +117,8 @@ export const deliveryCountries: string[] = COUNTRIES.filter((c) => countryAreas(
 /** The country a new delivery address starts in: the shopper's own when the shop delivers there. */
 export const deliveryCountry = (): string => [pageCountry(), shop.country].find((c) => deliveryCountries.includes(c)) ?? deliveryCountries[0]!;
 
-/** What makes the areas unusable, for the build to refuse. */
-export function areaProblems(areas = deliveryAreas, methods = deliveryMethods, regionCodes: Record<string, string[]> = {}): string[] {
+/** What makes the areas unusable, for the build and the settings to refuse; regions are checked when there is a list of them. */
+export function areaProblems(areas = deliveryAreas, methods = deliveryMethods, regionCodes?: Record<string, string[]>): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   areas.forEach((area, i) => {
@@ -125,7 +130,7 @@ export function areaProblems(areas = deliveryAreas, methods = deliveryMethods, r
     // The first match wins, so an area below one that takes the whole of its countries is never used.
     const reached = COUNTRIES.filter((c) => inCountry(area, c) && !areas.slice(0, i).some((a) => inCountry(a, c) && isWholeCountry(a)));
     if (!reached.length) say('is never reached: an area above it already covers its countries');
-    for (const code of area.regions ?? []) if (!reached.some((c) => regionCodes[c]?.includes(code))) say(`names an unknown region "${code}"`);
+    for (const code of (regionCodes && area.regions) ?? []) if (!reached.some((c) => regionCodes![c]?.includes(code))) say(`names an unknown region "${code}"`);
   });
   if (!countryAreas(shop.country, areas).length) problems.push(`shipping.json: no area delivers in ${shop.country}, the shop's own country`);
   return problems;

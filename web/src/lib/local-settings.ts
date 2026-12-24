@@ -1,10 +1,12 @@
 // The shop's settings in the local stand-in, for `astro dev`. It follows
 // infra/functions/settings.py. What is published here also goes to the dev
 // server (published.mjs), so the shop's own pages show it as after a real one.
+import paymentsFile from '@shop/payments.json?raw';
 import returnsFile from '@shop/returns.json?raw';
+import shippingFile from '@shop/shipping.json?raw';
 import shopFile from '@shop/shop.json?raw';
 import { AccountError } from '@/lib/account';
-import { check, FIELDS, historySize, same, type Field, type Settings, type SettingsAction, type Values, type Version } from '@/lib/settings';
+import { check, FIELDS, fits, historySize, same, type Field, type Settings, type SettingsAction, type Values, type Version } from '@/lib/settings';
 
 export const SETTINGS_KEY = 'shop:local-settings';
 type Changed = Partial<Values>;
@@ -14,7 +16,7 @@ export interface SettingsStore {
 }
 
 // As they are written, without what was published over them.
-const files: Record<string, Record<string, unknown>> = { shop: JSON.parse(shopFile), returns: JSON.parse(returnsFile) };
+const files: Record<string, Record<string, unknown>> = { shop: JSON.parse(shopFile), returns: JSON.parse(returnsFile), shipping: JSON.parse(shippingFile), payments: JSON.parse(paymentsFile) };
 const load = (): SettingsStore => JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{"versions":[]}') as SettingsStore;
 const every = (changed: Changed): Values =>
   Object.fromEntries(FIELDS.map((f) => [f, f in changed ? changed[f] : (files[f.split('.')[0]!]![f.split('.')[1]!] ?? null)])) as Values;
@@ -39,6 +41,7 @@ export async function act(action: SettingsAction, by: string): Promise<Settings>
   const at = new Date().toISOString();
   const live = every(s.versions[0]?.values ?? {});
   const draft = (values: Changed) => {
+    if (!fits({ ...live, ...values } as Values)) throw new AccountError('settings.error.rejected');
     const changed = Object.fromEntries(Object.entries(values).filter(([f, v]) => !same(v, live[f as Field]))) as Changed;
     if (Object.keys(changed).length) s.draft = { values: changed, rev: crypto.randomUUID(), at, by };
     else delete s.draft;

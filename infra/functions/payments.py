@@ -25,6 +25,7 @@ from botocore.exceptions import ClientError
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from holds import GRACE, longer
 from orders import ORDER_ID, choose_payment
+from settings import selling
 from payment_providers import PROVIDERS, ProviderError, configured, provider
 
 # A page about to close is not given again: there would be no time to pay on it.
@@ -115,7 +116,7 @@ def start(table, order: dict[str, Any], choice: Any, event: dict[str, Any]) -> d
         # Approved and on its way: another page now could charge twice.
         return {"order": order}
 
-    way = choose_payment(choice if choice is not None else kept, order)
+    way = choose_payment(choice if choice is not None else kept, order, selling(datetime.now(UTC)))
     if "provider" not in way:
         return {"order": save(table, order, {"payment": way | {"attempts": attempts}}, "CONFIRMED")}
 

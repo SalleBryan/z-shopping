@@ -7,8 +7,13 @@ only the shop sees. Publishing makes it the shop's, in a new version, and has
 the site built again with it: the build asks for GET /settings, which is open
 because all of it can be read on the site anyway.
 
+Until the site shows a change, an order can still rest on what it showed
+before: for promiseMinutes it gets the kinder return terms, the lower delivery
+price, and any way to pay that was on offer.
+
 Rows of the table, under doc "settings":
-  live         the version in force, with every setting that was ever changed
+  live         the version in force, with every setting that was ever changed;
+               `promised` and `earlier` are what was in force just before
   draft        what is changed but not published; `rev` is new at each change
   v#<number>   each version, as it was
 """
@@ -29,11 +34,18 @@ from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 import staff
-from common import BadRequest, error, logger, parse_json_body, response, shop_file, shop_settings
+from common import BadRequest, error, logger, parse_json_body, response, shared_rules, shop_file, shop_settings
+from delivery import area_problems, fold
+from payment_rules import countries
 from rebuild import start_update
 
 DOC = "settings"
 PERMISSION = "settings.edit"
+# What an order is delivered and paid by. They name each other, so they are checked together.
+SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments": "payments.methods"}
+SLUG = re.compile(r"^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$")
+POSTCODE = re.compile(r"^[A-Z0-9]{1,10}$")
+MAX_BODY_BYTES = 60_000
 
 
 class Changed(Exception):
@@ -43,6 +55,13 @@ class Changed(Exception):
 @cache
 def rules() -> dict[str, Any]:
     return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / "settings.json").read_text(encoding="utf-8"))
+
+
+@cache
+def regions() -> dict[str, list[str]]:
+    """The codes of each country's regions, as an address keeps them."""
+    listed = json.loads(Path(os.environ.get("ADDRESS_REGIONS", "/opt/subdivisions.json")).read_text(encoding="utf-8"))
+    return {country: [code for code, _name in all_of_it] for country, all_of_it in listed["countries"].items()}
 
 
 def first(field: str) -> Any:
@@ -82,6 +101,115 @@ def _group(spec: dict[str, Any], value: Any) -> dict[str, Any] | None:
     return kept or None
 
 
+def _whole(value: Any, least: int, most: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not least <= value <= most:
+        raise BadRequest(f"Send a whole number from {least} to {most}.")
+    return value
+
+
+def _several(spec: dict[str, Any], value: Any, one: Any) -> list[Any]:
+    """A list of things that each have an id of their own."""
+    if not isinstance(value, list) or not 1 <= len(value) <= spec["most"]:
+        raise BadRequest(f"Send from 1 to {spec['most']} of them.")
+    each = [one(v) for v in value]
+    if len({x["id"] for x in each}) != len(each):
+        raise BadRequest("Two of them have the same id.")
+    return each
+
+
+def _known(value: Any, required: set[str], optional: set[str] = frozenset()) -> dict[str, Any]:
+    if not isinstance(value, dict) or not required <= set(value) <= required | optional:
+        raise BadRequest("Something is missing, or unknown.")
+    return value
+
+
+def _id(value: Any) -> str:
+    if not isinstance(value, str) or not SLUG.match(value):
+        raise BadRequest("That is not an id.")
+    return value
+
+
+def _list(value: Any, most: int, one: Any, same: Any = str) -> list[str]:
+    """Texts that are all different, as `same` compares them."""
+    if not isinstance(value, list) or len(value) > most:
+        raise BadRequest(f"Send a list of at most {most}.")
+    kept = {}
+    for text in map(one, value):
+        kept.setdefault(same(text), text)
+    return [text for key, text in kept.items() if key]
+
+
+def _country(value: Any) -> str:
+    if value not in countries():
+        raise BadRequest("There is no such country.")
+    return value
+
+
+def _postcode(value: Any) -> str:
+    text = re.sub(r"[\s-]", "", value).upper() if isinstance(value, str) else ""
+    if not POSTCODE.match(text):
+        raise BadRequest("That is not the beginning of a postcode.")
+    return text
+
+
+def _terms(spec: dict[str, Any], value: Any) -> dict[str, Any]:
+    """What a way to deliver costs in an area, and the working days it takes."""
+    _known(value, {"price", "days"}, {"freeOver"})
+    if not isinstance(value["days"], list) or len(value["days"]) != 2:
+        raise BadRequest("Send the shortest and the longest number of days.")
+    soonest = _whole(value["days"][0], 0, spec["days"])
+    free = value.get("freeOver")
+    return {
+        "price": _whole(value["price"], 0, spec["amount"]),
+        **({} if free is None else {"freeOver": _whole(free, 1, spec["amount"])}),
+        "days": [soonest, _whole(value["days"][1], soonest, spec["days"])],
+    }
+
+
+def _area(spec: dict[str, Any], value: Any) -> dict[str, Any]:
+    _known(value, {"id", "countries", "methods"}, {"except", "regions", "cities", "postcodes"})
+    if not isinstance(value["methods"], dict):
+        raise BadRequest("Send the 'methods' of the area.")
+    everywhere = value["countries"] == "*"
+    where = "*" if everywhere else _list(value["countries"], len(countries()), _country)
+    if not where:
+        raise BadRequest("An area needs a country.")
+    parts = {
+        "except": _list(value.get("except") or [], len(countries()), _country) if everywhere else [],
+        "regions": _list(value.get("regions") or [], spec["parts"], lambda v: _line(spec, v)),
+        "cities": _list(value.get("cities") or [], spec["parts"], lambda v: _line(spec, v), fold),
+        "postcodes": _list(value.get("postcodes") or [], spec["parts"], _postcode),
+    }
+    return {
+        "id": _id(value["id"]), "countries": where, **{k: v for k, v in parts.items() if v},
+        "methods": {_id(m): _terms(spec, terms) for m, terms in value["methods"].items()},
+    }
+
+
+def _method(spec: dict[str, Any], value: Any) -> dict[str, Any]:
+    _known(value, {"id", "icon", "label"})
+    if value["icon"] not in spec["icons"]:
+        raise BadRequest("There is no such icon.")
+    return {"id": _id(value["id"]), "icon": value["icon"], "label": _words(spec, value["label"])}
+
+
+def _payment(spec: dict[str, Any], value: Any) -> dict[str, Any]:
+    """A way to pay. Who takes the money is not the shop's to change, so an online one has to be there from the start."""
+    _known(value, {"id"}, {"provider", "areas", "upTo"})
+    online = {m["id"]: m["online"] for m in shared_rules("payment-methods")["methods"]}
+    provider = next((m.get("provider") for m in first("payments.methods") if m["id"] == value["id"]), None)
+    if not isinstance(value["id"], str) or value["id"] not in online or value.get("provider") != provider or (online[value["id"]] and not provider):
+        raise BadRequest("The shop cannot be paid that way.")
+    areas = value.get("areas")
+    areas = None if areas is None else _list(areas, spec["areas"], _id)
+    if areas == []:
+        raise BadRequest("Name an area, or leave them out for every one.")
+    return {
+        "id": value["id"], **({"provider": provider} if provider else {}), **({"areas": areas} if areas else {}),
+        **({} if value.get("upTo") is None else {"upTo": _whole(value["upTo"], 1, spec["amount"])}),
+    }
+
+
 def clean(spec: dict[str, Any], value: Any) -> Any:
     """The value as it is kept. Raises BadRequest when it is not allowed."""
     match spec["type"]:
@@ -90,9 +218,7 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
         case "line":
             return _words(spec, value) if spec.get("words") and isinstance(value, dict) else _line(spec, value)
         case "number":
-            if isinstance(value, bool) or not isinstance(value, int) or not spec["min"] <= value <= spec["max"]:
-                raise BadRequest(f"Send a whole number from {spec['min']} to {spec['max']}.")
-            return value
+            return _whole(value, spec["min"], spec["max"])
         case "choice":
             if value not in spec["of"]:
                 raise BadRequest(f"Send one of {', '.join(spec['of'])}.")
@@ -114,6 +240,12 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
             if kept is None and not spec.get("optional"):
                 raise BadRequest("It cannot be empty.")
             return kept
+        case "areas":
+            return _several(spec, value, lambda v: _area(spec, v))
+        case "methods":
+            return _several(spec, value, lambda v: _method(spec, v))
+        case "payments":
+            return _several(spec, value, lambda v: _payment(spec, v))
     raise ValueError(f"No such type: {spec['type']}")
 
 
@@ -122,6 +254,18 @@ def check(field: Any, value: Any) -> Any:
     if spec is None:
         raise BadRequest("That is not a setting of the shop.")
     return clean(spec, value)
+
+
+def together(values: dict[str, Any]) -> dict[str, Any]:
+    """The same settings, or BadRequest when they do not go together: an area that is never reached, a way to pay in one that is gone."""
+    areas, methods, payments = (values[f] for f in SELLING.values())
+    problems = area_problems(areas, methods, home=shop_settings()["country"], countries=countries(), regions=regions())
+    if problems:
+        raise BadRequest(f"The delivery areas do not work: {'; '.join(problems)}.")
+    known = {a["id"] for a in areas}
+    if any(not known.issuperset(p.get("areas", [])) for p in payments):
+        raise BadRequest("One of the ways to pay is for an area that is not there.")
+    return values
 
 
 # ---- What is in force ----
@@ -170,6 +314,20 @@ def return_terms(now: datetime) -> dict[str, Any]:
     return _return_terms(_row("live"), now)
 
 
+def _selling(changed: dict[str, Any]) -> dict[str, Any]:
+    return {name: changed[field] if field in changed else first(field) for name, field in SELLING.items()}
+
+
+def _earlier(live: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
+    return [e for e in live.get("earlier", []) if e["until"] > now.isoformat()]
+
+
+def selling(now: datetime) -> list[dict[str, Any]]:
+    """How the shop delivers and is paid now, then what it changed so lately that the site may still show it, newest first."""
+    live = _row("live")
+    return [_selling(live.get("values", {})), *_earlier(live, now)]
+
+
 # ---- What the shop does ----
 
 def state() -> dict[str, Any]:
@@ -193,6 +351,7 @@ def _draft(change: Any, who: staff.Member, now: datetime) -> None:
     for _ in range(3):
         live, before = every(_row("live").get("values", {})), _row("draft")
         values = {f: v for f, v in change(live, before.get("values", {})).items() if v != live[f]}
+        together(live | values)
         same = Attr("rev").eq(before["rev"]) if before else Attr("rev").not_exists()
         key = {"doc": DOC, "id": "draft"}
         try:
@@ -237,7 +396,13 @@ def publish(who: staff.Member, body: dict[str, Any], now: datetime) -> None:
         raise Changed  # Only what they saw is published.
     version, values = live.get("version", 0) + 1, live.get("values", {}) | draft["values"]
     row = {"doc": DOC, "version": version, "values": values, "at": now.isoformat(), "by": who.name, "byId": who.id}
-    promised = {"promised": _return_terms(live, now), "promisedUntil": (now + timedelta(minutes=rules()["promiseMinutes"])).isoformat()}
+    until = (now + timedelta(minutes=rules()["promiseMinutes"])).isoformat()
+    promised = {"promised": _return_terms(live, now), "promisedUntil": until}
+    # The site still delivers as before, until it is built again.
+    earlier = _earlier(live, now)
+    if any(field in draft["values"] for field in SELLING.values()):
+        earlier = [_selling(live.get("values", {})) | {"until": until}, *earlier][:rules()["earlier"]]
+    promised |= {"earlier": earlier} if earlier else {}
     name = os.environ["SETTINGS_TABLE"]
     try:
         boto3.resource("dynamodb").meta.client.transact_write_items(TransactItems=[
@@ -267,7 +432,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         who.need(PERMISSION)
         if event["requestContext"]["http"]["method"] == "GET":
             return response(200, state())
-        body = parse_json_body(event)
+        body = parse_json_body(event, MAX_BODY_BYTES)
         what = body.get("do") if isinstance(body, dict) else None
         if not isinstance(what, str) or (what != "update" and what not in ACTIONS):
             raise BadRequest("Say what to 'do'.")

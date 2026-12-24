@@ -1,0 +1,19 @@
+---
+// Where the shop delivers and how it is paid, in the settings: a draft, then
+// published. One static page: the shop's API decides who may see it.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminDelivery from '@/components/islands/AdminDelivery';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { iconBodies } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+import { paymentMethods } from '@/lib/payments';
+import { methodLimits, pages, sections } from '@/lib/settings';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const icons = iconBodies([...[...pages, ...sections, ...paymentMethods].map((x) => x.icon), ...methodLimits.icons]);
+---
+
+<BaseLayout title={t('areas.title')} noindex header="shop">
+  <AdminDelivery client:only="preact" locale={locale} icons={icons} photos={await getConsolePhotos()} />
+</BaseLayout>

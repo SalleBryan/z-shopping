@@ -9,7 +9,7 @@ import { variantStock, type Availability } from '@/lib/inventory';
 import { priceNow } from '@/stores/offers';
 import { receiptOf } from '@/lib/receipt';
 import type { ReorderFacts } from '@/lib/reorder';
-import { deliveryMethods } from '@/lib/delivery-areas';
+import { orderMethod } from '@/lib/delivery-areas';
 import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { haptic } from './fields';
@@ -181,7 +181,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   const placed = query.has('placed') || (returned && (status?.step ?? 0) > 0);
   const cancelled = !!status && status.step < 0;
   const reached = status?.step ?? 0;
-  const method = deliveryMethods.find((m) => m.id === order.shipping?.method);
+  const method = orderMethod(order.shipping);
   const a = order.shipping?.address;
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
@@ -199,7 +199,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
     when = {
       title: t(late ? 'order.late' : 'order.expected'),
       text: late ? t('order.lateDue', { date: dayMonth.format(estimate.to) }) : dayMonth.formatRange(estimate.from, estimate.to),
-      tip: t('order.expectedTip', { method: method ? l(method.label) : '', from: order.shipping!.days![0], to: order.shipping!.days![1], date: date(estimate.since.toISOString()) }),
+      tip: t('order.expectedTip', { method: method ? l(method) : '', from: order.shipping!.days![0], to: order.shipping!.days![1], date: date(estimate.since.toISOString()) }),
     };
   else if (estimate?.kind === 'afterPayment') when = { title: t('order.expected'), text: t('order.afterPayment', { from: estimate.from, to: estimate.to }) };
   else if (estimate?.kind === 'delivered' && estimate.at) when = { title: t('order.deliveredOn'), text: dayMonth.format(estimate.at) };
@@ -318,7 +318,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               {method && (
                 <span class="flex items-center gap-2 text-body-m text-on-night/75">
                   <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
-                  {l(method.label)}
+                  {l(method)}
                 </span>
               )}
             </div>
@@ -409,7 +409,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                     </span>
                     <div class="flex min-w-0 flex-col gap-1">
                       <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.method')}</h3>
-                      <p class="text-body-l">{l(method.label)}</p>
+                      <p class="text-body-l">{l(method)}</p>
                       {order.shipping?.days && <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: order.shipping.days[0], to: order.shipping.days[1] })}</p>}
                       {parcels.map((parcel, i) => (
                         <p key={i} class="text-body-m break-all text-on-surface-variant">

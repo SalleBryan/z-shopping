@@ -82,8 +82,8 @@ def shop(monkeypatch):
         monkeypatch.setenv(key, value)
     provider = Provider()
     monkeypatch.setattr(orders, "_lookup_products", lookup)
-    monkeypatch.setattr(orders, "delivery_rules", lambda: RULES)
-    monkeypatch.setattr(orders, "shop_methods", lambda: METHODS)
+    for module in (orders, payments):
+        monkeypatch.setattr(module, "selling", lambda _now: [RULES | {"payments": METHODS}])
     monkeypatch.setattr(payments, "provider", lambda _name: provider)
     with mock_aws():
         resource = boto3.resource("dynamodb")

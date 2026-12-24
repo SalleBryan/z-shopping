@@ -58,11 +58,11 @@ def error(status: int, message: str) -> dict[str, Any]:
     return response(status, {"error": message})
 
 
-def parse_json_body(event: dict[str, Any]) -> Any:
+def parse_json_body(event: dict[str, Any], limit: int = MAX_BODY_BYTES) -> Any:
     raw = event.get("body") or ""
     if event.get("isBase64Encoded"):
         raise BadRequest("Send the body as plain JSON.")
-    if len(raw.encode()) > MAX_BODY_BYTES:
+    if len(raw.encode()) > limit:
         raise BadRequest("Request body is too large.")
     try:
         return json.loads(raw)

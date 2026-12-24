@@ -6,11 +6,11 @@ import AdminSettings from '@/components/islands/AdminSettings';
 import { getConsolePhotos, getFrontPhoto } from '@/lib/console-photos';
 import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
-import { sections } from '@/lib/settings';
+import { pages, sections } from '@/lib/settings';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
-const icons = iconBodies(sections.map((s) => s.icon));
+const icons = iconBodies([...pages, ...sections].map((s) => s.icon));
 const [photos, front] = await Promise.all([getConsolePhotos(), getFrontPhoto()]);
 ---
 
