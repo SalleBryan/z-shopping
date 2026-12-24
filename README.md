@@ -34,6 +34,7 @@ Run everything from the repo root with pnpm:
 | `pnpm install` | Install the web and CDK dependencies |
 | `pnpm dev` | Start the site at http://localhost:4321 |
 | `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
+| `pnpm shop:new <shop> ...` | Make everything a new shop starts with (see "Setting up a shop") |
 | `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm address:data` | Refresh the address and phone rules of every country |
 | `pnpm market:data` | Refresh the exchange rates and every country's time zones, hours and days off |
@@ -61,26 +62,57 @@ test shop, never to be published: an invented boutique in Douala, French
 first, with prices in XAF and the Essential plan. It proves that a second
 shop goes up from its settings alone.
 
-To add a shop, with no change to the code:
+### Setting up a shop
 
-1. Copy `web/src/shops/maison-sanaga/` to a folder named after the shop, and
-   fill in its `shop.json`. The first language listed is the default.
-2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
-3. Fill in `products.json`, `availability.json`, `brands.json`,
-   `shipping.json`, `payments.json`, `returns.json` and `home.json` (what its home page
-   shows, see "Settings").
-   Prices are whole units of the shop's currency. Only departments with products are shown, and a shop that
-   sells just its own label has no brands page.
-4. Set `persona.json`, the invented people used to review pages on the dev
-   server: `?as=shopper`, `?as=new` or `?as=guest` in the shop, and
-   `?as=owner`, `opening`, `manager`, `packer`, `catalogue`, `accounts`,
-   `support`, `unstaffed` or `passerby` on the shop's own pages.
-5. Run `pnpm shop <shop> build`. Work on one shop at a time in a checkout:
-   Astro keeps its work in progress in `web/.astro/`, so building or checking
-   one shop breaks a dev server running for another until it restarts.
+One command makes everything a shop starts with, with no change to the code:
 
-Every shop is deployed on its own: set `SHOP=<shop>` in its Amplify app, and
-deploy its backend with `-c shop=<shop>`.
+`pnpm shop:new chez-awa --name "Chez Awa" --country CM --delivery 1500`
+
+`--delivery` is what a parcel costs in the shop's own country, in its currency.
+In a terminal, it asks for what is missing among these four. The rest may be left out:
+
+| Option | Without it |
+|---|---|
+| `--languages fr,en` | Every language of the site, the country's own first; the first one is the default |
+| `--currency XAF` | The country's |
+| `--plan essential` | `essential` |
+| `--colour "#7A1F35"` | A warm brown; every colour of the shop is made from it |
+| `--letters CA` | The first letters of the first two words of the name, on its emblem |
+| `--days 1-5` | 1 to 5 working days for delivery |
+| `--url https://...` | A made-up address, to replace in `shop.json` once there is one |
+
+The shop has nothing to sell yet, so its site says that it opens soon. It is
+paid by mobile money where people have it, else by card, and in cash on
+delivery. Its photos are silk drawn in its colour until it sends its own.
+`web/src/data/new-shop.json` holds what all new shops start with.
+
+1. **Look at it.** `pnpm shop <shop> dev`, with `?as=owner` for its own pages.
+   Correct what is wrong in its folder, or delete the folder and start again.
+2. **Put it online**, as in "Deploying": the platform again with its address, a
+   backend with `-c shop=<shop>`, and an Amplify app with `SHOP=<shop>`. There is
+   nothing to seed. Every shop is deployed on its own.
+3. **Switch its payments on**, as in "Payments". The accounts and their keys
+   belong to the shop. Until then, only cash on delivery works.
+4. **Name its owner** from `<address>/<language>/admin/` (see "Who gets in").
+5. **The owner does the rest there:** the first products with their stock, then
+   the registered details for receipts, the delivery areas and prices, the return
+   terms, the name and emblem, and the home page. The shop opens when its first
+   product is published. Until products are picked for the home page, it shows
+   the ones on sale by itself.
+6. **Before customers come**, order something in every way it takes payment, send
+   it, hand it over with its code, and return it.
+
+Prices are whole units of the shop's currency. Only departments with products
+are shown, and a shop that sells just its own label has no brands page.
+
+`persona.json` holds the invented people used to review pages on the dev
+server: `?as=shopper`, `?as=new` or `?as=guest` in the shop, and `?as=owner`,
+`opening`, `manager`, `packer`, `catalogue`, `accounts`, `support`, `unstaffed`
+or `passerby` on the shop's own pages.
+
+Work on one shop at a time in a checkout: Astro keeps its work in progress in
+`web/.astro/`, so building or checking one shop breaks a dev server running for
+another until it restarts.
 
 ## Prices and currencies
 

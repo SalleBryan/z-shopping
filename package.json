@@ -11,6 +11,7 @@
     "preview": "pnpm --filter web preview",
     "check": "pnpm --filter web check",
     "shop": "pnpm --filter web shop",
+    "shop:new": "pnpm --filter web shop:new",
     "shop:theme": "pnpm --filter web shop:theme",
     "address:data": "pnpm --filter web address:data",
     "market:data": "pnpm --filter web market:data",

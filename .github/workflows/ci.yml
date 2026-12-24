@@ -25,6 +25,9 @@ jobs:
       - run: pnpm build
       # A second shop must build from its settings alone.
       - run: pnpm shop maison-sanaga build
+      # So must one just set up, with nothing to sell yet.
+      - run: pnpm shop:new new-shop --name "New Shop" --country CM --delivery 1500
+      - run: pnpm shop new-shop build
 
   infra:
     runs-on: ubuntu-latest
