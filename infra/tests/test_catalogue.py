@@ -62,7 +62,7 @@ def availability(*ids):
 
 
 def ordered(**extra):
-    return orders.build_order(order_body([line(productId="polo", size="M", color="black", quantity=2)], **extra), orders._lookup_products, RULES)
+    return orders.build_order(order_body([line(productId="polo", size="M", color="black", quantity=2)], **extra), orders._lookup_products, [RULES])
 
 
 def test_a_new_price_is_what_the_next_order_pays(table):

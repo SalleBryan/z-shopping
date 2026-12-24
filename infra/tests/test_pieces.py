@@ -150,12 +150,12 @@ def test_a_new_product_is_sold_once_it_is_published(shop):
     assert row["draft"]["new"] and row["card"]["name"]["en"] == "Linen Shirt" and row["price"] == 0
     assert do("publish", id=piece["id"], rev=piece["draft"]["rev"])[0] == 400  # Much is still missing.
     with pytest.raises(Exception, match="Unknown product"):
-        orders.build_order(order_body([line(productId=piece["id"], size="M", color="black", quantity=1)]), orders._lookup_products, RULES)
+        orders.build_order(order_body([line(productId=piece["id"], size="M", color="black", quantity=1)]), orders._lookup_products, [RULES])
     piece = drafted(full(), id=piece["id"], rev=piece["draft"]["rev"], price=45)
     answer = do("publish", id=piece["id"], rev=piece["draft"]["rev"])[1]
     assert answer["product"]["id"] == "linen-shirt" and answer["product"]["price"] == 45 and answer["product"]["priced"]
     assert listed(piece["id"]) is None and [c["what"] for c in answer["product"]["changes"]] == ["add"]
-    order = orders.build_order(order_body([line(productId="linen-shirt", size="M", color="black", quantity=2)]), orders._lookup_products, RULES)
+    order = orders.build_order(order_body([line(productId="linen-shirt", size="M", color="black", quantity=2)]), orders._lookup_products, [RULES])
     assert order["itemsCents"] == 9000 and order["currency"] == "EUR"
     out = built()
     assert out["products"][0]["tag"] == "new" and list(out["photos"]) == [out["products"][0]["images"][0]["photo"]]
@@ -215,7 +215,7 @@ def test_a_size_taken_away_reads_as_sold_out_on_a_page_from_before(shop):
     piece = drafted(editing()["live"] | {"sizes": ["L"]}, id="polo")
     do("publish", id="polo", rev=piece["draft"]["rev"])
     with pytest.raises(OutOfStock) as refused:
-        orders.build_order(order_body([line(productId="polo", size="M", color="black", quantity=1)]), orders._lookup_products, RULES)
+        orders.build_order(order_body([line(productId="polo", size="M", color="black", quantity=1)]), orders._lookup_products, [RULES])
     assert refused.value.levels == {"polo": {"black|M": 0}}
 
 
