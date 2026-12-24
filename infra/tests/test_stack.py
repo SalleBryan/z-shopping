@@ -8,6 +8,8 @@ from aws_cdk.assertions import Match, Template
 from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn, has_feature
 from z_shopping.platform_stack import PlatformStack
 
+SHOPS = sorted((Path(__file__).parents[2] / "web/src/shops").glob("*/shop.json"))
+
 
 @pytest.fixture(scope="module")
 def template():
@@ -373,9 +375,9 @@ def test_the_invitation_reads_only_what_shops_are_called(platform):
 def test_the_platform_api_is_for_staff_on_every_shops_site(platform):
     for route in ("GET /me", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
         platform.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
-    platform.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({"AllowOrigins": [
-        "https://main.example.com", "https://maison-sanaga.example.com", "https://z-shopping.example.com",
-    ]})})
+    platform.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({
+        "AllowOrigins": sorted({"https://main.example.com", *(json.loads(p.read_text(encoding="utf-8"))["url"] for p in SHOPS)}),
+    })})
 
 
 def test_the_platform_leaves_the_shops_what_they_look_for(platform):
@@ -389,4 +391,4 @@ def test_the_platform_carries_every_shops_settings_and_nothing_else_of_them():
     PlatformStack(app, "Platform", site_origins=[])
     folder = Path(app.synth().directory)
     carried = sorted(p.relative_to(a).as_posix() for a in folder.glob("asset.*") for p in a.rglob("*.json") if (a / "shops").is_dir())
-    assert carried == ["shops/maison-sanaga/shop.json", "shops/z-shopping/shop.json"]
+    assert carried == [f"shops/{p.parent.name}/shop.json" for p in SHOPS]

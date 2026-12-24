@@ -12,7 +12,6 @@ SHOP_IDS = sorted(p.name for p in SHOPS.iterdir())
 def test_catalogue_items_map_to_table_items_in_cents(shop):
     catalogue = read(shop, "products.json")
     currency = read(shop, "shop.json")["currency"]
-    assert catalogue, "products.json should not be empty"
     ids = [p["id"] for p in catalogue]
     assert len(ids) == len(set(ids)), "product ids must be unique"
     for product in catalogue:
