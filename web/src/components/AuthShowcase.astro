@@ -5,16 +5,16 @@ import Price from '@/components/Price.astro';
 // settles from a slow zoom, the photo's own colours washing the panel behind
 // it, the brand set huge in outline type, an editorial caption that rises line
 // by line, a rolling folio number and a strip of arched thumbnails. Products
-// and photos are picked in merchandising.json (authShowcase).
+// and photos are picked in the shop's home.json (authShowcase).
 import { Image } from 'astro:assets';
 import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
-import { getBrandMap, getCategories, getHomeMerchandising, getAllProducts } from '@/lib/catalog';
+import { getBrandMap, getCategories, getHome, getAllProducts } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
 
 const { t, l, href } = useI18n(Astro);
-const [home, products, brands, categories] = await Promise.all([getHomeMerchandising(), getAllProducts(), getBrandMap(), getCategories()]);
+const [home, products, brands, categories] = await Promise.all([getHome(), getAllProducts(), getBrandMap(), getCategories()]);
 const slides = home.authShowcase.map(({ product, image }) => {
   const p = products.find((x) => x.id === product)!.data;
   const category = categories.find((c) => c.id === p.category);

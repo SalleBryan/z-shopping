@@ -20,28 +20,23 @@ import re
 import secrets
 import unicodedata
 from datetime import datetime
-from functools import cache
 from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
-from botocore.config import Config
 from botocore.exceptions import ClientError
 
+import photos
 import staff
 from common import BadRequest, shared_rules, shop_file, shop_settings
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
-PHOTO = re.compile(r"^[0-9a-f]{32}$")
 HEX = re.compile(r"^#[0-9a-f]{6}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,16}$")
 DRAFTS = "product"
 # The start of the id of a product nobody has published yet; it gets one from its name then.
 NEW = "new-"
 FIELDS = ("name", "description", "brand", "category", "subcategory", "colors", "sizes", "images", "tag")
-# How a JPEG and a WebP file begin.
-STARTS = {"image/jpeg": re.compile(rb"^\xff\xd8\xff"), "image/webp": re.compile(rb"^RIFF....WEBP", re.S)}
-URL_SECONDS = 3600
 
 
 class Changed(Exception):
@@ -121,7 +116,7 @@ def tidy(given: Any, known: set[str]) -> dict[str, Any]:
     for image in _list(given.get("images", []), limits["photosMost"]):
         if not isinstance(image, dict):
             raise BadRequest("Send photos as a list of objects.")
-        if _like(PHOTO, image.get("photo")):
+        if _like(photos.PHOTO, image.get("photo")):
             kept = {"photo": image["photo"]}
         elif isinstance(image.get("src"), str) and image["src"] in known:
             kept = {"src": image["src"]}
@@ -169,45 +164,9 @@ def _spread(value: Any) -> dict[str, str]:
 
 # ---- Photos ----
 
-@cache
-def _bucket_client(region: str | None) -> Any:
-    return boto3.client("s3", region_name=region, config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
-
-
-def _s3() -> Any:
-    return _bucket_client(os.environ.get("AWS_REGION"))
-
-
 def photo_urls(images: list[dict[str, Any]]) -> dict[str, str]:
     """Where to see each photo that was sent, for an hour."""
-    return {
-        p: _s3().generate_presigned_url("get_object", Params={"Bucket": os.environ["PHOTOS_BUCKET"], "Key": f"photos/{p}"}, ExpiresIn=URL_SECONDS)
-        for p in dict.fromkeys(i["photo"] for i in images if "photo" in i)
-    }
-
-
-def new_photo(kind: Any) -> dict[str, Any]:
-    """An address that takes one photo of that kind, within the limits."""
-    if kind not in STARTS:
-        raise BadRequest(f"Send one of {', '.join(STARTS)}.")
-    photo = secrets.token_hex(16)
-    upload = _s3().generate_presigned_post(
-        os.environ["PHOTOS_BUCKET"], f"photos/{photo}", Fields={"Content-Type": kind},
-        Conditions=[{"Content-Type": kind}, ["content-length-range", 100, rules()["photoBytes"]]], ExpiresIn=600,
-    )
-    return {"photo": photo, "upload": upload, "url": photo_urls([{"photo": photo}])[photo]}
-
-
-def _check_photos(images: list[dict[str, Any]]) -> None:
-    """That each one arrived, and is a photo: the site's build stops at a file it cannot read."""
-    for photo in photo_urls(images):
-        try:
-            found = _s3().get_object(Bucket=os.environ["PHOTOS_BUCKET"], Key=f"photos/{photo}", Range="bytes=0-15")
-        except ClientError as exc:
-            raise BadRequest("One of the photos did not arrive.") from exc
-        start = STARTS.get(found["ContentType"])
-        if start is None or not start.match(found["Body"].read()):
-            raise BadRequest("One of the files is not a photo.")
+    return photos.urls(i["photo"] for i in images if "photo" in i)
 
 
 # ---- Drafts and editions ----
@@ -362,7 +321,7 @@ def publish(who: staff.Member, body: dict[str, Any], now: datetime) -> str:
     content, price = draft["content"], draft.get("price")
     if lacks := missing(content, price, new=row is None):
         raise BadRequest(f"It still needs: {', '.join(lacks)}.")
-    _check_photos(content["images"])
+    photos.check(i["photo"] for i in content["images"] if "photo" in i)
     kept = {k: v for k, v in content.items() if v != ""}
     names = {"products": os.environ["PRODUCTS_TABLE"], "drafts": os.environ["SETTINGS_TABLE"]}
     entry = {"at": now.isoformat(), "by": who.name, "byId": who.id}

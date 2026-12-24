@@ -66,7 +66,6 @@
         }
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {
@@ -107,8 +106,7 @@
           "fr": "Basket Air Jordan 1 Low noire et blanche"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "air-force-1-07-white",
@@ -155,8 +153,7 @@
           "fr": "Air Force 1 '07 Nike"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "air-force-1-black-white",
@@ -196,8 +193,7 @@
           "fr": "Nike Air Force 1 blanche avec swoosh et empiècements noirs"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "jordan-1-high-black-gold",
@@ -237,8 +233,7 @@
           "fr": "Air Jordan 1 High vernie noire avec swoosh doré"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "jordan-1-mid-black-white",
@@ -278,8 +273,7 @@
           "fr": "Basket Air Jordan 1 Mid noire et blanche"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "jordan-4-white-blue",
@@ -319,8 +313,7 @@
           "fr": "Air Jordan 4 blanche avec détails bleus et rouges"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "jordan-4-sail",
@@ -360,8 +353,7 @@
           "fr": "Basket Air Jordan 4 crème et écru"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "jordan-11-cool-grey",
@@ -401,8 +393,7 @@
           "fr": "Paire d'Air Jordan 11 grises à semelles glacées"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "jordan-courtside-23-green",
@@ -442,8 +433,7 @@
           "fr": "Jordan Courtside 23 montante vert militaire"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "balenciaga-speed",
@@ -490,8 +480,7 @@
           "fr": "Paire de baskets Balenciaga Speed noires"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "dior-oblique-sneaker",
@@ -534,8 +523,7 @@
           "fr": "Basket basse Dior en toile Oblique"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "dior-buckle-sandal",
@@ -585,8 +573,7 @@
           "fr": "Sandale à boucle Dior"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "gucci-tassel-loafer",
@@ -629,8 +616,7 @@
           "fr": "Mocassins Gucci vernis noirs à pampilles dorées"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "givenchy-patent-derby",
@@ -680,8 +666,7 @@
           "fr": "Paire de derbies Givenchy vernies sur semelle crantée"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "prada-lug-loafer",
@@ -724,8 +709,7 @@
           "fr": "Mocassins Prada noirs avec le logo triangle"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "navy-canvas-high-top",
@@ -768,8 +752,7 @@
           "fr": "Baskets montantes en toile marine sur leur boîte"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "timberland-6-inch-grey",
@@ -812,8 +795,7 @@
           "fr": "Botte Timberland 6 pouces en nubuck gris"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "tipped-johnny-collar-polo",
@@ -888,7 +870,6 @@
         "color": "white"
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {
@@ -985,8 +966,7 @@
           "fr": "Polo en maille texturée"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "plaid-overshirt",
@@ -1048,8 +1028,7 @@
           "fr": "Surchemise à carreaux"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "printed-hooded-puffer",
@@ -1090,8 +1069,7 @@
           "fr": "Doudoune imprimée foncée à capuche bordée de fourrure"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "contrast-collar-cardigan",
@@ -1132,8 +1110,7 @@
           "fr": "Cardigan en maille marine à col crème"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "striped-knit-sweater",
@@ -1190,8 +1167,7 @@
         },
         "color": "black-multi"
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "printed-shirt-set",
@@ -1232,8 +1208,7 @@
           "fr": "Ensemble chemise et short à imprimé monochrome"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "square-neck-crop-top",
@@ -1274,8 +1249,7 @@
           "fr": "Top court noir à manches longues et col carré"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "woven-rope-tote",
@@ -1320,7 +1294,6 @@
         }
       }
     ],
-    "featured": true,
     "tag": "new"
   },
   {
@@ -1358,8 +1331,7 @@
           "fr": "Cabas tressé à finitions fauves et anses en corde"
         }
       }
-    ],
-    "featured": false
+    ]
   },
   {
     "id": "woven-crossbody",
@@ -1396,8 +1368,7 @@
           "fr": "Sac bandoulière tressé crème et noir"
         }
       }
-    ],
-    "featured": true
+    ]
   },
   {
     "id": "nike-dunk-low-fat-lace-navy",

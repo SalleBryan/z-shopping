@@ -5,7 +5,8 @@ limits. The shop's own files (web/src/shops/<shop>/) hold what it starts with;
 the Settings table holds what it changed since. A change is first a draft that
 only the shop sees. Publishing makes it the shop's, in a new version, and has
 the site built again with it: the build asks for GET /settings, which is open
-because all of it can be read on the site anyway.
+because all of it can be read on the site anyway. The photos it names are sent
+as those of the products are (photos.py), and the build copies them into the site.
 
 Until the site shows a change, an order can still rest on what it showed
 before: for promiseMinutes it gets the kinder return terms, the lower delivery
@@ -33,6 +34,7 @@ import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
+import photos
 import staff
 from common import BadRequest, error, logger, parse_json_body, response, shared_rules, shop_file, shop_settings
 from delivery import area_problems, fold
@@ -45,6 +47,9 @@ PERMISSION = "settings.edit"
 SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments": "payments.methods"}
 SLUG = re.compile(r"^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$")
 POSTCODE = re.compile(r"^[A-Z0-9]{1,10}$")
+PIECE = re.compile(r"^[a-z0-9-]{1,80}$")
+# A photo among the site's own files, as the shop's files name it. The build leaves out one it does not know.
+FILE = re.compile(r"^(\.\./\.\./assets|\./assets)(/[a-z0-9-]+)+\.(jpg|png|webp)$")
 MAX_BODY_BYTES = 60_000
 
 
@@ -79,10 +84,12 @@ def _line(spec: dict[str, Any], value: Any) -> str:
     return text
 
 
-def _words(spec: dict[str, Any], value: Any) -> dict[str, str]:
-    """A text in every language of the shop."""
+def _words(spec: dict[str, Any], value: Any) -> dict[str, str] | None:
+    """A text in every language of the shop; None for one that may be left out, and is."""
     ids = [locale["id"] for locale in shop_settings()["locales"]]
     words = {k: _line(spec, v) for k, v in value.items()} if isinstance(value, dict) else {}
+    if spec.get("optional") and set(words) == set(ids) and not any(words.values()):
+        return None
     if set(words) != set(ids) or not all(words.values()):
         raise BadRequest("Write it in every language of the shop.")
     return {k: words[k] for k in ids}
@@ -210,6 +217,27 @@ def _payment(spec: dict[str, Any], value: Any) -> dict[str, Any]:
     }
 
 
+def _photo(value: Any) -> dict[str, str]:
+    """One of the site's own files, or one that was sent."""
+    if isinstance(value, dict) and len(value) == 1:
+        for kind, pattern in (("src", FILE), ("photo", photos.PHOTO)):
+            if isinstance(value.get(kind), str) and pattern.match(value[kind]):
+                return dict(value)
+    raise BadRequest("One of the photos is not known.")
+
+
+def _piece(value: Any) -> str:
+    if not isinstance(value, str) or not PIECE.match(value):
+        raise BadRequest("That is not a product.")
+    return value
+
+
+def _department(value: Any) -> str:
+    if value not in [c["id"] for c in shared_rules("taxonomy")]:
+        raise BadRequest("There is no such department.")
+    return value
+
+
 def clean(spec: dict[str, Any], value: Any) -> Any:
     """The value as it is kept. Raises BadRequest when it is not allowed."""
     match spec["type"]:
@@ -232,14 +260,29 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
                 raise BadRequest("Send a list.")
             each = [_line(spec, v) if spec["type"] == "lines" else _group(spec, v) for v in value]
             each = [v for v in each if v]
-            if len(each) > spec["most"]:
-                raise BadRequest(f"At most {spec['most']}.")
+            if not spec.get("least", 0) <= len(each) <= spec["most"]:
+                raise BadRequest(f"From {spec.get('least', 0)} to {spec['most']}.")
             return each
         case "group":
             kept = _group(spec, value)
             if kept is None and not spec.get("optional"):
                 raise BadRequest("It cannot be empty.")
             return kept
+        case "order":
+            if not isinstance(value, list) or not value or len(set(map(str, value))) != len(value) or any(v not in spec["of"] for v in value):
+                raise BadRequest(f"Send some of {', '.join(spec['of'])}, each once.")
+            return value
+        case "department":
+            return _department(value)
+        case "piece":
+            return _piece(value)
+        case "pieces":
+            each = _list(value, spec["most"], _piece)
+            if len(each) < spec["least"] or len(each) != len(value):
+                raise BadRequest(f"Send from {spec['least']} to {spec['most']} products, each once.")
+            return each
+        case "photo":
+            return _photo(value)
         case "areas":
             return _several(spec, value, lambda v: _area(spec, v))
         case "methods":
@@ -266,6 +309,38 @@ def together(values: dict[str, Any]) -> dict[str, Any]:
     if any(not known.issuperset(p.get("areas", [])) for p in payments):
         raise BadRequest("One of the ways to pay is for an area that is not there.")
     return values
+
+
+def _named(spec: dict[str, Any], value: Any, what: str) -> list[str]:
+    """The products, or the photos that were sent, that a value names; `what` is "piece" or "photo"."""
+    if value is None:
+        return []
+    match spec["type"]:
+        case "piece" | "pieces" if what == "piece":
+            return [value] if spec["type"] == "piece" else value
+        case "photo" if what == "photo":
+            return [value["photo"]] if "photo" in value else []
+        case "group":
+            return [x for k, s in spec["fields"].items() for x in _named(s, value.get(k), what)]
+        case "rows":
+            return [x for row in value for k, s in spec["fields"].items() for x in _named(s, row.get(k), what)]
+    return []
+
+
+def named(values: dict[str, Any], what: str) -> set[str]:
+    return {x for field, value in values.items() if field in rules()["fields"] for x in _named(rules()["fields"][field], value, what)}
+
+
+def _there(values: dict[str, Any], before: dict[str, Any]) -> None:
+    """That the products and photos these name, and that were not named before, are there."""
+    wanted = sorted(named(values, "piece") - named(before, "piece"))
+    if wanted:
+        table = os.environ["PRODUCTS_TABLE"]
+        asked = {table: {"Keys": [{"id": p} for p in wanted], "ProjectionExpression": "id"}}
+        found = boto3.resource("dynamodb").batch_get_item(RequestItems=asked)["Responses"].get(table, [])
+        if len(found) < len(wanted):
+            raise BadRequest("One of the products is not in the shop.")
+    photos.check(sorted(named(values, "photo") - named(before, "photo")))
 
 
 # ---- What is in force ----
@@ -340,6 +415,7 @@ def state() -> dict[str, Any]:
         "values": every(live.get("values", {})),
         **({k: live[k] for k in ("at", "by") if k in live}),
         **({"draft": {k: draft[k] for k in ("values", "rev", "at", "by")}} if draft else {}),
+        "photos": photos.urls(sorted(named(live.get("values", {}), "photo") | named(draft.get("values", {}), "photo"))),
         "history": [{k: r[k] for k in ("version", "at", "by", "changed", "from") if k in r} for r in rows],
         # Whether publishing updates the site by itself.
         "updates": bool(os.environ.get("AMPLIFY_APP")),
@@ -371,6 +447,7 @@ def save(who: staff.Member, body: dict[str, Any], now: datetime) -> None:
     if not isinstance(given, dict) or not given:
         raise BadRequest("Send the 'values' that change.")
     checked = {field: check(field, value) for field, value in given.items()}
+    _there(checked, every(_row("live").get("values", {})) | _row("draft").get("values", {}))
     _draft(lambda _live, before: before | checked, who, now)
 
 
@@ -426,7 +503,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if not event["requestContext"]["http"]["path"].endswith("/admin/settings"):
             live = _row("live")
             known = {f: v for f, v in live.get("values", {}).items() if f in rules()["fields"]}
-            return response(200, {"version": live.get("version", 0), "values": known})
+            return response(200, {"version": live.get("version", 0), "values": known, "photos": photos.urls(sorted(named(known, "photo")))})
         now = datetime.now(UTC)
         who = staff.enter(event, os.environ["SHOP"], now)
         who.need(PERMISSION)
@@ -434,6 +511,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, state())
         body = parse_json_body(event, MAX_BODY_BYTES)
         what = body.get("do") if isinstance(body, dict) else None
+        if what == "photo":
+            return response(200, photos.new(body.get("type")))
         if not isinstance(what, str) or (what != "update" and what not in ACTIONS):
             raise BadRequest("Say what to 'do'.")
         if what in ACTIONS:

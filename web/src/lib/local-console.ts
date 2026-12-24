@@ -180,9 +180,9 @@ const impl: ConsoleBackend = {
     await wait();
     return edit(action, enter('products.edit').who.name);
   },
-  async photo(file) {
+  async photo(file, of = 'products') {
     await wait();
-    enter('products.edit');
+    enter(of === 'products' ? 'products.edit' : 'settings.edit');
     return photo(file);
   },
   async stock() {

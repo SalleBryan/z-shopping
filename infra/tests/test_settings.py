@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 from moto import mock_aws
 
 import common
+import photos
 import settings
 import staff as people
 from common import BadRequest
@@ -25,8 +26,15 @@ SELLER = {"name": "Z SARL", "address": ["1 rue Haute", "75001 Paris"]}
 def table(monkeypatch):
     with mock_aws():
         resource = boto3.resource("dynamodb")
-        for name, value in (("SETTINGS_TABLE", "settings"), ("STAFF_TABLE", "staff"), ("SHOP", "z-shopping")):
+        for name, value in (("SETTINGS_TABLE", "settings"), ("STAFF_TABLE", "staff"), ("PRODUCTS_TABLE", "products"), ("PHOTOS_BUCKET", "photos"), ("SHOP", "z-shopping")):
             monkeypatch.setenv(name, value)
+        photos._client.cache_clear()
+        resource.create_table(
+            TableName="products", BillingMode="PAY_PER_REQUEST", KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}], AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+        )
+        for product in ("polo", "cap", "bag"):
+            resource.Table("products").put_item(Item={"id": product})
+        boto3.client("s3").create_bucket(Bucket="photos", CreateBucketConfiguration={"LocationConstraint": boto3.session.Session().region_name})
         monkeypatch.setattr(people, "has_two_step", lambda _who: True)
         team = staff_table(resource)
         works(team, "aicha", "owner"), works(team, "sam", "manager"), works(team, "grace", "orders"), works(team, "paul", "accounts")
@@ -100,10 +108,10 @@ def test_only_owners_and_managers(table, sub, code):
 
 
 def test_anyone_reads_what_is_published_and_only_that(table):
-    assert call("GET", path="/settings") == (200, {"version": 0, "values": {}})
+    assert call("GET", path="/settings") == (200, {"version": 0, "values": {}, "photos": {}})
     published(returns__days=30)
     do("save", values={"shop.business": SELLER})
-    assert call("GET", path="/settings") == (200, {"version": 1, "values": {"returns.days": 30}})
+    assert call("GET", path="/settings") == (200, {"version": 1, "values": {"returns.days": 30}, "photos": {}})
 
 
 # ---- Drafts ----
@@ -284,3 +292,44 @@ def test_only_the_latest_changes_are_remembered(table):
         published(shipping__areas=[HOME[0] | {"methods": {"standard": {"price": price, "days": [1, 2]}}}], payments__methods=CASH)
     kept = settings.selling(datetime.now(UTC))
     assert [t["areas"][0]["methods"]["standard"]["price"] for t in kept] == [8, 7, 6, 5, 4, 3]
+
+
+# ---- The home page ----
+
+COVER = {"category": "bags", "eyebrow": {"en": "New", "fr": "Nouveau"}, "focus": "center"}
+
+
+def sent(data=b"RIFF0000WEBPVP8 ", kind="image/webp"):
+    photo = do("photo", type=kind)[1]["photo"]
+    boto3.client("s3").put_object(Bucket="photos", Key=f"photos/{photo}", Body=data, ContentType=kind)
+    return photo
+
+
+def test_the_home_page_names_products_of_the_shop(table):
+    title = {"en": "Ours", "fr": "Les notres"}
+    assert do("save", values={"home.spotlight": "polo", "home.featured": {"title": title, "pieces": ["cap", "bag", "polo"]}})[0] == 200
+    assert do("save", values={"home.spotlight": "hat"})[0] == 400
+    assert do("save", values={"home.editorial": {"title": title, "category": "bags", "pieces": ["cap", "bag", "hat"]}})[0] == 400
+    assert call("GET")[1]["draft"]["values"]["home.spotlight"] == "polo"
+
+
+def test_what_the_shop_started_with_is_not_looked_up_again(table):
+    # None of these is in the Products table of this test.
+    cover = settings.first("home.featured")
+    assert do("save", values={"home.featured": cover | {"pieces": cover["pieces"][:4]}})[0] == 200
+
+
+def test_a_photo_that_was_sent_is_shown_to_the_team_then_given_to_the_build(table):
+    photo = sent()
+    now = do("save", values={"home.cover": COVER | {"image": {"photo": photo}}})[1]
+    assert list(now["photos"]) == [photo] and "photos/" + photo in now["photos"][photo]
+    assert call("GET", path="/settings")[1]["photos"] == {}
+    assert do("publish", rev=now["draft"]["rev"])[1]["photos"].keys() == {photo}
+    assert call("GET", path="/settings")[1]["photos"].keys() == {photo}
+
+
+def test_only_photos_that_arrived_are_kept(table):
+    assert do("save", values={"home.cover": COVER | {"image": {"photo": "a" * 32}}})[0] == 400
+    assert do("save", values={"home.cover": COVER | {"image": {"photo": sent(b"<svg onload=1>")}}})[0] == 400
+    assert do("photo", type="image/svg+xml")[0] == 400
+    assert do("photo", sub="grace", type="image/webp")[0] == 403

@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-/** @typedef {{ version: number, values: Record<string, unknown> }} Published */
+/** @typedef {{ version: number, values: Record<string, unknown>, photos?: Record<string, string> }} Published `photos`: where to load each one it names */
 
 /** @type {Published} */
 const NOTHING = { version: 0, values: {} };
@@ -78,10 +78,10 @@ export async function askOffers(apiUrl, ids) {
 }
 
 /**
- * @param {{ shopDir: string, published?: Published, devFile?: string }} options published for a build, devFile for `astro dev`
+ * @param {{ shopDir: string, published?: Published, devFile?: string, homeChanged?: () => void }} options published for a build, the others for `astro dev`
  * @returns {import('vite').Plugin}
  */
-export function publishedSettings({ shopDir, published, devFile }) {
+export function publishedSettings({ shopDir, published, devFile, homeChanged }) {
   const now = () => published ?? (devFile && existsSync(devFile) ? /** @type {Published} */ (JSON.parse(readFileSync(devFile, 'utf8'))) : NOTHING);
   const folder = resolve(shopDir).replaceAll('\\', '/');
   const VERSION = 'virtual:settings-version';
@@ -110,6 +110,8 @@ export function publishedSettings({ shopDir, published, devFile }) {
         req.on('data', (part) => (body += part));
         req.on('end', () => {
           const given = /** @type {Published} */ (JSON.parse(body));
+          const homeOf = (/** @type {Published} */ p) => JSON.stringify(Object.entries(p.values).filter(([field]) => field.startsWith('home.')).sort());
+          if (homeOf(given) !== homeOf(now())) homeChanged?.();
           // Nearly every module reads a shop's files, so taking up a change is slow.
           if (JSON.stringify(given) === JSON.stringify(now())) return void res.writeHead(204).end();
           if (given.version) {

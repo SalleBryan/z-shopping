@@ -1,0 +1,43 @@
+{
+  "sections": ["departments", "featured", "brands", "editorial", "showcase"],
+  "cover": {
+    "category": "shoes",
+    "eyebrow": { "en": "New season", "fr": "Nouvelle saison" },
+    "image": { "src": "../../assets/editorial/hero-sneakers.jpg" },
+    "focus": "center",
+    "alt": { "en": "Olive and white low-top sneakers being worn", "fr": "Baskets basses olive et blanches portées" }
+  },
+  "tiles": [
+    {
+      "category": "bags",
+      "image": { "src": "../../assets/editorial/bags-feature.jpg" },
+      "alt": { "en": "Cream woven tote bag with rope handles", "fr": "Cabas tressé crème à anses en corde" }
+    },
+    {
+      "category": "clothing",
+      "image": { "src": "../../assets/products/clothing/plaid-overshirt-2.jpg" },
+      "alt": { "en": "Plaid overshirt worn open over a white tee", "fr": "Surchemise à carreaux portée ouverte sur un t-shirt blanc" }
+    }
+  ],
+  "spotlight": "jordan-1-low-black-white",
+  "featured": {
+    "title": { "en": "Featured", "fr": "À la une" },
+    "note": { "en": "Picked from every category", "fr": "Choisis dans chaque catégorie" },
+    "pieces": ["amiri-ma-1-low", "jordan-1-low-black-white", "air-force-1-07-white", "jordan-4-white-blue", "givenchy-patent-derby", "tipped-johnny-collar-polo", "plaid-overshirt", "woven-rope-tote", "woven-crossbody"]
+  },
+  "editorial": {
+    "title": { "en": "More of what you need", "fr": "Encore plus de ce qu'il vous faut" },
+    "category": "clothing",
+    "pieces": ["plaid-overshirt", "contrast-collar-cardigan", "striped-knit-sweater"]
+  },
+  "showcase": "bags",
+  "footerBrands": ["jordan", "nike", "amiri"],
+  "authShowcase": [
+    { "product": "amiri-ma-1-low", "image": 3 },
+    { "product": "prada-lug-loafer", "image": 0 },
+    { "product": "plaid-overshirt", "image": 1 },
+    { "product": "givenchy-patent-derby", "image": 0 },
+    { "product": "woven-rope-tote", "image": 1 },
+    { "product": "gucci-tassel-loafer", "image": 0 }
+  ]
+}

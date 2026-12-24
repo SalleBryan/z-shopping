@@ -67,7 +67,8 @@ To add a shop, with no change to the code:
    fill in its `shop.json`. The first language listed is the default.
 2. Replace `emblem.svg`, delete `theme.css` and run `pnpm shop:theme <shop>`.
 3. Fill in `products.json`, `availability.json`, `brands.json`,
-   `shipping.json`, `payments.json`, `returns.json` and `merchandising.json`.
+   `shipping.json`, `payments.json`, `returns.json` and `home.json` (what its home page
+   shows, see "Settings").
    Prices are whole units of the shop's currency. Only departments with products are shown, and a shop that
    sells just its own label has no brands page.
 4. Set `persona.json`, the invented people used to review pages on the dev
@@ -336,13 +337,14 @@ Texts, photos, colours and sizes, and new products:
 
 ### Settings
 
-Owners and managers change the shop from two pages, listed under `pages` in
+Owners and managers change the shop from three pages, listed under `pages` in
 `settings.json`: its description, who sells (printed on receipts) and the return
 terms in `/admin/settings/`; where it delivers, how, for how much, and how it is
-paid in `/admin/settings/delivery/`. A shop's own files in
+paid in `/admin/settings/delivery/`; and its home page in
+`/admin/settings/home/`. A shop's own files in
 `web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
 it changed since. `web/src/data/settings.json` lists what can be changed and
-within what limits. The home page is not among them yet.
+within what limits.
 
 - **Draft, then publish.** A change is kept as soon as it is made, and only the
   team sees it until someone publishes. If someone else changed the draft in the
@@ -358,6 +360,14 @@ within what limits. The home page is not among them yet.
   old and the new ones, since the site takes a few minutes to show them. The same
   goes for delivery (the lower price, the longer days) and for a way to pay that
   was just turned off.
+- **The home page.** Its layout is made of ready parts: the opening (a main
+  photo, two departments and one product in the spotlight), and below it up to
+  five sections that can be moved, left out and filled. Photos come from the
+  shop's products or are sent like theirs, and the build copies the published
+  ones into the site (`web/products.mjs`). A picked product that is off sale
+  gives its place to the next featured one, and a department with nothing on
+  sale to the fullest one not on the page yet (`onSale` in
+  `web/src/lib/home.ts`), so nothing on it leads nowhere.
 - **Checked together.** Areas, methods and ways to pay depend on each other, so
   they are checked as a whole on every change, by the page and by the API: every
   area can be reached, uses known methods, countries and regions, the shop's own

@@ -44,8 +44,8 @@ export interface ConsoleBackend {
   piece(id: string): Promise<Opened>;
   /** The product after it; nothing once a new one was discarded. */
   setPiece(action: PieceAction): Promise<Partial<Opened>>;
-  /** Sends a photo, to be used in a draft. */
-  photo(file: Blob): Promise<{ photo: string; url: string }>;
+  /** Sends a photo, to be used in the draft of a product or of the settings. */
+  photo(file: Blob, of?: 'products' | 'settings'): Promise<{ photo: string; url: string }>;
   /** With where to see the photos of the products someone added or edited. */
   stock(): Promise<{ stock: ShopStock[]; places: Places; photos: Record<string, string> }>;
   /** Where the shop keeps its stock, and changing that. */

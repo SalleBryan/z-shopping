@@ -8,6 +8,7 @@ from moto import mock_aws
 
 import catalogue
 import orders
+import photos
 import pieces
 import products
 import staff as people
@@ -35,7 +36,7 @@ def shop(monkeypatch):
         monkeypatch.delenv("AMPLIFY_APP", raising=False)
         monkeypatch.setattr(people, "has_two_step", lambda _who: True)
         monkeypatch.setattr(products, "_table", None)
-        pieces._bucket_client.cache_clear()
+        photos._client.cache_clear()
         team = staff_table(resource)
         works(team, "sam", "manager"), works(team, "cleo", "catalogue"), works(team, "grace", "orders")
         settings_table(resource)

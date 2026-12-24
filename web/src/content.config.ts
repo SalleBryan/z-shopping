@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { file } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { parseProducts } from '../products.mjs';
+import { parseHome, parseProducts } from '../products.mjs';
 import { SHOP_DIR } from '../shop.mjs';
 
 // All catalogue data lives in JSON, not in code, so it can later be served by
@@ -68,7 +68,6 @@ const products = defineCollection({
       sizes: z.array(z.string().regex(/^[A-Za-z0-9-]+$/)).min(1),
       // `color` ties a photo to one colour id, so choosing that colour shows it.
       images: z.array(z.object({ src: image(), alt: localized, color: slug.optional() })).min(1),
-      featured: z.boolean().default(false),
       tag: slug.optional(),
     }),
 });
@@ -82,29 +81,24 @@ const availability = defineCollection({
   }),
 });
 
-const merchandising = defineCollection({
-  loader: file(`${SHOP_DIR}/merchandising.json`),
+// The home page, with what the shop changed on it since. src/lib/home.ts says what each part is.
+const pieces = z.array(slug).min(1);
+const home = defineCollection({
+  loader: file(`${SHOP_DIR}/home.json`, { parser: parseHome }),
   schema: ({ image }) =>
     z.object({
       id: z.literal('home'),
-      heroCategory: slug,
-      heroEyebrow: localized,
-      heroImage: image(),
-      heroAlt: localized,
-      // Which part of the photo stays in view when the frame is wider than it.
-      heroFocus: z.enum(['top', 'center', 'bottom']).default('center'),
-      tiles: z.array(z.object({ category: slug, image: image(), alt: localized })).length(2),
+      sections: z.array(z.enum(['departments', 'featured', 'brands', 'editorial', 'showcase'])).min(1),
+      cover: z.object({ category: slug, eyebrow: localized, title: localized.optional(), text: localized.optional(), image: image(), focus: z.enum(['top', 'center', 'bottom']), alt: localized.optional() }),
+      tiles: z.array(z.object({ category: slug, image: image(), alt: localized.optional() })).length(2),
       spotlight: slug,
-      featuredTitle: localized,
-      featuredNote: localized,
-      editorialTitle: localized,
-      editorialCategory: slug,
-      editorial: z.array(slug).min(1),
-      showcaseCategory: slug,
+      featured: z.object({ title: localized, note: localized.optional(), pieces }),
+      editorial: z.object({ title: localized, category: slug, pieces }),
+      showcase: slug,
       footerBrands: z.array(slug),
       // Products shown in the sign-in showcase, each with the photo to use (index into its images).
       authShowcase: z.array(z.object({ product: slug, image: z.number().int().nonnegative().default(0) })).min(1),
     }),
 });
 
-export const collections = { categories, brands, products, availability, merchandising };
+export const collections = { categories, brands, products, availability, home };

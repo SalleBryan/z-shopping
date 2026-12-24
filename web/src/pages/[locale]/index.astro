@@ -6,33 +6,31 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BrandPromo from '@/components/BrandPromo.astro';
 import Carousel from '@/components/Carousel.astro';
 import ProductCard from '@/components/ProductCard.astro';
-import { getAvailability, getBrandMap, getCategories, getHomeMerchandising, getProducts } from '@/lib/catalog';
+import { getAvailability, getBrandMap, getCategories, getHome, getProducts } from '@/lib/catalog';
+import { onSale } from '@/lib/home';
 import { isSoldOut } from '@/lib/inventory';
 import { localeParams, useI18n } from '@/lib/page';
 
 export const getStaticPaths = localeParams;
 const { t, l, href } = useI18n(Astro);
 
-// Every pick on this page comes from src/data/merchandising.json.
-const home = await getHomeMerchandising();
+// Every pick on this page, and the order of its sections, comes from the
+// shop's home.json and what it changed since (Settings, "Home page").
+const home = await getHome();
 const categories = await getCategories();
 const all = await getProducts();
 const categoryOf = (id: string) => categories.find((c) => c.id === id)!;
-const featured = all.filter((p) => p.data.featured);
-// A pick that is off sale leaves its place to the next featured piece.
-const picked = [home.spotlight, ...home.editorial];
-const spare = [...featured, ...all].filter((p, i, every) => !picked.includes(p.id) && every.indexOf(p) === i);
-const place = (id: string) => all.find((p) => p.id === id) ?? spare.shift();
-const spotlight = place(home.spotlight)?.data;
-const editorial = home.editorial.map(place).filter((p) => p !== undefined);
-const hero = categoryOf(home.heroCategory);
-const editorialCategory = categoryOf(home.editorialCategory);
-const showcase = categoryOf(home.showcaseCategory);
+const shown = onSale(home, all.map((p) => ({ id: p.id, category: p.data.category, piece: p })));
+const spotlight = shown.spotlight?.piece.data;
+const [featured, editorial] = [shown.featured, shown.editorial].map((list) => list.map((x) => x.piece)) as [typeof all, typeof all];
+const hero = categoryOf(shown.cover);
+const editorialCategory = categoryOf(shown.editorialCategory);
+const showcase = shown.showcase ? categoryOf(shown.showcase) : undefined;
 // Pieces that can be bought come first, featured ones first among them.
 const stock = await getAvailability();
 const buyable = (p: (typeof all)[number]) => !isSoldOut(stock[p.id], p.data.colors.map((c) => c.id), p.data.sizes);
 const showcaseProducts = all
-  .filter((p) => p.data.category === showcase.id)
+  .filter((p) => p.data.category === showcase?.id)
   .sort((a, b) => Number(buyable(b)) - Number(buyable(a)) || Number(b.data.featured) - Number(a.data.featured))
   .slice(0, 3);
 const count = (id: string) => all.filter((p) => p.data.category === id).length;
@@ -42,7 +40,7 @@ const brands = [...brandMap.values()]
   .map((brand) => ({ brand, count: all.filter((p) => p.data.brand === brand.id).length }))
   .filter((b) => b.count > 0)
   .sort((a, b) => b.count - a.count);
-const tiles = home.tiles.map((tile) => ({ ...tile, category: categoryOf(tile.category) }));
+const tiles = home.tiles.map((tile, i) => ({ ...tile, category: categoryOf(shown.tiles[i]!) }));
 // Each department's circle shows its first featured piece, or its first piece.
 const departments = categories
   .map((c) => ({ category: c, count: count(c.id), cover: (all.find((p) => p.data.category === c.id && p.data.featured) ?? all.find((p) => p.data.category === c.id))?.data.images[0] }))
@@ -56,23 +54,23 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
   <section class="grid grid-cols-[minmax(0,1fr)] gap-3 lg:h-[min(calc(100dvh-8rem),46rem)] lg:min-h-[30rem] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
     <div class="relative isolate min-h-[30rem] overflow-hidden rounded-[1.75rem] bg-surface-container text-on-night max-sm:-mx-3 max-sm:min-h-[min(78dvh,36rem)] max-sm:rounded-none lg:row-span-2 lg:min-h-0">
       <Image
-        src={home.heroImage}
-        alt={l(home.heroAlt)}
+        src={home.cover.image}
+        alt={l(home.cover.alt ?? hero.label)}
         data-behind
         widths={[640, 960, 1400]}
         sizes="(min-width: 1024px) 58vw, 100vw"
         loading="eager"
         fetchpriority="high"
-        class:list={['lux-hero-photo absolute inset-0 -z-10 size-full object-cover', { top: 'object-top', center: 'object-center', bottom: 'object-bottom' }[home.heroFocus]]}
+        class:list={['lux-hero-photo absolute inset-0 -z-10 size-full object-cover', { top: 'object-top', center: 'object-center', bottom: 'object-bottom' }[home.cover.focus]]}
       />
       <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--night)_85%,transparent),color-mix(in_srgb,var(--night)_35%,transparent)_45%,transparent_70%)]"></div>
       <div class="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 sm:max-w-xl sm:p-9">
         <p class="flex animate-rise-in items-center gap-3 text-label-m tracking-[0.28em] uppercase">
           <span aria-hidden="true" class="lux-banner-rule h-px w-10 bg-current opacity-70"></span>
-          {l(home.heroEyebrow)}
+          {l(home.cover.eyebrow)}
         </p>
-        <h1 class="animate-rise-in font-display text-display-m leading-[1.02] text-balance [animation-delay:80ms] sm:text-display-l">{l(hero.title)}</h1>
-        <p class="hidden max-w-md animate-rise-in text-body-l text-on-night/80 [animation-delay:140ms] sm:block">{l(hero.blurb)}</p>
+        <h1 class="animate-rise-in font-display text-display-m leading-[1.02] text-balance [animation-delay:80ms] sm:text-display-l">{l(home.cover.title ?? hero.title)}</h1>
+        <p class="hidden max-w-md animate-rise-in text-body-l text-on-night/80 [animation-delay:140ms] sm:block">{l(home.cover.text ?? hero.blurb)}</p>
         <div class="flex animate-rise-in flex-wrap gap-2.5 pt-2 [animation-delay:200ms]">
           <a href={href(`/shop/${hero.id}/`)} data-ripple class:list={[pill, 'bg-on-night text-night']}>
             {t('common.explore', { name: l(hero.label).toLowerCase() })}
@@ -91,7 +89,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
           <a href={href(`/shop/${tile.category.id}/`)} class:list={['group relative isolate min-h-56 animate-rise-in overflow-hidden rounded-[1.75rem] bg-surface-container text-on-night', i === 0 ? '[animation-delay:120ms]' : '[animation-delay:200ms]']}>
             <Image
               src={tile.image}
-              alt={l(tile.alt)}
+              alt={tile.alt ? l(tile.alt) : ''}
               data-behind
               widths={[320, 480, 720]}
               sizes="(min-width: 1024px) 21vw, 50vw"
@@ -139,68 +137,78 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
     </a>}
   </section>
 
-  <!-- Shop by department: round photos, like the banner peeks -->
-  <nav aria-labelledby="departments-title" class="reveal flex flex-col gap-5 pt-4">
-    <h2 id="departments-title" class="px-1 font-display text-display-s leading-none">{t('home.departments')}</h2>
-    <!-- A full set of departments spans the row; a few keep together at its start -->
-    <ul class:list={['scroll-row -mx-3 flex gap-5 overflow-x-auto px-3 py-2 sm:mx-0 sm:px-1 md:gap-8', departments.length > 4 ? 'lg:justify-between' : 'lg:gap-14']}>
-      {
-        departments.map(({ category, count: n, cover }) => (
-          <li class="shrink-0">
-            <a href={href(`/shop/${category.id}/`)} class="group flex w-24 flex-col items-center gap-3 text-center sm:w-28">
-              <span class="lux-peek overflow-hidden">
-                <Image src={cover!.src} alt="" widths={[160, 240]} sizes="112px" class="size-24 object-cover transition-transform duration-700 ease-(--ease-effects) group-hover:scale-110 sm:size-28" />
-              </span>
-              <span class="flex flex-col">
-                <span class="text-label-l font-medium tracking-[0.12em] uppercase">{l(category.label)}</span>
-                <span class="text-label-s text-on-surface-variant">{t('common.products', { count: n })}</span>
-              </span>
+  {
+    home.sections.map((section) =>
+      // Shop by department: round photos, like the banner peeks
+      section === 'departments' ? (
+        <nav aria-labelledby="departments-title" class="reveal flex flex-col gap-5 pt-4">
+          <h2 id="departments-title" class="px-1 font-display text-display-s leading-none">{t('home.departments')}</h2>
+          <!-- A full set of departments spans the row; a few keep together at its start -->
+          <ul class:list={['scroll-row -mx-3 flex gap-5 overflow-x-auto px-3 py-2 sm:mx-0 sm:px-1 md:gap-8', departments.length > 4 ? 'lg:justify-between' : 'lg:gap-14']}>
+            {
+              departments.map(({ category, count: n, cover }) => (
+                <li class="shrink-0">
+                  <a href={href(`/shop/${category.id}/`)} class="group flex w-24 flex-col items-center gap-3 text-center sm:w-28">
+                    <span class="lux-peek overflow-hidden">
+                      <Image src={cover!.src} alt="" widths={[160, 240]} sizes="112px" class="size-24 object-cover transition-transform duration-700 ease-(--ease-effects) group-hover:scale-110 sm:size-28" />
+                    </span>
+                    <span class="flex flex-col">
+                      <span class="text-label-l font-medium tracking-[0.12em] uppercase">{l(category.label)}</span>
+                      <span class="text-label-s text-on-surface-variant">{t('common.products', { count: n })}</span>
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      ) : section === 'featured' ? (
+        featured.length > 0 && (
+        <Carousel title={l(home.featured.title)} id="featured-title" note={home.featured.note && l(home.featured.note)} tone="brand">
+          {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
+        </Carousel>
+        )
+      ) : section === 'brands' ? (
+        brands.length > 0 && <BrandPromo brands={brands} />
+      ) : // Editorial: three larger pieces with their stories
+      section === 'editorial' ? (
+        <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-5 pt-2">
+          <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+            <h2 id="editorial-title" class="font-display text-display-s leading-none">{l(home.editorial.title)}</h2>
+            <a href={href(`/shop/${editorialCategory.id}/`)} class="group inline-flex h-10 items-center gap-1.5 text-label-m tracking-[0.18em] uppercase">
+              {t('common.allOf', { name: l(editorialCategory.label).toLowerCase() })}
+              <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
             </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
-
-  <Carousel title={l(home.featuredTitle)} id="featured-title" note={l(home.featuredNote)} tone="brand">
-    {featured.map((p, i) => <ProductCard product={p} compact eager={i < 3} />)}
-  </Carousel>
-
-  {brands.length > 0 && <BrandPromo brands={brands} />}
-
-  <!-- Editorial: three larger pieces with their stories -->
-  <section aria-labelledby="editorial-title" class="reveal flex flex-col gap-5 pt-2">
-    <div class="flex flex-wrap items-end justify-between gap-3 px-1">
-      <h2 id="editorial-title" class="font-display text-display-s leading-none">{l(home.editorialTitle)}</h2>
-      <a href={href(`/shop/${editorialCategory.id}/`)} class="group inline-flex h-10 items-center gap-1.5 text-label-m tracking-[0.18em] uppercase">
-        {t('common.allOf', { name: l(editorialCategory.label).toLowerCase() })}
-        <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
-      </a>
-    </div>
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-8 md:grid-cols-3">
-      {editorial.map((p) => <ProductCard product={p} editorial />)}
-    </div>
-  </section>
-
-  <!-- Showcase department on the warm glow of the page banners -->
-  <section aria-labelledby="showcase-title" class="lux-banner reveal relative isolate overflow-clip rounded-[1.75rem] p-5 sm:p-8 lg:p-10">
-    <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10"></div>
-    <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-10">
-      <div class="flex flex-col gap-4">
-        <span class="flex items-center gap-3 text-label-m tracking-[0.24em] text-brand uppercase">
-          <span aria-hidden="true" class="lux-banner-rule h-px w-10 bg-current opacity-50"></span>
-          {l(showcase.label)}
-        </span>
-        <h2 id="showcase-title" class="font-display text-display-s leading-[1.05] text-balance sm:text-display-m">{l(showcase.title)}</h2>
-        <p class="max-w-md text-body-l text-on-surface-variant">{l(showcase.blurb)}</p>
-        <a href={href(`/shop/${showcase.id}/`)} data-ripple class:list={[pill, 'w-fit bg-inverse-surface text-inverse-on-surface']}>
-          {t('common.explore', { name: l(showcase.label).toLowerCase() })}
-          <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
-        </a>
-      </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5">
-        {showcaseProducts.map((p) => <ProductCard product={p} />)}
-      </div>
-    </div>
-  </section>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-8 md:grid-cols-3">
+            {editorial.map((p) => <ProductCard product={p} editorial />)}
+          </div>
+        </section>
+      ) : (
+        // Showcase department on the warm glow of the page banners
+        showcase && (
+        <section aria-labelledby="showcase-title" class="lux-banner reveal relative isolate overflow-clip rounded-[1.75rem] p-5 sm:p-8 lg:p-10">
+          <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10"></div>
+          <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:gap-10">
+            <div class="flex flex-col gap-4">
+              <span class="flex items-center gap-3 text-label-m tracking-[0.24em] text-brand uppercase">
+                <span aria-hidden="true" class="lux-banner-rule h-px w-10 bg-current opacity-50"></span>
+                {l(showcase.label)}
+              </span>
+              <h2 id="showcase-title" class="font-display text-display-s leading-[1.05] text-balance sm:text-display-m">{l(showcase.title)}</h2>
+              <p class="max-w-md text-body-l text-on-surface-variant">{l(showcase.blurb)}</p>
+              <a href={href(`/shop/${showcase.id}/`)} data-ripple class:list={[pill, 'w-fit bg-inverse-surface text-inverse-on-surface']}>
+                {t('common.explore', { name: l(showcase.label).toLowerCase() })}
+                <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
+              </a>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5">
+              {showcaseProducts.map((p) => <ProductCard product={p} />)}
+            </div>
+          </div>
+        </section>
+        )
+      ),
+    )
+  }
 </BaseLayout>

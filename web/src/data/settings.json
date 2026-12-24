@@ -1,17 +1,20 @@
 {
-  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price.",
+  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none.",
   "historySize": 20,
   "promiseMinutes": 60,
   "updateMinutes": 10,
   "earlier": 5,
   "pages": [
     { "id": "shop", "path": "/admin/settings/", "icon": "storefront-outline-rounded" },
+    { "id": "home", "path": "/admin/settings/home/", "icon": "home-outline-rounded" },
     { "id": "delivery", "path": "/admin/settings/delivery/", "icon": "local-shipping-outline-rounded" }
   ],
   "sections": [
     { "id": "about", "page": "shop", "icon": "storefront-outline-rounded", "fields": ["shop.description"] },
     { "id": "business", "page": "shop", "icon": "receipt-long-outline-rounded", "fields": ["shop.business"] },
     { "id": "returns", "page": "shop", "icon": "replay-rounded", "fields": ["returns.days", "returns.refundDays", "returns.sendBack", "returns.outcomes"] },
+    { "id": "opening", "page": "home", "icon": "gallery-thumbnail-outline-rounded", "fields": ["home.cover", "home.tiles", "home.spotlight"] },
+    { "id": "parts", "page": "home", "icon": "dashboard-customize-outline-rounded", "fields": ["home.sections", "home.featured", "home.editorial", "home.showcase"] },
     { "id": "areas", "page": "delivery", "icon": "distance-outline-rounded", "fields": ["shipping.areas"] },
     { "id": "methods", "page": "delivery", "icon": "local-shipping-outline-rounded", "fields": ["shipping.methods"] },
     { "id": "payments", "page": "delivery", "icon": "payments-outline-rounded", "fields": ["payments.methods"] }
@@ -40,6 +43,47 @@
     "returns.refundDays": { "type": "number", "min": 1, "max": 60 },
     "returns.sendBack": { "type": "choice", "of": ["customer", "shop"] },
     "returns.outcomes": { "type": "choices", "of": ["refund", "exchange"] },
+    "home.cover": {
+      "type": "group",
+      "fields": {
+        "category": { "type": "department", "required": true },
+        "eyebrow": { "type": "words", "max": 30, "required": true },
+        "title": { "type": "words", "max": 60, "optional": true },
+        "text": { "type": "words", "max": 160, "optional": true },
+        "image": { "type": "photo", "required": true },
+        "focus": { "type": "choice", "of": ["top", "center", "bottom"], "required": true },
+        "alt": { "type": "words", "max": 160, "optional": true }
+      }
+    },
+    "home.tiles": {
+      "type": "rows",
+      "least": 2,
+      "most": 2,
+      "fields": {
+        "category": { "type": "department", "required": true },
+        "image": { "type": "photo", "required": true },
+        "alt": { "type": "words", "max": 160, "optional": true }
+      }
+    },
+    "home.spotlight": { "type": "piece" },
+    "home.sections": { "type": "order", "of": ["departments", "featured", "brands", "editorial", "showcase"], "icons": { "departments": "category-outline-rounded", "featured": "star-outline-rounded", "brands": "sell-outline-rounded", "editorial": "auto-stories-outline-rounded", "showcase": "gallery-thumbnail-outline-rounded" } },
+    "home.featured": {
+      "type": "group",
+      "fields": {
+        "title": { "type": "words", "max": 40, "required": true },
+        "note": { "type": "words", "max": 80, "optional": true },
+        "pieces": { "type": "pieces", "least": 3, "most": 16, "required": true }
+      }
+    },
+    "home.editorial": {
+      "type": "group",
+      "fields": {
+        "title": { "type": "words", "max": 40, "required": true },
+        "category": { "type": "department", "required": true },
+        "pieces": { "type": "pieces", "least": 3, "most": 3, "required": true }
+      }
+    },
+    "home.showcase": { "type": "department" },
     "shipping.areas": { "type": "areas", "most": 40, "parts": 60, "max": 60, "amount": 10000000, "days": 120 },
     "shipping.methods": {
       "type": "methods",

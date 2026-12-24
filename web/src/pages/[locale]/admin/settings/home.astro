@@ -1,0 +1,27 @@
+---
+// The home page as the shop arranges it, in the settings: a draft, then
+// published. One static page: the shop's API decides who may see it.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminHome from '@/components/islands/AdminHome';
+import settings from '@/data/settings.json';
+import { getAllCategories } from '@/lib/catalog';
+import { getConsoleFacts } from '@/lib/console-facts';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { iconBodies } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+import { pages, sections } from '@/lib/settings';
+import products from '@shop/products.json';
+
+export const getStaticPaths = localeParams;
+const i18n = useI18n(Astro);
+const [{ facts, departments, brands }, photos, categories] = await Promise.all([getConsoleFacts(i18n), getConsolePhotos(), getAllCategories()]);
+const icons = iconBodies([...[...pages, ...sections].map((x) => x.icon), ...Object.values(settings.fields['home.sections'].icons)]);
+const about = Object.fromEntries(categories.map(({ id, label, title, blurb }) => [id, { label, title, blurb }]));
+// The photos of the products the shop was set up with; those sent since come from the API.
+const seen = new Set<string>();
+const shots = products.flatMap((p) => p.images.filter(({ src }) => !seen.has(src) && seen.add(src)).map(({ src }) => ({ image: { src }, of: p.id })));
+---
+
+<BaseLayout title={i18n.t('settings.home.pageTitle')} noindex header="shop">
+  <AdminHome client:only="preact" locale={i18n.locale} icons={icons} photos={photos} facts={facts.map(({ colors: _, sizes: __, ...f }) => f)} departments={departments} brands={brands} about={about} shots={shots} />
+</BaseLayout>

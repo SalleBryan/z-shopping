@@ -116,8 +116,8 @@ const impl: ConsoleBackend = {
     ofShop<{ item: ShopStock }>('/admin/stock', action)
       .then((r) => r.item)
       .catch(ofStock),
-  async photo(file) {
-    const { photo, url, upload } = await ofShop<{ photo: string; url: string; upload: { url: string; fields: Record<string, string> } }>('/admin/products', { do: 'photo', type: file.type }).catch(ofProducts);
+  async photo(file, of = 'products') {
+    const { photo, url, upload } = await ofShop<{ photo: string; url: string; upload: { url: string; fields: Record<string, string> } }>(`/admin/${of}`, { do: 'photo', type: file.type }).catch(ofProducts);
     // Straight to where photos are kept, which takes this one file and nothing else.
     const form = new FormData();
     for (const [name, value] of Object.entries(upload.fields)) form.append(name, value);

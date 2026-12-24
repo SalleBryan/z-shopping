@@ -1,5 +1,6 @@
 // The products a shop's staff added or edited since it was set up, laid over
-// src/shops/<shop>/products.json: src/content.config.ts reads both as one.
+// src/shops/<shop>/products.json, and its home page as they arranged it, laid
+// over home.json: src/content.config.ts reads each as one.
 //
 // A build asks the shop's API for them and copies their photos into the site,
 // so they are resized and served like any other. `astro dev` has no API: what
@@ -7,7 +8,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { ask } from './published.mjs';
+import { ask, withPublished } from './published.mjs';
+import { SHOP_DIR } from './shop.mjs';
 
 /**
  * As the API keeps one (infra/functions/pieces.py): each photo is a file of the shop (`src`) or one that was sent (`photo`).
@@ -17,6 +19,8 @@ import { ask } from './published.mjs';
 
 /** Where the content config finds them; nothing when only types are checked. */
 const PLACE = 'SHOP_EDITED_PRODUCTS';
+/** The file with the settings the shop published (published.mjs). */
+const PUBLISHED = 'SHOP_PUBLISHED_SETTINGS';
 /** @param {string} shop @param {'build' | 'dev'} what */
 const place = (shop, what) => `.astro/edited-${shop}-${what}`;
 const NAME = /^[0-9a-f]{32}$/;
@@ -30,6 +34,9 @@ function write(dir, all) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'products.json'), JSON.stringify(all));
 }
+
+/** The file of a photo that is there. @param {string} dir @param {string} photo */
+const fileOf = (dir, photo) => (NAME.test(photo) ? ['webp', 'jpg'].map((k) => `${photo}.${k}`).find((name) => existsSync(join(dir, name))) : undefined);
 
 /** Keeps a photo, and says under which file name; nothing when it is not one. @param {string} dir @param {string} photo @param {Buffer} bytes */
 function keepPhoto(dir, photo, bytes) {
@@ -50,8 +57,9 @@ async function readable(bytes) {
  * Asks the API, before a build. A photo that does not load stops it; one that cannot be read is left out.
  * @param {string | undefined} apiUrl
  * @param {string} shop
+ * @param {import('./published.mjs').Published} published with where to load the photos it names
  */
-export async function askEdited(apiUrl, shop) {
+export async function askEdited(apiUrl, shop, published) {
   const dir = place(shop, 'build');
   /** @type {{ products: Edited[], photos: Record<string, string> }} */
   const all = { products: [], photos: {} };
@@ -59,7 +67,7 @@ export async function askEdited(apiUrl, shop) {
     const given = /** @type {{ products: Edited[], photos: Record<string, string> }} */ (await ask(`${apiUrl.replace(/\/$/, '')}/catalogue`, "the shop's products"));
     all.products = given.products;
     const before = read(dir).photos;
-    const wanted = Object.entries(given.photos);
+    const wanted = Object.entries({ ...given.photos, ...published.photos });
     // A few at a time.
     await Promise.all(Array.from({ length: 6 }, async () => {
       for (let next = wanted.shift(); next; next = wanted.shift()) {
@@ -78,6 +86,8 @@ export async function askEdited(apiUrl, shop) {
   }
   write(dir, all);
   process.env[PLACE] = dir;
+  process.env[PUBLISHED] = join(dir, 'published.json');
+  writeFileSync(join(dir, 'published.json'), JSON.stringify(published));
 }
 
 /**
@@ -117,6 +127,33 @@ export function parseProducts(text) {
   return dir ? withEdited(files, read(dir), `../../../${dir}`) : files;
 }
 
+/** @typedef {{ category: string, image: { src?: string, photo?: string } }} Pictured */
+/**
+ * The shop's home page with what was published over it, and each photo as a file. One that is not there leaves its place to the shop's first one.
+ * @param {{ cover: Pictured, tiles: Pictured[], [more: string]: unknown }} file
+ * @param {Record<string, unknown>} values
+ * @param {(image: Pictured['image']) => string | undefined} place
+ */
+export function homeWith(file, values, place) {
+  const home = /** @type {typeof file} */ (withPublished('home', file, values));
+  /** @param {Pictured} now @param {Pictured} first */
+  const pictured = (now, first) => ({ ...now, image: place(now.image) ?? place(first.image) });
+  return { ...home, id: 'home', cover: pictured(home.cover, file.cover), tiles: home.tiles.map((x, i) => pictured(x, file.tiles[i] ?? file.cover)) };
+}
+
+/** Reads home.json for src/content.config.ts. @param {string} text */
+export function parseHome(text) {
+  const [dir, published] = [process.env[PLACE], process.env[PUBLISHED]];
+  const { values } = published && existsSync(published) ? JSON.parse(readFileSync(published, 'utf8')) : { values: {} };
+  return [
+    homeWith(JSON.parse(text), values, ({ src, photo }) => {
+      if (src) return existsSync(join(SHOP_DIR, src)) ? src : undefined;
+      const file = dir && photo && fileOf(dir, photo);
+      return file ? `../../../${dir}/${file}` : undefined;
+    }),
+  ];
+}
+
 /** @param {import('node:http').IncomingMessage} req @returns {Promise<Buffer>} */
 const body = (req) => new Promise((done, failed) => {
   /** @type {Buffer[]} */
@@ -124,33 +161,39 @@ const body = (req) => new Promise((done, failed) => {
   req.on('data', (part) => parts.push(part)).on('end', () => done(Buffer.concat(parts))).on('error', failed);
 });
 
+let stale = false;
+/** The home page has to be read again, on the dev server. */
+export const homeChanged = () => void (stale = true);
+
 /**
  * The part of the API the preview needs, on the dev server only: it takes photos and shows them, and has the pages read what is published.
  * @param {string} shop
+ * @param {string | undefined} published the file with the settings published there
  * @returns {import('astro').AstroIntegration}
  */
-export function editedInPreview(shop) {
+export function editedInPreview(shop, published) {
   const dir = place(shop, 'dev');
-  let stale = false;
   return {
     name: 'edited-in-preview',
     hooks: {
       'astro:config:setup': ({ command }) => {
-        if (command === 'dev') process.env[PLACE] = dir;
+        if (command !== 'dev') return;
+        process.env[PLACE] = dir;
+        if (published) process.env[PUBLISHED] = published;
       },
       'astro:server:setup': ({ server, refreshContent }) => {
         server.middlewares.use('/__dev/photo/', async (req, res) => {
           const photo = (req.url ?? '').replace(/^\/|\?.*$/g, '');
           if (req.method === 'POST') return void res.writeHead(keepPhoto(dir, photo, await body(req)) ? 204 : 400).end();
-          const kind = NAME.test(photo) && ['webp', 'jpg'].find((k) => existsSync(join(dir, `${photo}.${k}`)));
-          if (!kind) return void res.writeHead(404).end();
-          res.writeHead(200, { 'content-type': kind === 'jpg' ? 'image/jpeg' : 'image/webp', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(dir, `${photo}.${kind}`)));
+          const file = fileOf(dir, photo);
+          if (!file) return void res.writeHead(404).end();
+          res.writeHead(200, { 'content-type': file.endsWith('jpg') ? 'image/jpeg' : 'image/webp', 'cache-control': 'max-age=31536000' }).end(readFileSync(join(dir, file)));
         });
         server.middlewares.use('/__dev/catalogue', async (req, res) => {
           const products = /** @type {Edited[]} */ (JSON.parse((await body(req)).toString('utf8')));
           if (JSON.stringify(products) !== JSON.stringify(read(dir).products)) {
             const photos = products.flatMap((p) => p.images.flatMap((i) => i.photo ?? []));
-            write(dir, { products, photos: Object.fromEntries(photos.flatMap((p) => ['webp', 'jpg'].filter((k) => existsSync(join(dir, `${p}.${k}`))).map((k) => [p, `${p}.${k}`]))) });
+            write(dir, { products, photos: Object.fromEntries(photos.flatMap((p) => (fileOf(dir, p) ? [[p, /** @type {string} */ (fileOf(dir, p))]] : []))) });
             stale = true;
           }
           res.writeHead(204).end();

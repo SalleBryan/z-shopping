@@ -120,7 +120,7 @@ const siteDataSchemas = {
     pages: z.array(z.strictObject({ id: slug, path: z.string().regex(/^\/admin\/settings\/([a-z]+\/)?$/), icon: z.string() })).min(1),
     sections: z.array(z.strictObject({ id: slug, page: z.enum(settingsJson.pages.map((p) => p.id)), icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
     // What each type holds is checked by the examples (settings.cases.json).
-    fields: z.record(z.string().regex(/^(shop|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'number', 'choice', 'choices', 'areas', 'methods', 'payments']) })),
+    fields: z.record(z.string().regex(/^(shop|home|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'rows', 'number', 'choice', 'choices', 'order', 'department', 'piece', 'pieces', 'areas', 'methods', 'payments']) })),
   }),
   returns: z.strictObject({
     _comment: z.string(),
@@ -156,7 +156,12 @@ const siteDataSchemas = {
 
 export type Category = CollectionEntry<'categories'>['data'];
 export type Brand = CollectionEntry<'brands'>['data'];
-export type Product = CollectionEntry<'products'>;
+export type Product = CollectionEntry<'products'> & {
+  data: {
+    /** Among the featured ones of the home page; they come first in lists too. */
+    featured: boolean;
+  };
+};
 
 let checked: Promise<void> | undefined;
 
@@ -179,7 +184,7 @@ function validate(): Promise<void> {
       getCollection('brands'),
       getCollection('products'),
       getCollection('availability'),
-      getEntry('merchandising', 'home'),
+      getEntry('home', 'home'),
     ]);
     const problems: string[] = [];
     for (const [name, schema, data] of [
@@ -232,24 +237,24 @@ function validate(): Promise<void> {
     }
     if (home) {
       const ids = new Set(products.map((p) => p.id));
-      for (const id of [home.data.spotlight, ...home.data.editorial])
-        if (!ids.has(id)) problems.push(`merchandising: unknown product "${id}"`);
-      for (const c of [home.data.heroCategory, home.data.editorialCategory, home.data.showcaseCategory, ...home.data.tiles.map((t) => t.category)])
-        if (!products.some((p) => p.data.category === c)) problems.push(`merchandising: no products in category "${c}"`);
-      for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`merchandising: unknown brand "${b}"`);
+      const { cover, tiles, spotlight, featured, editorial, showcase } = home.data;
+      for (const id of [spotlight, ...featured.pieces, ...editorial.pieces]) if (!ids.has(id)) problems.push(`home: unknown product "${id}"`);
+      // One with nothing on sale is left out by the page (src/lib/home.ts).
+      for (const c of [cover.category, editorial.category, showcase, ...tiles.map((x) => x.category)]) if (!byId.has(c)) problems.push(`home: unknown category "${c}"`);
+      for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`home: unknown brand "${b}"`);
       for (const s of home.data.authShowcase) {
         const p = products.find((x) => x.id === s.product);
-        if (!p) problems.push(`merchandising: unknown showcase product "${s.product}"`);
-        else if (!p.data.images[s.image] && !p.data.edition) problems.push(`merchandising: ${s.product} has no photo ${s.image}`);
+        if (!p) problems.push(`home: unknown showcase product "${s.product}"`);
+        else if (!p.data.images[s.image] && !p.data.edition) problems.push(`home: ${s.product} has no photo ${s.image}`);
       }
-    } else problems.push('merchandising: the "home" entry is missing');
+    } else problems.push('home.json has nothing in it');
 
     // Every language has every catalogue translation and every UI message.
     const sources: [string, unknown][] = [
       ['shop', shop],
       ['taxonomy', categories.map((c) => c.data)],
       ['products', products.map((p) => p.data)],
-      ['merchandising', home?.data],
+      ['home', home?.data],
       ['shipping', deliveryMethods],
       ['payment-methods', paymentMethods],
       ['order-statuses', orderStatuses],
@@ -316,9 +321,10 @@ let now: Promise<Product[]> | undefined;
 export function getAllProducts(): Promise<Product[]> {
   const read = async () => {
     await validate();
-    const all = await getCollection('products');
+    const [all, home] = await Promise.all([getCollection('products'), getHome()]);
+    const featured = new Set(home.featured.pieces);
     const offers = await askOffers(import.meta.env.PROD ? import.meta.env.PUBLIC_API_URL : undefined, all.map((p) => p.id));
-    return all.map((p) => (offers[p.id] ? { ...p, data: { ...p.data, ...offers[p.id] } } : p));
+    return all.map((p) => ({ ...p, data: { ...p.data, ...offers[p.id], featured: featured.has(p.id) } }));
   };
   // The dev server takes up a changed file at the next page.
   return import.meta.env.PROD ? (now ??= read()) : read();
@@ -339,9 +345,10 @@ export async function getAvailability(): Promise<Record<string, Availability>> {
   return out;
 }
 
-export async function getHomeMerchandising() {
+/** The home page as the shop arranged it. */
+export async function getHome() {
   await validate();
-  return (await getEntry('merchandising', 'home'))!.data;
+  return (await getEntry('home', 'home'))!.data;
 }
 
 /** Subcategories that currently have products, with counts, in taxonomy order. */

@@ -7,7 +7,7 @@ import pytest
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
-import pieces
+import photos
 import staff as people
 import stock
 import stockroom
@@ -25,7 +25,7 @@ def shop(monkeypatch):
         for name, value in (("PRODUCTS_TABLE", "products"), ("STOCK_TABLE", "stock"), ("ORDERS_TABLE", "orders"), ("STAFF_TABLE", "staff"), ("PHOTOS_BUCKET", "photos"), ("SHOP", "z-shopping")):
             monkeypatch.setenv(name, value)
         monkeypatch.setattr(people, "has_two_step", lambda _who: True)
-        pieces._bucket_client.cache_clear()
+        photos._client.cache_clear()
         team = staff_table(resource)
         for person, role in (("aicha", "owner"), ("sam", "manager"), ("cleo", "catalogue"), ("grace", "orders"), ("paul", "accounts")):
             works(team, person, role)
