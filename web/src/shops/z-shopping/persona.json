@@ -620,6 +620,13 @@
       "daysAgo": 2
     },
     {
+      "name": "Lina Haddad",
+      "email": "lina.preview@example.test",
+      "role": "catalogue",
+      "daysAgo": 15,
+      "seenMinutesAgo": 45
+    },
+    {
       "name": "Claire Moreau",
       "email": "claire.preview@example.test",
       "role": "accounts",
@@ -655,6 +662,67 @@
         "returns.days": 21,
         "returns.sendBack": "shop"
       }
+    }
+  ],
+  "products": [
+    {
+      "id": "woven-rope-tote",
+      "daysAgo": 20,
+      "by": "Sam Diallo",
+      "what": "price",
+      "was": 52,
+      "now": 49
+    },
+    {
+      "id": "plaid-overshirt",
+      "daysAgo": 14,
+      "by": "Nadia Bello",
+      "what": "price",
+      "was": 85,
+      "now": 79
+    },
+    {
+      "id": "printed-hooded-puffer",
+      "daysAgo": 9,
+      "by": "Nadia Bello",
+      "what": "hide"
+    },
+    {
+      "id": "woven-rope-tote",
+      "daysAgo": 8,
+      "by": "Lina Haddad",
+      "what": "price",
+      "was": 49,
+      "now": 45
+    },
+    {
+      "id": "jordan-4-sail",
+      "daysAgo": 6,
+      "by": "Lina Haddad",
+      "what": "price",
+      "was": 230,
+      "now": 210
+    },
+    {
+      "id": "plaid-overshirt",
+      "daysAgo": 5,
+      "by": "Lina Haddad",
+      "what": "price",
+      "was": 79,
+      "now": 75
+    },
+    {
+      "id": "nike-dunk-low-wheat",
+      "daysAgo": 3,
+      "by": "Lina Haddad",
+      "what": "confirm",
+      "now": 120
+    },
+    {
+      "id": "denim-platform-slide",
+      "daysAgo": 1,
+      "by": "Lina Haddad",
+      "what": "hide"
     }
   ]
 }

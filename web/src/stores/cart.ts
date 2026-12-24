@@ -2,6 +2,7 @@ import { persistentAtom } from '@nanostores/persistent';
 import { computed } from 'nanostores';
 import type { Localized } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
+import { $offers, priceNow } from '@/stores/offers';
 
 export interface CartLine {
   id: string; // product id
@@ -15,6 +16,8 @@ export interface CartLine {
   quantity: number;
   /** Display price only. The order API recalculates every price on the server. */
   unitPrice: number;
+  /** What it cost when it was put in the bag, if the shop changed the price since. */
+  was?: number;
   image: string;
   /** Path without the language, e.g. /products/x/. */
   path: string;
@@ -55,6 +58,18 @@ export const $cart = persistentAtom<CartLine[]>('shop:cart:v2', [], {
 export const $cartCount = computed($cart, (lines) => lines.reduce((n, l) => n + l.quantity, 0));
 export const $cartSubtotal = computed($cart, (lines) => lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
 
+/** A line at today's price, remembering the one it was put in the bag at. */
+export function repriced({ was, ...line }: CartLine, now: number): CartLine {
+  const first = was ?? line.unitPrice;
+  return { ...line, unitPrice: now, ...(first === now ? {} : { was: first }) };
+}
+// The bag follows the shop's prices, so its total is the one the order will have.
+$offers.listen((offers) => {
+  const lines = $cart.get();
+  const stale = (l: CartLine) => offers[l.id] !== undefined && offers[l.id]!.price !== l.unitPrice;
+  if (lines.some(stale)) $cart.set(lines.map((l) => (stale(l) ? repriced(l, offers[l.id]!.price) : l)));
+});
+
 export function addToCart(line: Omit<CartLine, 'quantity'>, quantity = 1) {
   const lines = $cart.get();
   const key = lineKey(line);
@@ -62,7 +77,7 @@ export function addToCart(line: Omit<CartLine, 'quantity'>, quantity = 1) {
   if (existing) {
     setQuantity(key, existing.quantity + quantity);
   } else {
-    $cart.set([...lines, { ...line, quantity: Math.min(quantity, MAX_QUANTITY) }]);
+    $cart.set([...lines, { ...line, unitPrice: priceNow(line.id, line.unitPrice), quantity: Math.min(quantity, MAX_QUANTITY) }]);
   }
 }
 

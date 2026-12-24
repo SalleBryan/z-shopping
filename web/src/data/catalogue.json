@@ -1,0 +1,10 @@
+{
+  "_comment": "What the Products page goes by. maxPrice, in whole units of the shop's currency, and historySize, how many changes are kept for each product, are checked by the API too (infra/functions/catalogue.py). askBelow and askAbove: a new price under or over this many times the old one may be a slip of the finger, so the page asks first. steps: the quick changes on offer, in percent of the price now. compareFrom: with fewer other products in a department, the page does not say where a price stands among them. abroad: countries whose customers' price is shown, those of the shop's own currency left out.",
+  "maxPrice": 100000000,
+  "historySize": 20,
+  "askBelow": 0.5,
+  "askAbove": 2,
+  "steps": [-20, -10, 10, 20],
+  "compareFrom": 5,
+  "abroad": ["CM", "FR", "US", "GB"]
+}

@@ -26,10 +26,11 @@ from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import ClientError
 
 import staff
 from common import BadRequest, error, logger, parse_json_body, response, shop_settings
+from rebuild import start_update
 
 DOC = "settings"
 PERMISSION = "settings.edit"
@@ -257,19 +258,6 @@ def publish(who: staff.Member, body: dict[str, Any], now: datetime) -> None:
         raise
 
 
-def start_update() -> bool:
-    """Has the site built again, with the settings in force. It is saved either way, so a failure here can be tried again."""
-    app = os.environ.get("AMPLIFY_APP")
-    if not app:
-        return False
-    try:
-        boto3.client("amplify").start_job(appId=app, branchName=os.environ["AMPLIFY_BRANCH"], jobType="RELEASE", jobReason="The shop's settings changed")
-    except (BotoCoreError, ClientError):
-        logger.exception("The site could not be updated")
-        return False
-    return True
-
-
 ACTIONS = {"save": save, "discard": discard, "restore": restore, "publish": publish}
 
 
@@ -291,7 +279,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if what in ACTIONS:
             ACTIONS[what](who, body, now)
         logger.info("Settings: %s by %s", what, who.id)
-        started = {"started": start_update()} if what in ("publish", "update") else {}
+        started = {"started": start_update("The shop's settings changed")} if what in ("publish", "update") else {}
         return response(200, state() | started)
     except BadRequest as exc:
         return error(400, str(exc))

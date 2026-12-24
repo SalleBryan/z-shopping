@@ -1,11 +1,15 @@
 import { useStore } from '@nanostores/preact';
 import { createI18n } from '@/lib/i18n';
+import { offSale } from '@/lib/inventory';
 import { $favorites } from '@/stores/favorites';
 import FavoriteButton from './FavoriteButton';
+import { useStock } from './use-stock';
 
 export default function FavoritesView({ locale }: { locale: string }) {
   const items = useStore($favorites);
   const { t, l, price, href } = createI18n(locale);
+  // Also brings the prices up to date.
+  const [stock] = useStock({}, items.map((f) => f.id));
 
   if (items.length === 0) {
     return (
@@ -30,7 +34,7 @@ export default function FavoritesView({ locale }: { locale: string }) {
                 <span class="text-label-m tracking-wide text-on-surface-variant uppercase">{f.brand}</span>
                 <span class="text-title-m font-medium">{l(f.name)}</span>
               </span>
-              <span class="text-title-m whitespace-nowrap text-primary tabular-nums">{price(f.price)}</span>
+              <span class="text-title-m whitespace-nowrap text-primary tabular-nums">{offSale(stock[f.id]) ? t('product.soldOut') : price(f.price)}</span>
               </span>
             </span>
           </a>

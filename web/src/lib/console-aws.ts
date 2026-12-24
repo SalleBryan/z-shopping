@@ -19,6 +19,7 @@ import { callApi } from '@/lib/api';
 import { backend } from '@/lib/backend';
 import type { ConsoleBackend } from '@/lib/console';
 import { shop } from '@/lib/shop';
+import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
 import type { Me, Team } from '@/lib/staff';
@@ -93,6 +94,11 @@ const impl: ConsoleBackend = {
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),
   settings: () => ofShop<Settings>('/admin/settings'),
   set: (action) => ofShop<Settings>('/admin/settings', action).catch(inWords({ 'checkout.error.rejected': 'settings.error.rejected', 'admin.error.changed': 'settings.error.changed' })),
+  products: () => ofShop<{ products: ShopProduct[] }>('/admin/products').then((r) => r.products),
+  setProduct: (action) =>
+    ofShop<{ product: ShopProduct }>('/admin/products', action)
+      .then((r) => r.product)
+      .catch(inWords({ 'checkout.error.rejected': 'products.error.rejected', 'admin.error.changed': 'products.error.changed' })),
 };
 
 export default impl;

@@ -3,7 +3,7 @@
 // the stock snapshot. Orders are only known in the browser, so the page
 // passes these for every product.
 import { getImage } from 'astro:assets';
-import { getAvailability, getBrandMap, getProducts } from '@/lib/catalog';
+import { getAvailability, getBrandMap, getAllProducts } from '@/lib/catalog';
 import type { Localized } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
 
@@ -25,7 +25,7 @@ let cache: Promise<Record<string, ReorderFacts>> | undefined;
 
 export function getReorderFacts(): Promise<Record<string, ReorderFacts>> {
   cache ??= (async () => {
-    const [products, brands, stock] = await Promise.all([getProducts(), getBrandMap(), getAvailability()]);
+    const [products, brands, stock] = await Promise.all([getAllProducts(), getBrandMap(), getAvailability()]);
     const square = async (src: ImageMetadata) => (await getImage({ src, width: 480, height: 480, fit: 'cover' })).src;
     const out: Record<string, ReorderFacts> = {};
     for (const { id, data } of products) {

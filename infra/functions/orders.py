@@ -23,7 +23,7 @@ from delivery import delivery_rules, quote
 from holds import new_hold, rules as hold_rules
 from payment_rules import choose, shop_methods
 from settings import return_terms
-from stock import OutOfStock, take
+from stock import HIDDEN, OutOfStock, take, whole
 from updates import check_updates
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
@@ -31,6 +31,14 @@ SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
 ORDER_ID = re.compile(r"^[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$")
 MAX_LINES = 20
 MAX_QUANTITY = 10
+
+
+class PriceChanged(Exception):
+    """The customer agreed to another price. Carries what the products cost now."""
+
+    def __init__(self, products: dict[str, dict[str, Any]]) -> None:
+        super().__init__("A price has just changed.")
+        self.products = products
 
 
 class ProductLookup(Protocol):
@@ -70,6 +78,8 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
     address = check_address(shipping.get("address"))
 
     products = lookup(sorted({r[0] for r in requested}))
+    if hidden := [p for p, product in products.items() if product.get("hidden")]:
+        raise OutOfStock({p: HIDDEN for p in hidden})
     lines, items_cents, currencies = [], 0, set()
     for product_id, size, color, quantity in requested:
         product = products.get(product_id)
@@ -93,6 +103,9 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
 
     if len(currencies) != 1:
         raise BadRequest("All items must share one currency.")
+    # Nobody pays more, or less, than what they saw when they ordered.
+    if body.get("itemsCents", items_cents) != items_cents:
+        raise PriceChanged({p: {"price": whole(product["price_cents"])} for p, product in products.items()})
     delivery = quote(shipping.get("method"), address, items_cents, rules)
     locale = body.get("locale")
     return {
@@ -187,6 +200,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(405, "Method not allowed.")
     except BadRequest as exc:
         return error(400, str(exc))
+    except PriceChanged as exc:
+        return response(409, {"error": str(exc), "code": "price", "products": exc.products})
     except OutOfStock as exc:
         return response(409, {"error": str(exc), "code": "stock", "availability": exc.levels})
     except Exception:

@@ -30,26 +30,50 @@ export function withPublished(name, file, values) {
 }
 
 /**
- * Asked once, as the build starts. A build that cannot tell must not go out
- * with old settings, so it stops; the site stays as it is.
- * @param {string | undefined} apiUrl
- * @returns {Promise<Published>}
+ * A build that cannot tell what the shop changed must not go out with what it
+ * was before, so it stops; the site stays as it is.
+ * @param {string} url
+ * @param {string} what
+ * @returns {Promise<unknown>}
  */
-export async function askPublished(apiUrl) {
-  if (!apiUrl) return NOTHING;
-  const url = `${apiUrl.replace(/\/$/, '')}/settings`;
+async function ask(url, what) {
   let why;
   for (let i = 0; i < 3; i++) {
     if (i) await new Promise((done) => setTimeout(done, 2000 * i));
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-      if (res.ok) return /** @type {Published} */ (await res.json());
+      if (res.ok) return await res.json();
       why = `it answered ${res.status}`;
     } catch (e) {
       why = String(e);
     }
   }
-  throw new Error(`Could not read the shop's published settings from ${url}: ${why}`);
+  throw new Error(`Could not read ${what} from ${url}: ${why}`);
+}
+
+/**
+ * Asked once, as the build starts.
+ * @param {string | undefined} apiUrl
+ * @returns {Promise<Published>}
+ */
+export async function askPublished(apiUrl) {
+  return apiUrl ? /** @type {Published} */ (await ask(`${apiUrl.replace(/\/$/, '')}/settings`, "the shop's published settings")) : NOTHING;
+}
+
+/** As many products as the API gives at once (infra/functions/stock.py). */
+const PER_REQUEST = 100;
+
+/**
+ * The price of these products now, and which of them are off sale.
+ * @param {string | undefined} apiUrl
+ * @param {string[]} ids
+ * @returns {Promise<Record<string, { price: number, hidden?: boolean }>>}
+ */
+export async function askOffers(apiUrl, ids) {
+  if (!apiUrl) return {};
+  const parts = Array.from({ length: Math.ceil(ids.length / PER_REQUEST) }, (_, i) => ids.slice(i * PER_REQUEST, (i + 1) * PER_REQUEST));
+  const answers = await Promise.all(parts.map((part) => ask(`${apiUrl.replace(/\/$/, '')}/availability?ids=${part.join(',')}`, "the shop's prices")));
+  return Object.assign({}, ...answers.map((a) => /** @type {{ products: object }} */ (a).products));
 }
 
 /**

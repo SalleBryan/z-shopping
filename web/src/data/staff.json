@@ -4,6 +4,7 @@
     { "id": "orders.view", "icon": "visibility-outline-rounded", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
     { "id": "orders.handle", "icon": "package-2-outline-rounded", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
     { "id": "orders.refund", "icon": "currency-exchange-rounded", "label": { "en": "Confirm refunds", "fr": "Confirmer les remboursements" } },
+    { "id": "products.edit", "icon": "sell-outline-rounded", "label": { "en": "Set prices and hide products", "fr": "Fixer les prix et masquer des produits" } },
     { "id": "settings.edit", "icon": "tune-rounded", "label": { "en": "Change the shop's settings", "fr": "Modifier les réglages de la boutique" } },
     { "id": "team.manage", "icon": "group-outline-rounded", "label": { "en": "Decide who works here", "fr": "Décider qui travaille ici" } }
   ],
@@ -11,7 +12,7 @@
     {
       "id": "owner",
       "icon": "key-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit", "team.manage"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit", "team.manage"],
       "may": [],
       "twoStep": true,
       "label": { "en": "Owner", "fr": "Propriétaire" },
@@ -20,7 +21,7 @@
     {
       "id": "manager",
       "icon": "storefront-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit"],
       "may": [],
       "label": { "en": "Manager", "fr": "Responsable" },
       "text": { "en": "Runs the shop day to day, except the team", "fr": "Gère la boutique au quotidien, sauf l'équipe" }
@@ -32,6 +33,14 @@
       "may": ["orders.refund"],
       "label": { "en": "Orders", "fr": "Commandes" },
       "text": { "en": "Packs, sends and answers returns", "fr": "Prépare, envoie et répond aux retours" }
+    },
+    {
+      "id": "catalogue",
+      "icon": "sell-outline-rounded",
+      "can": ["products.edit"],
+      "may": [],
+      "label": { "en": "Catalogue", "fr": "Catalogue" },
+      "text": { "en": "Sets prices and chooses what is on sale", "fr": "Fixe les prix et choisit ce qui est en vente" }
     },
     {
       "id": "accounts",

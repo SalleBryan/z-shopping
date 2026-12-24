@@ -6,6 +6,7 @@ import { accountBackend, AccountError, type AccountBackend, type Order, type Ord
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { variantStock, type Availability } from '@/lib/inventory';
+import { priceNow } from '@/stores/offers';
 import { receiptOf } from '@/lib/receipt';
 import type { ReorderFacts } from '@/lib/reorder';
 import { deliveryMethods } from '@/lib/delivery-areas';
@@ -27,7 +28,8 @@ type Facts = Record<string, ReorderFacts>;
 
 /** The line as it can go back in the bag today, or why it cannot. */
 function reorderable(item: OrderLine, facts: Facts, stock: Record<string, Availability>) {
-  const f = facts[item.productId];
+  const built = facts[item.productId];
+  const f = built && { ...built, price: priceNow(item.productId, built.price) };
   if (!f || !f.colors[item.color] || !f.sizes.includes(item.size)) return { facts: f, ok: false as const, reason: 'gone' as const };
   if (variantStock(stock[item.productId], item.color, item.size).state === 'out_of_stock') return { facts: f, ok: false as const, reason: 'soldOut' as const };
   return { facts: f, ok: true as const };

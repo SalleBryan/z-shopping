@@ -1,0 +1,153 @@
+"""What the shop's staff do with its products: GET and POST /admin/products.
+
+A price is what the next order pays (orders.py), and a hidden product cannot be
+ordered, so both are in force as soon as they are saved. The pages ask for them
+as they open (stock.py), and the site is built again with them.
+
+What staff changed is kept on the product's own row of the Products table:
+  price_cents   the price
+  hidden        true while it is not on sale
+  priced        true once someone set or confirmed the price
+  rev           new at each change; loading the catalogue again (scripts/seed_products.py)
+                leaves the price of a row that has one alone
+  changes       who changed what, newest first
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import secrets
+from datetime import UTC, datetime
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+import boto3
+from botocore.exceptions import ClientError
+
+import staff
+from common import BadRequest, error, logger, parse_json_body, response
+from rebuild import start_update
+from stock import whole
+
+PERMISSION = "products.edit"
+SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
+
+
+class Changed(Exception):
+    """Someone else changed it meanwhile."""
+
+
+@cache
+def rules() -> dict[str, Any]:
+    return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / "catalogue.json").read_text(encoding="utf-8"))
+
+
+def _table() -> Any:
+    return boto3.resource("dynamodb").Table(os.environ["PRODUCTS_TABLE"])
+
+
+def _shown(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row["id"], "price": whole(row["price_cents"]),
+        **({"hidden": True} if row.get("hidden") else {}), **({"priced": True} if row.get("priced") else {}),
+        "changes": [{k: whole(v) if k in ("was", "now") else v for k, v in c.items() if k != "byId"} for c in row.get("changes", [])],
+    }
+
+
+def every() -> list[dict[str, Any]]:
+    """Every product as the shop has it now. Names and photos are on the page already."""
+    rows: list[dict[str, Any]] = []
+    # By other names, since "hidden" is a word DynamoDB keeps for itself.
+    names = {f"#{k}": k for k in ("id", "price_cents", "hidden", "priced", "changes")}
+    asked: dict[str, Any] = {"ProjectionExpression": ", ".join(names), "ExpressionAttributeNames": names, "ConsistentRead": True}
+    while True:
+        page = _table().scan(**asked)
+        rows += page["Items"]
+        if "LastEvaluatedKey" not in page:
+            return [_shown(r) for r in sorted(rows, key=lambda r: r["id"])]
+        asked["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+
+def _price(value: Any, what: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= rules()["maxPrice"]:
+        raise BadRequest(f"Send '{what}' as a whole number from 1 to {rules()['maxPrice']}.")
+    return value * 100
+
+
+def _set_price(row: dict[str, Any], body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The price, or the same one again to say that it is right."""
+    now, was = _price(body.get("price"), "price"), _price(body.get("was"), "was")
+    if was != int(row["price_cents"]):
+        raise Changed  # They were looking at another price.
+    line = {"what": "price", "was": was, "now": now} if now != was else {"what": "confirm", "now": now}
+    return {"price_cents": now, "priced": True}, line
+
+
+def _hide(_row: dict[str, Any], _body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    return {"hidden": True}, {"what": "hide"}
+
+
+def _show(_row: dict[str, Any], _body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    return {"hidden": False}, {"what": "show"}
+
+
+ACTIONS = {"price": _set_price, "hide": _hide, "show": _show}
+
+
+def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict[str, Any], bool]:
+    """The product after the change, and whether that is something shoppers see."""
+    product = body.get("id")
+    if not isinstance(product, str) or not SLUG.match(product):
+        raise BadRequest("Send the 'id' of a product.")
+    row = _table().get_item(Key={"id": product}, ConsistentRead=True).get("Item")
+    if row is None:
+        raise BadRequest("There is no such product.")
+    sets, line = ACTIONS[body["do"]](row, body)
+    if all(row.get(k, False) == v for k, v in sets.items()):
+        return _shown(row), False  # Already so.
+    entry = {"at": now.isoformat(), "by": who.name, "byId": who.id, **line}
+    sets |= {"rev": secrets.token_hex(6), "changes": [entry, *row.get("changes", [])][: rules()["historySize"]]}
+    try:
+        after = _table().update_item(
+            Key={"id": product},
+            UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets),
+            # Only if it is still as it was read.
+            ConditionExpression="price_cents = :read AND " + ("#rev = :before" if "rev" in row else "attribute_not_exists(#rev)"),
+            ExpressionAttributeNames={f"#{k}": k for k in sets},
+            ExpressionAttributeValues={f":{k}": v for k, v in sets.items()} | {":read": row["price_cents"]} | ({":before": row["rev"]} if "rev" in row else {}),
+            ReturnValues="ALL_NEW",
+        )["Attributes"]
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            raise Changed from exc
+        raise
+    return _shown(after), line["what"] != "confirm"
+
+
+def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
+    try:
+        now = datetime.now(UTC)
+        who = staff.enter(event, os.environ["SHOP"], now)
+        who.need(PERMISSION)
+        if event["requestContext"]["http"]["method"] == "GET":
+            return response(200, {"products": every()})
+        body = parse_json_body(event)
+        if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in ACTIONS:
+            raise BadRequest("Say what to 'do'.")
+        product, seen = change(who, body, now)
+        logger.info("Product %s: %s by %s", product["id"], body["do"], who.id)
+        if seen:
+            start_update("The shop's products changed")
+        return response(200, {"product": product})
+    except BadRequest as exc:
+        return error(400, str(exc))
+    except staff.NotYours as exc:
+        return response(403, {"error": str(exc), "code": exc.code})
+    except Changed:
+        return response(409, {"error": "Someone changed this meanwhile.", "code": "changed"})
+    except Exception:
+        logger.exception("Unhandled error in catalogue handler")
+        return error(500, "Something went wrong.")

@@ -359,6 +359,13 @@
       "daysAgo": 2
     },
     {
+      "name": "Lina Haddad",
+      "email": "lina.preview@example.test",
+      "role": "catalogue",
+      "daysAgo": 15,
+      "seenMinutesAgo": 45
+    },
+    {
       "name": "Claire Moreau",
       "email": "claire.preview@example.test",
       "role": "accounts",
@@ -393,6 +400,29 @@
         "returns.days": 21,
         "returns.sendBack": "shop"
       }
+    }
+  ],
+  "products": [
+    {
+      "id": "woven-rope-tote",
+      "daysAgo": 12,
+      "by": "Nadia Bello",
+      "what": "price",
+      "was": 25000,
+      "now": 22000
+    },
+    {
+      "id": "gold-ring-set",
+      "daysAgo": 4,
+      "by": "Lina Haddad",
+      "what": "confirm",
+      "now": 6500
+    },
+    {
+      "id": "black-bead-bow-bracelet",
+      "daysAgo": 2,
+      "by": "Lina Haddad",
+      "what": "hide"
     }
   ]
 }

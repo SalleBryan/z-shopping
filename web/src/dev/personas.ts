@@ -4,6 +4,8 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
+import { CATALOGUE_KEY } from '@/lib/local-catalogue';
+import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
 import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
@@ -31,6 +33,7 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
   manager: { label: 'Manager', note: 'Runs the orders, not the team; packs in another shop too', signedIn: false },
   packer: { label: 'Orders', note: 'Packs and sends, cannot confirm refunds', signedIn: false },
+  catalogue: { label: 'Catalogue', note: 'Sets prices and hides products, sees no order', signedIn: false },
   accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
   support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
   unstaffed: { label: 'Platform support, new shop', note: 'Has to name the first owner', signedIn: false },
@@ -51,10 +54,12 @@ export interface ShopperPast {
   team: LocalPerson[];
   /** What the shop published by itself, newest first. */
   versions: SettingsStore['versions'];
+  /** What was changed about its products. */
+  products: Record<string, ShopProduct>;
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
-const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
+const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', catalogue: 'catalogue', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
 export const hasPast = (id: string) => id === 'shopper' || id in STAFF;
 
 function staffOf(id: string, past: ShopperPast): StaffStore {
@@ -86,6 +91,8 @@ export async function applyPersona(id: string, past?: ShopperPast) {
   const draft = id === 'manager' ? { values: { 'returns.days': 30 }, rev: 'preview', at: new Date(Date.now() - 25 * 60_000).toISOString(), by: past!.team[0]!.name } : undefined;
   if (staff) localStorage.setItem(SETTINGS_KEY, JSON.stringify({ versions, draft }));
   else localStorage.removeItem(SETTINGS_KEY);
+  if (old) localStorage.setItem(CATALOGUE_KEY, JSON.stringify(past!.products));
+  else localStorage.removeItem(CATALOGUE_KEY);
   await showPublished(versions[0]?.version, versions[0]?.values);
   localStorage.setItem(
     KEYS.backend,

@@ -11,14 +11,15 @@ import ProductPurchase from '@/components/islands/ProductPurchase';
 import ShareButton from '@/components/islands/ShareButton';
 import Price from '@/components/Price.astro';
 import BrandMark from '@/components/BrandMark.astro';
-import { getAvailability, getBrandMap, getCategory, getProducts } from '@/lib/catalog';
+import { getAvailability, getBrandMap, getAllProducts, getCategory, getProducts } from '@/lib/catalog';
 import { LOCALES } from '@/lib/i18n';
 import { isSoldOut } from '@/lib/inventory';
 import { useI18n } from '@/lib/page';
 import DeliveryFacts from '@/components/islands/DeliveryFacts';
 
 export const getStaticPaths = (async () => {
-  const products = await getProducts();
+  // Hidden ones too: orders, favourites and shared links go on leading here.
+  const products = await getAllProducts();
   return LOCALES.flatMap((l) => products.map((product) => ({ params: { locale: l.id, id: product.id }, props: { product } })));
 }) satisfies GetStaticPaths;
 
@@ -55,7 +56,7 @@ const accordion = 'group border-b border-outline-variant/60';
 const summary = 'flex h-14 cursor-pointer list-none items-center justify-between gap-3 text-label-m tracking-[0.2em] uppercase [&::-webkit-details-marker]:hidden';
 ---
 
-<BaseLayout title={title} description={l(p.description)}>
+<BaseLayout title={title} description={l(p.description)} noindex={p.hidden}>
   <nav aria-label={t('product.breadcrumb')} class="max-lg:hidden">
     <ol class="flex flex-wrap items-center gap-1 text-label-m tracking-[0.16em] text-on-surface-variant uppercase">
       <li>
@@ -91,7 +92,7 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
           </div>
         </div>
         <h1 class="animate-rise-in font-display text-display-s leading-[1.05] text-balance [animation-delay:60ms] sm:text-display-m lg:[@media(max-height:48rem)]:text-display-s">{name}</h1>
-        <p class="animate-rise-in font-display text-headline-m [animation-delay:120ms]"><Price amount={p.price} /></p>
+        <p class="animate-rise-in font-display text-headline-m [animation-delay:120ms]"><Price amount={p.price} of={p.id} /></p>
       </header>
 
       <div class="h-px bg-outline-variant/60" aria-hidden="true"></div>

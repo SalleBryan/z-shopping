@@ -1,9 +1,10 @@
 """Live stock: how many of each colour and size are left to sell.
 
-GET /availability?ids=a,b   what is left of some products
+GET /availability?ids=a,b   what is left of some products, and their price now
 
 One item per product in the Stock table: {"id", "left": {"<colour>|<size>": n}}.
 A product or variant that is not there is not counted, and always available.
+A product the staff hid (catalogue.py) has nothing left, whatever is counted: {"*": 0}.
 An order takes its pieces in the same transaction that saves it, so the last
 pair can only be sold once, and the order keeps a list of what it took (`held`).
 That is given back when the order is cancelled for not being paid in time
@@ -29,6 +30,8 @@ MAX_IDS = 100  # What one BatchGetItem can read.
 TRIES = 4
 
 Levels = dict[str, dict[str, int]]
+# What is left of a product that is not on sale: nothing, in any colour and size.
+HIDDEN = {"*": 0}
 
 
 class OutOfStock(Exception):
@@ -54,6 +57,24 @@ def read_levels(resource: Any, ids: list[str]) -> Levels:
             levels[item["id"]] = {variant: int(n) for variant, n in item["left"].items()}
         request = page.get("UnprocessedKeys")
     return levels
+
+
+def whole(cents: Any) -> int | float:
+    """An amount kept in cents, in units of the shop's currency."""
+    return int(cents) // 100 if int(cents) % 100 == 0 else int(cents) / 100
+
+
+def read_offers(resource: Any, ids: list[str]) -> dict[str, dict[str, Any]]:
+    """The price of these products right now, and which of them the staff hid."""
+    name = os.environ["PRODUCTS_TABLE"]
+    offers: dict[str, dict[str, Any]] = {}
+    request = {name: {"Keys": [{"id": i} for i in sorted(set(ids))], "ProjectionExpression": "id, price_cents, #hidden", "ExpressionAttributeNames": {"#hidden": "hidden"}}}
+    while request:
+        page = resource.batch_get_item(RequestItems=request)
+        for item in page["Responses"].get(name, []):
+            offers[item["id"]] = {"price": whole(item["price_cents"]), **({"hidden": True} if item.get("hidden") else {})}
+        request = page.get("UnprocessedKeys")
+    return offers
 
 
 def _by_product(lines: list[dict[str, Any]]) -> Levels:
@@ -145,7 +166,10 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     if not 1 <= len(ids) <= MAX_IDS or not all(SLUG.match(i) for i in ids):
         return error(400, f"Send 'ids': 1 to {MAX_IDS} product ids, separated by commas.")
     try:
-        result = response(200, {"availability": read_levels(boto3.resource("dynamodb"), ids)})
+        resource = boto3.resource("dynamodb")
+        offers = read_offers(resource, ids)
+        levels = read_levels(resource, ids) | {i: HIDDEN for i, offer in offers.items() if offer.get("hidden")}
+        result = response(200, {"availability": levels, "products": offers})
         # Moving between pages need not ask again every time.
         result["headers"]["cache-control"] = "public, max-age=10"
         return result

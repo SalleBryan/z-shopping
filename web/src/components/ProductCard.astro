@@ -34,7 +34,7 @@ const sizes = compact ? '16rem' : editorial ? '(min-width: 1024px) 33vw, 100vw' 
 const widths = editorial ? [480, 800] : [320, 480, 640];
 ---
 
-<div class:list={['group relative', compact ? 'w-56 shrink-0 sm:w-64' : 'w-full']} data-stock={p.id} data-variants={p.colors.length * p.sizes.length} data-sold-out={soldOut || undefined}>
+<div class:list={['group relative', compact ? 'w-56 shrink-0 sm:w-64' : 'w-full']} data-stock={p.id} data-listed={p.id} data-variants={p.colors.length * p.sizes.length} data-sold-out={soldOut || undefined}>
   <a href={href(path)} class="flex h-full flex-col gap-3 rounded-2xl outline-offset-4">
     <div class:list={['relative overflow-hidden rounded-2xl bg-surface-container', editorial ? 'aspect-square md:aspect-[4/5]' : 'aspect-[4/5]']} data-vt-product={p.id}>
       <Image
@@ -76,7 +76,7 @@ const widths = editorial ? [480, 800] : [320, 480, 640];
       <span class="truncate text-label-s tracking-[0.22em] text-on-surface-variant uppercase">{brand.name}</span>
       <span class:list={['font-display leading-snug text-balance decoration-outline-variant underline-offset-4 group-hover:underline', editorial ? 'text-headline-s' : 'line-clamp-2 text-title-l']}>{l(p.name)}</span>
       {editorial && <span class="line-clamp-2 text-body-m text-on-surface-variant">{l(p.description)}</span>}
-      <Price amount={p.price} class="text-title-s text-on-surface group-data-sold-out:text-on-surface-variant group-data-sold-out:line-through" />
+      <Price amount={p.price} of={p.id} class="text-title-s text-on-surface group-data-sold-out:text-on-surface-variant group-data-sold-out:line-through" />
     </div>
   </a>
   <span class="absolute top-2.5 right-2.5">

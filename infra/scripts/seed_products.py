@@ -6,8 +6,9 @@ Usage (from the repo root):
 
 Prices in the catalogue are whole currency units; the table stores cents.
 Names and descriptions keep every language (a map per field); brand is the
-id from brands.json. Stock already counted for a product is left alone, so this
-can be run again at any time; change it with set_stock.py.
+id from brands.json. Stock already counted for a product is left alone, and so is
+a price or a hidden product that staff changed on the Products page, so this can
+be run again at any time.
 """
 
 from __future__ import annotations
@@ -44,6 +45,25 @@ def to_item(product: dict, currency: str) -> dict:
     }
 
 
+def load(table: Any, products: list[dict], currency: str) -> int:
+    """Write the products, and say how many kept what staff changed about them."""
+    kept = 0
+    for product in products:
+        item = to_item(product, currency)
+        try:
+            table.put_item(Item=item, ConditionExpression="attribute_not_exists(rev)")
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+            sets = {k: v for k, v in item.items() if k not in ("id", "price_cents")}
+            table.update_item(
+                Key={"id": item["id"]}, UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets) + ("" if "tag" in sets else " REMOVE #tag"),
+                ExpressionAttributeNames={f"#{k}": k for k in {*sets, "tag"}}, ExpressionAttributeValues={f":{k}": v for k, v in sets.items()},
+            )
+            kept += 1
+    return kept
+
+
 def to_stock(entry: dict) -> dict:
     return {"id": entry["id"], "left": {f"{v['color']}|{v['size']}": int(v["quantity"]) for v in entry["variants"]}}
 
@@ -70,11 +90,8 @@ def main() -> None:
     args = parser.parse_args()
 
     products, currency = read(args.shop, "products.json"), read(args.shop, "shop.json")["currency"]
-    table = boto3.resource("dynamodb", region_name=args.region).Table(args.table)
-    with table.batch_writer(overwrite_by_pkeys=["id"]) as batch:
-        for product in products:
-            batch.put_item(Item=to_item(product, currency))
-    print(f"Wrote {len(products)} products to {args.table}")
+    kept = load(boto3.resource("dynamodb", region_name=args.region).Table(args.table), products, currency)
+    print(f"Wrote {len(products)} products to {args.table}; {kept} kept the price and place in the shop that staff gave them")
     if args.stock_table:
         entries = read(args.shop, "availability.json")
         started = open_stock(boto3.resource("dynamodb", region_name=args.region).Table(args.stock_table), entries)

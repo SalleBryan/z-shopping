@@ -1,9 +1,10 @@
 {
   "_comment": "What each person may do, checked against both src/lib/staff.ts and infra/functions/staff.py.",
   "can": [
-    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit", "team.manage"] },
-    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "settings.edit"] },
+    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit", "team.manage"] },
+    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit"] },
     { "role": "orders", "extra": [], "can": ["orders.view", "orders.handle"] },
+    { "role": "catalogue", "extra": ["orders.view"], "can": ["products.edit"] },
     { "role": "orders", "extra": ["orders.refund"], "can": ["orders.view", "orders.handle", "orders.refund"] },
     { "role": "orders", "extra": ["team.manage"], "can": ["orders.view", "orders.handle"] },
     { "role": "accounts", "extra": ["orders.refund"], "can": ["orders.view"] },

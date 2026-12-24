@@ -72,6 +72,8 @@ export interface NewOrder {
   shipping: { method: string; address: Address };
   payment?: PaymentChoice;
   updates?: Updates;
+  /** What the customer was shown for the pieces. The order is refused if they cost something else by now. */
+  itemsCents: number;
   locale: string;
 }
 

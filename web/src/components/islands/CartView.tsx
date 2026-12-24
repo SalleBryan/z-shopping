@@ -158,6 +158,12 @@ export default function CartView({ locale, availability }: Props) {
                       {l(line.colorLabel)} · {sizeLabel(line.size)}
                       {line.quantity > 1 && <> · {t('order.each', { price: price(line.unitPrice) })}</>}
                     </span>
+                    {line.was !== undefined && !gone && (
+                      <p class="flex items-center gap-1.5 text-label-l font-medium text-on-surface-variant" role="status">
+                        <SvgIcon name="sell-outline-rounded" class="size-5 shrink-0" />
+                        {t('cart.repriced', { price: price(line.was) })}
+                      </p>
+                    )}
                     {problem && (
                       <p class="flex items-center gap-1.5 text-label-l font-medium text-error" role="status">
                         <SvgIcon name="error-outline-rounded" class="size-5 shrink-0" />

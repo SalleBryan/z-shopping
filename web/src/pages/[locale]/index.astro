@@ -17,11 +17,14 @@ const { t, l, href } = useI18n(Astro);
 const home = await getHomeMerchandising();
 const categories = await getCategories();
 const all = await getProducts();
-const byId = (id: string) => all.find((p) => p.id === id)!;
 const categoryOf = (id: string) => categories.find((c) => c.id === id)!;
 const featured = all.filter((p) => p.data.featured);
-const spotlight = byId(home.spotlight).data;
-const editorial = home.editorial.map(byId);
+// A pick that is off sale leaves its place to the next featured piece.
+const picked = [home.spotlight, ...home.editorial];
+const spare = [...featured, ...all].filter((p, i, every) => !picked.includes(p.id) && every.indexOf(p) === i);
+const place = (id: string) => all.find((p) => p.id === id) ?? spare.shift();
+const spotlight = place(home.spotlight)?.data;
+const editorial = home.editorial.map(place).filter((p) => p !== undefined);
 const hero = categoryOf(home.heroCategory);
 const editorialCategory = categoryOf(home.editorialCategory);
 const showcase = categoryOf(home.showcaseCategory);
@@ -81,7 +84,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
       </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-2 gap-3 last:lg:row-span-2 lg:has-[+[data-off]]:row-span-2">
       {
         tiles.map((tile, i) => (
           <a href={href(`/shop/${tile.category.id}/`)} class:list={['group relative isolate min-h-56 animate-rise-in overflow-hidden rounded-[1.75rem] bg-surface-container text-on-night', i === 0 ? '[animation-delay:120ms]' : '[animation-delay:200ms]']}>
@@ -107,7 +110,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
       }
     </div>
 
-    <a href={href(`/products/${spotlight.id}/`)} class="lux-stats group grid grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] items-stretch gap-4 overflow-hidden rounded-[1.75rem] p-3 text-on-night">
+    {spotlight && <a data-listed={spotlight.id} href={href(`/products/${spotlight.id}/`)} class="lux-stats group grid grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] items-stretch gap-4 overflow-hidden rounded-[1.75rem] p-3 text-on-night">
       <span class="relative min-h-44 overflow-hidden rounded-[1.25rem] bg-white" data-vt-product={spotlight.id}>
         <Image
           src={spotlight.images[0]!.src}
@@ -124,14 +127,14 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
           <span class="line-clamp-2 text-body-m text-on-night/70">{l(spotlight.description)}</span>
         </span>
         <span class="flex flex-wrap items-center justify-between gap-2">
-          <Price amount={spotlight.price} class="font-display text-title-l sm:text-headline-m" />
+          <Price amount={spotlight.price} of={spotlight.id} class="font-display text-title-l sm:text-headline-m" />
           <span class="inline-flex items-center gap-1.5 text-label-m tracking-[0.16em] uppercase">
             {t('home.shopNow')}
             <Icon name="material-symbols:arrow-forward-rounded" class={arrow} />
           </span>
         </span>
       </span>
-    </a>
+    </a>}
   </section>
 
   <!-- Shop by department: round photos, like the banner peeks -->
