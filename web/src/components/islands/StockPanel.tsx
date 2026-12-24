@@ -9,7 +9,7 @@ import { variantKey } from '@/lib/inventory';
 import type { ProductFacts } from '@/lib/products';
 import { after, levelOf, most, netOf, onShelf, piecesOf, standOf, variantsOf, type ShopStock, type StockAction, type StockChange, type Way } from '@/lib/stockroom';
 import { haptic } from './fields';
-import { LABEL } from './stage';
+import { Emblem, LABEL } from './stage';
 import { Shelf } from './stock-visuals';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, Notice, QuantityStepper, Segments } from './ui';
@@ -120,7 +120,8 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
         </button>
       )}
       <header ref={head} class="flex scroll-mt-24 items-center gap-4 px-1 sm:gap-5">
-        <span class="h-24 w-19 shrink-0 overflow-hidden rounded-t-full rounded-b-lg bg-surface-container shadow-[0_0_0_3px_var(--md-surface),0_0_0_4px_var(--brand)]">
+        <span class="grid h-24 w-19 shrink-0 place-items-center overflow-hidden rounded-t-full rounded-b-lg bg-surface-container shadow-[0_0_0_3px_var(--md-surface),0_0_0_4px_var(--brand)]">
+          {!item.image && <Emblem id="counted" class="size-9 opacity-50" />}
           {item.image && <img src={item.image} alt="" width={76} height={96} class={`lux-settle size-full object-cover ${item.hidden ? 'opacity-55 grayscale' : ''}`} />}
         </span>
         <div class="flex min-w-0 flex-col gap-1">

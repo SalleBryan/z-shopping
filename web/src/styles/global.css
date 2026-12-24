@@ -129,6 +129,47 @@
 }
 
 @layer base {
+  /* A photo that did not load (scripts/head-init.mjs): the shop's emblem on its warm surface, and what it would have shown. */
+  img[data-missing] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    --missing: radial-gradient(90% 70% at 50% 0, color-mix(in oklab, var(--brand) 20%, transparent), transparent 75%), var(--md-surface-container-high);
+  }
+  img[data-missing='plain'],
+  img[data-missing='']::before {
+    background: url('/favicon.svg') center / clamp(1.25rem, 34%, 3.5rem) auto no-repeat, var(--missing);
+  }
+  /* Over the browser's own mark and text. */
+  img[data-missing='']::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+  }
+  /* Behind a title, only the emblem, higher up. */
+  img[data-missing='plain'][data-behind],
+  img[data-missing=''][data-behind]::before {
+    background-position: center 28%, center;
+  }
+  img[data-missing=''][alt]:not([alt=''], [data-behind])::before {
+    background-position: center calc(50% - 1.5rem), center;
+  }
+  img[data-missing=''][alt]:not([alt=''], [data-behind])::after {
+    content: attr(alt);
+    position: absolute;
+    z-index: 2;
+    inset: calc(50% + 0.875rem) 0 auto;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    padding-inline: 0.75rem;
+    font: 500 1.0625rem / 1.3 var(--font-display);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--md-on-surface-variant);
+  }
   :root {
     /* Height of the slim (focus) header: one 4rem row and its hairline. */
     --header-focus-h: calc(4rem + 1px);

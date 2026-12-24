@@ -58,6 +58,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
       <Image
         src={home.heroImage}
         alt={l(home.heroAlt)}
+        data-behind
         widths={[640, 960, 1400]}
         sizes="(min-width: 1024px) 58vw, 100vw"
         loading="eager"
@@ -91,6 +92,7 @@ const arrow = 'size-5 transition-transform duration-(--duration-spatial-fast) ea
             <Image
               src={tile.image}
               alt={l(tile.alt)}
+              data-behind
               widths={[320, 480, 720]}
               sizes="(min-width: 1024px) 21vw, 50vw"
               class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-(--ease-effects) group-hover:scale-105"
