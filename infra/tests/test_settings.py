@@ -333,3 +333,37 @@ def test_only_photos_that_arrived_are_kept(table):
     assert do("save", values={"home.cover": COVER | {"image": {"photo": sent(b"<svg onload=1>")}}})[0] == 400
     assert do("photo", type="image/svg+xml")[0] == 400
     assert do("photo", sub="grace", type="image/webp")[0] == 403
+
+
+# ---- The brand ----
+
+LOOK = {"frame": "circle", "ground": "dark", "metal": "gold"}
+
+
+def test_a_logo_has_to_have_arrived(table):
+    assert do("save", values={"shop.emblem": LOOK | {"photo": "a" * 32, "fill": True}})[0] == 400
+    photo = sent()
+    now = published(shop__emblem=LOOK | {"photo": photo, "fill": True})
+    assert now["photos"].keys() == {photo} and call("GET", path="/settings")[1]["photos"].keys() == {photo}
+    # Letters have no photo, and the drawing it started with comes back.
+    assert published(shop__emblem=LOOK | {"letters": "MB"})["photos"] == {}
+    assert published(shop__emblem=None)["values"]["shop.emblem"] is None
+
+
+def test_the_name_is_known_where_the_shop_writes_to_people(table):
+    ours, name = boto3.resource("dynamodb").Table("staff"), lambda: common.shop_name()
+    assert name() == "Z-Shopping" and people.called("z-shopping", "Z-Shopping") == "Z-Shopping"
+    do("save", values={"shop.name": "Maison Bryan"})
+    assert name() == "Z-Shopping", "only once it is published"
+    published(shop__name="Maison Bryan")
+    assert name() == "Maison Bryan" and people.called("z-shopping", "Z-Shopping") == "Maison Bryan"
+    assert people.called("maison-sanaga", "Maison Sanaga") == "Maison Sanaga"
+    assert ours.get_item(Key={"shop": "name#z-shopping", "id": "name"})["Item"] == {"shop": "name#z-shopping", "id": "name", "name": "Maison Bryan"}
+
+
+def test_publishing_stands_when_the_console_cannot_be_told(table, monkeypatch):
+    def refuse(*_):
+        raise ClientError({"Error": {"Code": "AccessDeniedException"}}, "PutItem")
+
+    monkeypatch.setattr(people, "call_shop", refuse)
+    assert published(shop__name="Maison Bryan")["version"] == 1 and common.shop_name() == "Maison Bryan"

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from common import shop_settings
+from common import shop_name, shop_settings
 
 LATE = "late"
 
@@ -47,7 +47,7 @@ def locale_of(order: dict[str, Any]) -> str:
 def values(order: dict[str, Any]) -> dict[str, str]:
     shop = shop_settings()
     link = f"{shop['url'].rstrip('/')}/{locale_of(order)}/account/order/?id={quote(order['orderId'])}"
-    return {"shop": shop["name"], "order": number(order), "link": link}
+    return {"shop": shop_name(), "order": number(order), "link": link}
 
 
 def template(event: str, locale: str) -> str:

@@ -12,6 +12,7 @@ Rows of the table, under the shop's id:
   owners                how many owners have signed in, so the last one stays
   support               until when the platform's support may look at orders
   log#<time>#<id>       who changed what about the team
+Under name#<shop>, the row `name` holds what the shop calls itself now.
 The shop "*" holds the people of the platform itself.
 """
 
@@ -95,6 +96,16 @@ def _table() -> Any:
 
 def row(shop: str, name: str) -> dict[str, Any] | None:
     return _table().get_item(Key={"shop": shop, "id": name}, ConsistentRead=True).get("Item")
+
+
+def call_shop(shop: str, name: str) -> None:
+    """Notes what a shop is called now. It is kept apart from the shop's team, so whoever may write it cannot touch that."""
+    _table().put_item(Item={"shop": f"name#{shop}", "id": "name", "name": name})
+
+
+def called(shop: str, first: str) -> str:
+    """What a shop is called now; `first` is the name it was set up with."""
+    return (_table().get_item(Key={"shop": f"name#{shop}", "id": "name"}).get("Item") or {}).get("name", first)
 
 
 def has_two_step(person: str) -> bool:

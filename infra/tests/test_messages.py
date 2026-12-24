@@ -16,14 +16,12 @@ import messages
 import return_rules
 import updates
 from conftest import DATA
-from message_channels import NotSent, Sms, WhatsApp, placeholders
+from message_channels import GSM, NotSent, Sms, WhatsApp, placeholders, plain
 from scripts import message as by_hand
 from scripts.message_templates import templates
 from test_orders import event
 from test_stock import shop  # noqa: F401  (a fixture)
 
-# The letters a phone takes at 160 a message; any other cuts it to 70 (3GPP TS 23.038).
-GSM = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
 EVENTS = ("confirmed", "sent", "late", "delivered", "cancelled")
 SMS = {"channel": "sms", "phone": "+237671234567"}
 
@@ -269,6 +267,10 @@ def test_every_message_is_short_and_plain_enough_for_any_phone(any_shop):
             # Two parts of 153 at most, since every part is paid for.
             assert len(text) <= 306, (name, locale["id"], len(text))
             assert "A1B2C3D4" in text and f"/{locale['id']}/account/order/?id={ORDER['orderId']}" in text
+
+
+def test_a_name_with_accents_does_not_make_a_message_dearer():
+    assert plain("Façon Zoë, été à Yaoundé") == "Facon Zoe, été à Yaoundé"
 
 
 def test_what_is_said_about_a_return_is_too(any_shop):

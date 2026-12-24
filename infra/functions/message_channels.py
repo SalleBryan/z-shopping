@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import unicodedata
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -30,6 +31,15 @@ class Channel(Protocol):
     def send(self, phone: str, event: str, order: dict[str, Any]) -> str: ...
 
 
+# The letters a phone takes at 160 a message; any other cuts it to 70, so it costs twice as much (3GPP TS 23.038).
+GSM = frozenset("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà")
+
+
+def plain(text: str) -> str:
+    """The text with an accent left out where it would make the message longer to send: a shop's own name may have one."""
+    return "".join(c if c in GSM else "".join(p for p in unicodedata.normalize("NFKD", c) if not unicodedata.combining(p)) for c in text)
+
+
 class Sms:
     """Text messages through Amazon SNS, from the shop's name where the country allows it."""
 
@@ -41,7 +51,7 @@ class Sms:
             return {"DataType": "String", "StringValue": value}
 
         try:
-            return self.client.publish(PhoneNumber=phone, Message=compose(event, order), MessageAttributes={
+            return self.client.publish(PhoneNumber=phone, Message=plain(compose(event, order)), MessageAttributes={
                 "AWS.SNS.SMS.SMSType": text("Transactional"), "AWS.SNS.SMS.SenderID": text(self.sender),
             })["MessageId"]
         except ClientError as exc:

@@ -145,7 +145,8 @@ def test_the_shops_pages_need_a_staff_account(template):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
-    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 4
+    only = lambda *keys: {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": list(keys)}}  # noqa: E731
+    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("z-shopping", "*"))] * 4 + [("dynamodb:PutItem", only("name#z-shopping"))]
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -332,6 +333,7 @@ def test_messages_follow_the_orders_and_change_none(messages_template):
     assert writers["messages.handler", "Messages"] == {"dynamodb:PutItem", "dynamodb:UpdateItem"}
     assert writers["updates.handler", "Orders"] == {"dynamodb:UpdateItem"}
     assert ("messages.handler", "Orders") not in writers
+    assert _access(messages_template)["messages.handler", "Settings"] == {"dynamodb:GetItem"}
     policies = json.dumps(messages_template.find_resources("AWS::IAM::Policy"))
     assert "z-shopping/whatsapp-token" in policies
     assert '"Effect": "Deny", "Resource": "arn:aws:sns:*:*:*"' in policies
@@ -361,6 +363,11 @@ def test_nobody_signs_up_as_staff_by_themselves(platform):
         "AdminCreateUserConfig": {"AllowAdminCreateUserOnly": True}, "MfaConfiguration": "OPTIONAL", "EnabledMfas": ["SOFTWARE_TOKEN_MFA"], "DeletionProtection": "ACTIVE",
         "Policies": {"PasswordPolicy": Match.object_like({"MinimumLength": 12, "TemporaryPasswordValidityDays": 7})},
     })
+
+
+def test_the_invitation_reads_only_what_shops_are_called(platform):
+    [names] = [s for p in platform.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringLike" in s.get("Condition", {})]
+    assert (names["Action"], names["Condition"]) == ("dynamodb:GetItem", {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["name#*"]}})
 
 
 def test_the_platform_api_is_for_staff_on_every_shops_site(platform):

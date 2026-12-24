@@ -1,11 +1,12 @@
 {
-  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none.",
+  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none. emblem: letters or a picture in one of the frames of src/data/emblem-frames.json, or nothing for the drawing the shop was set up with; letters is the most of them, and a picture under pictureSmall pixels may look blurred. colour: any, with shades the ones that are offered first.",
   "historySize": 20,
   "promiseMinutes": 60,
   "updateMinutes": 10,
   "earlier": 5,
   "pages": [
     { "id": "shop", "path": "/admin/settings/", "icon": "storefront-outline-rounded" },
+    { "id": "brand", "path": "/admin/settings/brand/", "icon": "diamond-outline-rounded" },
     { "id": "home", "path": "/admin/settings/home/", "icon": "home-outline-rounded" },
     { "id": "delivery", "path": "/admin/settings/delivery/", "icon": "local-shipping-outline-rounded" }
   ],
@@ -13,6 +14,9 @@
     { "id": "about", "page": "shop", "icon": "storefront-outline-rounded", "fields": ["shop.description"] },
     { "id": "business", "page": "shop", "icon": "receipt-long-outline-rounded", "fields": ["shop.business"] },
     { "id": "returns", "page": "shop", "icon": "replay-rounded", "fields": ["returns.days", "returns.refundDays", "returns.sendBack", "returns.outcomes"] },
+    { "id": "name", "page": "brand", "icon": "signature-rounded", "fields": ["shop.name", "shop.wordmark"] },
+    { "id": "emblem", "page": "brand", "icon": "diamond-outline-rounded", "fields": ["shop.emblem"] },
+    { "id": "colour", "page": "brand", "icon": "palette-outline", "fields": ["shop.themeSeed"] },
     { "id": "opening", "page": "home", "icon": "gallery-thumbnail-outline-rounded", "fields": ["home.cover", "home.tiles", "home.spotlight"] },
     { "id": "parts", "page": "home", "icon": "dashboard-customize-outline-rounded", "fields": ["home.sections", "home.featured", "home.editorial", "home.showcase"] },
     { "id": "areas", "page": "delivery", "icon": "distance-outline-rounded", "fields": ["shipping.areas"] },
@@ -38,6 +42,22 @@
           }
         }
       }
+    },
+    "shop.name": { "type": "line", "max": 40, "required": true },
+    "shop.wordmark": { "type": "line", "max": 18, "optional": true },
+    "shop.emblem": { "type": "emblem", "optional": true, "letters": 3, "frames": ["octagon", "circle", "scallop", "square", "arch", "shield", "diamond"], "grounds": ["dark", "light"], "metals": ["gold", "silver", "shade"], "pictureSmall": 256 },
+    "shop.themeSeed": {
+      "type": "colour",
+      "shades": [
+        { "id": "cognac", "hex": "#8F7456" },
+        { "id": "emerald", "hex": "#1F5C4D" },
+        { "id": "sapphire", "hex": "#28508C" },
+        { "id": "garnet", "hex": "#7A1F35" },
+        { "id": "amethyst", "hex": "#6A4A8C" },
+        { "id": "terracotta", "hex": "#B0573A" },
+        { "id": "rose", "hex": "#B06A7C" },
+        { "id": "onyx", "hex": "#1C1C1C" }
+      ]
     },
     "returns.days": { "type": "number", "min": 1, "max": 365 },
     "returns.refundDays": { "type": "number", "min": 1, "max": 60 },

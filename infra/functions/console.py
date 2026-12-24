@@ -124,7 +124,7 @@ def invitation(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     if locale not in words["text"]:
         locale = next(iter(words["text"]))
     values = {
-        "shop": shop["name"], "name": about.get("name", ""), "days": str(rules()["inviteDays"]),
+        "shop": staff.called(shop_id, shop["name"]), "name": about.get("name", ""), "days": str(rules()["inviteDays"]),
         "link": f"{shop['url'].rstrip('/')}/{locale}/admin/sign-in/",
         # Cognito puts the real ones in place of these.
         "email": asked["usernameParameter"], "password": asked["codeParameter"],
@@ -297,7 +297,7 @@ def me(person: str, now: datetime) -> dict[str, Any]:
                 )
         except (Changed, ClientError):  # Changed or removed this very moment: the next request says so.
             logger.info("Could not note a visit to %s", r["shop"])
-    about = lambda s: {"id": s, "name": shops()[s]["name"], "url": shops()[s]["url"]}  # noqa: E731
+    about = lambda s: {"id": s, "name": staff.called(s, shops()[s]["name"]), "url": shops()[s]["url"]}  # noqa: E731
     mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", []))), **({"place": place} if (place := staff.place_of(r)) else {})} for r in rows if r["shop"] in shops()}
     if ours:
         rule = rules()["platform"]

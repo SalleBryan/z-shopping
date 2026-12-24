@@ -32,11 +32,11 @@ from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Attr, Key
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 import photos
 import staff
-from common import BadRequest, error, logger, parse_json_body, response, shared_rules, shop_file, shop_settings
+from common import BadRequest, error, logger, parse_json_body, response, shared_rules, shop_file, shop_name, shop_settings
 from delivery import area_problems, fold
 from payment_rules import countries
 from rebuild import start_update
@@ -47,6 +47,7 @@ PERMISSION = "settings.edit"
 SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments": "payments.methods"}
 SLUG = re.compile(r"^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$")
 POSTCODE = re.compile(r"^[A-Z0-9]{1,10}$")
+COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 PIECE = re.compile(r"^[a-z0-9-]{1,80}$")
 # A photo among the site's own files, as the shop's files name it. The build leaves out one it does not know.
 FILE = re.compile(r"^(\.\./\.\./assets|\./assets)(/[a-z0-9-]+)+\.(jpg|png|webp)$")
@@ -226,6 +227,23 @@ def _photo(value: Any) -> dict[str, str]:
     raise BadRequest("One of the photos is not known.")
 
 
+def _emblem(spec: dict[str, Any], value: Any) -> dict[str, Any] | None:
+    """The shop's letters, or its logo, in a frame; None for the drawing it was set up with."""
+    if value is None:
+        return None
+    look = {"frame": "frames", "ground": "grounds", "metal": "metals"}
+    letters = isinstance(value, dict) and "letters" in value
+    _known(value, {*look, *(["letters"] if letters else ["photo", "fill"])})
+    text = value.get("letters")
+    if any(value[k] not in spec[of] for k, of in look.items()):
+        raise BadRequest("There is no such emblem.")
+    if letters and not (isinstance(text, str) and 1 <= len(text) <= spec["letters"] and all(c.isalpha() or c.isdecimal() or c == "&" for c in text)):
+        raise BadRequest(f"Send from 1 to {spec['letters']} letters.")
+    if not letters and (not isinstance(value["fill"], bool) or not isinstance(value["photo"], str) or not photos.PHOTO.match(value["photo"])):
+        raise BadRequest("One of the photos is not known.")
+    return {k: value[k] for k in (*look, *(("letters",) if letters else ("photo", "fill")))}
+
+
 def _piece(value: Any) -> str:
     if not isinstance(value, str) or not PIECE.match(value):
         raise BadRequest("That is not a product.")
@@ -283,6 +301,12 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
             return each
         case "photo":
             return _photo(value)
+        case "colour":
+            if not isinstance(value, str) or not COLOUR.match(value):
+                raise BadRequest("Send a colour, such as #8F7456.")
+            return value.upper()
+        case "emblem":
+            return _emblem(spec, value)
         case "areas":
             return _several(spec, value, lambda v: _area(spec, v))
         case "methods":
@@ -296,7 +320,12 @@ def check(field: Any, value: Any) -> Any:
     spec = rules()["fields"].get(field) if isinstance(field, str) else None
     if spec is None:
         raise BadRequest("That is not a setting of the shop.")
-    return clean(spec, value)
+    if value is None and spec.get("optional"):
+        return None
+    kept = clean(spec, value)
+    if kept == "" and spec.get("required"):
+        raise BadRequest("It cannot be empty.")
+    return None if kept == "" else kept
 
 
 def together(values: dict[str, Any]) -> dict[str, Any]:
@@ -318,7 +347,7 @@ def _named(spec: dict[str, Any], value: Any, what: str) -> list[str]:
     match spec["type"]:
         case "piece" | "pieces" if what == "piece":
             return [value] if spec["type"] == "piece" else value
-        case "photo" if what == "photo":
+        case "photo" | "emblem" if what == "photo":
             return [value["photo"]] if "photo" in value else []
         case "group":
             return [x for k, s in spec["fields"].items() for x in _named(s, value.get(k), what)]
@@ -495,6 +524,14 @@ def publish(who: staff.Member, body: dict[str, Any], now: datetime) -> None:
         raise
 
 
+def _tell_name() -> None:
+    """Notes what the shop is called now for the console of every shop, which names it in invitations (console.py)."""
+    try:
+        staff.call_shop(os.environ["SHOP"], shop_name())
+    except (BotoCoreError, ClientError):  # What was published stands; the next publication tells it again.
+        logger.exception("Could not tell the console the shop's name")
+
+
 ACTIONS = {"save": save, "discard": discard, "restore": restore, "publish": publish}
 
 
@@ -517,6 +554,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             raise BadRequest("Say what to 'do'.")
         if what in ACTIONS:
             ACTIONS[what](who, body, now)
+        if what == "publish":
+            _tell_name()
         logger.info("Settings: %s by %s", what, who.id)
         started = {"started": start_update("The shop's settings changed")} if what in ("publish", "update") else {}
         return response(200, state() | started)
