@@ -20,7 +20,7 @@ FILE = "../../assets/products/clothing/polo-1.webp"
 BLACK = {"id": "black", "label": {"en": "Black", "fr": "Noir"}, "hex": "#1c1b1a"}
 POLO = {
     "id": "polo", "name": "Polo", "brand": "lacoste", "category": "clothing", "subcategory": "t-shirts-polos", "price": 55,
-    "description": {"en": "A polo.", "fr": "Un polo."}, "colors": [BLACK], "sizes": ["M"], "images": [{"src": FILE, "alt": {"en": "A polo", "fr": "Un polo"}}],
+    "description": {"en": "A polo in cotton pique.", "fr": "Un polo en piqué de coton."}, "colors": [BLACK], "sizes": ["M"], "images": [{"src": FILE, "alt": {"en": "A polo", "fr": "Un polo"}}],
 }
 CAP = POLO | {"id": "cap", "name": "Cap", "category": "headwear", "subcategory": "caps", "sizes": ["one-size"]}
 WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 200
@@ -79,7 +79,7 @@ def photo(data=WEBP, kind="image/webp"):
 
 def full(**changes):
     return {
-        "name": {"en": "Linen Shirt", "fr": "Chemise en lin"}, "description": {"en": "Light.", "fr": "Légère."}, "brand": "zara", "category": "clothing",
+        "name": {"en": "Linen Shirt", "fr": "Chemise en lin"}, "description": {"en": "Light linen, loosely woven.", "fr": "Un lin léger au tissage souple."}, "brand": "zara", "category": "clothing",
         "subcategory": "shirts", "colors": [BLACK], "sizes": ["S", "M"], "images": [{"photo": photo(), "color": "black"}], "tag": "new",
     } | changes
 
@@ -136,6 +136,12 @@ def test_two_people_do_not_overwrite_each_other(shop):
     assert do("publish", id="polo", rev=mine["draft"]["rev"])[0] == 409
     assert do("publish", id="polo", rev=theirs["draft"]["rev"])[0] == 200
     assert do("draft", id="polo", rev=theirs["draft"]["rev"], content=live)[0] == 409  # Published meanwhile.
+
+
+def test_a_text_that_says_nothing_is_not_published(shop):
+    for short in ({"name": {"en": "Linen Shirt", "fr": "Li"}}, {"description": {"en": "Light.", "fr": "Un lin léger au tissage souple."}}):
+        piece = drafted(full(**short), price=45)
+        assert do("publish", id=piece["id"], rev=piece["draft"]["rev"])[0] == 400
 
 
 def test_a_new_product_is_sold_once_it_is_published(shop):

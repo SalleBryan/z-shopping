@@ -221,6 +221,7 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
         i18n={i18n}
         brands={brands}
         departments={departments}
+        taken={new Set(items.filter((x) => x.id !== editing.id && x.name).map((x) => x.name.trim().toLocaleLowerCase(i18n.intl)))}
         priceNow={now![editing.id]?.price}
         files={files}
         onKept={kept}

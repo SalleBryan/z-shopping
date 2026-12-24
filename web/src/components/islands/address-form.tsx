@@ -7,7 +7,8 @@ import type { I18n } from '@/lib/i18n';
 import { coversCountry, deliveryCountries, deliveryCountry, namedCities } from '@/lib/delivery-areas';
 import { pageCountry } from '@/lib/market';
 import { CountryPicker } from './country-picker';
-import { Field, haptic, SelectField } from './fields';
+import { Field, haptic } from './fields';
+import { SelectField } from './picker';
 
 export type AddressErrors = Partial<Record<AddressField, string>>;
 
@@ -147,7 +148,7 @@ export function AddressFields({
         return (
           <div key={field} class={full(i) ? 'sm:col-span-2' : ''}>
             {field === 'region' && regionList ? (
-              <SelectField {...props} onChange={set('region')} placeholder={t('address.choose')} options={regionList.map(([code, name]) => ({ value: code!, label: name! }))} />
+              <SelectField {...props} i18n={i18n} onChange={set('region')} placeholder={t('address.choose')} options={regionList.map(([code, name]) => ({ value: code!, label: name! }))} />
             ) : field === 'phone' ? (
               <Field
                 {...props}

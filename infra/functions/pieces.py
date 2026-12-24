@@ -146,7 +146,7 @@ def tidy(given: Any, known: set[str]) -> dict[str, Any]:
 
 def missing(content: dict[str, Any], price: int | None = None, new: bool = False) -> list[str]:
     """What it cannot be published without."""
-    lacks = [f for f in ("name", "description") if not all(content[f].values())]
+    lacks = [f for f in ("name", "description") if any(len(text) < rules()[f"{f}Least"] for text in content[f].values())]
     lacks += [f for f in ("brand", "category", "subcategory", "colors", "sizes", "images") if not content[f]]
     return lacks + (["price"] if new and not price else [])
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { withEdited } from '../../products.mjs';
 import { LOCALES, MESSAGES } from './i18n';
-import { changedIn, emptyPiece, factsOf, FIELDS, inDepartment, limits, missing, movedTo, newShade, palette, pieceOf, tidy, untouched, withSize, words, type Piece } from './piece-draft';
+import { changedIn, emptyPiece, factsOf, FIELDS, furthest, inDepartment, limits, missing, movedTo, newShade, palette, pieceOf, tidy, untouched, withSize, words, type Piece } from './piece-draft';
 import { inList, onItsWay } from './products';
 import { same } from './same';
 
 const full = (): Piece => ({
   ...emptyPiece(),
   name: words('Kaftan'),
-  description: words('Long and light.'),
+  description: words('Long and light, for warm evenings.'),
   brand: 'house',
   category: 'clothing',
   subcategory: 'dresses',
@@ -41,6 +41,16 @@ describe('what a product cannot be published without', () => {
   });
   it('is a text in every language', () => {
     for (const { id } of LOCALES) expect(missing({ ...full(), name: { ...words('Kaftan'), [id]: ' ' } })).toEqual(['name']);
+  });
+  it('is a text that says something', () => {
+    expect(missing({ ...full(), name: words('K'.repeat(limits.nameLeast - 1)) })).toEqual(['name']);
+    expect(missing({ ...full(), description: words(`  ${'k'.repeat(limits.descriptionLeast - 1)}  `) })).toEqual(['description']);
+  });
+  it('holds them at the first step that lacks something', () => {
+    expect(furthest(missing(emptyPiece(), undefined, true))).toBe('photos');
+    expect(furthest(missing({ ...emptyPiece(), images: full().images }, undefined, true))).toBe('texts');
+    expect(furthest(missing(full(), undefined, true))).toBe('choices');
+    expect(furthest(missing(full()))).toBe('publish');
   });
   it('asks for the kind once there is a department', () => {
     expect(missing({ ...full(), subcategory: '' })).toEqual(['subcategory']);

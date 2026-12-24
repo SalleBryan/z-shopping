@@ -277,8 +277,7 @@
     -webkit-backdrop-filter: blur(22px) saturate(1.5);
   }
   .glass-dark {
-    background: color-mix(in oklab, var(--md-inverse-surface) 74%, transparent);
-    color: var(--md-inverse-on-surface);
+    background: color-mix(in oklab, var(--night) 74%, transparent);
     border: 1px solid rgb(255 255 255 / 0.18);
     backdrop-filter: blur(22px) saturate(1.4);
     -webkit-backdrop-filter: blur(22px) saturate(1.4);
@@ -497,6 +496,15 @@ html[data-pricing] [data-money] {
   }
 }
 
+/* The shade picker: from pale to deep across, from light to dark down, and the rail of hues. */
+.lux-shade {
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--hue);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--md-on-surface) 22%, transparent);
+}
+.lux-hues {
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--md-on-surface) 22%, transparent);
+}
 @keyframes field-shake {
   0%, 100% { translate: 0; }
   20% { translate: -7px; }

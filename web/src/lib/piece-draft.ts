@@ -57,7 +57,9 @@ export interface Opened {
 
 export const limits: {
   name: number;
+  nameLeast: number;
   description: number;
+  descriptionLeast: number;
   colorName: number;
   colorsMost: number;
   sizesMost: number;
@@ -108,23 +110,32 @@ export function tidy(p: Piece): Piece {
   };
 }
 
+/** A name or a description that says something. */
+export const longEnough = (field: 'name' | 'description', text = '') => text.trim().length >= limits[`${field}Least`];
+
 export type Lack = PieceField | 'price';
 /** What it cannot be published without, in the order it is asked for. */
 export function missing(p: Piece, price?: number, isNew = false): Lack[] {
-  const written = (w: Words) => LOCALES.every(({ id }) => w[id]?.trim());
   const lacks: [Lack, boolean][] = [
     ['images', !p.images.length],
-    ['name', !written(p.name)],
+    ['name', !LOCALES.every(({ id }) => longEnough('name', p.name[id]))],
     ['category', !p.category],
     ['subcategory', !!p.category && !p.subcategory],
     ['brand', !p.brand],
-    ['description', !written(p.description)],
+    ['description', !LOCALES.every(({ id }) => longEnough('description', p.description[id]))],
     ['colors', !p.colors.length],
     ['sizes', !p.sizes.length],
     ['price', isNew && !price],
   ];
   return lacks.filter(([, lacking]) => lacking).map(([what]) => what);
 }
+/** The steps of the editor, and the one where each part is filled in. */
+export const STEPS = ['photos', 'texts', 'choices', 'publish'] as const;
+export type Step = (typeof STEPS)[number];
+export const STEP_OF: Record<Lack, Step> = { images: 'photos', name: 'texts', description: 'texts', brand: 'texts', category: 'texts', subcategory: 'texts', tag: 'texts', colors: 'choices', sizes: 'choices', price: 'choices' };
+/** How far someone may go: up to the first step that still lacks something. */
+export const furthest = (lacks: Lack[]): Step => STEPS.find((s) => lacks.some((what) => STEP_OF[what] === s)) ?? 'publish';
+
 export const changedIn = (live: Piece, now: Piece): PieceField[] => FIELDS.filter((f) => !same(live[f], now[f]));
 
 /** The colours on offer, named in every language of the shop. */
