@@ -93,7 +93,8 @@ delivery. Its photos are silk drawn in its colour until it sends its own.
    nothing to seed. Every shop is deployed on its own.
 3. **Switch its payments on**, as in "Payments". The accounts and their keys
    belong to the shop. Until then, only cash on delivery works.
-4. **Name its owner** from `<address>/<language>/admin/` (see "Who gets in").
+4. **Name its owner** from `<address>/<language>/admin/team/` (see "Who gets in").
+   The Shops page shows how far each shop is.
 5. **The owner does the rest there:** the first products with their stock, then
    the registered details for receipts, the delivery areas and prices, the return
    terms, the name and emblem, and the home page. The shop opens when its first
@@ -453,13 +454,20 @@ both APIs read it.
 - **The platform.** Whoever runs the platform can name a shop's first owner, and
   after that only see its team. They see its orders once an owner lets them in,
   for 1, 3 or 7 days, and can change nothing.
+- **Every shop on one page.** The platform's people also have a Shops page, on
+  any shop's site: how far each shop is, and the one thing it needs next. A shop
+  is open once its site answers, its owner has signed in and a product is on
+  sale. It counts as quiet after `quietDays` (in `staff.json`) without anyone of
+  its team. The rules are in `web/src/lib/shops.ts`. The platform reads
+  `/shop-status.json` on each site for this, which holds only what the site
+  shows anyway; no order or customer is in it.
 - **What changed.** The Team page shows the latest invitations, changes and
   departures, and who made them.
 
 To start, after deploying the platform (see "Deploying"), run
 `pnpm staff -- --add <email> --name <name>` for yourself and for a second person.
 Sign in on a shop at `/<language>/admin/`, set up the second step, and name the
-shop's owner. If someone loses the phone that gives their codes,
+shop's owner on its Team page. If someone loses the phone that gives their codes,
 `pnpm staff -- --unlock <email>` lets them set it up again.
 
 ## Stock

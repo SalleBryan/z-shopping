@@ -12,6 +12,7 @@ import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
 import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
+import type { ShopFacts } from '@/lib/shops';
 
 const KEYS = {
   backend: 'shop:local-backend',
@@ -39,8 +40,8 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   warehouse: { label: 'Warehouse', note: 'Packs and counts in one warehouse only', signedIn: false },
   catalogue: { label: 'Catalogue', note: 'Sets prices, edits products and counts the stock, sees no order', signedIn: false },
   accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
-  support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
-  unstaffed: { label: 'Platform support, new shop', note: 'Has to name the first owner', signedIn: false },
+  support: { label: 'Platform support', note: 'Works for the platform, with shops at every stage; sees orders only when let in', signedIn: false },
+  unstaffed: { label: 'Platform support, new shop', note: 'The platform has this shop only, and has to name its first owner', signedIn: false },
   passerby: { label: 'Someone from another shop', note: 'Has a staff account, but not here', signedIn: false },
 };
 
@@ -68,6 +69,8 @@ export interface ShopperPast {
   drafts: PieceStore['drafts'];
   /** Where it keeps its stock, when that is more than one place. */
   places: Place[];
+  /** The other shops of the platform. */
+  shops: ShopFacts[];
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
@@ -83,6 +86,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
     log: log.sort((a, b) => b.at.localeCompare(a.at)),
     ...(id === 'manager' ? { elsewhere: [{ id: 'another', name: 'Another shop', url: 'https://another.example.test', role: 'orders', can: [] }] } : {}),
     ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
+    ...(id === 'support' ? { shops: past.shops.filter((s) => s.id !== shop.id) } : {}),
     signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id] && !!p.place === (id === 'warehouse'))!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
   };
 }

@@ -81,7 +81,7 @@ export interface Me {
 export const roles: Role[] = staffJson.roles;
 export const permissions: Permission[] = staffJson.permissions;
 export const platformRole = staffJson.platform;
-export const { supportDays, inviteDays, logSize, invitation } = staffJson;
+export const { supportDays, inviteDays, quietDays, logSize, invitation } = staffJson;
 export const roleById = (id: string | undefined) => roles.find((r) => r.id === id);
 export const roleLabel = (id: string | undefined): Localized => (id === 'platform' ? platformRole.label : (roleById(id)?.label ?? ''));
 
@@ -96,6 +96,7 @@ export const needed = (action: OrderAction, paid: boolean) => ((action.do === 'c
 
 /** The pages of the console, for whoever has one of `needs`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [
+  { id: 'shops', path: '/admin/shops/', label: 'shops.title', icon: 'storefront-outline-rounded', iconOn: 'storefront-rounded', needs: ['shops.view'] },
   { id: 'orders', path: '/admin/', label: 'admin.orders', icon: 'package-2-outline-rounded', iconOn: 'package-2-rounded', needs: ['orders.view'] },
   { id: 'products', path: '/admin/products/', label: 'products.title', icon: 'sell-outline-rounded', iconOn: 'sell-rounded', needs: ['products.edit'] },
   { id: 'stock', path: '/admin/stock/', label: 'stock.title', icon: 'inventory-2-outline-rounded', iconOn: 'inventory-2-rounded', needs: ['stock.edit'] },

@@ -1,5 +1,6 @@
 """Who works where, against a simulated DynamoDB and Cognito, so their conditions are the real ones."""
 
+import io
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -215,13 +216,76 @@ def test_the_platform_names_the_first_owner_and_no_more(room):
 
 def test_the_platform_sees_every_shop_and_orders_only_when_let_in(room):
     can = lambda: {s["id"]: s["can"] for s in call("GET", sub="bryan", shop=None)[1]["shops"]}  # noqa: E731
-    nobody_in = {shop: ["team.first"] for shop in NAMES}
+    nobody_in = {shop: ["team.first", "shops.view"] for shop in NAMES}
     assert can() == nobody_in
     status, answer = do("support", days=3)
     assert status == 200 and answer["support"] > (datetime.now(UTC) + timedelta(days=2)).isoformat()
-    assert can() == nobody_in | {SHOP: ["team.first", "orders.view"]}
-    assert "support" not in do("support", days=None)[1] and can()[SHOP] == ["team.first"]
+    assert can() == nobody_in | {SHOP: ["team.first", "orders.view", "shops.view"]}
+    assert "support" not in do("support", days=None)[1] and can()[SHOP] == ["team.first", "shops.view"]
     assert do("support", days=30)[0] == 400 and do("support", days=True)[0] == 400
+
+
+SITES = {f"https://{shop}.example.com/shop-status.json": shop for shop in NAMES}
+
+
+@pytest.fixture
+def sites(monkeypatch):
+    """What the site of each shop answers; one that is not here does not."""
+    answers = {}
+
+    def ask_site(url, timeout):
+        if (said := answers.get(SITES.get(url))) is None:
+            raise OSError("no answer")
+        return io.BytesIO(said if isinstance(said, bytes) else json.dumps(said).encode())
+
+    monkeypatch.setattr(console.urllib.request, "urlopen", ask_site)
+    return answers
+
+
+def overview(sub="bryan"):
+    result = console.handler(event("GET", sub=sub) | {"routeKey": "GET /shops"}, None)
+    answer = json.loads(result["body"])
+    return result["statusCode"], {s["id"]: s for s in answer["shops"]} if result["statusCode"] == 200 else answer
+
+
+def test_only_the_platform_sees_how_every_shop_is_doing(room, sites):
+    works(room.table, "careless", "platform", shop="*")
+    assert overview("sam") == (403, overview("sam")[1]) and overview("sam")[1]["code"] == "role"
+    assert overview("nobody")[0] == 403 and overview("careless")[1]["code"] == "two-step"
+    assert overview(None)[0] == 401
+    # Who works for both sees them all, and opens the page from their own shop too.
+    works(room.table, "bryan", "owner")
+    assert set(overview()[1]) == set(NAMES)
+    assert {"team.manage", "shops.view"} <= set(next(s for s in call("GET", sub="bryan", shop=None)[1]["shops"] if s["id"] == SHOP)["can"])
+
+
+def test_how_far_a_shop_is(room, sites):
+    fresh = overview()[1][OTHER]
+    assert fresh["online"] is False and fresh["team"] == 0 and not {"owner", "seen", "support", "products"} & set(fresh)
+    assert fresh["plan"] == "essential" and fresh["country"] == "CM" and fresh["locales"] == ["fr", "en"] and fresh["url"] == f"https://{OTHER}.example.com"
+    sites[OTHER] = {"name": "Sanaga", "themeSeed": "#123456", "products": 0, "emblem": "<svg/>"}
+    do("invite", sub="bryan", shop=OTHER, name="Aicha", email="aicha@example.test", role="owner")
+    asked = overview()[1][OTHER]
+    assert asked["online"] and asked["products"] == 0 and (asked["name"], asked["themeSeed"], asked["emblem"]) == ("Sanaga", "#123456", "<svg/>")
+    assert asked["owner"]["status"] == "invited" and "person" not in asked["owner"]
+    # The owner who came in is the one named, not the one asked since; anyone's visit counts.
+    works(room.table, "zoe", "owner", since="2027-12-01T10:00:00+00:00", status="invited")
+    works(room.table, "grace", "orders", seen="2026-12-20T10:00:00+00:00")
+    do("support", days=3)
+    mine = overview()[1][SHOP]
+    assert mine["owner"]["name"] == "Sam" and mine["seen"] == "2026-12-20T10:00:00+00:00" and mine["team"] == 3 and mine["support"]
+
+
+@pytest.mark.parametrize("said", [b"<html>", b"[]", b"\xff", {"products": -1}, {"products": True}, {"products": "4"}, {"name": "No count"}])
+def test_a_site_that_says_something_else_is_not_online(room, sites, said):
+    sites[SHOP] = said
+    assert overview()[1][SHOP]["online"] is False
+
+
+def test_only_what_a_site_should_say_is_passed_on(room, sites):
+    sites[SHOP] = {"products": 4, "name": "x" * 81, "themeSeed": "red", "emblem": "<img src=x>", "url": "https://bad.example", "plan": "prestige"}
+    found = overview()[1][SHOP]
+    assert found["products"] == 4 and found["name"] == NAMES[SHOP] and found["themeSeed"].startswith("#") and "emblem" not in found and "bad" not in found["url"]
 
 
 def test_the_first_person_is_added_by_command(room):

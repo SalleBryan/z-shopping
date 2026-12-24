@@ -25,6 +25,8 @@ describe('pages', () => {
   it('only an owner, or the platform, sees the team', () => {
     expect(roles.filter((r) => pagesFor(r.can).some((p) => p.id === 'team')).map((r) => r.id)).toEqual(['owner']);
     expect(pagesFor(platformRole.can).map((p) => p.id)).toEqual(['team']);
+    expect(roles.some((r) => pagesFor(r.can).some((p) => p.id === 'shops'))).toBe(false);
+    expect(pagesFor(platformRole.everywhere).map((p) => p.id)).toEqual(['shops']);
     // Let in to help, it can look, and still not change the shop.
     expect(pagesFor([...platformRole.can, ...platformRole.visiting]).map((p) => p.id)).toEqual(['orders', 'team']);
   });

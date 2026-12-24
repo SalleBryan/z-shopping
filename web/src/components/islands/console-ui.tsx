@@ -80,7 +80,9 @@ function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
 }
 
 /** The pages of the console on a phone, under the thumb, where the masthead has no room for their names. */
-function ConsoleBar({ page, pages, i18n: { t, href } }: { page: ConsolePage; pages: ReturnType<typeof pagesFor>; i18n: I18n }) {
+function ConsoleBar({ page, pages: all, i18n: { t, href } }: { page: ConsolePage; pages: ReturnType<typeof pagesFor>; i18n: I18n }) {
+  // Five is what a narrow phone has room for; the platform's page is also in the account menu.
+  const pages = all.length > 5 ? all.filter((p) => p.id !== 'shops') : all;
   if (pages.length < 2) return null;
   return (
     <nav aria-label={t('console.pages')} class="console-bar fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/60 bg-surface-container/95 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden print:hidden">
@@ -196,6 +198,9 @@ export function StaffMenu({ locale }: { locale: string }) {
   }, [open]);
   if (!visit) return null;
   const { me, here } = visit;
+  // The platform's people have every shop, and a page of their own for them.
+  const every = here?.can.includes('shops.view');
+  const shops = me.shops.filter((s) => s.id === shop.id || s.role !== 'platform');
   const item = 'state-layer flex min-h-12 w-full items-center gap-3 rounded-[10px] px-2.5 text-left text-label-l';
   return (
     <div ref={root} class="relative">
@@ -211,9 +216,9 @@ export function StaffMenu({ locale }: { locale: string }) {
           <span class="truncate text-body-m text-on-surface-variant">{me.email}</span>
           {here && <span class="mt-1.5 w-fit rounded-full bg-secondary-container px-2.5 py-0.5 text-label-m font-medium text-on-secondary-container">{l(roleLabel(here.role))}</span>}
         </p>
-        {me.shops.length > 1 && (
+        {(shops.length > 1 || every) && (
           <ul aria-label={t('console.shops')} class="border-t border-outline-variant/60 py-1.5">
-            {me.shops.map((s) => (
+            {shops.map((s) => (
               <li key={s.id}>
                 <a href={s.id === shop.id ? href('/admin/') : `${s.url.replace(/\/$/, '')}/${locale}/admin/`} aria-current={s.id === shop.id ? 'true' : undefined} class={`${item} aria-[current=true]:bg-secondary-container`}>
                   <span class="flex min-w-0 flex-1 flex-col">
@@ -224,6 +229,14 @@ export function StaffMenu({ locale }: { locale: string }) {
                 </a>
               </li>
             ))}
+            {every && (
+              <li>
+                <a href={href('/admin/shops/')} class={item}>
+                  <SvgIcon name="storefront-outline-rounded" class="size-5" />
+                  {t('shops.all')}
+                </a>
+              </li>
+            )}
           </ul>
         )}
         <div class="border-t border-outline-variant/60 pt-1.5">

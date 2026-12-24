@@ -1,0 +1,12 @@
+{
+  "_comment": "Invented shops beside this one, for ?as=support to review the platform's overview: one for each thing a shop can need next (src/lib/shops.ts).",
+  "shops": [
+    { "id": "maison-sanaga", "name": "Maison Sanaga", "country": "CM", "currency": "XAF", "plan": "essential", "themeSeed": "#1F5C4D", "locales": ["fr", "en"], "products": 38, "team": 3, "owner": { "name": "Clarisse Mbarga", "daysAgo": 41 }, "seenMinutesAgo": 95, "emblem": { "frame": "arch", "ground": "dark", "metal": "gold", "letters": "MS" } },
+    { "id": "atelier-teranga", "name": "Atelier Teranga", "country": "SN", "currency": "XOF", "plan": "pro", "themeSeed": "#9A3B26", "locales": ["fr"], "products": 64, "team": 5, "owner": { "name": "Ousmane Diop", "daysAgo": 120 }, "seenMinutesAgo": 27400, "emblem": { "frame": "scallop", "ground": "light", "metal": "gold", "letters": "AT" } },
+    { "id": "kanda-wear", "name": "Kanda Wear", "country": "GH", "currency": "GHS", "plan": "essential", "themeSeed": "#8A6A00", "locales": ["en"], "products": 0, "team": 1, "owner": { "name": "Efua Mensah", "daysAgo": 2, "invited": true }, "emblem": { "frame": "shield", "ground": "dark", "metal": "gold", "letters": "K" } },
+    { "id": "casa-ribeira", "name": "Casa Ribeira", "country": "PT", "currency": "EUR", "plan": "prestige", "themeSeed": "#27477D", "locales": ["pt", "en"], "products": 0, "team": 1, "owner": { "name": "Inês Carvalho", "daysAgo": 9, "invited": true }, "emblem": { "frame": "octagon", "ground": "dark", "metal": "silver", "letters": "CR" } },
+    { "id": "kanazawa-studio", "name": "Kanazawa Studio", "country": "JP", "currency": "JPY", "plan": "pro", "themeSeed": "#6B3A6E", "locales": ["ja", "en"], "products": 0, "team": 2, "owner": { "name": "Haru Tanaka", "daysAgo": 4 }, "seenMinutesAgo": 320, "emblem": { "frame": "circle", "ground": "light", "metal": "shade", "letters": "KS" } },
+    { "id": "boutique-lumen", "name": "Boutique Lumen", "country": "CA", "currency": "CAD", "plan": "essential", "themeSeed": "#3F6B3A", "locales": ["fr", "en"], "products": 0, "team": 0, "emblem": { "frame": "diamond", "ground": "dark", "metal": "gold", "letters": "L" } },
+    { "id": "nairobi-thread", "name": "Nairobi Thread", "country": "KE", "currency": "KES", "plan": "essential", "themeSeed": "#7D2744", "locales": ["en"], "team": 0 }
+  ]
+}

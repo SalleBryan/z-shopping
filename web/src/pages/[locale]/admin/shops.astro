@@ -1,0 +1,17 @@
+---
+// Every shop of the platform, for the people who run it. One static page: which
+// shops there are comes from the platform's API, once it knows who is asking,
+// so nothing of the other shops is in this one's pages.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminShops from '@/components/islands/AdminShops';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const photos = await getConsolePhotos();
+---
+
+<BaseLayout title={t('shops.title')} noindex header="shop">
+  <AdminShops client:only="preact" locale={locale} photos={photos} />
+</BaseLayout>
