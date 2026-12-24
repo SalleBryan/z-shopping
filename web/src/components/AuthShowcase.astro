@@ -9,19 +9,17 @@ import Price from '@/components/Price.astro';
 import { Image } from 'astro:assets';
 import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
-import { getBrandMap, getCategories, getHome, getAllProducts } from '@/lib/catalog';
+import { getBrandMap, getCategories, getShowcase } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
 
 const { t, l, href } = useI18n(Astro);
-const [home, products, brands, categories] = await Promise.all([getHome(), getAllProducts(), getBrandMap(), getCategories()]);
-const slides = home.authShowcase.map(({ product, image }) => {
-  const p = products.find((x) => x.id === product)!.data;
+const [shown, brands, categories] = await Promise.all([getShowcase(), getBrandMap(), getCategories()]);
+const slides = shown.map(({ product: p, photo }) => {
   const category = categories.find((c) => c.id === p.category);
   return {
     id: p.id,
-    // Staff may have taken that photo away.
-    photo: p.images[image] ?? p.images[0]!,
+    photo,
     name: l(p.name),
     price: p.price,
     brand: brands.get(p.brand)!,

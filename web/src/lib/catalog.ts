@@ -240,7 +240,7 @@ function validate(): Promise<void> {
     if (home) {
       const ids = new Set(products.map((p) => p.id));
       const { cover, tiles, spotlight, featured, editorial, showcase } = home.data;
-      for (const id of [spotlight, ...featured.pieces, ...editorial.pieces]) if (!ids.has(id)) problems.push(`home: unknown product "${id}"`);
+      for (const id of [...(spotlight ? [spotlight] : []), ...featured.pieces, ...editorial.pieces]) if (!ids.has(id)) problems.push(`home: unknown product "${id}"`);
       // One with nothing on sale is left out by the page (src/lib/home.ts).
       for (const c of [cover.category, editorial.category, showcase, ...tiles.map((x) => x.category)]) if (!byId.has(c)) problems.push(`home: unknown category "${c}"`);
       for (const b of home.data.footerBrands) if (!brandIds.has(b)) problems.push(`home: unknown brand "${b}"`);
@@ -352,6 +352,19 @@ export async function getAvailability(): Promise<Record<string, Availability>> {
 export async function getHome() {
   await validate();
   return (await getEntry('home', 'home'))!.data;
+}
+
+/** As many as the showcase has when the shop picked none. */
+const SHOWN = 5;
+/** The products of the sign-in showcase, each with its photo: those picked in home.json, or the first ones on sale. */
+export async function getShowcase() {
+  const [home, all] = await Promise.all([getHome(), getAllProducts()]);
+  const picks = home.authShowcase.length ? home.authShowcase : all.filter((p) => !p.data.hidden).slice(0, SHOWN).map((p) => ({ product: p.id, image: 0 }));
+  return picks.map(({ product, image }) => {
+    const { data } = all.find((p) => p.id === product)!;
+    // Staff may have taken that photo away.
+    return { product: data, photo: data.images[image] ?? data.images[0]! };
+  });
 }
 
 /** Subcategories that currently have products, with counts, in taxonomy order. */

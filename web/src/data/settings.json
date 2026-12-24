@@ -92,7 +92,7 @@
       "fields": {
         "title": { "type": "words", "max": 40, "required": true },
         "note": { "type": "words", "max": 80, "optional": true },
-        "pieces": { "type": "pieces", "least": 3, "most": 16, "required": true }
+        "pieces": { "type": "pieces", "least": 3, "most": 16, "required": true, "orNone": true }
       }
     },
     "home.editorial": {
@@ -100,7 +100,7 @@
       "fields": {
         "title": { "type": "words", "max": 40, "required": true },
         "category": { "type": "department", "required": true },
-        "pieces": { "type": "pieces", "least": 3, "most": 3, "required": true }
+        "pieces": { "type": "pieces", "least": 3, "most": 3, "required": true, "orNone": true }
       }
     },
     "home.showcase": { "type": "department" },

@@ -39,6 +39,12 @@ describe('what the home page shows', () => {
     expect(shown.tiles).toEqual(['clothing', 'shoes']);
     expect(shown.showcase).toBeUndefined();
   });
+  it('shows what there is while nothing is picked, the spotlight not twice', () => {
+    const shown = onSale({ ...home, spotlight: undefined, featured: { ...home.featured, pieces: [] }, editorial: { ...home.editorial, pieces: [] } }, without('s1'));
+    expect(shown.spotlight?.id).toBe('s2');
+    expect(ids(shown.featured)).toEqual(['s2', 's3', 'b1', 'b2', 'c1', 'c2']);
+    expect(shown.editorial).toEqual([]);
+  });
   it('has nothing to show when nothing is on sale', () => {
     const shown = onSale(home, []);
     expect(shown).toMatchObject({ cover: 'shoes', featured: [], editorial: [] });
