@@ -13,10 +13,11 @@ const brandMap = await getBrandMap();
 const footerBrands = (await getHome()).footerBrands.map((id) => brandMap.get(id)!);
 const brandsShown = await sellsBrands();
 const columns = [
-  {
+  // With nothing on sale yet, there is nowhere to go.
+  ...(categories.length ? [{
     title: t('nav.shop'),
     links: [...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label) })), { href: href('/search/?tag=new'), label: t('nav.new') }],
-  },
+  }] : []),
   {
     title: t('footer.account'),
     links: [
@@ -35,10 +36,10 @@ const columns = [
     <div class="flex max-w-xs flex-col gap-3">
       <Logo id="logo-footer" wordmarkClass="text-inverse-on-surface" />
       <p class="text-body-m opacity-80">{l(shop.description)}</p>
-      <a href={href('/search/')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
+      {categories.length > 0 && <a href={href('/search/')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
         <Icon name="material-symbols:search-rounded" class="size-5" />
         {t('footer.findSomething')}
-      </a>
+      </a>}
     </div>
     {
       columns.map((col) => (

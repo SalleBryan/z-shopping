@@ -46,7 +46,8 @@ const searchScope: SearchScope = /^\/(cart|checkout)\//.test(rest)
           : { kind: 'none' };
 const links = [
   ...categories.map((c) => ({ href: href(`/shop/${c.id}/`), label: l(c.label), active: path.startsWith(href(`/shop/${c.id}`)) })),
-  { href: href('/search/?tag=new'), label: t('nav.new'), active: false },
+  // With nothing on sale yet, there is nowhere to go.
+  ...(categories.length ? [{ href: href('/search/?tag=new'), label: t('nav.new'), active: false }] : []),
   ...((await sellsBrands()) ? [{ href: href('/brands/'), label: t('nav.brands'), active: path.startsWith(href('/brands')) }] : []),
 ];
 // Phones (store header) keep only the essentials: the logo alone on the far
@@ -117,7 +118,7 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
     </div>
 
     {
-      variant === 'store' && (
+      variant === 'store' && links.length > 0 && (
         <nav aria-label={t('nav.shop')} class="lux-nav max-sm:hidden">
           <ul class="scroll-row flex items-center overflow-x-auto lg:justify-center">
             {links.map((link) => (

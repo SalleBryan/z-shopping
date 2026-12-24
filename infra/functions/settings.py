@@ -103,7 +103,7 @@ def _group(spec: dict[str, Any], value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict) or not set(value) <= set(spec["fields"]):
         raise BadRequest("There is something unknown in it.")
     kept = {k: clean(s, value[k]) for k, s in spec["fields"].items() if value.get(k) is not None}
-    kept = {k: v for k, v in kept.items() if v not in ("", [], None)}
+    kept = {k: v for k, v in kept.items() if v not in ("", [], None) or (v == [] and spec["fields"][k].get("orNone"))}
     if kept and any(s.get("required") and k not in kept for k, s in spec["fields"].items()):
         raise BadRequest("Something that goes with it is missing.")
     return kept or None
@@ -296,7 +296,8 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
             return _piece(value)
         case "pieces":
             each = _list(value, spec["most"], _piece)
-            if len(each) < spec["least"] or len(each) != len(value):
+            enough = len(each) >= spec["least"] or (spec.get("orNone") and not each)
+            if not enough or len(each) != len(value):
                 raise BadRequest(f"Send from {spec['least']} to {spec['most']} products, each once.")
             return each
         case "photo":

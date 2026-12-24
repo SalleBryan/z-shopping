@@ -1,0 +1,49 @@
+---
+// The shop's emblem and name on the main photo of its home page, for where a
+// shop with nothing on sale yet has no product to show.
+import { Image } from 'astro:assets';
+import { getHome } from '@/lib/catalog';
+import { emblemSvg } from '@/lib/logo';
+import { useI18n } from '@/lib/page';
+import { shop } from '@/lib/shop';
+
+interface Props {
+  /** The page's own heading, when nothing else is. */
+  heading?: boolean;
+  class?: string;
+}
+const { heading = false, class: className } = Astro.props;
+const { t, l } = useI18n(Astro);
+const { cover } = await getHome();
+const Name = heading ? 'h1' : 'p';
+---
+
+<section class:list={['relative isolate grid place-items-center overflow-clip bg-night px-6 text-center text-on-night', className]}>
+  <Image
+    src={cover.image}
+    alt=""
+    widths={[640, 960, 1600]}
+    sizes={heading ? '100vw' : '50vw'}
+    quality={92}
+    loading={heading ? 'eager' : 'lazy'}
+    fetchpriority={heading ? 'high' : undefined}
+    class:list={['lux-hero-photo absolute inset-0 -z-20 size-full object-cover', { top: 'object-top', center: 'object-center', bottom: 'object-bottom' }[cover.focus]]}
+  />
+  <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(75%_65%_at_50%_50%,color-mix(in_srgb,var(--night)_82%,transparent),color-mix(in_srgb,var(--night)_28%,transparent))]"></div>
+  <span aria-hidden="true" class="lux-sheen"></span>
+
+  <div class="flex w-full max-w-2xl flex-col items-center gap-5">
+    <span class="lux-stamp relative grid size-32 place-items-center rounded-full p-[3px] sm:size-36">
+      <span aria-hidden="true" class="lux-portrait-ring absolute inset-0 rounded-full"></span>
+      <span class="relative grid size-full place-items-center rounded-full bg-night"><Fragment set:html={emblemSvg('opening', 'size-20 sm:size-24')} /></span>
+    </span>
+    <p class="flex animate-rise-in items-center gap-3 text-label-m tracking-[0.28em] uppercase [animation-delay:120ms]">
+      <span aria-hidden="true" class="h-px w-8 bg-current opacity-60"></span>
+      {t('home.opening')}
+      <span aria-hidden="true" class="h-px w-8 bg-current opacity-60"></span>
+    </p>
+    <Name class="animate-rise-in font-display text-display-m leading-[1.02] text-balance wrap-anywhere [animation-delay:180ms] sm:text-display-l">{shop.name}</Name>
+    <p class="max-w-md animate-rise-in text-body-l text-balance text-on-night/85 [animation-delay:240ms]">{l(shop.description)}</p>
+    <slot />
+  </div>
+</section>

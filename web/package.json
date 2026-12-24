@@ -12,6 +12,7 @@
     "check": "astro check",
     "test": "vitest run",
     "shop": "node scripts/shop-run.mjs",
+    "shop:new": "node scripts/shop-new.mjs",
     "shop:theme": "node scripts/shop-theme.mjs",
     "address:data": "node scripts/address-data.mjs",
     "market:data": "node scripts/market-data.mjs",

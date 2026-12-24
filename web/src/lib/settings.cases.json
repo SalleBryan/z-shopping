@@ -96,6 +96,8 @@
     { "why": "a section nobody knows", "field": "home.sections", "value": ["showcase", "clock"] },
     { "why": "no section at all", "field": "home.sections", "value": [] },
     { "why": "featured products", "field": "home.featured", "value": { "title": { "en": "New", "fr": "Nouveau" }, "note": { "en": "", "fr": "" }, "pieces": ["a", "b", "c"] }, "kept": { "title": { "en": "New", "fr": "Nouveau" }, "pieces": ["a", "b", "c"] } },
+    { "why": "no featured product, for the shop to show what it has", "field": "home.featured", "value": { "title": { "en": "New", "fr": "Nouveau" }, "pieces": [] }, "kept": { "title": { "en": "New", "fr": "Nouveau" }, "pieces": [] } },
+    { "why": "nothing said of the featured products", "field": "home.featured", "value": { "title": { "en": "New", "fr": "Nouveau" } } },
     { "why": "too few featured products", "field": "home.featured", "value": { "title": { "en": "New", "fr": "Nouveau" }, "pieces": ["a", "b"] } },
     { "why": "a featured product twice", "field": "home.featured", "value": { "title": { "en": "New", "fr": "Nouveau" }, "pieces": ["a", "b", "c", "a"] } },
     { "why": "no title", "field": "home.featured", "value": { "title": { "en": "", "fr": "" }, "pieces": ["a", "b", "c"] } },

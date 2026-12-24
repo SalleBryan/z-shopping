@@ -16,6 +16,7 @@ from test_orders import event
 
 CASES = json.loads((DATA.parent / "lib" / "staff.cases.json").read_text(encoding="utf-8"))
 SHOP, OTHER = "z-shopping", "maison-sanaga"
+NAMES = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))["name"] for p in (DATA.parent / "shops").glob("*/shop.json")}
 
 
 class Room:
@@ -214,10 +215,11 @@ def test_the_platform_names_the_first_owner_and_no_more(room):
 
 def test_the_platform_sees_every_shop_and_orders_only_when_let_in(room):
     can = lambda: {s["id"]: s["can"] for s in call("GET", sub="bryan", shop=None)[1]["shops"]}  # noqa: E731
-    assert can() == {SHOP: ["team.first"], OTHER: ["team.first"]}
+    nobody_in = {shop: ["team.first"] for shop in NAMES}
+    assert can() == nobody_in
     status, answer = do("support", days=3)
     assert status == 200 and answer["support"] > (datetime.now(UTC) + timedelta(days=2)).isoformat()
-    assert can() == {SHOP: ["team.first", "orders.view"], OTHER: ["team.first"]}
+    assert can() == nobody_in | {SHOP: ["team.first", "orders.view"]}
     assert "support" not in do("support", days=None)[1] and can()[SHOP] == ["team.first"]
     assert do("support", days=30)[0] == 400 and do("support", days=True)[0] == 400
 
@@ -225,7 +227,7 @@ def test_the_platform_sees_every_shop_and_orders_only_when_let_in(room):
 def test_the_first_person_is_added_by_command(room):
     assert command.add("Me@Example.test", "Me", SHOP, datetime.now(UTC)) is False
     row = next(p for p in console.people("*") if p["email"] == "me@example.test")
-    assert len(call("GET", sub=row["person"], shop=None)[1]["shops"]) == 2
+    assert len(call("GET", sub=row["person"], shop=None)[1]["shops"]) == len(NAMES)
     with pytest.raises(SystemExit):
         command.add("me@example.test", "Me", SHOP, datetime.now(UTC))
 
@@ -253,7 +255,7 @@ def test_the_shop_goes_by_the_name_it_published(room):
     letter = write("z-shopping|en")
     assert "Maison <b>Bryan</b>" in letter["emailSubject"] and "<b>Bryan" not in letter["emailMessage"]
     shops = {s["id"]: s["name"] for s in call("GET", sub="bryan", shop=None)[1]["shops"]}
-    assert shops == {"z-shopping": "Maison <b>Bryan</b>", "maison-sanaga": "Maison Sanaga"}
+    assert shops == NAMES | {"z-shopping": "Maison <b>Bryan</b>"}
 
 
 def test_other_emails_are_left_as_they_are(room):

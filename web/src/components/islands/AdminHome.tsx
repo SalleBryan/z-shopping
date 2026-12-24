@@ -232,10 +232,13 @@ function Opening({ values, keep, leave, send, shake, shelves, departments, about
         </div>
         {at === 'spotlight' ? (
           <>
-            <ul>
-              <Chosen item={lit} name={lit?.name ?? t('settings.home.gone')} onChange={() => setPicking('piece')} i18n={i18n} />
-            </ul>
-            {(!lit || lit.hidden) && <Aside>{shown.spotlight ? t('settings.home.offSale', { other: shown.spotlight.name }) : t('settings.home.nothing')}</Aside>}
+            {(spotlight || shown.spotlight) && (
+              <ul>
+                <Chosen item={spotlight ? lit : shown.spotlight} name={(spotlight ? lit?.name : shown.spotlight?.name) ?? t('settings.home.gone')} onChange={() => setPicking('piece')} i18n={i18n} />
+              </ul>
+            )}
+            {!spotlight && shown.spotlight && <Aside>{t('settings.home.unpickedPiece')}</Aside>}
+            {(spotlight ? !lit || lit.hidden : !shown.spotlight) && <Aside>{shown.spotlight ? t('settings.home.offSale', { other: shown.spotlight.name }) : t('settings.home.nothing')}</Aside>}
           </>
         ) : (
           <>
@@ -298,7 +301,7 @@ function Opening({ values, keep, leave, send, shake, shelves, departments, about
           }}
         />
       )}
-      {picking === 'piece' && <PieceSheet title={t('settings.home.part.spotlight')} items={shelves.items} departments={departments} picked={[spotlight]} i18n={i18n} onClose={() => setPicking(undefined)} onPick={([id]) => keep('home.spotlight', id)} />}
+      {picking === 'piece' && <PieceSheet title={t('settings.home.part.spotlight')} items={shelves.items} departments={departments} picked={spotlight ? [spotlight] : []} i18n={i18n} onClose={() => setPicking(undefined)} onPick={([id]) => keep('home.spotlight', id)} />}
     </div>
   );
 }
@@ -326,7 +329,7 @@ function Chosen({ item, name, number, onChange, i18n: { t }, children }: { item?
 }
 
 /** The products of a section, in their order: tapped to move, swap or take out. */
-function Pieces({ ids, least, most, title, shelves, departments, i18n, onChange }: { ids: string[]; least: number; most: number; title: string; onChange: (ids: string[]) => void } & Pick<Given, 'shelves' | 'departments' | 'i18n'>) {
+function Pieces({ ids, least, most, title, unpicked, shelves, departments, i18n, onChange }: { ids: string[]; least: number; most: number; title: string; /** What customers see when none is picked. */ unpicked: string; onChange: (ids: string[]) => void } & Pick<Given, 'shelves' | 'departments' | 'i18n'>) {
   const { t } = i18n;
   const [picked, setPicked] = useState<string>();
   const [sheet, setSheet] = useState<'swap' | 'all'>();
@@ -338,7 +341,7 @@ function Pieces({ ids, least, most, title, shelves, departments, i18n, onChange 
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-label-l font-medium">{t('settings.home.pieces')}</span>
-        {most > least && (
+        {(most > least || !ids.length) && (
           <Button type="button" variant="tonal" class="h-10 rounded-full" onClick={() => setSheet('all')}>
             <SvgIcon name="edit-outline-rounded" class="size-5" />
             {t('settings.home.choose')}
@@ -379,6 +382,7 @@ function Pieces({ ids, least, most, title, shelves, departments, i18n, onChange 
           )}
         </Reveal>
       </div>
+      {!ids.length && <Aside>{unpicked}</Aside>}
       {away > 0 && <Aside>{t(most > least ? 'settings.home.awayFeatured' : 'settings.home.away', { count: away })}</Aside>}
       {sheet === 'all' && <PieceSheet title={title} items={shelves.items} departments={departments} picked={ids.filter(find)} least={least} most={most} i18n={i18n} onClose={() => setSheet(undefined)} onPick={onChange} />}
       {sheet === 'swap' && (
@@ -449,23 +453,24 @@ function Sections({ values, keep, leave, shake, shelves, departments, about, ico
           onInput={(id, value) => changeFeatured({ [id]: value }, true)}
           onLeave={() => leave('home.featured')}
         />
-        <Pieces {...both} title={t('settings.home.sections.featured')} ids={featured.pieces} least={f.pieces.least} most={f.pieces.most} onChange={(pieces) => changeFeatured({ pieces })} />
+        <Pieces {...both} title={t('settings.home.sections.featured')} unpicked={shown.featured.length ? t('settings.home.unpickedFeatured', { count: shown.featured.length }) : t('settings.home.nothing')} ids={featured.pieces} least={f.pieces.least} most={f.pieces.most} onChange={(pieces) => changeFeatured({ pieces })} />
       </>
     ),
     editorial: () => (
       <>
         <Texts {...text} lines={[{ id: 'title', label: t('settings.home.title'), value: editorial.title, max: e.title.max }]} onInput={(_, title) => changeEditorial({ title }, true)} onLeave={() => leave('home.editorial')} />
-        <Pieces {...both} title={t('settings.home.sections.editorial')} ids={editorial.pieces} least={e.pieces.least} most={e.pieces.most} onChange={(pieces) => changeEditorial({ pieces })} />
+        <Pieces {...both} title={t('settings.home.sections.editorial')} unpicked={t('settings.home.unpickedEditorial', { count: e.pieces.least })} ids={editorial.pieces} least={e.pieces.least} most={e.pieces.most} onChange={(pieces) => changeEditorial({ pieces })} />
         <DepartmentField {...both} label={t('settings.home.linkTo')} value={editorial.category} instead={shown.editorialCategory} onChange={(category) => changeEditorial({ category })} />
       </>
     ),
     showcase: () => <DepartmentField {...both} label={t('settings.home.department')} value={showcase} onChange={(id) => (setShowcase(id), keep('home.showcase', id))} />,
   };
+  const picked = (ids: string[]) => (ids.length ? t('common.products', { count: ids.length }) : t('settings.home.unpicked'));
   const detail: Record<SectionId, string> = {
     departments: t('settings.home.sections.departmentsText'),
-    featured: `${featured.title[locale]?.trim() || t('settings.home.untitled')}, ${t('common.products', { count: featured.pieces.length })}`,
+    featured: `${featured.title[locale]?.trim() || t('settings.home.untitled')}, ${picked(featured.pieces)}`,
     brands: t('settings.home.sections.brandsText'),
-    editorial: `${editorial.title[locale]?.trim() || t('settings.home.untitled')}, ${t('common.products', { count: editorial.pieces.length })}`,
+    editorial: `${editorial.title[locale]?.trim() || t('settings.home.untitled')}, ${picked(editorial.pieces)}`,
     showcase: l(about[showcase]?.label),
   };
   const stage = (

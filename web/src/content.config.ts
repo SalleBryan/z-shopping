@@ -82,7 +82,7 @@ const availability = defineCollection({
 });
 
 // The home page, with what the shop changed on it since. src/lib/home.ts says what each part is.
-const pieces = z.array(slug).min(1);
+const pieces = z.array(slug);
 const home = defineCollection({
   loader: file(`${SHOP_DIR}/home.json`, { parser: parseHome }),
   schema: ({ image }) =>
@@ -91,13 +91,13 @@ const home = defineCollection({
       sections: z.array(z.enum(['departments', 'featured', 'brands', 'editorial', 'showcase'])).min(1),
       cover: z.object({ category: slug, eyebrow: localized, title: localized.optional(), text: localized.optional(), image: image(), focus: z.enum(['top', 'center', 'bottom']), alt: localized.optional() }),
       tiles: z.array(z.object({ category: slug, image: image(), alt: localized.optional() })).length(2),
-      spotlight: slug,
+      spotlight: slug.optional(),
       featured: z.object({ title: localized, note: localized.optional(), pieces }),
       editorial: z.object({ title: localized, category: slug, pieces }),
       showcase: slug,
       footerBrands: z.array(slug),
-      // Products shown in the sign-in showcase, each with the photo to use (index into its images).
-      authShowcase: z.array(z.object({ product: slug, image: z.number().int().nonnegative().default(0) })).min(1),
+      // Products shown in the sign-in showcase, each with the photo to use (index into its images); the first ones when none is picked.
+      authShowcase: z.array(z.object({ product: slug, image: z.number().int().nonnegative().default(0) })),
     }),
 });
 

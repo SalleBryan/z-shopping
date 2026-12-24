@@ -51,7 +51,8 @@ type Spec =
   | { type: 'number'; min: number; max: number }
   | { type: 'choice' | 'choices' | 'order'; of: string[] }
   | { type: 'photo' | 'department' | 'piece'; required?: boolean }
-  | { type: 'pieces'; least: number; most: number; required?: boolean }
+  /** `orNone`: none at all will do too, when the page can do without. */
+  | { type: 'pieces'; least: number; most: number; required?: boolean; orNone?: boolean }
   | { type: 'lines'; max: number; most: number; required?: boolean }
   | { type: 'rows'; least?: number; most: number; required?: boolean; fields: Record<string, Spec> }
   | { type: 'colour'; required?: boolean }
@@ -78,7 +79,7 @@ export type Values = Record<string, unknown> & {
   'payments.methods': ShopPayment[];
   'home.cover': Cover;
   'home.tiles': Tile[];
-  'home.spotlight': string;
+  'home.spotlight'?: string;
   'home.sections': SectionId[];
   'home.featured': Featured;
   'home.editorial': Editorial;
@@ -155,7 +156,7 @@ function group(fields: Record<string, Spec>, value: unknown): Record<string, unk
   const kept: Record<string, unknown> = {};
   for (const [k, spec] of Object.entries(fields)) {
     const v = given[k] == null ? null : clean(spec, given[k]);
-    if (v !== null && v !== '' && !(Array.isArray(v) && !v.length)) kept[k] = v;
+    if (v !== null && v !== '' && !(Array.isArray(v) && !v.length && !('orNone' in spec && spec.orNone))) kept[k] = v;
   }
   if (!Object.keys(kept).length) return null;
   return Object.entries(fields).some(([k, spec]) => 'required' in spec && spec.required && !(k in kept)) ? refuse() : kept;
@@ -274,7 +275,8 @@ function clean(spec: Spec, value: unknown): unknown {
       return piece(value);
     case 'pieces': {
       const each = texts(value, spec.most, piece);
-      return each.length < spec.least || each.length !== (value as unknown[]).length ? refuse() : each;
+      const enough = each.length >= spec.least || (spec.orNone && !each.length);
+      return !enough || each.length !== (value as unknown[]).length ? refuse() : each;
     }
     case 'photo':
       return photo(value);

@@ -42,7 +42,8 @@ export interface Home<Image = HomePhoto> {
   sections: SectionId[];
   cover: Cover<Image>;
   tiles: Tile<Image>[];
-  spotlight: string;
+  /** Nothing in a shop that has not picked one yet, like the pieces below: the page then picks. */
+  spotlight?: string;
   featured: Featured;
   editorial: Editorial;
   showcase: string;
@@ -66,18 +67,22 @@ export interface Shown<P extends Sold> {
   showcase?: string;
 }
 
+/** As many as it shows by itself. */
+const UNPICKED = 8;
+
 /**
  * What the home page shows of what was picked. A product that is off sale
  * leaves its place to the next featured one, then to any other, and no
- * department is shown that has nothing to sell.
+ * department is shown that has nothing to sell. A shop that picked nothing
+ * yet shows the first products it has.
  */
 export function onSale<P extends Sold>(home: Pick<Home<unknown>, 'spotlight' | 'showcase' | 'featured' | 'editorial'> & { cover: { category: string }; tiles: { category: string }[] }, products: P[]): Shown<P> {
   const all = products.filter((p) => !p.hidden);
-  const find = (id: string) => all.find((p) => p.id === id);
-  const featured = home.featured.pieces.map(find).filter((p) => p !== undefined);
+  const find = (id?: string) => all.find((p) => p.id === id);
+  const featured = home.featured.pieces.length ? home.featured.pieces.map(find).filter((p) => p !== undefined) : all.slice(0, UNPICKED);
   const picked = [home.spotlight, ...home.editorial.pieces];
   const spare = [...new Set([...featured, ...all])].filter((p) => !picked.includes(p.id));
-  const place = (id: string) => find(id) ?? spare.shift();
+  const place = (id?: string) => find(id) ?? spare.shift();
   const spotlight = place(home.spotlight);
   const editorial = home.editorial.pieces.map(place).filter((p) => p !== undefined);
 

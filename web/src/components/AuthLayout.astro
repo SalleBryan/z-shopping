@@ -4,6 +4,10 @@
 // screen, so the whole form is visible without scrolling and the footer starts
 // just below the fold.
 import AuthShowcase from '@/components/AuthShowcase.astro';
+import ShopPlate from '@/components/ShopPlate.astro';
+import { getProducts } from '@/lib/catalog';
+
+const open = (await getProducts()).length > 0;
 ---
 
 <div class="grid items-stretch gap-3 lg:min-h-[max(30rem,calc(100dvh-var(--header-focus-h)-1rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -13,6 +17,6 @@ import AuthShowcase from '@/components/AuthShowcase.astro';
     </div>
   </div>
   <div class="relative hidden lg:block">
-    <div class="absolute inset-0"><AuthShowcase /></div>
+    <div class="absolute inset-0">{open ? <AuthShowcase /> : <ShopPlate class="h-full rounded-2xl py-8" />}</div>
   </div>
 </div>

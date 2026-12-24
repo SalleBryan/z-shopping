@@ -1,0 +1,32 @@
+{
+  "_comment": "What a shop made with `pnpm shop:new` starts with, beside the answers given to it (new-shop.mjs). {name} is the name of the shop. The owner changes nearly all of it in the settings. Delivery starts with one area, the shop's own country; the ways to pay start with the first online one that works there, and cash on delivery. team: invented people for the dev server, one for each role. notes: what the files say of themselves.",
+  "notes": {
+    "shipping": "Where the shop delivers, how and for how much, in the shop's currency; days are working days after payment. An address belongs to the first area that covers it, so narrow areas come before wide ones. See \"Delivery areas\" in the README.",
+    "payments": "The ways to pay, in the order they are offered. provider: who takes the payment (infra/functions/payment_providers.py). areas: only for these delivery areas (shipping.json). upTo: the highest order total, in the shop's currency. See \"Payments\" in the README.",
+    "returns": "The shop's own terms for returns; the law of a country can only make them kinder (src/data/return-rights.json). days: how long a customer may ask for, from the day after it reached them. refundDays: how long the shop takes to give the money back once the pieces are back. sendBack: who pays for the way back when nothing was wrong, customer or shop. outcomes: what can be asked for. See \"Returns\" in the README."
+  },
+  "defaults": { "plan": "essential", "themeSeed": "#8F7456", "deliveryDays": "1-5" },
+  "emblem": { "frame": "octagon", "ground": "dark", "metal": "gold" },
+  "shop": {
+    "maxQuantityPerLine": 10,
+    "lowStockThreshold": 3,
+    "holds": { "minutes": 60, "unpaidOrders": 5 },
+    "handover": { "digits": 4, "tries": 5, "days": 14 }
+  },
+  "description": { "en": "{name}, the online shop.", "fr": "{name}, la boutique en ligne." },
+  "delivery": { "id": "standard", "icon": "local-shipping-outline-rounded", "label": { "en": "Delivery", "fr": "Livraison" } },
+  "returns": { "days": 14, "refundDays": 14, "sendBack": "customer", "outcomes": ["refund", "exchange"] },
+  "home": {
+    "sections": ["departments", "featured", "brands", "editorial", "showcase"],
+    "eyebrow": { "en": "New in", "fr": "Nouveautés" },
+    "featured": { "en": "Featured", "fr": "À la une" },
+    "editorial": { "en": "Worn together", "fr": "À porter ensemble" }
+  },
+  "team": [
+    { "name": "Sam Diallo", "email": "sam.preview@example.test", "role": "owner", "daysAgo": 30, "seenMinutesAgo": 5 },
+    { "name": "Chris Bello", "email": "chris.preview@example.test", "role": "manager", "daysAgo": 25, "seenMinutesAgo": 90 },
+    { "name": "Alex Mbida", "email": "alex.preview@example.test", "role": "orders", "daysAgo": 20, "seenMinutesAgo": 300 },
+    { "name": "Noa Traoré", "email": "noa.preview@example.test", "role": "catalogue", "daysAgo": 12, "seenMinutesAgo": 1500 },
+    { "name": "Dominique Kane", "email": "dominique.preview@example.test", "role": "accounts", "daysAgo": 8, "seenMinutesAgo": 4000 }
+  ]
+}
