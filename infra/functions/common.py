@@ -21,9 +21,19 @@ class BadRequest(Exception):
 
 
 @cache
+def shop_file(name: str) -> Any:
+    """One of the shop's own files, from its rules layer."""
+    return json.loads((Path(os.environ.get("SHOP_RULES", "/opt")) / f"{name}.json").read_text(encoding="utf-8"))
+
+
+@cache
+def shared_rules(name: str) -> Any:
+    """One of the files every shop shares (web/src/data/), from its rules layer."""
+    return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / f"{name}.json").read_text(encoding="utf-8"))
+
+
 def shop_settings() -> dict[str, Any]:
-    """The shop's own shop.json, from its rules layer."""
-    return json.loads((Path(os.environ.get("SHOP_RULES", "/opt")) / "shop.json").read_text(encoding="utf-8"))
+    return shop_file("shop")
 
 
 def _default(value: Any) -> Any:

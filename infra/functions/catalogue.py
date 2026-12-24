@@ -1,5 +1,9 @@
 """What the shop's staff do with its products: GET and POST /admin/products.
 
+Texts, photos, colours and sizes, and new products, go through a draft
+(pieces.py): GET /admin/products/{id} gives it, and GET /catalogue gives what
+was published to the build of the site.
+
 A price is what the next order pays (orders.py), and a hidden product cannot be
 ordered, so both are in force as soon as they are saved. The pages ask for them
 as they open (stock.py), and the site is built again with them.
@@ -11,38 +15,27 @@ What staff changed is kept on the product's own row of the Products table:
   rev           new at each change; loading the catalogue again (scripts/seed_products.py)
                 leaves the price of a row that has one alone
   changes       who changed what, newest first
+  edition       how many times its texts and photos were published; none while it is as the shop's files say
 """
 
 from __future__ import annotations
 
-import json
 import os
-import re
 import secrets
 from datetime import UTC, datetime
-from functools import cache
-from pathlib import Path
 from typing import Any
 
 import boto3
 from botocore.exceptions import ClientError
 
+import pieces
 import staff
 from common import BadRequest, error, logger, parse_json_body, response
+from pieces import SLUG, Changed, rules
 from rebuild import start_update
 from stock import whole
 
 PERMISSION = "products.edit"
-SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
-
-
-class Changed(Exception):
-    """Someone else changed it meanwhile."""
-
-
-@cache
-def rules() -> dict[str, Any]:
-    return json.loads((Path(os.environ.get("SHARED_RULES", "/opt")) / "catalogue.json").read_text(encoding="utf-8"))
 
 
 def _table() -> Any:
@@ -53,22 +46,40 @@ def _shown(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": row["id"], "price": whole(row["price_cents"]),
         **({"hidden": True} if row.get("hidden") else {}), **({"priced": True} if row.get("priced") else {}),
+        **({"edition": int(row["edition"]), "card": pieces.card(pieces.content_of(row))} if row.get("edition") else {}),
         "changes": [{k: whole(v) if k in ("was", "now") else v for k, v in c.items() if k != "byId"} for c in row.get("changes", [])],
     }
 
 
-def every() -> list[dict[str, Any]]:
-    """Every product as the shop has it now. Names and photos are on the page already."""
+def _rows() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     # By other names, since "hidden" is a word DynamoDB keeps for itself.
-    names = {f"#{k}": k for k in ("id", "price_cents", "hidden", "priced", "changes")}
+    names = {f"#{k}": k for k in ("id", "price_cents", "hidden", "priced", "changes", "edition", *pieces.FIELDS)}
     asked: dict[str, Any] = {"ProjectionExpression": ", ".join(names), "ExpressionAttributeNames": names, "ConsistentRead": True}
     while True:
         page = _table().scan(**asked)
         rows += page["Items"]
         if "LastEvaluatedKey" not in page:
-            return [_shown(r) for r in sorted(rows, key=lambda r: r["id"])]
+            return sorted(rows, key=lambda r: r["id"])
         asked["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+
+def every() -> dict[str, Any]:
+    """Every product as the shop has it now. The page was built with the names and photos of those nobody edited."""
+    drafts = {d["id"]: d for d in pieces.drafts()}
+    products = [_shown(r) | ({"draft": pieces.draft_note(drafts.pop(r["id"]))} if r["id"] in drafts else {}) for r in _rows()]
+    products += [pieces.unpublished(d) for d in sorted(drafts.values(), key=lambda d: d["at"], reverse=True)]
+    return {"products": products, "photos": pieces.photo_urls([p["card"]["image"] for p in products if "image" in p.get("card", {})])}
+
+
+def one(product: str) -> dict[str, Any] | None:
+    """One product with everything there is to edit; None when there is no such product."""
+    found, row = pieces.piece(product), pieces.row_of(product)
+    if found is None:
+        return None
+    draft = found.get("draft")
+    shown = _shown(row) | ({"draft": pieces.draft_note(draft)} if draft else {}) if row else pieces.unpublished(draft | {"id": product})
+    return {"product": shown, "piece": found}
 
 
 def _price(value: Any, what: str) -> int:
@@ -129,14 +140,31 @@ def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     try:
+        http = event["requestContext"]["http"]
+        if http.get("path", "").endswith("/catalogue"):
+            return response(200, pieces.published(_rows()))
         now = datetime.now(UTC)
         who = staff.enter(event, os.environ["SHOP"], now)
         who.need(PERMISSION)
-        if event["requestContext"]["http"]["method"] == "GET":
-            return response(200, {"products": every()})
+        if http["method"] == "GET":
+            product = (event.get("pathParameters") or {}).get("id")
+            if product is None:
+                return response(200, every())
+            found = one(product) if SLUG.match(product) else None
+            return response(200, found) if found else error(404, "There is no such product.")
         body = parse_json_body(event)
-        if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in ACTIONS:
+        if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in {*ACTIONS, *pieces.ACTIONS, "photo"}:
             raise BadRequest("Say what to 'do'.")
+        if body["do"] == "photo":
+            return response(200, pieces.new_photo(body.get("type")))
+        if body["do"] in pieces.ACTIONS:
+            if not (body["do"] == "draft" and body.get("id") is None) and not (isinstance(body.get("id"), str) and SLUG.match(body["id"])):
+                raise BadRequest("Send the 'id' of a product.")
+            product = pieces.ACTIONS[body["do"]](who, body, now)
+            logger.info("Product %s: %s by %s", product, body["do"], who.id)
+            started = {"started": start_update("The shop's products changed")} if body["do"] == "publish" else {}
+            # A new product that was discarded is gone.
+            return response(200, (one(product) or {}) | started)
         product, seen = change(who, body, now)
         logger.info("Product %s: %s by %s", product["id"], body["do"], who.id)
         if seen:

@@ -252,9 +252,9 @@ def test_updates_can_be_asked_for_at_checkout(talk):
 @pytest.fixture(params=["z-shopping", "maison-sanaga"])
 def any_shop(request, monkeypatch):
     monkeypatch.setenv("SHOP_RULES", str(DATA.parent / "shops" / request.param))
-    common.shop_settings.cache_clear()
+    common.shop_file.cache_clear()
     yield request.param
-    common.shop_settings.cache_clear()
+    common.shop_file.cache_clear()
 
 
 ORDER = {"orderId": "20261223T101500-a1b2c3d4e5f6", "status": "PAID"}

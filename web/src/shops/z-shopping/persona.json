@@ -724,5 +724,40 @@
       "by": "Lina Haddad",
       "what": "hide"
     }
+  ],
+  "drafts": [
+    {
+      "id": "woven-rope-tote",
+      "hoursAgo": 3,
+      "by": "Lina Haddad",
+      "description": {
+        "en": "A roomy cream tote, woven by hand, with rope handles that sit well on the shoulder. Lined, with an inside pocket.",
+        "fr": "Un grand cabas crème, tissé à la main, avec des anses en corde agréables à l'épaule. Doublé, avec une poche intérieure."
+      },
+      "tag": "new"
+    },
+    {
+      "id": "new-linen",
+      "hoursAgo": 26,
+      "by": "Nadia Bello",
+      "name": {
+        "en": "Linen Camp Shirt",
+        "fr": "Chemise en lin col cubain"
+      },
+      "brand": "z-shopping",
+      "category": "clothing",
+      "subcategory": "shirts",
+      "colors": [
+        "white",
+        "olive"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "price": 48
+    }
   ]
 }

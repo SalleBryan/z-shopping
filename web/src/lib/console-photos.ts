@@ -10,7 +10,12 @@ const ARCHES = 4;
 export async function getConsolePhotos(): Promise<string[]> {
   const [home, products] = await Promise.all([getHomeMerchandising(), getAllProducts()]);
   const chosen = home.authShowcase.slice(0, ARCHES);
-  return Promise.all(chosen.map(async ({ product, image }) => (await getImage({ src: products.find((p) => p.id === product)!.data.images[image]!.src, width: 240, height: 320, fit: 'cover' })).src));
+  return Promise.all(
+    chosen.map(async ({ product, image }) => {
+      const { images } = products.find((p) => p.id === product)!.data;
+      return (await getImage({ src: (images[image] ?? images[0]!).src, width: 240, height: 320, fit: 'cover' })).src;
+    }),
+  );
 }
 
 export async function getFrontPhoto(): Promise<string> {

@@ -1,10 +1,10 @@
 // One product on the shop's own pages: its price, whether it is on sale, and
 // everything that was changed about it. Each change is in force once the API
-// has it (src/lib/products.ts).
+// has it (src/lib/products.ts); texts and photos are edited in AdminPiece.tsx.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
-import { abroad, moved, readPrice, rules, standing, surprising, toCheck, type ProductAction, type ProductChange, type ProductFacts, type ShopProduct } from '@/lib/products';
+import { abroad, moved, onItsWay, readPrice, rules, standing, surprising, toCheck, type ProductAction, type ProductChange, type ProductFacts, type ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
 import { Field, haptic, Reveal, Switch } from './fields';
 import { PriceLadder, ShopWindow } from './product-visuals';
@@ -15,7 +15,7 @@ import { Button, Notice } from './ui';
 export type Item = ProductFacts & ShopProduct;
 
 const PANEL = 'flex flex-col gap-4 rounded-[1.25rem] border border-outline-variant/60 p-4 sm:p-5';
-const LOG_ICONS = { price: 'sell-outline-rounded', confirm: 'price-check-rounded', hide: 'visibility-off-outline-rounded', show: 'visibility-outline-rounded' } as const;
+const LOG_ICONS = { price: 'sell-outline-rounded', confirm: 'price-check-rounded', hide: 'visibility-off-outline-rounded', show: 'visibility-outline-rounded', add: 'add-rounded', edit: 'edit-note-rounded' } as const;
 
 interface Props {
   item: Item;
@@ -25,12 +25,16 @@ interface Props {
   i18n: I18n;
   act: (action: ProductAction) => Promise<ShopProduct>;
   onBack?: () => void;
+  onEdit: () => void;
+  /** Makes a draft of how it was in an earlier edition. */
+  onRestore: (edition: number) => Promise<void>;
   /** The next one whose price is to be checked, while going through them. */
   next?: { name: string; go: () => void };
 }
 
-export function AdminProduct({ item, department, others, i18n, act, onBack, next }: Props) {
+export function AdminProduct({ item, department, others, i18n, act, onBack, onEdit, onRestore, next }: Props) {
   const { t, intl, href, money, date } = i18n;
+  const [restoring, setRestoring] = useState<number>();
   const cost = (price: number) => money(String(price), shop.currency);
   const [typed, setTyped] = useState(String(item.price));
   const [left, setLeft] = useState(false);
@@ -106,7 +110,8 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, next
     </div>
   );
 
-  const see = (
+  // A product that was just added has no page until the shop is built with it.
+  const see = (item.built !== undefined || import.meta.env.DEV) && (
     <a href={href(`/products/${item.id}/`)} target="_blank" rel="noopener" data-ripple class="state-layer press-morph inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-outline-variant px-4 text-label-l font-medium whitespace-nowrap max-[23rem]:px-3.5">
       {t('products.see')}
       <SvgIcon name="open-in-new-rounded" class="size-4 max-[23rem]:hidden" />
@@ -133,6 +138,19 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, next
       </header>
 
       {error && <Notice tone="error">{error}</Notice>}
+
+      <section class={`flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-[1.25rem] p-4 sm:px-5 ${item.draft ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-low'}`}>
+        <span class="flex min-w-0 flex-1 basis-56 items-center gap-3.5">
+          <SvgIcon name={onItsWay(item) && !item.draft ? 'schedule-outline-rounded' : 'edit-note-rounded'} class="size-6 shrink-0" />
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="text-title-m font-medium">{t(item.draft ? 'products.draft' : onItsWay(item) ? 'products.onItsWay' : 'products.texts')}</span>
+            <span class={`text-body-m ${item.draft ? '' : 'text-on-surface-variant'}`}>{item.draft ? t('products.draft.text', { name: item.draft.by, date: date(item.draft.at, true) }) : t(onItsWay(item) ? 'products.onItsWay.text' : 'products.texts.text')}</span>
+          </span>
+        </span>
+        <Button type="button" variant={item.draft ? 'inverse' : 'tonal'} class="rounded-full max-sm:w-full" onClick={onEdit}>
+          {t(item.draft ? 'products.draft.go' : 'common.edit')}
+        </Button>
+      </section>
 
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-5">
         <div class="@3xl:col-start-2 @3xl:row-start-1">
@@ -225,11 +243,27 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, next
                     <SvgIcon name={LOG_ICONS[c.what]} class="size-5" />
                   </span>
                   <span class="flex min-w-0 flex-1 basis-40 flex-col">
-                    <span class="text-body-l tabular-nums">{t(`products.log.${c.what}`, { was: c.was ? cost(c.was) : '', now: c.now ? cost(c.now) : '' })}</span>
+                    <span class="text-body-l tabular-nums">{t(`products.log.${c.what}`, { was: c.was ? cost(c.was) : '', now: c.now ? cost(c.now) : '', what: new Intl.ListFormat(intl).format((c.fields ?? []).map((f) => t(`products.log.field.${f}`))) })}</span>
                     <span class="text-label-m text-on-surface-variant">
                       {t('admin.by', { name: c.by })} · {date(c.at, true)}
                     </span>
                   </span>
+                  {c.what === 'edit' && !!c.edition && !item.draft && (
+                    <button
+                      type="button"
+                      data-ripple
+                      disabled={restoring !== undefined}
+                      class="state-layer press-morph inline-flex h-10 items-center gap-1.5 rounded-full pr-4 pl-3 text-label-l font-medium max-sm:ml-11 disabled:opacity-60"
+                      onClick={async () => {
+                        setRestoring(c.edition);
+                        await onRestore(c.edition! - 1).catch((e: unknown) => setError(t(e instanceof AccountError ? e.key : 'auth.error.generic')));
+                        setRestoring(undefined);
+                      }}
+                    >
+                      <SvgIcon name="undo-rounded" class="size-5" />
+                      {t('products.log.restore')}
+                    </button>
+                  )}
                   {c.was !== undefined && c.was !== item.price && (
                     <button
                       type="button"

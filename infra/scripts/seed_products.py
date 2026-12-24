@@ -7,8 +7,7 @@ Usage (from the repo root):
 Prices in the catalogue are whole currency units; the table stores cents.
 Names and descriptions keep every language (a map per field); brand is the
 id from brands.json. Stock already counted for a product is left alone, and so is
-a price or a hidden product that staff changed on the Products page, so this can
-be run again at any time.
+whatever staff changed on the Products page, so this can be run again at any time.
 """
 
 from __future__ import annotations
@@ -42,6 +41,8 @@ def to_item(product: dict, currency: str) -> dict:
         **({"tag": product["tag"]} if product.get("tag") else {}),
         "colors": product["colors"],
         "sizes": product["sizes"],
+        # Where they are in the site's own files.
+        "images": product["images"],
     }
 
 
@@ -56,10 +57,15 @@ def load(table: Any, products: list[dict], currency: str) -> int:
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
             sets = {k: v for k, v in item.items() if k not in ("id", "price_cents")}
-            table.update_item(
-                Key={"id": item["id"]}, UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets) + ("" if "tag" in sets else " REMOVE #tag"),
-                ExpressionAttributeNames={f"#{k}": k for k in {*sets, "tag"}}, ExpressionAttributeValues={f":{k}": v for k, v in sets.items()},
-            )
+            try:
+                table.update_item(
+                    Key={"id": item["id"]}, UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets) + ("" if "tag" in sets else " REMOVE #tag"),
+                    ConditionExpression="attribute_not_exists(edition)",
+                    ExpressionAttributeNames={f"#{k}": k for k in {*sets, "tag"}}, ExpressionAttributeValues={f":{k}": v for k, v in sets.items()},
+                )
+            except ClientError as again:  # Its texts and photos were edited too, so all of it stays.
+                if again.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                    raise
             kept += 1
     return kept
 
@@ -91,7 +97,7 @@ def main() -> None:
 
     products, currency = read(args.shop, "products.json"), read(args.shop, "shop.json")["currency"]
     kept = load(boto3.resource("dynamodb", region_name=args.region).Table(args.table), products, currency)
-    print(f"Wrote {len(products)} products to {args.table}; {kept} kept the price and place in the shop that staff gave them")
+    print(f"Wrote {len(products)} products to {args.table}; {kept} kept what staff changed")
     if args.stock_table:
         entries = read(args.shop, "availability.json")
         started = open_stock(boto3.resource("dynamodb", region_name=args.region).Table(args.stock_table), entries)

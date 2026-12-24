@@ -8,6 +8,7 @@ import pytest
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
+import common
 import settings
 import staff as people
 from common import BadRequest
@@ -70,12 +71,12 @@ def test_the_kinder_terms(case):
 @pytest.mark.parametrize("shop", ["z-shopping", "maison-sanaga"])
 def test_what_every_shop_starts_with_could_be_saved(shop, monkeypatch):
     monkeypatch.setenv("SHOP_RULES", str(DATA.parent / "shops" / shop))
-    settings._shop_file.cache_clear(), settings.shop_settings.cache_clear()
+    common.shop_file.cache_clear()
     try:
         for field in settings.rules()["fields"]:
             assert settings.check(field, settings.first(field)) == settings.first(field)
     finally:
-        settings._shop_file.cache_clear(), settings.shop_settings.cache_clear()
+        common.shop_file.cache_clear()
 
 
 # ---- Who ----

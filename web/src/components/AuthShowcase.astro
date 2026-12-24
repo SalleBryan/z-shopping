@@ -20,7 +20,8 @@ const slides = home.authShowcase.map(({ product, image }) => {
   const category = categories.find((c) => c.id === p.category);
   return {
     id: p.id,
-    photo: p.images[image]!,
+    // Staff may have taken that photo away.
+    photo: p.images[image] ?? p.images[0]!,
     name: l(p.name),
     price: p.price,
     brand: brands.get(p.brand)!,

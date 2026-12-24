@@ -109,7 +109,8 @@ def test_who_can_change_what(template):
         ("admin.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
         ("admin.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("settings.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
-        ("catalogue.handler", "Products"): {"dynamodb:UpdateItem"},
+        ("catalogue.handler", "Products"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
+        ("catalogue.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
     }
 
 
@@ -129,7 +130,7 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 7)
+    template.resource_count_is("AWS::Lambda::LayerVersion", 8)
     for handler, layers in (("orders.handler", 4), ("payments.handler", 3)):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * layers})
 
@@ -137,12 +138,12 @@ def test_functions_carry_the_sites_rules(template):
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
-    lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "Condition" in s]
+    lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
     assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 3
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
@@ -155,6 +156,17 @@ def test_settings_are_read_by_the_build_and_changed_by_staff(template):
     template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /settings", "AuthorizationType": "NONE"})
     assert _access(template)["orders.handler", "Settings"] == {"dynamodb:GetItem"}
     assert "amplify:StartJob" not in json.dumps(template.to_json())
+
+
+def test_photos_are_private_and_sent_only_from_the_site(template):
+    template.has_resource_properties("AWS::S3::Bucket", {
+        "PublicAccessBlockConfiguration": {"BlockPublicAcls": True, "BlockPublicPolicy": True, "IgnorePublicAcls": True, "RestrictPublicBuckets": True},
+        "CorsConfiguration": {"CorsRules": [Match.object_like({"AllowedMethods": ["POST"], "AllowedOrigins": ["https://shop.example.com"]})]},
+    })
+    template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /catalogue", "AuthorizationType": "NONE"})
+    # The drafts of products are beside the shop's settings, which this function has no business with.
+    [drafts] = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringLike" in s.get("Condition", {})]
+    assert drafts["Condition"] == {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["product", "product#*"]}}
 
 
 def test_staff_changes_can_only_build_this_shops_site():

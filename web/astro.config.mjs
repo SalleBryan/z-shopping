@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@astrojs/preact';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
+import { askEdited, editedInPreview } from './products.mjs';
 import { askPublished, publishedSettings } from './published.mjs';
 import { SHOP_DIR, SHOP_ID, shop } from './shop.mjs';
 import { headInit } from './src/scripts/head-init.mjs';
@@ -36,6 +37,8 @@ const backendOrigins = [
   // Social sign-in swaps its code for tokens at the Cognito domain.
   env.PUBLIC_AUTH_DOMAIN && `https://${env.PUBLIC_AUTH_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
 ].filter(Boolean);
+/** Where the staff's photos are kept until the site is built with them. */
+const photosOrigin = env.PUBLIC_PHOTOS_URL ? [new URL(env.PUBLIC_PHOTOS_URL).origin] : [];
 
 // What the shop published by itself. Only a build shows it; checking types does not need it.
 const settings = process.argv.includes('build')
@@ -43,6 +46,7 @@ const settings = process.argv.includes('build')
   : process.argv.includes('dev')
     ? { devFile: `.astro/published-${SHOP_ID}.json` }
     : {};
+if (process.argv.includes('build')) await askEdited(env.PUBLIC_API_URL, SHOP_ID);
 
 /**
  * Dev server only: ?as=guest|shopper|new|owner on any page seeds an invented person
@@ -79,7 +83,7 @@ export default defineConfig({
   // Each shop has its own logos and files, and its own build cache.
   publicDir: `./${SHOP_DIR}/public`,
   cacheDir: `./node_modules/.astro/${SHOP_ID}`,
-  integrations: [preact(), icon(), devPersonas],
+  integrations: [preact(), icon(), devPersonas, editedInPreview(SHOP_ID)],
   // No Markdown code blocks here, and Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
@@ -94,9 +98,10 @@ export default defineConfig({
       scriptDirective: { hashes: [headInitHash] },
       directives: [
         "default-src 'self'",
-        "img-src 'self' data:",
+        // blob: a photo that was just picked, before it is sent.
+        `img-src ${["'self'", 'data:', 'blob:', ...photosOrigin].join(' ')}`,
         "font-src 'self'",
-        `connect-src ${["'self'", ...backendOrigins].join(' ')}`,
+        `connect-src ${["'self'", ...backendOrigins, ...photosOrigin].join(' ')}`,
         "base-uri 'self'",
         "form-action 'self'",
         "object-src 'none'",

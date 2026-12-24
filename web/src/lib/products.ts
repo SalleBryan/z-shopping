@@ -1,18 +1,23 @@
 // What the shop's staff do with its products: set a price, take one off sale
-// and put it back. It is in force at once. The API decides and keeps it
+// and put it back. It is in force at once; texts and photos go through a draft
+// (piece-draft.ts). The API decides and keeps it
 // (infra/functions/catalogue.py); this has what the page says about it, by the
 // limits in src/data/catalogue.json.
 import rulesJson from '@/data/catalogue.json';
 import { BASE_CURRENCY, convertPrice, currencyFor, priceStep, type Currency } from '@/lib/market';
+import type { Card, PieceField } from '@/lib/piece-draft';
 import type { Searchable } from '@/lib/search';
 
 export interface ProductChange {
   at: string;
   by: string;
   /** "confirm": they said the price is right as it is. */
-  what: 'price' | 'confirm' | 'hide' | 'show';
+  what: 'price' | 'confirm' | 'hide' | 'show' | 'add' | 'edit';
   was?: number;
   now?: number;
+  /** What an edit changed, and the edition it made. */
+  fields?: PieceField[];
+  edition?: number;
 }
 /** A product as the shop has it now. */
 export interface ShopProduct {
@@ -21,6 +26,12 @@ export interface ShopProduct {
   hidden?: boolean;
   /** Someone set or confirmed its price. */
   priced?: boolean;
+  /** How many times its texts and photos were published; none while it is as the shop was set up. */
+  edition?: number;
+  /** What the list shows of it once it was edited, or before it is published. */
+  card?: Card;
+  /** Changes that only the staff see. `new`: it was never published. */
+  draft?: { at: string; by: string; new?: boolean };
   /** Newest first. */
   changes: ProductChange[];
 }
@@ -29,7 +40,9 @@ export type ProductAction = { do: 'price'; id: string; price: number; was: numbe
 
 /** What the page was built with about a product: the rest of it, which does not change here. */
 export interface ProductFacts extends Searchable {
-  image: string;
+  image?: string;
+  /** The edition of its texts and photos that the shop's pages were built with. */
+  built?: number;
   /** The price in the shop's files is a stand-in. */
   placeholder?: boolean;
 }
@@ -69,10 +82,13 @@ export function abroad(price: number): { country: string; currency: Currency; pr
   });
 }
 
+/** Its last edit is published, and the shop's pages are still being built with it. */
+export const onItsWay = (p: Pick<ProductFacts, 'built'> & Pick<ShopProduct, 'edition'>) => (p.edition ?? 0) > (p.built ?? 0);
+
 /** The lists of the page, in order. The first has everything. */
-export const productLists = ['all', 'check', 'hidden'] as const;
+export const productLists = ['all', 'check', 'draft', 'hidden'] as const;
 export type ProductList = (typeof productLists)[number];
-type Listed = Pick<ProductFacts, 'placeholder'> & Pick<ShopProduct, 'priced' | 'hidden'>;
+type Listed = Pick<ProductFacts, 'placeholder'> & Pick<ShopProduct, 'priced' | 'hidden' | 'draft'>;
 /** Its price came with the shop's files, and nobody has said yet that it is right. */
 export const toCheck = (p: Listed) => !!p.placeholder && !p.priced;
-export const inList = (p: Listed, list: ProductList) => list === 'all' || (list === 'check' ? toCheck(p) : !!p.hidden);
+export const inList = (p: Listed, list: ProductList) => list === 'all' || (list === 'check' ? toCheck(p) : list === 'draft' ? !!p.draft : !!p.hidden);

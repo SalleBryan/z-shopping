@@ -85,6 +85,9 @@ def build_order(body: Any, lookup: ProductLookup, rules: dict[str, Any]) -> dict
         product = products.get(product_id)
         if product is None:
             raise BadRequest(f"Unknown product: {product_id}.")
+        if product.get("edition") and (size not in product["sizes"] or color not in _colour_ids(product)):
+            # The staff took it away since the page they ordered from was built (pieces.py).
+            raise OutOfStock({product_id: {f"{color}|{size}": 0}})
         if size not in product.get("sizes", []):
             raise BadRequest(f"{product_id} is not available in size {size}.")
         if color not in _colour_ids(product):
