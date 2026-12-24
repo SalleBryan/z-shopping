@@ -19,6 +19,8 @@ export interface Role {
   may: string[];
   /** Cannot be used without a second step at sign-in. */
   twoStep?: boolean;
+  /** Someone with it can be kept to one place of the shop (src/lib/places.ts). */
+  onePlace?: boolean;
   label: Localized;
   text: Localized;
 }
@@ -29,6 +31,8 @@ export interface Person {
   email: string;
   role: string;
   extra?: string[];
+  /** The one place they work in; nothing: everywhere. */
+  place?: string;
   status: 'invited' | 'active';
   /** When they were invited, or first signed in. */
   since: string;
@@ -63,6 +67,7 @@ export interface WorkPlace {
   url: string;
   role: string;
   can: string[];
+  place?: string;
 }
 export interface Me {
   id: string;

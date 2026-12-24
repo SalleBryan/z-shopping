@@ -102,7 +102,7 @@ const siteDataSchemas = {
     _comment: z.string(),
     permissions: z.array(z.strictObject({ id: z.string(), icon: z.string(), label: localized })).min(1),
     roles: z
-      .array(z.strictObject({ id: slug, icon: z.string(), can: permissionIds.min(1), may: permissionIds, twoStep: z.boolean().optional(), label: localized, text: localized }))
+      .array(z.strictObject({ id: slug, icon: z.string(), can: permissionIds.min(1), may: permissionIds, twoStep: z.boolean().optional(), onePlace: z.boolean().optional(), label: localized, text: localized }))
       .min(1)
       .refine((all) => all.some((r) => r.id === 'owner' && r.twoStep && r.can.includes('team.manage')), 'must have an owner, with a second step, who manages the team'),
     platform: z.strictObject({ can: z.array(z.string()).min(1), visiting: permissionIds, twoStep: z.boolean(), label: localized }),

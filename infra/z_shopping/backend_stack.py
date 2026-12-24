@@ -471,6 +471,7 @@ class BackendStack(Stack):
         stockroom_fn = python_function("StockroomFunction", "stockroom.handler", {
             "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, "PHOTOS_BUCKET": photos.bucket_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+            **({"WAREHOUSES": "on"} if has_feature(shop, "warehouses") else {}),
         }, seconds=20)
         stockroom_fn.add_layers(catalogue_rules, catalogue_shop, return_rules)
         stock.grant(stockroom_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")

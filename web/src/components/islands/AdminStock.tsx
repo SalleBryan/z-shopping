@@ -5,24 +5,29 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { createI18n, type I18n } from '@/lib/i18n';
+import { nameOf, type PlaceDraft, type Places } from '@/lib/places';
+import { hasFeature } from '@/lib/plan';
 import { factsOf, type Department, type Photo } from '@/lib/piece-draft';
 import { onItsWay } from '@/lib/products';
 import { rank } from '@/lib/search';
-import { byNeed, inStockList, standOf, stockLists, type ShopStock, type StockAction, type StockList } from '@/lib/stockroom';
+import { byNeed, everywhere, inStockList, piecesIn, refillFrom, shelfOf, standOf, stockLists, variantsOf, type ShopStock, type StockAction, type StockList } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
+import { ALL, PlaceRail, PlacesEditor, type Standing } from './places-ui';
 import { asked, Departments, EmptyShelf, EVERYWHERE, HiddenTag, PAGE, PieceCard, remember, TAG, useWide } from './product-list';
 import { StockPanel, type StockFacts, type StockItem, type Typed } from './StockPanel';
 import { MiniShelves, StockRoom } from './stock-visuals';
+import { SvgIcon } from './SvgIcon';
 import { Button, Notice, Segments, Spinner } from './ui';
 
 const listOf = (id: string | null): StockList => stockLists.find((x) => x === id) ?? stockLists[0];
-const EMPTY_ICONS = { all: 'inventory-2-outline-rounded', low: 'check-circle-rounded', gone: 'inventory-2-outline-rounded', open: 'playlist-add-check-rounded' } as const;
+const EMPTY_ICONS = { all: 'inventory-2-outline-rounded', low: 'check-circle-rounded', gone: 'inventory-2-outline-rounded', open: 'playlist-add-check-rounded', moving: 'trolley-outline-rounded' } as const;
 
-function StockCard({ item, open, typed, index, i18n, onOpen }: { item: StockItem; open: boolean; typed: boolean; index: number; i18n: I18n; onOpen: () => void }) {
+function StockCard({ item, elsewhere, kept, open, typed, index, i18n, onOpen }: { item: StockItem; /** Pieces other places have of what runs low here. */ elsewhere: number; /** They only refill the shop. */ kept: boolean; open: boolean; typed: boolean; index: number; i18n: I18n; onOpen: () => void }) {
   const { t } = i18n;
   const { at, left, level } = standOf(item);
+  const moving = (item.moves ?? []).reduce((n, m) => n + piecesIn(m.pieces), 0);
   const sizes = item.sizes.map((size) => {
     const counted = item.colors.flatMap((c) => item.left[variantKey(c.id, size)] ?? []);
     return { size, ...(counted.length ? { left: counted.reduce((n, x) => n + x, 0) } : {}) };
@@ -34,9 +39,16 @@ function StockCard({ item, open, typed, index, i18n, onOpen }: { item: StockItem
       ) : (
         <>
           <MiniShelves sizes={sizes} />
-          <span class="text-label-l font-medium whitespace-nowrap tabular-nums">{level === 'gone' ? t('stock.level.gone') : t('stock.left', { count: left })}</span>
+          <span class="text-label-l font-medium whitespace-nowrap tabular-nums">{level === 'gone' ? t('stock.level.gone') : t(kept ? 'stock.kept' : 'stock.left', { count: left })}</span>
           {level === 'low' && at.gone > 0 && <span class="text-label-m whitespace-nowrap text-on-surface-variant tabular-nums">{t('stock.tag.gone', { count: at.gone, all: item.colors.length * item.sizes.length })}</span>}
         </>
+      )}
+      {elsewhere > 0 && <span class={`${TAG} border border-outline-variant tabular-nums`}>{t('stock.tag.elsewhere', { count: elsewhere })}</span>}
+      {moving > 0 && (
+        <span class={`${TAG} bg-secondary-container text-on-secondary-container tabular-nums`}>
+          <SvgIcon name="trolley-outline-rounded" class="size-4" />
+          {t('stock.coming', { count: moving })}
+        </span>
       )}
       {item.hidden && <HiddenTag i18n={i18n} />}
       {typed && <span class={`${TAG} bg-secondary-container text-on-secondary-container`}>{t('stock.tag.typed')}</span>}
@@ -55,6 +67,11 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
   const { t, l, locale } = i18n;
   const { api, here } = visit;
   const [now, setNow] = useState<Record<string, ShopStock>>();
+  const [places, setPlaces] = useState<Places>({ list: [] });
+  /** The one place this person works in, if they are kept to one. */
+  const mine = here.place;
+  const [look, setLook] = useState(() => mine ?? asked().get('place') ?? ALL);
+  const [editing, setEditing] = useState(() => asked().has('places') && here.can.includes('settings.edit'));
   const [list, setList] = useState(() => listOf(asked().get('list')));
   const [department, setDepartment] = useState(() => departments.find((d) => d.id === asked().get('in'))?.id ?? EVERYWHERE);
   const [words, setWords] = useState('');
@@ -76,7 +93,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
   };
   const load = (quiet = false) =>
     api.stock().then(
-      ({ stock, photos }) => (setNow(Object.fromEntries(stock.map((p) => [p.id, p]))), setSent((all) => ({ ...all, ...photos })), setError('')),
+      ({ stock, places, photos }) => (setPlaces(places), setNow(Object.fromEntries(stock.map((p) => [p.id, p]))), setSent((all) => ({ ...all, ...photos })), setError('')),
       (e) => {
         failed(e);
         if (!quiet) setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
@@ -122,13 +139,29 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
       })
     );
   }, [now, facts, sent, files]);
-  const inView = (x: StockItem) => inStockList(x, list) && (department === EVERYWHERE || x.category === department);
+  const several = places.list.length > 1;
+  /** The place that is looked into; without one, the whole shop. */
+  const at = several && places.list.some((p) => p.id === look) ? look : ALL;
+  const place = places.list.find((p) => p.id === at);
+  /** Each product as it stands there. */
+  const seen = useMemo(
+    () =>
+      (items ?? []).map((x): StockItem => {
+        const moves = x.moves?.filter((m) => at === ALL || m.from === at || m.to === at);
+        return { ...x, ...(at === ALL ? everywhere(x, places.list) : shelfOf(x, at)), moves };
+      }),
+    [items, places, at],
+  );
+  /** Not everything is kept everywhere: a place has what was once counted in it, or is on its way. */
+  const isHere = (x: StockItem) => at === ALL || !!x.moves?.length || variantsOf(x).some((v) => x.left[v] !== undefined);
+  const lists = stockLists.filter((id) => (id === 'moving' ? several : id !== 'open' || at === ALL));
+  const inView = (x: StockItem) => isHere(x) && inStockList(x, list) && (department === EVERYWHERE || x.category === department);
   const shown = useMemo(() => {
-    if (query) return rank(items ?? [], query, locale).map((r) => r.item);
-    const some = (items ?? []).filter(inView);
+    if (query) return rank(seen, query, locale).map((r) => r.item);
+    const some = seen.filter(inView);
     return list === 'low' ? some.sort(byNeed) : some;
-  }, [items, query, list, department]);
-  const count = (id: StockList) => items?.filter((x) => inStockList(x, id)).length ?? 0;
+  }, [seen, query, list, department]);
+  const count = (id: StockList) => seen.filter((x) => isHere(x) && inStockList(x, id)).length;
   const labelOf = (id: string) => departments.find((d) => d.id === id)?.label ?? '';
 
   if (!items)
@@ -143,7 +176,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
       <Spinner label={t('common.loading')} />
     );
 
-  const open = items.find((x) => x.id === openId) ?? (wide ? shown[0] : undefined);
+  const open = items.find((x) => x.id === (openId ?? (wide ? shown[0]?.id : undefined)));
   const pick = (id: string, over = !wide && !openId) => {
     if (over) left.current = scrollY;
     setOpenId(id);
@@ -156,14 +189,16 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
     setOpenId(undefined);
     remember({ id: null }, 'replace');
   };
-  const go = (to: { list?: StockList; in?: string }) => {
-    const where = { list, in: department, ...to };
+  const go = (to: { list?: StockList; in?: string; place?: string }) => {
+    const where = { list, in: department, place: at, ...to };
+    if (where.place !== ALL && where.list === 'open') where.list = 'all';
+    setLook(where.place);
     setList(where.list);
     setDepartment(where.in);
     setWords('');
     setMany(PAGE);
     setOpenId(undefined);
-    remember({ list: where.list === stockLists[0] ? null : where.list, in: where.in === EVERYWHERE ? null : where.in, id: null }, 'replace');
+    remember({ list: where.list === stockLists[0] ? null : where.list, in: where.in === EVERYWHERE ? null : where.in, place: where.place === ALL || mine ? null : where.place, id: null }, 'replace');
   };
   const act = async (action: StockAction) => {
     try {
@@ -179,13 +214,47 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
     }
   };
 
-  const place = (id: string) => items.findIndex((x) => x.id === id);
+  const manage = (on: boolean) => (setEditing(on), remember({ places: on ? '1' : null }, 'replace'), scrollTo({ top: 0, behavior: 'instant' }));
+  const savePlaces = async (wanted: PlaceDraft[], rev?: string) => {
+    try {
+      await api.setPlaces(wanted, rev).then(setPlaces);
+      // What customers can buy depends on it.
+      await load(true);
+    } catch (e) {
+      failed(e);
+      if (e instanceof AccountError && e.key === 'places.error.changed') await load(true);
+      throw e;
+    }
+  };
+  if (editing)
+    return (
+      <div class="flex flex-col gap-4 pt-4">
+        <ConsoleHead page="stock" can={here.can} photos={photos} i18n={i18n} />
+        <PlacesEditor places={places} i18n={i18n} onSave={savePlaces} onClose={() => manage(false)} />
+      </div>
+    );
+  /** Only an owner or a manager says where the stock is, in a plan with several places. */
+  const mayManage = here.can.includes('settings.edit') && (several || hasFeature('warehouses'));
+  const stands = Object.fromEntries(
+    places.list.map((p): [string, Standing] => [
+      p.id,
+      {
+        left: items.reduce((n, x) => n + piecesIn(shelfOf(x, p.id).left), 0),
+        coming: items.reduce((n, x) => n + (x.moves ?? []).filter((m) => m.to === p.id).reduce((k, m) => k + piecesIn(m.pieces), 0), 0),
+      },
+    ]),
+  );
+
+  const order = (id: string) => items.findIndex((x) => x.id === id);
   const uncounted = list === 'open' && !query && open ? shown.filter((x) => x.id !== open.id) : [];
-  const after = uncounted.find((x) => place(x.id) > place(open!.id)) ?? uncounted[0];
+  const after = uncounted.find((x) => order(x.id) > order(open!.id)) ?? uncounted[0];
   const detail = open && (
     <StockPanel
-      key={open.id}
+      key={`${open.id} ${at}`}
       item={open}
+      places={places.list}
+      start={at === ALL ? undefined : at}
+      mine={mine}
       department={labelOf(open.category)}
       typed={typed[open.id]}
       onTyped={(to) =>
@@ -202,29 +271,32 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
   );
   if (!wide && detail) return detail;
 
-  const back = query ? t('search.clear') : department !== EVERYWHERE && count(list) ? t('products.everywhere') : list !== 'all' ? t('products.back') : undefined;
+  const back = query ? t('search.clear') : department !== EVERYWHERE && count(list) ? t('products.everywhere') : list !== 'all' ? t('products.back') : at !== ALL && !mine ? t('places.all') : undefined;
   const emptyWords = query
     ? [t('products.noMatch', { words: query }), t('products.noMatchText')]
     : department !== EVERYWHERE && count(list)
       ? [t('products.empty.department', { department: labelOf(department) }), t('products.empty.departmentText')]
-      : [t(`stock.empty.${list}.title`), t(`stock.empty.${list}.text`)];
+      : at !== ALL && !seen.some(isHere)
+        ? [t('stock.empty.place.title', { place: nameOf(places.list, at, t) }), t(mine ? 'stock.empty.place.textMine' : 'stock.empty.place.text')]
+        : [t(`stock.empty.${list}.title`), t(`stock.empty.${list}.text`)];
 
   return (
     <div class="flex flex-col gap-4 pt-4">
       <ConsoleHead page="stock" can={here.can} photos={photos} i18n={i18n}>
         <SearchBar id="stock-search" size="compact" label={t('products.search')} placeholder={t('products.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE), setOpenId(undefined))} />
       </ConsoleHead>
+      {several && !mine && <PlaceRail places={places.list} at={at} total={items.reduce((n, x) => n + (x.hidden ? 0 : piecesIn(everywhere(x, places.list).left)), 0)} stands={stands} onGo={(id) => go({ place: id })} onManage={mayManage ? () => manage(true) : undefined} i18n={i18n} />}
       <div class="flex min-w-0 flex-col gap-3 min-[76rem]:flex-row min-[76rem]:items-center min-[76rem]:justify-between">
-        <Segments value={query ? ('' as StockList) : list} label={t('products.lists')} options={stockLists.map((id) => ({ id, label: t(`stock.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
+        <Segments value={query ? ('' as StockList) : list} label={t('products.lists')} options={lists.map((id) => ({ id, label: t(`stock.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
         <Departments departments={departments.filter((d) => items.some((x) => x.category === d.id))} at={query ? undefined : department} onGo={(id) => go({ in: id })} i18n={i18n} />
       </div>
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)] lg:gap-6">
         <div class={`flex min-w-0 flex-col gap-3 ${open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 [scrollbar-color:var(--color-outline-variant)_transparent] [scrollbar-width:thin]`}>
-          {!query && list === 'all' && department === EVERYWHERE && <StockRoom stands={items.filter((x) => !x.hidden).map(standOf)} i18n={i18n} />}
+          {!query && list === 'all' && department === EVERYWHERE && <StockRoom stands={seen.filter((x) => !x.hidden && isHere(x)).map(standOf)} place={mine && place ? nameOf(places.list, place.id, t) : undefined} kept={place?.sends === false} onPlaces={!several && mayManage ? () => manage(true) : undefined} i18n={i18n} />}
           {shown.length > 0 ? (
             <ul class="grid grid-cols-[minmax(0,1fr)] gap-3 sm:max-lg:grid-cols-2" aria-label={query ? t('products.found') : t(`stock.list.${list}`)}>
               {shown.slice(0, many).map((x, i) => (
-                <StockCard key={x.id} item={x} open={x.id === open?.id} typed={!!Object.keys(typed[x.id]?.numbers ?? {}).length} index={i} i18n={i18n} onOpen={() => (pick(x.id), haptic(6))} />
+                <StockCard key={x.id} item={x} kept={place?.sends === false} elsewhere={!place?.sends ? 0 : piecesIn(refillFrom(items.find((y) => y.id === x.id)!, at, places.list, variantsOf(x))?.pieces ?? {})} open={x.id === open?.id} typed={!!Object.keys(typed[x.id]?.numbers ?? {}).length} index={i} i18n={i18n} onOpen={() => (pick(x.id), haptic(6))} />
               ))}
             </ul>
           ) : (
@@ -233,7 +305,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
               title={emptyWords[0]!}
               text={emptyWords[1]!}
               action={back}
-              onAction={() => (query ? setWords('') : go(count(list) ? { in: EVERYWHERE } : { list: 'all', in: EVERYWHERE }))}
+              onAction={() => (query ? setWords('') : go(count(list) ? { in: EVERYWHERE } : list !== 'all' || mine ? { list: 'all', in: EVERYWHERE } : { in: EVERYWHERE, place: ALL }))}
             />
           )}
           {shown.length > many && (

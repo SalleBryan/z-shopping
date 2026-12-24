@@ -7,7 +7,8 @@ import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
 import { change, edit, open, photo, products } from '@/lib/local-catalogue';
 import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { act, state } from '@/lib/local-settings';
-import { changeStock, stock } from '@/lib/local-stock';
+import { loadPlaces } from '@/lib/local-places';
+import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
 import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
 
@@ -52,7 +53,7 @@ const impl: ConsoleBackend = {
         p.seen = now();
         saveStaff(s);
       }
-      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra) }, ...(s.elsewhere ?? [])], ...(twoStep ? { twoStep } : {}) };
+      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra), ...(p.place && roleById(p.role)?.onePlace ? { place: p.place } : {}) }, ...(s.elsewhere ?? [])], ...(twoStep ? { twoStep } : {}) };
     },
     async signIn(email, password) {
       await wait();
@@ -126,8 +127,8 @@ const impl: ConsoleBackend = {
       const email = action.email.trim().toLowerCase();
       if (s.people.some((p) => p.email === email)) throw new AccountError('admin.error.already');
       if (platform && (action.role !== 'owner' || owners(s))) throw new AccountError('admin.error.role');
-      const { name, role, extra } = action;
-      s.people.push({ person: email, name: name.trim(), email, role, ...(extra.length ? { extra } : {}), status: 'invited', since: now() });
+      const { name, role, extra, place } = action;
+      s.people.push({ person: email, name: name.trim(), email, role, ...(extra.length ? { extra } : {}), ...(place ? { place } : {}), status: 'invited', since: now() });
       note(s, { what: 'invite', ...by, about: name.trim(), role });
     } else {
       const p = s.people.find((x) => x.person === action.person);
@@ -142,7 +143,7 @@ const impl: ConsoleBackend = {
       } else if (action.do === 'change') {
         if (last && action.role !== 'owner') throw new AccountError('team.error.changed');
         note(s, { what: 'change', ...by, about: p.name, role: action.role, was: p.role });
-        Object.assign(p, { role: action.role, extra: action.extra });
+        Object.assign(p, { role: action.role, extra: action.extra, place: action.place });
       } else {
         if (last) throw new AccountError('team.error.changed');
         s.people = s.people.filter((x) => x !== p);
@@ -191,7 +192,16 @@ const impl: ConsoleBackend = {
   },
   async setStock(action) {
     await wait();
-    return changeStock(action, enter('stock.edit').who.name);
+    const { who, place } = enter('stock.edit');
+    return changeStock(action, { name: who.name, place });
+  },
+  async places() {
+    enter('stock.edit');
+    return loadPlaces();
+  },
+  async setPlaces(list, rev) {
+    await wait();
+    return changePlaces(list, rev, enter('settings.edit').who.name);
   },
 };
 

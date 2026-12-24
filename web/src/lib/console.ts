@@ -10,12 +10,13 @@ import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
+import type { PlaceDraft, Places } from '@/lib/places';
 import type { ShopStock, StockAction } from '@/lib/stockroom';
 
 export type TeamAction =
-  | { do: 'invite'; name: string; email: string; role: string; extra: string[]; locale: string }
+  | { do: 'invite'; name: string; email: string; role: string; extra: string[]; place?: string; locale: string }
   | { do: 'resend'; person: string; locale: string }
-  | { do: 'change'; person: string; role: string; extra: string[] }
+  | { do: 'change'; person: string; role: string; extra: string[]; place?: string }
   | { do: 'remove'; person: string }
   /** For how many days the platform's support may see the orders; null stops it. */
   | { do: 'support'; days: number | null };
@@ -46,7 +47,10 @@ export interface ConsoleBackend {
   /** Sends a photo, to be used in a draft. */
   photo(file: Blob): Promise<{ photo: string; url: string }>;
   /** With where to see the photos of the products someone added or edited. */
-  stock(): Promise<{ stock: ShopStock[]; photos: Record<string, string> }>;
+  stock(): Promise<{ stock: ShopStock[]; places: Places; photos: Record<string, string> }>;
+  /** Where the shop keeps its stock, and changing that. */
+  places(): Promise<Places>;
+  setPlaces(list: PlaceDraft[], rev?: string): Promise<Places>;
   /** The stock of the product after the change. */
   setStock(action: StockAction): Promise<ShopStock>;
 }

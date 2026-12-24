@@ -10,7 +10,8 @@ import { getBrandMap, getAllProducts } from '@/lib/catalog';
 import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
 import { after, type StockChange } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
-import type { Counts } from '@/lib/local-backend';
+import type { Counts, LocalOrder } from '@/lib/local-backend';
+import { MAIN, placeOf, type Place } from '@/lib/places';
 import type { PieceStore } from '@/lib/local-catalogue';
 import type { ProductChange, ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
@@ -31,7 +32,8 @@ interface Pick {
   code: string;
   daysAgo: number;
   steps: string[];
-  items: { id: string; size: string; color: string; quantity: number }[];
+  /** `place`: where it is packed, when that is not the shop itself. */
+  items: { id: string; size: string; color: string; quantity: number; place?: string }[];
   returns?: { steps: { status: string; note?: string }[]; outcome: OrderReturn['outcome']; items: ReturnItem[] }[];
   tracking?: Order['tracking'];
   handover?: Order['handover'];
@@ -44,6 +46,7 @@ interface Colleague {
   email: string;
   role: string;
   extra?: string[];
+  place?: string;
   daysAgo: number;
   seenMinutesAgo?: number;
 }
@@ -56,6 +59,8 @@ interface Customer {
 }
 
 export const GET: APIRoute = async () => {
+  /** Where the shop keeps its stock; nothing: in the shop itself. */
+  const places = ('places' in picks ? picks.places : []) as Place[];
   const [pieces, brands] = await Promise.all([getAllProducts(), getBrandMap()]);
   const piece = (id: string) => {
     const found = pieces.find((p) => p.id === id);
@@ -82,8 +87,8 @@ export const GET: APIRoute = async () => {
     }),
   );
 
-  const orderOf = ({ code, daysAgo, steps, items, returns, ...rest }: Pick, address: Address, locale?: string): Order => {
-    const lines = items.map(({ id, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
+  const orderOf = ({ code, daysAgo, steps, items, returns, ...rest }: Pick, address: Address, locale?: string): LocalOrder => {
+    const lines = items.map(({ id, place: _, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
     const itemsCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
     const delivery = deliveryOptions(address, itemsCents / 100)[0]!;
     const shippingCents = delivery.cost * 100;
@@ -92,7 +97,7 @@ export const GET: APIRoute = async () => {
     // Paid online or on delivery, as the steps say; not picked yet while it waits.
     const online = steps.includes('PAID') || (steps.includes('CONFIRMED') ? false : undefined);
     const way = waysToPay({ payer: address.country, receiver: address.country, area: delivery.area, cents }).find((w) => paymentMethod(w.method)?.online === online);
-    const order: Order = {
+    const order: LocalOrder = {
       orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
       status: steps.at(-1)!,
       createdAt,
@@ -105,6 +110,7 @@ export const GET: APIRoute = async () => {
       ...(way ? { payment: { ...way, ...(online ? { attempts: [{ ...way, id: `preview-${code}`, at: createdAt, url: '', state: 'paid' as const }] } : {}) } } : {}),
       history: steps.map((status, i) => ({ status, at: ago(Math.max(0, daysAgo - i * Math.min(0.6, daysAgo / steps.length)) * DAY) })),
       ...(locale ? { locale } : {}),
+      ...(places.length && steps.at(-1) !== 'CANCELLED' ? { held: items.map(({ id, ...line }) => ({ productId: id, ...line })), places: [...new Set(items.map(placeOf))] } : {}),
       ...rest,
     };
     for (const { steps: moves, outcome, items: back } of returns ?? []) {
@@ -144,11 +150,16 @@ export const GET: APIRoute = async () => {
   // Deliveries and counts, oldest first, over the opening stock; numbers are by how much each colour and size changed.
   const stock: Counts = {};
   const first = Object.fromEntries((opening as { id: string; variants: { color: string; size: string; quantity: number }[] }[]).map((p) => [p.id, Object.fromEntries(p.variants.map((v) => [variantKey(v.color, v.size), v.quantity]))]));
-  for (const { id, daysAgo, by, what, pieces: moved } of picks.stock as unknown as { id: string; daysAgo: number; by: string; what: StockChange['what']; pieces: Record<string, number> }[]) {
+  type StockPick = { id: string; daysAgo: number; by: string; what: StockChange['what']; place?: string; from?: string; to?: string; pieces: Record<string, number> };
+  for (const { id, daysAgo, by, what, place, from, to, pieces: moved } of picks.stock as unknown as StockPick[]) {
     const s = (stock[piece(id).id] ??= { base: { ...first[id] }, rev: 'preview', changes: [] });
-    const lines = Object.entries(moved).map(([variant, n]) => ({ variant, ...(s.base[variant] === undefined ? {} : { was: s.base[variant] }), now: after(s.base[variant], n) }));
-    for (const { variant, now } of lines) s.base[variant] = now;
-    s.changes.unshift({ at: ago(daysAgo * DAY), by, what, pieces: lines });
+    // Pieces that leave for another place are in neither, until someone says they arrived.
+    const where = from ?? place ?? MAIN;
+    const left = where === MAIN ? s.base : ((s.at ??= {})[where] ??= {});
+    const lines = Object.entries(moved).map(([variant, n]) => ({ variant, ...(left[variant] === undefined ? {} : { was: left[variant] }), now: after(left[variant], from ? -n : n) }));
+    for (const { variant, now } of lines) left[variant] = now;
+    if (from && to) (s.moves ??= []).unshift({ id: `m${s.changes.length}`, from, to, at: ago(daysAgo * DAY), by, pieces: moved });
+    s.changes.unshift({ at: ago(daysAgo * DAY), by, what, ...(place ? { place } : {}), ...(from ? { from, to } : {}), pieces: lines });
   }
 
   // What is not published yet: changes to a product, or a new one without a photo so far.
@@ -160,5 +171,5 @@ export const GET: APIRoute = async () => {
   }
 
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places }), { headers: { 'content-type': 'application/json' } });
 };

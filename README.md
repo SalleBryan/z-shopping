@@ -367,7 +367,7 @@ both APIs read it.
 |---|---|
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
 | Manager | The orders, refunds, products, stock and settings, not the team |
-| Orders | Pack, send and answer returns, and count the stock; confirms refunds only if the owner says so |
+| Orders | Pack, send and answer returns, and count the stock; confirms refunds only if the owner says so, and can be kept to one place of the shop (see "Stock") |
 | Catalogue | Set prices, take products off sale, add and edit them, and count the stock; sees no order |
 | Accounts | Look at orders and payments, and change nothing |
 
@@ -429,7 +429,32 @@ it is in force at once:
 - **What changed.** Each product keeps its last 20 deliveries and counts, with who
   entered them and when. Orders are not among them.
 
-`pnpm stock` does the same from a computer, without a line in that history:
+**Several places, from the Pro plan.** A shop that also keeps pieces in a
+warehouse says so on the Stock page ("Add a warehouse"); up to eight places
+(`placesMost` in `web/src/data/catalogue.json`). A shop with one place sees none
+of this. The rules are in `infra/functions/places.py` and `web/src/lib/places.ts`,
+which are tested with the same examples (`web/src/lib/places.cases.json`).
+
+- **Two sorts.** A place either sends orders, or only refills the others.
+  Customers see one total: what the places that send have. Pieces kept elsewhere
+  are for the staff only.
+- **By place.** Deliveries and counts are entered for one place. The page can be
+  opened on one place or on all of them.
+- **Moving pieces.** What leaves one place for another is on the way, and nobody
+  can buy it, until someone at the other end says it arrived. If some are
+  missing, they say how many came and the history keeps the difference.
+- **Which place packs an order.** The first place in the list that has all of it.
+  If none has, the one with the most of it, then the next for the rest: the order
+  page then shows each part to pack where it is, with a parcel number for each,
+  or lets staff bring it all to one place first.
+- **Staff of one place.** Someone with the Orders role can be kept to one place on
+  the Team page. They see and change only its stock and its orders; the APIs
+  check it.
+- **Closing a place.** Only once it has no piece, no order to pack and nothing on
+  its way. The shop itself always stays, and one place must send orders.
+
+`pnpm stock` changes the numbers from a computer, for the shop itself and
+without a line in that history:
 `pnpm stock -- --table <StockTableName> --product <id> --color <id> --size <size> --add 5`
 (or `--set 12`, or `--stop` to stop counting it).
 

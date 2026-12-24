@@ -4,6 +4,7 @@
 // kinder. The order API decides by the same rules
 // (infra/functions/return_rules.py); returns.cases.json holds the examples
 // both are tested with.
+import type { HeldLine } from '@/lib/places';
 import rights from '@/data/return-rights.json';
 import stepsJson from '@/data/return-steps.json';
 import type { Order, OrderLine } from '@/lib/account';
@@ -43,6 +44,8 @@ export interface OrderReturn extends NewReturn {
   sendBack: Payer;
   /** What comes back: in the shop's currency, and in the money it was paid in. */
   refund?: { cents: number; amount: string; currency: string };
+  /** What is set aside to send instead. */
+  held?: HeldLine[];
   /** Oldest first; `note` is what the shop had to say. */
   history: { status: string; at: string; note?: string }[];
 }

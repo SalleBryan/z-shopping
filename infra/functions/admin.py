@@ -26,15 +26,16 @@ from pathlib import Path
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 import staff
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from handover import CAN_LEAVE, CannotLeave, send_out
+from places import MAIN, read
 from returns import INDEX as RETURNS_INDEX
 from returns import OPEN, NotAllowed, move
-from stock import Changed, give_back
+from stock import Changed, gather, give_back
 
 INDEX = "status"
 CARRIER = re.compile(r"[\w .,'&()/-]{2,40}")
@@ -51,7 +52,9 @@ def rules() -> dict[str, Any]:
 
 def seen(order: dict[str, Any]) -> dict[str, Any]:
     """An order as the shop may see it: without the code its customer tells the courier."""
-    shown = {k: v for k, v in order.items() if k not in ("hold", "held", "returnsOpen", "returnsSince")}
+    # Where its pieces are matters only to a shop with several places.
+    kept = ("hold", "returnsOpen", "returnsSince") if "places" in order else ("hold", "held", "returnsOpen", "returnsSince")
+    shown = {k: v for k, v in order.items() if k not in kept}
     if "handover" in shown:
         shown["handover"] = {k: v for k, v in shown["handover"].items() if k != "code"}
     return shown
@@ -79,20 +82,32 @@ def _sources(view: dict[str, Any]) -> list[tuple[str, str, str, str]]:
     return [(INDEX, "status", status, "createdAt") for status in view["statuses"]]
 
 
-def listed(table: Any, view: dict[str, Any], after: str | None) -> dict[str, Any]:
+def _here(place: str | None) -> dict[str, Any]:
+    """Only orders with pieces in the one place someone works in."""
+    if not place:
+        return {}
+    has = Attr("places").contains(place)
+    return {"FilterExpression": has | Attr("places").not_exists() if place == MAIN else has}
+
+
+def is_here(order: dict[str, Any], place: str | None) -> bool:
+    return not place or place in order.get("places", [MAIN])
+
+
+def listed(table: Any, view: dict[str, Any], after: str | None, place: str | None = None) -> dict[str, Any]:
     """One page of a view, in its own order. `next` asks for the page after it."""
     size, oldest, found = rules()["pageSize"], view["first"] == "oldest", []
     for index, key, value, by in _sources(view):
         condition = Key(key).eq(value)
         if after:
             condition &= Key(by).gt(after) if oldest else Key(by).lt(after)
-        rows, _ = _pages(table, size + 1, IndexName=index, KeyConditionExpression=condition, ScanIndexForward=oldest, Limit=size + 1)
+        rows, _ = _pages(table, size + 1, IndexName=index, KeyConditionExpression=condition, ScanIndexForward=oldest, Limit=size + 1, **_here(place))
         found += [(row[by], row) for row in rows]
     found.sort(key=lambda f: f[0], reverse=not oldest)
     return {"orders": [seen(row) for _, row in found[:size]], **({"next": found[size - 1][0]} if len(found) > size else {})}
 
 
-def counts(table: Any) -> dict[str, int]:
+def counts(table: Any, place: str | None = None) -> dict[str, int]:
     """How many orders wait in each list that says so."""
     result = {}
     for view in rules()["views"]:
@@ -100,7 +115,7 @@ def counts(table: Any) -> dict[str, int]:
             continue
         total = 0
         for index, key, value, _ in _sources(view):
-            query: dict[str, Any] = {"IndexName": index, "KeyConditionExpression": Key(key).eq(value), "Select": "COUNT"}
+            query: dict[str, Any] = {"IndexName": index, "KeyConditionExpression": Key(key).eq(value), "Select": "COUNT", **_here(place)}
             while True:
                 page = table.query(**query)
                 total += page["Count"]
@@ -127,12 +142,12 @@ def matches(order: dict[str, Any], asked: str) -> bool:
     return bool(words) and all(w in _plain(address["name"]) for w in words)
 
 
-def search(table: Any, asked: str) -> dict[str, Any]:
+def search(table: Any, asked: str, place: str | None = None) -> dict[str, Any]:
     """The newest orders that match. `cut` says that older ones were not looked at."""
     found, cut = [], False
     for status in dict.fromkeys(s for v in rules()["views"] for s in v["statuses"]):
         rows, more = _pages(table, rules()["searchDepth"], IndexName=INDEX, KeyConditionExpression=Key("status").eq(status), ScanIndexForward=False)
-        found += [row for row in rows if matches(row, asked)]
+        found += [row for row in rows if is_here(row, place) and matches(row, asked)]
         cut = cut or more
     found.sort(key=lambda row: row["createdAt"], reverse=True)
     size = rules()["pageSize"]
@@ -175,10 +190,68 @@ def _save(resource: Any, change: dict[str, Any]) -> None:
         raise
 
 
-def pack(resource: Any, order: dict[str, Any], _body: dict[str, Any], now: datetime) -> None:
+def _parts(order: dict[str, Any]) -> list[str]:
+    """The places this order is packed in."""
+    return list(dict.fromkeys(line.get("place", MAIN) for line in order.get("held", []))) or order.get("places", [MAIN])[:1]
+
+
+def _hold(order: dict[str, Any], held: list[dict[str, Any]], change: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The write that keeps where its pieces are, with a step if there is one, unless that moved since it was read."""
+    froms = [line["from"] for line in held if "from" in line]
+    places = list(dict.fromkeys([line.get("place", MAIN) for line in held] + froms)) or order.get("places", [MAIN])
+    change = change or {
+        "TableName": os.environ["ORDERS_TABLE"], "Key": {"userId": order["userId"], "orderId": order["orderId"]}, "UpdateExpression": "SET #status = :seen",
+        "ConditionExpression": "#status = :seen", "ExpressionAttributeNames": {"#status": "status"}, "ExpressionAttributeValues": {":seen": order["status"]},
+    }
+    return change | {
+        "UpdateExpression": change["UpdateExpression"].replace("SET ", "SET #held = :held, #places = :places, ", 1),
+        "ConditionExpression": change["ConditionExpression"] + (" AND #held = :before" if "held" in order else " AND attribute_not_exists(#held)"),
+        "ExpressionAttributeNames": change["ExpressionAttributeNames"] | {"#held": "held", "#places": "places"},
+        "ExpressionAttributeValues": change["ExpressionAttributeValues"] | {":held": held, ":places": places} | ({":before": order["held"]} if "held" in order else {}),
+    }
+
+
+def _to_pack(order: dict[str, Any]) -> None:
     if order["status"] not in ("PAID", "CONFIRMED"):
         raise NotAllowed("Only a confirmed order can be packed.")
-    _save(resource, _step(order, "PACKED", now))
+
+
+def pack(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> None:
+    """Packed. An order in several places is once each of them packed its part."""
+    _to_pack(order)
+    parts = _parts(order)
+    if len(parts) < 2:
+        # Whatever was still on its way must be there: it is in the parcel.
+        held = [{k: v for k, v in line.items() if k != "from"} for line in order.get("held", [])]
+        return _save(resource, _hold(order, held, _step(order, "PACKED", now)) if "places" in order else _step(order, "PACKED", now))
+    if body.get("place") not in parts:
+        raise BadRequest("Say in which 'place' its part was packed.")
+    held = [line | {"packed": True} if line.get("place", MAIN) == body["place"] else line for line in order["held"]]
+    _save(resource, _hold(order, held, _step(order, "PACKED", now) if all(line.get("packed") for line in held) else None))
+
+
+def bring(resource: Any, order: dict[str, Any], body: dict[str, Any], _now: datetime) -> None:
+    """Pack all of it in one place: what that place has itself comes from there, the rest is brought over."""
+    _to_pack(order)
+    to = next((p["id"] for p in read(resource) if p["id"] == body.get("to") and p["sends"]), None)
+    if to is None or not order.get("held"):
+        raise BadRequest("Send a place that sends orders, for an order with counted pieces.")
+    gather(resource, order["held"], to, lambda held: {"Update": _hold(order, held)})
+
+
+def brought(resource: Any, order: dict[str, Any], _body: dict[str, Any], _now: datetime) -> None:
+    """What was on its way for this order has arrived."""
+    _to_pack(order)
+    if not any("from" in line for line in order.get("held", [])):
+        raise NotAllowed("Nothing is on its way for this order.")
+    _save(resource, _hold(order, [{k: v for k, v in line.items() if k != "from"} for line in order["held"]]))
+
+
+def _parcel(given: dict[str, Any]) -> dict[str, str]:
+    carrier, number, url = (" ".join(given[k].split()) if isinstance(given.get(k), str) else "" for k in ("carrier", "number", "url"))
+    if not CARRIER.fullmatch(carrier) or (number and not TRACKING.fullmatch(number)) or (url and not LINK.fullmatch(url)):
+        raise BadRequest("Send the carrier's name, and a tracking number and https link if there are any.")
+    return {"carrier": carrier, **({"number": number} if number else {}), **({"url": url} if url else {})}
 
 
 def send(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> dict[str, Any] | None:
@@ -191,10 +264,10 @@ def send(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
         raise BadRequest("Say who takes it: 'courier' or 'carrier'.")
     if order["status"] not in CAN_LEAVE or order.get("handover"):
         raise NotAllowed("This order cannot go to a carrier.")
-    carrier, number, url = (" ".join(body[k].split()) if isinstance(body.get(k), str) else "" for k in ("carrier", "number", "url"))
-    if not CARRIER.fullmatch(carrier) or (number and not TRACKING.fullmatch(number)) or (url and not LINK.fullmatch(url)):
-        raise BadRequest("Send the carrier's name, and a tracking number and https link if there are any.")
-    change = _step(order, "SHIPPED", now, sets={"tracking": {"carrier": carrier, **({"number": number} if number else {}), **({"url": url} if url else {})}})
+    more = body.get("more", [])
+    if not isinstance(more, list) or len(more) >= max(1, len(_parts(order))) or not all(isinstance(m, dict) for m in more):
+        raise BadRequest("Send one parcel for each place it leaves from, at most.")
+    change = _step(order, "SHIPPED", now, sets={"tracking": _parcel(body) | ({"more": [_parcel(m) for m in more]} if more else {})})
     if order["status"] == "SHIPPED":  # Only the number is put right.
         change["ExpressionAttributeValues"][":history"] = order["history"]
     _save(resource, change)
@@ -243,10 +316,27 @@ def turn(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
         raise NotAllowed("Only the customer can call a return off.")
     if status in NEEDS_NOTE and not note.strip():
         raise BadRequest("Tell the customer how to send it back, or why it is refused.")
-    move(resource, order, body["return"], status, now, note=note, resell=body.get("resell") is not False)
+    place = body.get("place")
+    if place is not None and all(p["id"] != place for p in read(resource)):
+        raise BadRequest("Send one of the shop's places.")
+    move(resource, order, body["return"], status, now, note=note, resell=body.get("resell") is not False, place=place)
 
 
-ACTIONS = {"pack": pack, "send": send, "deliver": deliver, "cancel": cancel, "return": turn}
+def in_their_place(who: staff.Member, order: dict[str, Any], body: dict[str, Any]) -> None:
+    """What someone who works in one place may do with an order."""
+    if not is_here(order, who.place):
+        raise staff.NotYours("This order is in another place of the shop.", "place")
+    if not who.place:
+        return
+    parts = _parts(order)
+    if body["do"] in ("pack", "brought", "return") and body.get("place", parts[0]) != who.place:
+        raise staff.NotYours("You work in another place of the shop.", "place")
+    # The parts of the others may not be ready.
+    if (body["do"] == "send" and order["status"] in ("PAID", "CONFIRMED") and parts != [who.place]) or (body["do"] == "bring" and body.get("to") != who.place):
+        raise staff.NotYours("Part of this order is in another place.", "place")
+
+
+ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cancel": cancel, "return": turn}
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -268,12 +358,15 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 words = asked["q"].strip()
                 if not 1 <= len(words) <= 80:
                     raise BadRequest("Search for 1 to 80 characters.")
-                return response(200, search(table, words))
+                return response(200, search(table, words, member.place))
             view = next((v for v in rules()["views"] if v["id"] == asked.get("view")), None)
             if view is None or len(asked.get("after", "")) > 40:
                 raise BadRequest("Send one of the views.")
-            page = listed(table, view, asked.get("after"))
-            return response(200, page if asked.get("after") else page | {"counts": counts(table)})
+            page = listed(table, view, asked.get("after"), member.place)
+            if asked.get("after"):
+                return response(200, page)
+            where = read(resource)
+            return response(200, page | {"counts": counts(table, member.place)} | ({"places": where} if len(where) > 1 else {}))
 
         body = parse_json_body(event)
         action = ACTIONS.get(body["do"]) if isinstance(body, dict) and isinstance(body.get("do"), str) else None
@@ -285,6 +378,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if order is None or "status" not in order:
             return error(404, "Order not found.")
         member.need(staff.needed(body, paid_online(order)))
+        in_their_place(member, order, body)
         extra = action(resource, order, body, now)
         table.put_item(Item={"userId": f"done#{order_id}", "orderId": now.isoformat(), "do": body["do"], "by": member.name, "byId": member.id})
         # The log has the account id only.

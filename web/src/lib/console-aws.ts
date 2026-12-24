@@ -24,6 +24,7 @@ import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
 import type { Me, Team } from '@/lib/staff';
+import type { Places } from '@/lib/places';
 import type { ShopStock } from '@/lib/stockroom';
 
 Amplify.configure({ Auth: { Cognito: { userPoolId: backend.staffPoolId!, userPoolClientId: backend.staffClientId! } } });
@@ -106,6 +107,11 @@ const impl: ConsoleBackend = {
   piece: (id) => ofShop<Opened>(`/admin/products/${encodeURIComponent(id)}`).catch(ofProducts),
   setPiece: (action) => ofShop<Partial<Opened>>('/admin/products', action).catch(ofProducts),
   stock: () => ofShop('/admin/stock'),
+  places: () => ofShop<{ places: Places }>('/admin/stock?places').then((r) => r.places),
+  setPlaces: (list, rev) =>
+    ofShop<{ places: Places }>('/admin/stock', { do: 'places', places: list, rev })
+      .then((r) => r.places)
+      .catch(inWords({ 'checkout.error.rejected': 'places.error.rejected', 'admin.error.changed': 'places.error.changed' })),
   setStock: (action) =>
     ofShop<{ item: ShopStock }>('/admin/stock', action)
       .then((r) => r.item)

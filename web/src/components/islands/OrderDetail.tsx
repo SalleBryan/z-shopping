@@ -191,6 +191,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   const lines = order.items.map((item) => ({ item, r: reorderable(item, facts, stock) }));
   const ready = lines.filter((x) => x.r.ok);
   const tracking = order.tracking;
+  /** More than one when it left from several places. */
+  const parcels = tracking ? [tracking, ...(tracking.more ?? [])] : [];
 
   let when: { title: string; text: string; tip?: string } | undefined;
   if (estimate?.kind === 'window')
@@ -285,26 +287,26 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                     </span>
                   </div>
                 )}
-                {tracking?.url?.startsWith('https://') && (
+                {parcels.map((parcel, i) => (parcel.url?.startsWith('https://') ? (
                   <a
-                    href={tracking.url}
+                    key={i}
+                    href={parcel.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-ripple
                     class="state-layer press-morph inline-flex h-12 max-w-full items-center gap-2 bg-on-night px-5 text-label-l font-medium tracking-[0.12em] text-night uppercase"
-                    data-tooltip={[tracking.carrier, tracking.number].filter(Boolean).join(' · ')}
+                    data-tooltip={[parcel.carrier, parcel.number].filter(Boolean).join(' · ')}
                   >
                     <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
-                    <span class="truncate">{t('order.trackParcel', { carrier: tracking.carrier })}</span>
+                    <span class="truncate">{parcels.length > 1 ? t('order.trackParcelOf', { number: i + 1, count: parcels.length, carrier: parcel.carrier }) : t('order.trackParcel', { carrier: parcel.carrier })}</span>
                     <SvgIcon name="open-in-new-rounded" class="size-4 shrink-0" />
                   </a>
-                )}
-                {tracking && !tracking.url?.startsWith('https://') && (
-                  <span class="flex items-center gap-2 text-body-l">
+                ) : (
+                  <span key={i} class="flex items-center gap-2 text-body-l">
                     <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
-                    {[tracking.carrier, tracking.number].filter(Boolean).join(' · ')}
+                    {[parcel.carrier, parcel.number].filter(Boolean).join(' · ')}
                   </span>
-                )}
+                )))}
               </div>
             )}
 
@@ -409,11 +411,11 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                       <h3 class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('order.method')}</h3>
                       <p class="text-body-l">{l(method.label)}</p>
                       {order.shipping?.days && <p class="text-body-m text-on-surface-variant">{t('checkout.days', { from: order.shipping.days[0], to: order.shipping.days[1] })}</p>}
-                      {order.tracking && (
-                        <p class="text-body-m break-all text-on-surface-variant">
-                          {order.tracking.carrier} · {order.tracking.number}
+                      {parcels.map((parcel, i) => (
+                        <p key={i} class="text-body-m break-all text-on-surface-variant">
+                          {[parcel.carrier, parcel.number].filter(Boolean).join(' · ')}
                         </p>
-                      )}
+                      ))}
                     </div>
                   </div>
                 )}

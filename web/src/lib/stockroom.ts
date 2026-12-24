@@ -9,23 +9,47 @@
 import rulesJson from '@/data/catalogue.json';
 import { variantKey, type Availability } from '@/lib/inventory';
 import type { Card } from '@/lib/piece-draft';
+import { MAIN, sellable, type Place } from '@/lib/places';
 import { shop } from '@/lib/shop';
 
 export type Way = 'arrived' | 'counted';
 export interface StockChange {
   at: string;
   by: string;
-  /** "stop": it is no longer counted. */
-  what: Way | 'stop';
+  /** "stop": it is no longer counted. "move": sent to another place; "here": it came; "undo": it did not leave after all. */
+  what: Way | 'stop' | 'move' | 'here' | 'undo';
+  /** Where; nothing: in the shop itself. */
+  place?: string;
+  from?: string;
+  to?: string;
+  /** Sent, and never arrived. */
+  missing?: Record<string, number>;
   /** What is left to sell of each colour and size, before (nothing: it was not counted) and after. */
   pieces?: { variant: string; was?: number; now: number }[];
 }
+/** Pieces between two places. Nobody can buy them until someone says they arrived. */
+export interface Transfer {
+  id: string;
+  from: string;
+  to: string;
+  at: string;
+  by: string;
+  pieces: Record<string, number>;
+}
 /** What is left of a product. A colour and size that is not in `left` is not counted, and always available. */
-export interface ShopStock {
+export interface Shelf {
+  left: Availability;
+  waiting: Availability;
+}
+export interface ShopStock extends Shelf {
   id: string;
   left: Availability;
   /** Sold, and still on the shelf. */
   waiting: Availability;
+  /** The same in each other place, when the shop has several; `left` and `waiting` are the shop itself then. */
+  at?: Record<string, Shelf>;
+  /** On its way between them. */
+  moves?: Transfer[];
   /** New each time staff change it. */
   rev?: string;
   hidden?: boolean;
@@ -38,7 +62,36 @@ export interface ShopStock {
   changes: StockChange[];
 }
 /** `rev` is that of the stock they were looking at: it is refused when someone of the team changed it since. */
-export type StockAction = { do: Way; id: string; rev?: string; pieces: Record<string, number> } | { do: 'stop'; id: string; rev?: string };
+export type StockAction = { id: string; rev?: string } & (
+  | { do: Way; place?: string; pieces: Record<string, number> }
+  | { do: 'move'; from: string; to: string; pieces: Record<string, number> }
+  /** `pieces`: how many came, when some are missing. */
+  | { do: 'here'; move: string; pieces?: Record<string, number> }
+  | { do: 'undo'; move: string }
+  | { do: 'stop' }
+);
+
+/** What one place has of a product. */
+export const shelfOf = (p: Pick<ShopStock, 'left' | 'waiting' | 'at'>, place: string): Shelf => (place === MAIN ? p : p.at?.[place]) ?? { left: {}, waiting: {} };
+/** The whole shop's: what customers can buy, and what is sold and still on any shelf. */
+export function everywhere(p: Pick<ShopStock, 'left' | 'waiting' | 'at'>, places: Place[]): Shelf {
+  if (places.length < 2) return p;
+  const waiting: Availability = {};
+  for (const { id } of places) for (const [v, n] of Object.entries(shelfOf(p, id).waiting)) waiting[v] = (waiting[v] ?? 0) + n!;
+  const at = Object.fromEntries(Object.entries(p.at ?? {}).map(([id, s]) => [id, s.left]));
+  return { left: sellable({ left: p.left, at }, places), waiting };
+}
+export const piecesIn = (n: Record<string, number | undefined>) => Object.values(n).reduce<number>((sum, x) => sum + (x ?? 0), 0);
+/** Another place with the most of what is sold out or runs low here, and how much of it that is. */
+export function refillFrom(p: Pick<ShopStock, 'left' | 'waiting' | 'at'>, place: string, places: Place[], variants: string[]): { place: string; pieces: Record<string, number> } | undefined {
+  const here = shelfOf(p, place).left;
+  const low = variants.filter((v) => here[v] !== undefined && here[v]! <= lowFrom);
+  const all = places
+    .filter((x) => x.id !== place)
+    .map((x) => ({ place: x.id, pieces: Object.fromEntries(low.flatMap((v) => ((shelfOf(p, x.id).left[v] ?? 0) > 0 ? [[v, shelfOf(p, x.id).left[v]!]] : []))) }))
+    .filter((x) => Object.keys(x.pieces).length);
+  return all.sort((a, b) => piecesIn(b.pieces) - piecesIn(a.pieces))[0];
+}
 
 export const most: number = rulesJson.stockMost;
 export const historySize: number = rulesJson.historySize;
@@ -48,7 +101,7 @@ export const lowFrom: number = shop.lowStockThreshold;
 export type Level = 'open' | 'gone' | 'low' | 'fine';
 export const levelOf = (left: number | undefined): Level => (left === undefined ? 'open' : left <= 0 ? 'gone' : left <= lowFrom ? 'low' : 'fine');
 
-type Kept = Pick<ShopStock, 'left' | 'waiting' | 'hidden'> & { colors: { id: string }[]; sizes: string[] };
+type Kept = Pick<ShopStock, 'left' | 'waiting' | 'hidden' | 'moves'> & { colors: { id: string }[]; sizes: string[] };
 export const variantsOf = ({ colors, sizes }: Pick<Kept, 'colors' | 'sizes'>) => colors.flatMap((c) => sizes.map((s) => variantKey(c.id, s)));
 
 /** How a product stands: how many of its colours and sizes are at each level, and its pieces. */
@@ -68,10 +121,11 @@ export function standOf(p: Kept) {
 }
 
 /** The lists of the page, in order. The first has everything; the others leave out what is off sale, which nobody can order. */
-export const stockLists = ['all', 'low', 'gone', 'open'] as const;
+export const stockLists = ['all', 'low', 'gone', 'open', 'moving'] as const;
 export type StockList = (typeof stockLists)[number];
 export function inStockList(p: Kept, list: StockList): boolean {
   if (list === 'all') return true;
+  if (list === 'moving') return !!p.moves?.length;
   if (p.hidden) return false;
   const { at, level } = standOf(p);
   return list === 'open' ? at.open > 0 : level === list;

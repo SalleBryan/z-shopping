@@ -1,14 +1,18 @@
 // The stock of one product: a shelf for each size of a colour, where someone
 // adds what arrived or types what they count (src/lib/stockroom.ts), and
 // everything that was changed about it. The numbers are kept while they look
-// at another product, until they are saved.
+// at another product, until they are saved. In a shop with several places they
+// are for one of them, and pieces can be sent from one to another.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { variantKey } from '@/lib/inventory';
 import type { ProductFacts } from '@/lib/products';
-import { after, levelOf, most, netOf, onShelf, piecesOf, standOf, variantsOf, type ShopStock, type StockAction, type StockChange, type Way } from '@/lib/stockroom';
+import { MAIN, nameOf as placeNameOf, type Place } from '@/lib/places';
+import { after, everywhere, levelOf, most, netOf, onShelf, piecesIn, piecesOf, refillFrom, shelfOf, standOf, variantsOf, type ShopStock, type StockAction, type StockChange, type Way } from '@/lib/stockroom';
 import { haptic } from './fields';
+import { SelectField } from './picker';
+import { PlacePick, Route, TransferCard } from './places-ui';
 import { Emblem, LABEL } from './stage';
 import { Shelf } from './stock-visuals';
 import { SvgIcon } from './SvgIcon';
@@ -22,18 +26,26 @@ export interface Shade {
 export type StockFacts = Omit<ProductFacts, 'placeholder'> & { colors: Shade[]; sizes: string[] };
 export type StockItem = StockFacts & Omit<ShopStock, 'colors' | 'card'>;
 /** Numbers that are not saved yet. `rev`: the stock they were typed over. */
+export type Mode = Way | 'move';
 export interface Typed {
-  way: Way;
+  way: Mode;
+  /** In which place, and where to when they are moved. */
+  place: string;
+  to?: string;
   rev?: string;
   numbers: Record<string, number>;
 }
 
-const LOG_ICONS = { arrived: 'local-shipping-outline-rounded', counted: 'playlist-add-check-rounded', stop: 'all-inclusive' } as const;
+const LOG_ICONS = { arrived: 'local-shipping-outline-rounded', counted: 'playlist-add-check-rounded', stop: 'all-inclusive', move: 'trolley-outline-rounded', here: 'inventory-2-outline-rounded', undo: 'undo-rounded' } as const;
 /** As many sizes of a change as are shown before the rest is asked for. */
 const FEW = 5;
 
 interface Props {
   item: StockItem;
+  places: Place[];
+  /** The place it opens on, and the only one this person works in. */
+  start?: string;
+  mine?: string;
   department: string;
   typed?: Typed;
   onTyped: (typed: Typed | undefined) => void;
@@ -44,21 +56,30 @@ interface Props {
   next?: { name: string; go: () => void };
 }
 
-export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack, next }: Props) {
+export function StockPanel({ item, places, start, mine, department, typed, onTyped, i18n, act, onBack, next }: Props) {
   const { t, has, date } = i18n;
-  const stand = standOf(item);
+  const several = places.length > 1;
+  const variants = variantsOf(item);
+  const whole = { ...item, ...everywhere(item, places) };
+  const stand = standOf(whole);
   /** Nothing of it is counted, so there is nothing to add to yet. */
-  const fresh = stand.level === 'open';
-  const way: Way = fresh ? 'counted' : (typed?.way ?? 'arrived');
+  const fresh = !places.some((p) => variants.some((v) => shelfOf(item, p.id).left[v] !== undefined));
+  const [picked, setPicked] = useState(() => mine ?? start ?? places.find((p) => variants.some((v) => shelfOf(item, p.id).left[v] !== undefined))?.id ?? places[0]!.id);
+  const place = mine ?? typed?.place ?? picked;
+  /** What the place has: the numbers below are about it. */
+  const here = { ...item, ...shelfOf(item, place) };
+  const hasSome = piecesIn(here.left) > 0;
+  const way: Mode = fresh || (typed?.way === 'move' && !several) ? 'counted' : (typed?.way ?? 'arrived');
+  const to = typed?.to ?? (places.find((p) => p.id !== place && p.id === MAIN) ?? places.find((p) => p.id !== place))?.id;
   const numbers = typed?.way === way ? typed.numbers : {};
-  const [color, setColor] = useState(() => item.colors.find((c) => item.sizes.some((s) => levelOf(item.left[variantKey(c.id, s)]) !== 'fine'))?.id ?? item.colors[0]!.id);
+  const [color, setColor] = useState(() => item.colors.find((c) => item.sizes.some((s) => !['fine', 'open'].includes(levelOf(here.left[variantKey(c.id, s)]))))?.id ?? item.colors.find((c) => item.sizes.some((s) => levelOf(here.left[variantKey(c.id, s)]) !== 'fine'))?.id ?? item.colors[0]!.id);
   const [busy, setBusy] = useState<StockAction['do']>();
   const [done, setDone] = useState<StockChange['what']>();
   const [error, setError] = useState('');
   const head = useRef<HTMLElement>(null);
 
   const shade = item.colors.find((c) => c.id === color) ?? item.colors[0]!;
-  const pieces = piecesOf(way, numbers, item);
+  const pieces = way === 'move' ? Object.fromEntries(Object.entries(numbers).filter(([, n]) => n > 0)) : piecesOf(way, numbers, here);
   const changes = Object.keys(pieces).length;
   const adding = Object.values(pieces).reduce((n, x) => n + x, 0);
   const sizeOf = (size: string) => (has(`size.${size}`) ? t(`size.${size}`) : size);
@@ -69,16 +90,18 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
   };
 
   /** Back to nothing typed, still adding or counting as before. */
-  const clear = () => onTyped(way === 'counted' ? { way, rev: item.rev, numbers: {} } : undefined);
-  const type = (to: Record<string, number | undefined>) => {
-    const all = Object.fromEntries(Object.entries({ ...numbers, ...to }).filter((x): x is [string, number] => x[1] !== undefined));
+  const begin = (as: Mode, where = place, then: Partial<Typed> = {}) => (setDone(undefined), setError(''), setPicked(where), onTyped({ way: as, place: where, rev: item.rev, numbers: {}, ...then }));
+  const clear = () => (way === 'arrived' ? onTyped(undefined) : begin(way, place, { to }));
+  const type = (given: Record<string, number | undefined>) => {
+    const all = Object.fromEntries(Object.entries({ ...numbers, ...given }).filter((x): x is [string, number] => x[1] !== undefined));
     setDone(undefined);
     setError('');
     // Someone else's change in the meantime is to be noticed, so what these were typed over is kept with them.
     if (!Object.keys(all).length) return clear();
-    onTyped({ way, rev: Object.keys(numbers).length ? typed!.rev : item.rev, numbers: all });
+    onTyped({ way, place, ...(way === 'move' ? { to } : {}), rev: Object.keys(numbers).length ? typed!.rev : item.rev, numbers: all });
   };
   const run = async (action: StockAction) => {
+    setPicked(place);
     setBusy(action.do);
     setError('');
     setDone(undefined);
@@ -102,13 +125,16 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
 
   const shelves = item.sizes.map((size) => {
     const v = variantKey(shade.id, size);
-    const left = item.left[v];
-    const sold = item.waiting[v] ?? 0;
-    const by = pieces[v] ?? 0;
-    return { v, size, left, sold, by, now: v in pieces ? after(left, by) : left, shelf: onShelf(item, v) };
+    const left = here.left[v];
+    const sold = here.waiting[v] ?? 0;
+    const by = (pieces[v] ?? 0) * (way === 'move' ? -1 : 1);
+    return { v, size, left, sold, by, now: v in pieces ? after(left, by) : left, shelf: onShelf(here, v) };
   });
   const fullest = Math.max(...shelves.map((s) => s.sold + Math.max(s.left ?? 0, s.now ?? 0)), 1);
-  const uncounted = variantsOf(item).filter((v) => item.left[v] === undefined && !(v in numbers));
+  const uncounted = variants.filter((v) => here.left[v] === undefined && !(v in numbers));
+  const refill = several && way !== 'move' && places.find((p) => p.id === place)?.sends ? refillFrom(item, place, places, variants) : undefined;
+  const placeName = (id?: string) => placeNameOf(places, id, t);
+  const moves = item.moves ?? [];
   const quick = 'state-layer press-morph inline-flex h-10 items-center gap-1.5 rounded-full border border-outline-variant pr-4 pl-3 text-label-l font-medium whitespace-nowrap';
 
   return (
@@ -149,11 +175,38 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
         </div>
       )}
 
+      {moves.length > 0 && (
+        <section class="flex flex-col gap-2.5">
+          <h3 class={`${LABEL} px-1 text-on-surface-variant`}>{t('stock.list.moving')}</h3>
+          <ul class="flex flex-col gap-2.5">
+            {moves.map((m) => (
+              <TransferCard key={m.id} move={m} places={places} mine={mine} busy={busy === 'here' || busy === 'undo'} labelOf={nameOf} i18n={i18n} act={(a) => void run({ ...a, id: item.id, rev: item.rev })} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {several && (
+        <PlacePick
+          places={places}
+          at={place}
+          mine={mine}
+          leftIn={(id) => {
+            const { left } = shelfOf(item, id);
+            return Object.keys(left).length ? piecesIn(left) : undefined;
+          }}
+          onPick={(id) => begin(way === 'move' ? 'arrived' : way, id)}
+          i18n={i18n}
+        />
+      )}
+
       <form
         class="flex flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 p-3.5 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (changes && !busy) void run({ do: way, id: item.id, rev: typed?.rev, pieces });
+          if (!changes || busy) return;
+          const about = { id: item.id, rev: typed?.rev, pieces };
+          void run(way === 'move' ? { do: way, from: place, to: to!, ...about } : { do: way, ...(several ? { place } : {}), ...about });
         }}
       >
         <div class="flex flex-col gap-3">
@@ -161,11 +214,29 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
             <Segments
               value={way}
               label={t('stock.way')}
-              options={(['arrived', 'counted'] as const).map((id) => ({ id, label: t(`stock.${id}`) }))}
-              onChange={(id) => (setDone(undefined), onTyped({ way: id, rev: item.rev, numbers: {} }))}
+              options={several ? (['arrived', 'counted', 'move'] as const).map((id) => ({ id: id as Mode, label: t(`stock.short.${id}`) })) : (['arrived', 'counted'] as const).map((id) => ({ id: id as Mode, label: t(`stock.${id}`) }))}
+              onChange={(id) => begin(id)}
             />
           )}
-          <p class="max-w-prose text-body-m text-on-surface-variant">{t(fresh ? 'stock.open.hint' : `stock.${way}.hint`)}</p>
+          <p class="max-w-prose text-body-m text-on-surface-variant">{t(fresh ? 'stock.open.hint' : way === 'move' && !hasSome ? 'stock.move.none' : way === 'arrived' && !places.find((p) => p.id === place)?.sends ? 'stock.arrived.hintKept' : `stock.${way}.hint`)}</p>
+          {way === 'move' && hasSome && (
+            <div class="flex animate-rise-in flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:gap-5">
+              <Route from={places.find((p) => p.id === place)?.kind ?? 'shop'} to={places.find((p) => p.id === to)?.kind ?? 'shop'} />
+              <div class="w-full sm:max-w-72">
+                <SelectField label={t('stock.move.to')} value={to ?? ''} options={places.filter((p) => p.id !== place).map((p) => ({ value: p.id, label: placeName(p.id) }))} onChange={(id) => onTyped({ way: 'move', place, to: id, rev: typed?.rev, numbers })} i18n={i18n} />
+              </div>
+            </div>
+          )}
+          {refill && !Object.keys(numbers).length && (
+            <div class="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-surface-container-low py-2.5 pr-2.5 pl-4">
+              <span class="text-body-m">{t('stock.refill', { count: piecesIn(refill.pieces), place: placeName(refill.place) })}</span>
+              {!mine && (
+                <Button type="button" variant="tonal" class="rounded-full" onClick={() => begin('move', refill.place, { to: place })}>
+                  {t('stock.refill.do')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {item.colors.length > 1 && (
@@ -189,7 +260,7 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
           {shelves.map(({ v, size, left, sold, by, now, shelf }, i) => {
             const level = levelOf(now);
             const label = nameOf(v);
-            const value = way === 'arrived' ? (numbers[v] ?? 0) : (numbers[v] ?? shelf);
+            const value = way === 'counted' ? (numbers[v] ?? shelf) : (numbers[v] ?? 0);
             // Fewer are there than customers have already bought.
             const short = way === 'counted' && v in numbers && numbers[v]! < sold;
             return (
@@ -202,7 +273,7 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
                   </span>
                   <span class="flex items-center gap-1.5 text-label-m text-on-surface-variant tabular-nums">
                     <span aria-hidden="true" class="lux-dot shrink-0" data-level={level} />
-                    {level === 'open' ? t('stock.level.open') : level === 'gone' ? t('stock.level.gone') : t('stock.left', { count: now! })}
+                    {level === 'open' ? t('stock.level.open') : level === 'gone' ? t(several ? 'stock.level.none' : 'stock.level.gone') : t(places.find((p) => p.id === place)?.sends === false ? 'stock.kept' : 'stock.left', { count: now! })}
                   </span>
                   {(sold > 0 || short) && <span class={`text-label-m tabular-nums ${short ? 'font-medium text-error' : 'text-on-surface-variant'}`}>{t(short ? 'stock.short' : 'stock.sold', { count: sold })}</span>}
                 </span>
@@ -210,10 +281,11 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
                   <QuantityStepper
                     value={value}
                     min={0}
-                    max={way === 'arrived' ? most - (left ?? 0) : most}
-                    onChange={(n) => type({ [v]: way === 'arrived' && n === 0 ? undefined : n })}
+                    max={way === 'move' ? (left ?? 0) : way === 'arrived' ? most - (left ?? 0) : most}
+                    disabled={way === 'move' && !left}
+                    onChange={(n) => type({ [v]: way !== 'counted' && n === 0 ? undefined : n })}
                     onType={(n) => type({ [v]: n })}
-                    label={t(way === 'arrived' ? 'stock.arrivedOf' : 'stock.countOf', { size: label })}
+                    label={t(way === 'move' ? 'stock.moveOf' : way === 'arrived' ? 'stock.arrivedOf' : 'stock.countOf', { size: label })}
                     less={t('stock.less')}
                     more={t('stock.more')}
                   />
@@ -228,6 +300,12 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
             <button type="button" data-ripple class={quick} onClick={() => (type(Object.fromEntries(shelves.map((s) => [s.v, Math.min(most - (s.left ?? 0), (numbers[s.v] ?? 0) + 1)]))), haptic(6))}>
               <SvgIcon name="add-rounded" class="size-5" />
               {t('stock.each')}
+            </button>
+          )}
+          {way === 'move' && hasSome && (
+            <button type="button" data-ripple class={quick} onClick={() => (type(Object.fromEntries(variants.flatMap((v) => ((here.left[v] ?? 0) > 0 ? [[v, here.left[v]!]] : [])))), haptic(6))}>
+              <SvgIcon name="trolley-outline-rounded" class="size-5" />
+              {t('stock.move.all')}
             </button>
           )}
           {way === 'counted' && uncounted.length > 0 && changes > 0 && (
@@ -245,7 +323,7 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
               {t('stock.undo')}
             </button>
             <button type="submit" data-ripple disabled={!!busy} class="state-layer press-morph inline-flex h-11 min-w-0 items-center rounded-full bg-inverse-primary px-5 text-label-l font-medium text-on-primary-container disabled:opacity-60">
-              {way === 'arrived' ? t('stock.save.arrived', { count: adding }) : t('stock.save.counted')}
+              {way === 'counted' ? t('stock.save.counted') : t(way === 'move' ? 'stock.save.move' : 'stock.save.arrived', { count: adding })}
             </button>
           </div>
         )}
@@ -256,12 +334,12 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
         {item.changes.length === 0 && <p class="rounded-[1.25rem] border border-dashed border-outline-variant p-4 text-body-m text-on-surface-variant sm:p-5">{t('stock.history.none')}</p>}
         <ol class="flex flex-col gap-2.5">
           {item.changes.map((c, i) => (
-            <Change key={`${c.at} ${c.pieces?.[0]?.variant}`} change={c} index={i} nameOf={nameOf} by={`${t('admin.by', { name: c.by })} · ${date(c.at, true)}`} i18n={i18n} />
+            <Change key={`${c.at} ${c.pieces?.[0]?.variant}`} change={c} index={i} nameOf={nameOf} by={`${t('admin.by', { name: c.by })} · ${date(c.at, true)}`} where={several || c.from ? (c.from ? t('stock.log.way', { from: placeName(c.from), to: placeName(c.to) }) : c.what === 'stop' ? '' : placeName(c.place)) : ''} i18n={i18n} />
           ))}
         </ol>
       </section>
 
-      {!fresh && (
+      {!fresh && !mine && (
         <section class="rounded-[1.25rem] border border-outline-variant/60 px-4 py-3 sm:px-5">
           <AskFirst label={t('stock.stop')} question={t('stock.stop.sure')} keep={t('stock.stop.no')} yes={t('stock.stop.yes')} busy={busy === 'stop'} onYes={() => void run({ do: 'stop', id: item.id, rev: item.rev })} />
         </section>
@@ -271,7 +349,7 @@ export function StockPanel({ item, department, typed, onTyped, i18n, act, onBack
 }
 
 /** One change: what it was, who made it, and what it did to each size. */
-function Change({ change, index, nameOf, by, i18n: { t } }: { change: StockChange; index: number; nameOf: (variant: string) => string; by: string; i18n: I18n }) {
+function Change({ change, index, nameOf, by, where, i18n: { t } }: { change: StockChange; index: number; nameOf: (variant: string) => string; by: string; where: string; i18n: I18n }) {
   const [all, setAll] = useState(false);
   const lines = change.pieces ?? [];
   return (
@@ -280,8 +358,10 @@ function Change({ change, index, nameOf, by, i18n: { t } }: { change: StockChang
         <SvgIcon name={LOG_ICONS[change.what]} class="size-5" />
       </span>
       <div class="flex min-w-0 flex-1 flex-col">
-        <span class="text-body-l">{change.what === 'arrived' ? t('stock.log.arrived', { count: netOf(change) }) : t(`stock.log.${change.what}`)}</span>
+        <span class="text-body-l">{['arrived', 'move', 'here'].includes(change.what) ? t(`stock.log.${change.what}`, { count: Math.abs(netOf(change)) }) : t(`stock.log.${change.what}`)}</span>
+        {where && <span class="text-body-m text-on-surface-variant">{where}</span>}
         <span class="text-label-m text-on-surface-variant">{by}</span>
+        {change.missing && <span class="pt-1 text-body-m font-medium text-error">{t('stock.log.missing', { count: piecesIn(change.missing) })}</span>}
         {lines.length > 0 && (
           <ul class="flex flex-wrap gap-1.5 pt-2.5">
             {(all ? lines : lines.slice(0, FEW)).map((p) => (
