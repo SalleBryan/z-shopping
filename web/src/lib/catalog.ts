@@ -33,6 +33,8 @@ const siteDataSchemas = {
     url: z.url(),
     plan: z.enum(PLANS),
     extras: z.array(z.enum(Object.keys(FEATURES))).optional(),
+    // Checked by src/lib/settings.ts and the API, which is where one comes from.
+    emblem: z.looseObject({ frame: z.string(), ground: z.string(), metal: z.string() }).optional(),
     themeSeed: z.string().regex(/^#[0-9a-f]{6}$/i),
     country: z.string().regex(/^[A-Z]{2}$/),
     // Prices are converted from it, so it needs a rate.
@@ -120,7 +122,7 @@ const siteDataSchemas = {
     pages: z.array(z.strictObject({ id: slug, path: z.string().regex(/^\/admin\/settings\/([a-z]+\/)?$/), icon: z.string() })).min(1),
     sections: z.array(z.strictObject({ id: slug, page: z.enum(settingsJson.pages.map((p) => p.id)), icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
     // What each type holds is checked by the examples (settings.cases.json).
-    fields: z.record(z.string().regex(/^(shop|home|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'group', 'rows', 'number', 'choice', 'choices', 'order', 'department', 'piece', 'pieces', 'areas', 'methods', 'payments']) })),
+    fields: z.record(z.string().regex(/^(shop|home|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'line', 'colour', 'emblem', 'group', 'rows', 'number', 'choice', 'choices', 'order', 'department', 'piece', 'pieces', 'areas', 'methods', 'payments']) })),
   }),
   returns: z.strictObject({
     _comment: z.string(),
@@ -295,9 +297,10 @@ export async function getCategory(id: string): Promise<Category> {
   return category;
 }
 
+/** Every brand; the shop's own label, which wears its emblem, goes by the name the shop has now. */
 export async function getBrands(): Promise<Brand[]> {
   await validate();
-  return (await getCollection('brands')).map((b) => b.data);
+  return (await getCollection('brands')).map(({ data }) => (data.house && 'emblem' in data.mark ? { ...data, name: shop.name } : data));
 }
 
 /**

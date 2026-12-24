@@ -6,6 +6,7 @@ import { same } from '@/lib/same';
 import methodsJson from '@/data/payment-methods.json';
 import settingsJson from '@/data/settings.json';
 import taxonomy from '@/data/taxonomy.json';
+import type { Emblem } from '@/lib/emblem.mjs';
 import { areaProblems, fold, type DeliveryArea, type DeliveryMethod, type DeliveryTerms } from '@/lib/delivery-areas';
 import type { Cover, Editorial, Featured, SectionId, Tile } from '@/lib/home';
 import type { I18n, Localized } from '@/lib/i18n';
@@ -30,9 +31,19 @@ interface Line {
   type: 'line';
   max: number;
   required?: boolean;
+  optional?: boolean;
   pattern?: string;
   /** Can be written in every language of the shop instead. */
   words?: boolean;
+}
+interface Marks {
+  type: 'emblem';
+  required?: boolean;
+  /** The most letters of one. */
+  letters: number;
+  frames: string[];
+  grounds: string[];
+  metals: string[];
 }
 type Spec =
   | Line
@@ -43,6 +54,8 @@ type Spec =
   | { type: 'pieces'; least: number; most: number; required?: boolean }
   | { type: 'lines'; max: number; most: number; required?: boolean }
   | { type: 'rows'; least?: number; most: number; required?: boolean; fields: Record<string, Spec> }
+  | { type: 'colour'; required?: boolean }
+  | Marks
   | Areas
   | { type: 'methods'; most: number; max: number; icons: string[] }
   | { type: 'payments'; most: number; areas: number; amount: number }
@@ -52,6 +65,10 @@ type Spec =
 export type Values = Record<string, unknown> & {
   'shop.description': Localized;
   'shop.business': Business | null;
+  'shop.name': string;
+  'shop.wordmark': string | null;
+  'shop.emblem': Emblem | null;
+  'shop.themeSeed': string;
   'returns.days': number;
   'returns.refundDays': number;
   'returns.sendBack': ShopReturns['sendBack'];
@@ -102,7 +119,7 @@ export type SettingsAction =
   | { do: 'update' };
 
 export const { historySize, updateMinutes, pages, sections } = settingsJson;
-export type SettingsPageId = 'shop' | 'home' | 'delivery';
+export type SettingsPageId = 'shop' | 'brand' | 'home' | 'delivery';
 const specs = settingsJson.fields as unknown as Record<string, Spec>;
 export const FIELDS = Object.keys(specs) as Field[];
 export const businessFields = settingsJson.fields['shop.business'].fields;
@@ -174,6 +191,16 @@ const PHOTO = { src: /^(\.\.\/\.\.\/assets|\.\/assets)(\/[a-z0-9-]+)+\.(jpg|png|
 function photo(value: unknown): Row {
   const [[kind, name] = [], ...more] = Object.entries((value ?? {}) as Row);
   return !more.length && (kind === 'src' || kind === 'photo') && typeof name === 'string' && PHOTO[kind].test(name) ? { [kind]: name } : refuse();
+}
+/** The shop's letters, or its logo, in a frame; null for the drawing it was set up with. */
+function emblem(spec: Marks, value: unknown): Row | null {
+  if (value === null) return null;
+  const drawn = typeof value === 'object' && !!value && 'letters' in value;
+  const v = known(value, ['frame', 'ground', 'metal', ...(drawn ? ['letters'] : ['photo', 'fill'])]);
+  const look = { frame: v.frame, ground: v.ground, metal: v.metal };
+  if (![spec.frames.includes(v.frame as string), spec.grounds.includes(v.ground as string), spec.metals.includes(v.metal as string)].every(Boolean)) return refuse();
+  if (drawn) return typeof v.letters === 'string' && [...v.letters].length <= spec.letters && /^[\p{L}\p{Nd}&]+$/u.test(v.letters) ? { ...look, letters: v.letters } : refuse();
+  return typeof v.photo === 'string' && PHOTO.photo.test(v.photo) && typeof v.fill === 'boolean' ? { ...look, photo: v.photo, fill: v.fill } : refuse();
 }
 const countryCode = (value: unknown): string => (COUNTRIES.includes(value as string) ? (value as string) : refuse());
 /** The beginning of a postcode, as it is compared. */
@@ -251,6 +278,10 @@ function clean(spec: Spec, value: unknown): unknown {
     }
     case 'photo':
       return photo(value);
+    case 'colour':
+      return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : refuse();
+    case 'emblem':
+      return emblem(spec, value);
     case 'areas':
       return several(spec.most, value, (v) => area(spec, v));
     case 'methods':
@@ -266,7 +297,11 @@ function clean(spec: Spec, value: unknown): unknown {
 /** The value as it is kept; undefined when it is not allowed. */
 export function check<F extends Field>(field: F, value: unknown): Values[F] | undefined {
   try {
-    return (specs[field] ? clean(specs[field], value) : refuse()) as Values[F];
+    const spec = specs[field] ?? refuse();
+    if (value === null && 'optional' in spec && spec.optional) return null as Values[F];
+    const kept = clean(spec, value);
+    // An empty text is none at all.
+    return (kept !== '' ? kept : 'required' in spec && spec.required ? undefined : null) as Values[F];
   } catch (e) {
     if (e === REFUSED) return undefined;
     throw e;
@@ -312,11 +347,22 @@ export function standing(s: Settings, shown: number | undefined, now = Date.now(
 
 /** A setting's value in a few words, to say what changed. */
 export function inShort(field: Field, value: unknown, { t, l, intl }: Pick<I18n, 't' | 'l' | 'intl'>): string {
-  if (value == null) return t('settings.nothing');
+  if (value == null) return t(field === 'shop.emblem' ? 'settings.brand.source.drawn' : 'settings.nothing');
   const list = (all: string[]) => new Intl.ListFormat(intl).format(all);
   switch (specs[field]!.type) {
     case 'words':
       return l(value as Localized);
+    case 'line':
+      return value as string;
+    case 'colour': {
+      const ready = settingsJson.fields['shop.themeSeed'].shades.find((x) => x.hex === value);
+      return ready ? t(`settings.brand.shade.${ready.id}`) : (value as string);
+    }
+    case 'emblem': {
+      const e = value as Emblem;
+      const frame = t(`settings.brand.frame.${e.frame}`);
+      return 'letters' in e ? t('settings.brand.short.letters', { letters: e.letters, frame }) : t('settings.brand.short.photo', { frame });
+    }
     case 'group':
       return (value as Business).name;
     case 'number':

@@ -10,5 +10,6 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  test: { include: ['src/**/*.test.ts'] },
+  // The shop's colours are read as they are written; other styles are left out.
+  test: { include: ['src/**/*.test.ts'], css: { include: [/theme\.css/] } },
 });

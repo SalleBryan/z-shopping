@@ -6,6 +6,8 @@
 // published in the preview is kept in a file, and taken up at once.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { drawEmblem } from './src/lib/emblem.mjs';
+import { themeCss } from './src/lib/theme.mjs';
 
 /** @typedef {{ version: number, values: Record<string, unknown>, photos?: Record<string, string> }} Published `photos`: where to load each one it names */
 
@@ -27,6 +29,24 @@ export function withPublished(name, file, values) {
     else out[setting] = value;
   }
   return out;
+}
+
+/** Where the site has the picture of an emblem (src/pages/emblem/[photo].webp.ts). @param {string} photo */
+const pictureAt = (photo) => `/emblem/${photo}.webp`;
+
+/**
+ * The shop's look with what was published over it: theme.css when it chose another colour, emblem.svg when it chose another emblem.
+ * Nothing for a file that stays as it is.
+ * @param {string} file
+ * @param {{ themeSeed: string }} shop its shop.json as written
+ * @param {Published['values']} values
+ */
+export function dressed(file, shop, values) {
+  const seed = /** @type {string} */ (values['shop.themeSeed'] ?? shop.themeSeed);
+  // Its own theme.css may have been adjusted by hand, so it stays with the colour it was made for.
+  if (file === 'theme.css') return seed.toUpperCase() === shop.themeSeed.toUpperCase() ? undefined : themeCss(seed, `Generated from ${seed}.`);
+  const emblem = /** @type {import('./src/lib/emblem.mjs').Emblem | null | undefined} */ (values['shop.emblem']);
+  if (file === 'emblem.svg' && emblem) return drawEmblem(emblem, seed, 'photo' in emblem ? pictureAt(emblem.photo) : '');
 }
 
 /**
@@ -90,6 +110,12 @@ export function publishedSettings({ shopDir, published, devFile, homeChanged }) 
     const path = id.split('?')[0]?.replaceAll('\\', '/') ?? '';
     return path.startsWith(`${folder}/`) && !id.includes('?') ? path.slice(folder.length + 1).match(/^(\w+)\.json$/)?.[1] : undefined;
   };
+  /** The files of its look, whichever way they are asked for; "?drawn" is for the page that needs them as written. @param {string} id */
+  const lookOf = (id) => {
+    const [path = '', asked = ''] = id.replaceAll('\\', '/').split('?');
+    const file = path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : '';
+    return ['theme.css', 'emblem.svg'].includes(file) && !/(^|&)drawn(&|$)/.test(asked) ? { file, raw: /(^|&)raw(&|$)/.test(asked) } : undefined;
+  };
   return {
     name: 'published-settings',
     enforce: 'pre',
@@ -97,6 +123,11 @@ export function publishedSettings({ shopDir, published, devFile, homeChanged }) 
     load(id) {
       if (id === `\0${VERSION}`) return `export default ${now().version};`;
       const { values } = now();
+      const look = lookOf(id);
+      if (look) {
+        const text = dressed(look.file, JSON.parse(readFileSync(resolve(shopDir, 'shop.json'), 'utf8')), values);
+        return text === undefined ? undefined : look.raw ? `export default ${JSON.stringify(text)};` : text;
+      }
       const name = nameOf(id);
       if (!name || !Object.keys(values).some((field) => field.startsWith(`${name}.`))) return;
       return JSON.stringify(withPublished(name, JSON.parse(readFileSync(id, 'utf8')), values));
@@ -120,7 +151,7 @@ export function publishedSettings({ shopDir, published, devFile, homeChanged }) 
           } else rmSync(devFile, { force: true });
           for (const environment of Object.values(server.environments)) {
             const { moduleGraph } = environment;
-            for (const [id, module] of moduleGraph.idToModuleMap) if (nameOf(id) || id === `\0${VERSION}`) moduleGraph.invalidateModule(module);
+            for (const [id, module] of moduleGraph.idToModuleMap) if (nameOf(id) || lookOf(id) || id === `\0${VERSION}`) moduleGraph.invalidateModule(module);
             // Pages are built in a runner that keeps what it has read.
             if (environment.name !== 'client') environment.hot.send({ type: 'full-reload' });
           }

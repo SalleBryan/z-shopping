@@ -1035,6 +1035,22 @@ html:has(.lux-sheet[open]) {
   55% { scale: 0.9; rotate: 0deg; opacity: 1; }
   to { scale: 1; }
 }
+/* The brand page: the wordmark's letters settle one by one, and a colour chosen at once washes over the one before. */
+.lux-letter {
+  display: inline-block;
+  white-space: pre;
+  animation: lux-letter 0.5s calc(var(--d) * 28ms) var(--ease-spatial) both;
+}
+@keyframes lux-letter {
+  from { translate: 0 0.45em; opacity: 0; }
+}
+.lux-wash {
+  animation: lux-wash 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lux-wash {
+  from { clip-path: circle(0% at 12% 8%); }
+  to { clip-path: circle(150% at 12% 8%); }
+}
 .lux-ray {
   position: absolute;
   top: 50%;
@@ -1077,6 +1093,8 @@ html:has(.lux-sheet[open]) {
 @media (prefers-reduced-motion: reduce) {
   .lux-orbit,
   .lux-gleam::after,
+  .lux-letter,
+  .lux-wash,
   .lux-seal .lux-portrait-ring { animation: none; }
   :is(.lux-parcel, .lux-envelope) * { animation-delay: 0s !important; }
 }
