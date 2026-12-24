@@ -132,7 +132,7 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
       <div
         onPointerMove={lean}
         onPointerLeave={(e) => e.currentTarget.style.setProperty('--px', '0')}
-        class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-5 py-5 text-on-surface scheme-dark sm:px-7 sm:pt-3.5 sm:pb-3 ${!children ? '' : full ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_auto]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]'}`}
+        class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-5 py-5 text-on-surface scheme-dark sm:px-7 sm:pt-3.5 sm:pb-3 ${!children ? '' : full ? 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_auto]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]'}`}
       >
         <span aria-hidden="true" class="lux-sheen" />
         <h1 class="col-start-1 row-start-2 pt-1 font-display text-headline-l leading-tight sm:sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
@@ -140,14 +140,14 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
           <span class="truncate">{shop.name}</span>
           <span class="lux-banner-rule h-px w-10 shrink-0 bg-current opacity-60 max-sm:hidden" />
         </p>
-        <div aria-hidden="true" class={`row-span-2 flex items-end gap-2.5 self-end ${full ? (children ? 'sm:max-xl:col-start-2 sm:max-xl:row-span-1 sm:max-xl:row-start-3 sm:-mb-3 xl:col-start-3' : 'sm:-mb-3 sm:max-lg:hidden') : children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
+        <div aria-hidden="true" class={`row-span-2 flex items-end gap-2.5 self-end ${full ? (children ? 'sm:max-[76rem]:col-start-2 sm:max-[76rem]:row-span-1 sm:max-[76rem]:row-start-3 sm:-mb-3 min-[76rem]:col-start-3' : 'sm:-mb-3 sm:max-lg:hidden') : children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
           {photos.map((src, i) => (
             <span key={src} class="lux-arch max-xl:nth-[n+4]:hidden max-[24rem]:nth-[n+3]:hidden" style={{ '--d': i }}>
               <img src={src} alt="" width={120} height={160} decoding="async" />
             </span>
           ))}
         </div>
-        <nav ref={nav} aria-label={t('console.pages')} class={`scroll-row relative col-start-1 row-start-2 -mx-2 snap-none overflow-x-auto px-2 max-sm:hidden ${full ? 'sm:max-xl:col-span-2' : ''}`}>
+        <nav ref={nav} aria-label={t('console.pages')} class={`scroll-row relative col-start-1 row-start-2 -mx-2 snap-none overflow-x-auto px-2 max-sm:hidden ${full ? (children ? 'sm:max-[76rem]:col-span-2' : 'sm:max-lg:col-span-2') : ''}`}>
           <ul class={`flex items-baseline ${full ? 'gap-7 sm:max-md:gap-5' : 'gap-7'}`}>
             {pages.map((p) => (
               <li key={p.id} class="shrink-0">
@@ -165,7 +165,7 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
             ))}
           </ul>
         </nav>
-        {children && <div class={`grid pt-5 sm:pt-2 sm:pb-1 ${full ? 'max-sm:col-span-2 sm:max-xl:row-start-3 sm:max-xl:self-center xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:items-center xl:p-0' : 'col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0'}`}>{children}</div>}
+        {children && <div class={`grid pt-5 sm:pt-2 sm:pb-1 ${full ? 'max-sm:col-span-2 sm:max-[76rem]:row-start-3 sm:max-[76rem]:self-center min-[76rem]:col-start-2 min-[76rem]:row-span-2 min-[76rem]:row-start-1 min-[76rem]:items-center min-[76rem]:p-0' : 'col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0'}`}>{children}</div>}
       </div>
       <ConsoleBar page={page} pages={pages} i18n={i18n} />
     </>

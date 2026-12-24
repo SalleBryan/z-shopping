@@ -214,7 +214,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
       <ConsoleHead page="stock" can={here.can} photos={photos} i18n={i18n}>
         <SearchBar id="stock-search" size="compact" label={t('products.search')} placeholder={t('products.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE), setOpenId(undefined))} />
       </ConsoleHead>
-      <div class="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <div class="flex min-w-0 flex-col gap-3 min-[76rem]:flex-row min-[76rem]:items-center min-[76rem]:justify-between">
         <Segments value={query ? ('' as StockList) : list} label={t('products.lists')} options={stockLists.map((id) => ({ id, label: t(`stock.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
         <Departments departments={departments.filter((d) => items.some((x) => x.category === d.id))} at={query ? undefined : department} onGo={(id) => go({ in: id })} i18n={i18n} />
       </div>
