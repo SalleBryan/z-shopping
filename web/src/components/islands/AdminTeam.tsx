@@ -429,7 +429,7 @@ function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { v
                     <b class="font-medium">{t('team.only.title')}</b> {t('team.only.text')}
                   </span>
                 </p>
-                <button type="button" data-ripple onClick={() => invite('owner')} class="state-layer press-morph inline-flex h-10 items-center self-start rounded-full bg-inverse-surface px-4 text-label-l font-medium text-inverse-on-surface">
+                <button type="button" data-ripple onClick={() => invite('owner')} class="state-layer press-morph inline-flex min-h-11 items-center self-start rounded-full bg-inverse-surface px-5 py-2.5 text-left text-label-l font-medium text-inverse-on-surface">
                   {t('team.only.do')}
                 </button>
               </section>
