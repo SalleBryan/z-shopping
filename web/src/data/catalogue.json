@@ -1,5 +1,5 @@
 {
-  "_comment": "What the Products page goes by. maxPrice, in whole units of the shop's currency, historySize, how many changes are kept for each product, and the limits from name to draftsMost are checked by the API too (infra/functions/catalogue.py and pieces.py). askBelow and askAbove: a new price under or over this many times the old one may be a slip of the finger, so the page asks first. steps: the quick changes on offer, in percent of the price now. compareFrom: with fewer other products in a department, the page does not say where a price stands among them. abroad: countries whose customers' price is shown, those of the shop's own currency left out. name, description, colorName and photoText: the longest texts, in characters. stockMost: the most that can be counted of one colour and size (stockroom.py). photoBytes: the largest file; photoSide: photos are made this many pixels wide or high at most before they are sent; photoSmall: under this a photo may look blurred in the shop, so the page says so. sizes: those on offer in each department, in order. colors: those on offer, named by color.<id> in src/i18n/.",
+  "_comment": "What the Products page goes by. maxPrice, in whole units of the shop's currency, historySize, how many changes are kept for each product, and the limits from name to draftsMost are checked by the API too (infra/functions/catalogue.py and pieces.py). askBelow and askAbove: a new price under or over this many times the old one may be a slip of the finger, so the page asks first. steps: the quick changes on offer, in percent of the price now. compareFrom: with fewer other products in a department, the page does not say where a price stands among them. abroad: countries whose customers' price is shown, those of the shop's own currency left out. name, description, colorName and photoText: the longest texts, in characters; nameLeast and descriptionLeast: the shortest that can be published. stockMost: the most that can be counted of one colour and size (stockroom.py). photoBytes: the largest file; photoSide: photos are made this many pixels wide or high at most before they are sent; photoSmall: under this a photo may look blurred in the shop, so the page says so. sizes: those on offer in each department, in order. colors: those on offer, named by color.<id> in src/i18n/.",
   "maxPrice": 100000000,
   "historySize": 20,
   "askBelow": 0.5,
@@ -8,7 +8,9 @@
   "compareFrom": 5,
   "abroad": ["CM", "FR", "US", "GB"],
   "name": 80,
+  "nameLeast": 3,
   "description": 600,
+  "descriptionLeast": 20,
   "colorName": 40,
   "photoText": 160,
   "colorsMost": 12,

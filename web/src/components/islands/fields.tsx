@@ -28,7 +28,7 @@ export function Reveal({ open, children, class: className = '' }: { open: boolea
 }
 
 /** Replays the shake animation each time `token` changes (and is not zero). */
-function useShake(token: number) {
+export function useShake(token: number) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -413,100 +413,6 @@ export function LoadingIndicator({ class: className = 'size-6', label }: { class
     <span class={`inline-grid place-items-center ${className}`} role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <span class="m3-loader size-full bg-current" />
     </span>
-  );
-}
-
-/**
- * Outlined select in the same style as Field, with its label always resting in
- * the outline. A `placeholder` adds an empty first choice, for a value that
- * has to be picked or may be left out.
- */
-export function SelectField({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-  onBlur,
-  icon,
-  hint,
-  error,
-  shake = 0,
-  placeholder,
-  autoComplete,
-  required,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-  icon?: IconName;
-  hint?: string;
-  error?: string;
-  /** Change this number to shake the field. */
-  shake?: number;
-  placeholder?: string;
-  autoComplete?: string;
-  required?: boolean;
-}) {
-  const shakeRef = useShake(shake);
-  const help = error ?? hint;
-  return (
-    <div ref={shakeRef} class="group flex flex-col gap-1">
-      <div class="relative">
-        {icon && (
-          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-on-surface-variant transition-colors group-focus-within:text-primary">
-            <SvgIcon name={icon} class="size-5" />
-          </span>
-        )}
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
-          onBlur={onBlur}
-          required={required}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={help ? `${id}-help` : undefined}
-          class={`peer h-14 w-full cursor-pointer appearance-none truncate rounded-md bg-transparent pr-12 text-body-l outline-none ${value === '' ? 'text-on-surface-variant' : 'text-on-surface'} ${icon ? 'pl-12' : 'pl-4'}`}
-          {...(autoComplete ? { autoComplete } : {})}
-        >
-          {placeholder !== undefined && (
-            <option value="" class="bg-surface text-on-surface-variant">
-              {placeholder}
-            </option>
-          )}
-          {options.map((o) => (
-            <option key={o.value} value={o.value} class="bg-surface text-on-surface">
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <label
-          for={id}
-          class={`pointer-events-none absolute top-0 left-0 origin-left translate-x-3.5 -translate-y-2.5 scale-75 text-body-l whitespace-nowrap ${error ? 'text-error' : 'text-on-surface-variant group-focus-within:text-primary'}`}
-        >
-          {label}
-        </label>
-        <fieldset
-          aria-hidden="true"
-          class={`pointer-events-none absolute inset-x-0 -top-1.5 bottom-0 rounded-md px-2.5 transition-[border-color,border-width] duration-(--duration-effects) ${
-            error ? 'border-2 border-error' : 'border border-outline group-hover:border-on-surface group-focus-within:border-2 group-focus-within:border-primary'
-          }`}
-        >
-          <legend class="invisible h-3 max-w-full px-1 text-[0.75rem] leading-3 whitespace-nowrap">{label}</legend>
-        </fieldset>
-        <span class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-focus-within:rotate-180">
-          <SvgIcon name="expand-more-rounded" class="size-5" />
-        </span>
-      </div>
-      <Reveal open={!!help}>
-        <p id={`${id}-help`} class={`px-4 pt-0.5 text-body-s ${error ? 'text-error' : 'text-on-surface-variant'}`} role={error ? 'alert' : undefined}>
-          {help}
-        </p>
-      </Reveal>
-    </div>
   );
 }
 

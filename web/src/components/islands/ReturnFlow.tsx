@@ -10,7 +10,8 @@ import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
 import { NOTE_LENGTH, oursToPay, reasonById, refundOf, returnable, returnReasons, returnWindow, ownTerms, type Outcome, type ReturnItem } from '@/lib/returns';
 import { orderNumber } from './orders-ui';
-import { Reveal, SelectField, haptic } from './fields';
+import { Reveal, haptic } from './fields';
+import { SelectField } from './picker';
 import { SvgIcon } from './SvgIcon';
 import { useStock } from './use-stock';
 import { Button, Chip, ChoiceCard, EmptyPage, EmptyPageLink, Field, LocalPreviewNotice, Notice, QuantityStepper, Spinner, StepBack, StepNext, Steps } from './ui';
@@ -262,6 +263,8 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
                         <div class="flex flex-col gap-3 px-3 pt-2 pb-3 sm:flex-row sm:items-start">
                           <div class="min-w-0 flex-1">
                             <SelectField
+                              i18n={i18n}
+                              required
                               id={`reason-${key}`}
                               label={t('return.reason')}
                               value={mine?.reason ?? ''}

@@ -2,11 +2,11 @@
 // who you are on the left, the piece you are waiting for in the middle, and
 // your shopping in numbers on the right. Orders are listed underneath.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useState, useId } from 'preact/hooks';
 import { useStore } from '@nanostores/preact';
 import { accountBackend, AccountError, type Account, type AccountBackend, type Order } from '@/lib/account';
 import { cleanAddress, type Address } from '@/lib/address';
-import { createI18n } from '@/lib/i18n';
+import { createI18n, type I18n } from '@/lib/i18n';
 import type { Piece } from '@/lib/pieces';
 import { kept, refundedCents } from '@/lib/returns';
 import { orderStatuses, statusById } from '@/lib/site-data';
@@ -18,6 +18,7 @@ import { shopperInsights } from '@/lib/shopper-insights';
 import { Donut, Sparkline, type Point, type Slice } from './account-charts';
 import { PhotoPicker, Portrait } from './avatar';
 import { CountryPicker, Flag, countryHint } from './country-picker';
+import { OptionMenu, useMenu, type Choice } from './picker';
 import { haptic, Reveal, Switch } from './fields';
 import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, StepLine, orderNumber, type StatusIcons } from './orders-ui';
@@ -88,6 +89,22 @@ function DetailRow({ icon, leading, label, value, action, open, children, delay 
       </div>
       {children !== undefined && <Reveal open={!!open}>{children}</Reveal>}
     </li>
+  );
+}
+
+/** Which order the panel shows, on its dark photo. */
+function OrderPicker({ label, value, options, i18n, onChange }: { label: string; value: string; options: Choice[]; i18n: I18n; onChange: (id: string) => void }) {
+  const id = useId();
+  const { open, menu, button } = useMenu(id);
+  return (
+    <>
+      <button {...button} data-ripple aria-labelledby={`${id}-label ${id}-value`} class="glass-dark state-layer relative flex min-w-56 flex-col rounded-2xl px-4 py-2.5 pr-11 text-left text-on-night">
+        <span id={`${id}-label`} class="text-label-m text-on-night/65">{label}</span>
+        <span id={`${id}-value`} class="font-display text-title-l text-(--chart-1)">{options.find((o) => o.value === value)?.label ?? '-'}</span>
+        <SvgIcon name="expand-more-rounded" class={`absolute top-1/2 right-3 size-6 -translate-y-1/2 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <OptionMenu {...menu} label={label} value={value} options={options} i18n={i18n} onChoose={onChange} />
+    </>
   );
 }
 
@@ -473,31 +490,20 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
         <section aria-label={t('account.hero.label')} class="lux-hero-panel relative isolate flex min-h-[34rem] animate-rise-in flex-col justify-between overflow-clip rounded-[1.75rem] bg-night p-5 text-on-night [animation-delay:80ms] lg:order-last lg:col-span-2 xl:order-none xl:col-span-1">
           {orders !== null && (heroPiece?.image ?? fallbackImage) && (
             <div key={featured} class="lux-hero absolute inset-0 -z-10">
-              <img src={heroPiece?.image ?? fallbackImage} alt={heroItem ? l(heroItem.name) : ''} class="size-full object-cover" />
+              <img src={heroPiece?.image ?? fallbackImage} alt={heroItem ? l(heroItem.name) : ''} data-behind class="size-full object-cover" />
             </div>
           )}
           <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--night)_55%,transparent),transparent_28%,transparent_45%,color-mix(in_srgb,var(--night)_90%,transparent))]" />
 
           <div class="flex justify-end">
             {list.length > 1 && (
-              <label class="glass-dark relative flex min-w-56 cursor-pointer flex-col rounded-2xl px-4 py-2.5 pr-11">
-                <span class="text-label-m text-on-night/65">{t('account.hero.showing')}</span>
-                <span class="font-display text-title-l text-(--chart-1)">{hero ? t('order.title', { id: orderNumber(hero.orderId) }) : '-'}</span>
-                <SvgIcon name="expand-more-rounded" class="absolute top-1/2 right-3 size-6 -translate-y-1/2" />
-                {/* The open list is drawn by the browser: give it the panel's dark scheme and its own colours, never the inherited light text on a white list. */}
-                <select
-                  class="absolute inset-0 cursor-pointer text-on-night opacity-0 [color-scheme:dark]"
-                  value={featured}
-                  aria-label={t('account.hero.showing')}
-                  onChange={(e) => (setFeatured((e.currentTarget as HTMLSelectElement).value), haptic(6))}
-                >
-                  {list.map((o) => (
-                    <option key={o.orderId} value={o.orderId} class="bg-night text-on-night">
-                      {t('order.title', { id: orderNumber(o.orderId) })} · {l(statusById(o.status)?.label ?? o.status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <OrderPicker
+                label={t('account.hero.showing')}
+                value={featured}
+                options={list.map((o) => ({ value: o.orderId, label: t('order.title', { id: orderNumber(o.orderId) }), detail: l(statusById(o.status)?.label ?? o.status) }))}
+                i18n={i18n}
+                onChange={setFeatured}
+              />
             )}
           </div>
 

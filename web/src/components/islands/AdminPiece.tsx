@@ -7,13 +7,15 @@ import { AccountError } from '@/lib/account';
 import type { ConsoleBackend } from '@/lib/console';
 import { createI18n, LOCALES, type I18n } from '@/lib/i18n';
 import { readyPhoto } from '@/lib/photo-file';
-import { changedIn, emptyPiece, inDepartment, limits, missing, movedTo, newShade, palette, photoKey, sizesFor, tidy, untouched, withSize, words, type Department, type Lack, type Opened, type Photo, type Piece, type PieceField, type Shade } from '@/lib/piece-draft';
+import { changedIn, emptyPiece, furthest, inDepartment, limits, longEnough, missing, movedTo, newShade, palette, photoKey, sizesFor, tidy, untouched, withSize, STEP_OF, STEPS, words, type Department, type Lack, type Opened, type Photo, type Piece, type PieceField, type Shade, type Step } from '@/lib/piece-draft';
 import { readPrice, rules } from '@/lib/products';
 import { same } from '@/lib/same';
 import { shop } from '@/lib/shop';
-import { Field, haptic, LoadingIndicator, Reveal, SelectField, Switch } from './fields';
+import { Field, haptic, LoadingIndicator, Reveal, Switch } from './fields';
+import { SelectField } from './picker';
 import { PieceStage } from './product-visuals';
 import { Seal } from './settings-visuals';
+import { ShadePicker } from './shade-picker';
 import { LABEL } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, Notice, Spinner, StepBack, StepNext, Steps, ToolButton } from './ui';
@@ -22,9 +24,7 @@ const PANEL = 'flex min-w-0 flex-col gap-4 rounded-[1.25rem] border border-outli
 const CHIP = 'state-layer press-morph inline-flex h-11 items-center justify-center gap-2 rounded-full border border-outline-variant text-label-l font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-(--duration-effects) aria-pressed:border-inverse-surface aria-pressed:bg-inverse-surface aria-pressed:text-inverse-on-surface';
 /** How long after the last change it is kept. */
 const PAUSE = 900;
-const STEPS = ['photos', 'texts', 'choices', 'publish'] as const;
-export type Step = (typeof STEPS)[number];
-const STEP_OF: Record<Lack, Step> = { images: 'photos', name: 'texts', description: 'texts', brand: 'texts', category: 'texts', subcategory: 'texts', tag: 'texts', colors: 'choices', sizes: 'choices', price: 'choices' };
+export type { Step };
 
 const swatch = (hex: string, class_ = 'size-5') => (
   <svg viewBox="0 0 20 20" class={`${class_} shrink-0`} aria-hidden="true">
@@ -185,7 +185,7 @@ function PhotosStep({ piece, edit, asked, lacks, i18n, see, sending, small, onFi
   );
 }
 
-function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, onLanguage }: Part & { brands: { id: string; label: string }[]; departments: Department[]; onLanguage: (id: string) => void }) {
+function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, taken, onLanguage }: Part & { taken: Set<string>; brands: { id: string; label: string }[]; departments: Department[]; onLanguage: (id: string) => void }) {
   const { t, intl } = i18n;
   const language = new Intl.DisplayNames([intl], { type: 'language' });
   const [left, setLeft] = useState<string[]>([]);
@@ -195,7 +195,9 @@ function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, onLan
   const text = (field: 'name' | 'description', id: string) => {
     const value = piece[field][id] ?? '';
     const max = limits[field];
-    const bad = !value.trim() && wrong(field, id);
+    const good = longEnough(field, value);
+    const bad = !good && wrong(field, id);
+    const twice = field === 'name' && good && taken.has(value.trim().toLocaleLowerCase(intl));
     // Many names are the same in every language.
     const other = field === 'name' && !value.trim() ? LOCALES.find((x) => piece.name[x.id]?.trim()) : undefined;
     return (
@@ -206,8 +208,10 @@ function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, onLan
           value={value}
           maxLength={max}
           autoComplete="off"
-          hint={value.length > max * 0.8 ? t('settings.length', { count: value.length, max }) : undefined}
-          error={bad ? t('products.edit.write') : undefined}
+          hint={twice ? t('products.edit.twice') : value.length > max * 0.8 ? t('settings.length', { count: value.length, max }) : undefined}
+          error={bad ? (value.trim() ? t('products.edit.short', { least: limits[`${field}Least`], count: value.trim().length }) : t('products.edit.write')) : undefined}
+          valid={good}
+          required
           shake={bad ? asked : 0}
           onInput={(v) => edit((p) => ({ ...p, [field]: { ...p[field], [id]: v } }))}
           onBlur={() => leave(field, id)}
@@ -230,32 +234,42 @@ function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, onLan
         <div class="grid gap-3 pt-1 @md:grid-cols-2 @2xl:grid-cols-3">
           <SelectField
             id="piece-department"
+            i18n={i18n}
+            required
             label={t('products.field.category')}
             value={piece.category}
             placeholder={t('products.edit.choose')}
             options={departments.map((d) => ({ value: d.id, label: d.label }))}
             error={wrong('category') ? t('products.edit.pick') : undefined}
             shake={wrong('category') ? asked : 0}
+            onBlur={() => leave('category')}
             onChange={(v) => edit((p) => inDepartment(p, v))}
           />
           <SelectField
             id="piece-kind"
+            i18n={i18n}
+            required
+            disabled={!kinds.length}
             label={t('products.field.subcategory')}
             value={piece.subcategory}
             placeholder={t(kinds.length ? 'products.edit.choose' : 'products.edit.departmentFirst')}
             options={kinds.map((k) => ({ value: k.id, label: k.label }))}
             error={wrong('subcategory') ? t('products.edit.pick') : undefined}
             shake={wrong('subcategory') ? asked : 0}
+            onBlur={() => leave('subcategory')}
             onChange={(v) => edit((p) => ({ ...p, subcategory: v }))}
           />
           <SelectField
             id="piece-brand"
+            i18n={i18n}
+            required
             label={t('products.field.brand')}
             value={piece.brand}
             placeholder={t('products.edit.choose')}
             options={brands.map((b) => ({ value: b.id, label: b.label }))}
             error={wrong('brand') ? t('products.edit.pick') : undefined}
             shake={wrong('brand') ? asked : 0}
+            onBlur={() => leave('brand')}
             onChange={(v) => edit((p) => ({ ...p, brand: v }))}
           />
         </div>
@@ -278,7 +292,8 @@ function TextsStep({ piece, edit, asked, lacks, i18n, brands, departments, onLan
   );
 }
 
-function OwnColour({ others, i18n: { t, intl }, onAdd, onClose }: { others: Shade[]; i18n: I18n; onAdd: (c: Shade) => void; onClose: () => void }) {
+function OwnColour({ others, i18n, onAdd, onClose }: { others: Shade[]; i18n: I18n; onAdd: (c: Shade) => void; onClose: () => void }) {
+  const { t, intl } = i18n;
   const language = new Intl.DisplayNames([intl], { type: 'language' });
   const [label, setLabel] = useState(words());
   const [hex, setHex] = useState('#8a6f5a');
@@ -288,14 +303,9 @@ function OwnColour({ others, i18n: { t, intl }, onAdd, onClose }: { others: Shad
     onAdd(newShade(label, hex, others));
   };
   return (
-    <div class="flex animate-rise-in flex-col gap-3 rounded-2xl bg-surface-container-low p-4">
-      <label class="flex w-fit cursor-pointer items-center gap-3 text-body-l">
-        <span class="relative grid size-14 place-items-center rounded-full">
-          {swatch(hex, 'size-14')}
-          <input type="color" value={hex} onInput={(e) => setHex(e.currentTarget.value)} class="absolute inset-0 size-full cursor-pointer opacity-0" />
-        </span>
-        {t('products.edit.shade')}
-      </label>
+    <div class="flex animate-rise-in flex-col gap-4 rounded-2xl bg-surface-container-low p-4">
+      <p class="text-body-m text-on-surface-variant">{t('products.edit.shade')}</p>
+      <ShadePicker hex={hex} onPick={setHex} i18n={i18n} />
       <div class="grid gap-3 @md:grid-cols-2">
         {LOCALES.map(({ id }) => (
           <Field
@@ -410,7 +420,9 @@ function ChoicesStep({ piece, edit, asked, lacks, i18n, price, onPrice }: Part &
             autoComplete="off"
             maxLength={16}
             shake={lacks.includes('price') ? asked : 0}
-            error={(asked > 0 || (left && price.trim())) && lacks.includes('price') ? t('products.price.wrong', { min: 1, max: new Intl.NumberFormat(intl).format(rules.maxPrice) }) : undefined}
+            valid={!lacks.includes('price')}
+            required
+            error={(asked > 0 || left) && lacks.includes('price') ? t('products.price.wrong', { min: 1, max: new Intl.NumberFormat(intl).format(rules.maxPrice) }) : undefined}
             trailing={<span class="pr-3.5 text-label-l text-on-surface-variant">{shop.currency}</span>}
           />
         </section>
@@ -480,6 +492,8 @@ interface Props {
   i18n: I18n;
   brands: { id: string; label: string }[];
   departments: Department[];
+  /** The names of the shop's other products, in lower case. */
+  taken: Set<string>;
   /** What it costs in the shop now. */
   priceNow?: number;
   /** Where to see a photo of the shop's files. */
@@ -491,7 +505,7 @@ interface Props {
   failed: (e: unknown) => void;
 }
 
-export function PieceEditor({ id, start = 'photos', api, i18n, brands, departments, priceNow, files, onKept, onClose, onAnother, failed }: Props) {
+export function PieceEditor({ id, start = 'photos', api, i18n, brands, departments, taken, priceNow, files, onKept, onClose, onAnother, failed }: Props) {
   const { t, l, locale, href, money } = i18n;
   const [piece, setPiece] = useState<Piece | undefined>(id ? undefined : emptyPiece);
   const [live, setLive] = useState<Piece>();
@@ -606,15 +620,36 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
 
   const go = (to: Step) => {
     setStep(to);
+    // Each step begins without reproaches.
+    setAsked(0);
     if (timer.current) void send();
     top.current?.scrollIntoView({ block: 'start' });
   };
   // What is missing may be further down its step.
   useEffect(() => {
-    if (asked) top.current?.querySelector('form [aria-invalid=true], form [role=alert]')?.scrollIntoView({ block: 'center' });
+    if (!asked) return;
+    const first = top.current?.querySelector<HTMLElement>('form [aria-invalid=true], form [role=alert]');
+    first?.scrollIntoView({ block: 'center' });
+    first?.focus({ preventScroll: true });
   }, [asked]);
   const cost = live ? priceNow : readPrice(price);
   const lacks = piece ? missing(piece, cost, !live) : [];
+  /** What keeps them on this side of a step; a photo on its way will do. */
+  const waiting = sending.some((s) => !s.error);
+  const needs = lacks.filter((what) => what !== 'images' || !waiting);
+  const reach = furthest(needs);
+  /** To a step, or to what has to be filled in first. */
+  const tryStep = (to: Step) => {
+    if (STEPS.indexOf(to) <= STEPS.indexOf(reach)) return go(to);
+    if (reach !== step) go(reach);
+    setAsked((n) => n + 1);
+    haptic([30, 40, 30]);
+  };
+  // A draft opens no further than it has come.
+  const opened = !!piece;
+  useEffect(() => {
+    if (opened && STEPS.indexOf(step) > STEPS.indexOf(reach)) go(reach);
+  }, [opened]);
   const act = async (action: 'publish' | 'discard') => {
     setBusy(true);
     setError('');
@@ -710,9 +745,11 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
 
   const part: Part = { piece, edit, asked, lacks, i18n };
   const at = STEPS.indexOf(step);
+  const here = needs.filter((what) => STEP_OF[what] === step);
+  const listed = new Intl.ListFormat(i18n.intl).format(here.map((what) => t(what === 'price' ? 'products.price' : `products.field.${what}`).toLocaleLowerCase(i18n.intl)));
   const body: Record<Step, () => ComponentChildren> = {
     photos: () => <PhotosStep {...part} see={see} sending={sending} small={small} onFiles={(f) => void addFiles(f)} onAgain={(s) => void post(s)} onDrop={(key) => setSending((all) => all.filter((x) => x.key !== key))} />,
-    texts: () => <TextsStep {...part} brands={brands} departments={departments} onLanguage={setLanguage} />,
+    texts: () => <TextsStep {...part} taken={taken} brands={brands} departments={departments} onLanguage={setLanguage} />,
     choices: () => (
       <ChoicesStep
         {...part}
@@ -728,9 +765,9 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
       <PublishStep
         {...part}
         live={live}
-        waiting={sending.some((s) => !s.error)}
+        waiting={waiting}
         busy={busy}
-        onGo={(to) => (setAsked((n) => n + 1), go(to))}
+        onGo={(to) => (go(to), setAsked((n) => n + 1))}
         onPublish={() => void act('publish')}
         onDiscard={() => void act('discard')}
       />
@@ -758,19 +795,29 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (at < STEPS.length - 1) go(STEPS[at + 1]!);
+            if (at < STEPS.length - 1) tryStep(STEPS[at + 1]!);
           }}
         >
           <Steps
             free
-            steps={STEPS.map((s) => ({ id: s, label: t(`products.step.${s}`), ...(s === 'publish' ? {} : { ready: !lacks.some((what) => STEP_OF[what] === s) }) }))}
+            steps={STEPS.map((s) => ({ id: s, label: t(`products.step.${s}`), ...(s === 'publish' ? {} : { ready: !lacks.some((what) => STEP_OF[what] === s) }), locked: STEPS.indexOf(s) > STEPS.indexOf(reach) }))}
             at={step}
             label={t('products.steps')}
-            onGo={go}
+            onGo={tryStep}
           />
           <div key={step} class="flex animate-rise-in flex-col gap-4">
             {body[step]()}
           </div>
+          {step !== 'publish' && (
+            <div class="-mb-1">
+              <Reveal open={here.length > 0}>
+                <p class={`flex items-start gap-2 px-1 pb-1 text-body-m transition-colors duration-(--duration-effects) ${asked ? 'text-error' : 'text-on-surface-variant'}`} aria-live="polite">
+                  <SvgIcon name={asked ? 'error-outline-rounded' : 'edit-note-rounded'} class="mt-px size-5 shrink-0" />
+                  {t('products.edit.toGoOn', { what: listed })}
+                </p>
+              </Reveal>
+            </div>
+          )}
           {step !== 'publish' && (
             <div class={`flex flex-wrap items-center gap-3 ${at ? 'justify-between' : 'justify-end'}`}>
               {at > 0 && <StepBack label={t(`products.step.${STEPS[at - 1]!}`)} onClick={() => go(STEPS[at - 1]!)} />}

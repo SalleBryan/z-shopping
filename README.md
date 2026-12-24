@@ -302,6 +302,12 @@ Texts, photos, colours and sizes, and new products:
 - **A draft first.** The editor goes through photos, texts, choices and publishing,
   beside the product as customers will see it, and saves by itself. Only staff see
   the draft, any of them can go on with it, and it says what is still missing.
+- **One step at a time.** The next step opens once this one has what a product
+  cannot do without: a photo; the name and description in every language, the
+  department, kind and brand; a colour, a size and the price. The API refuses to
+  publish without them too. `nameLeast` and `descriptionLeast` in
+  `web/src/data/catalogue.json` are the shortest texts it takes. A name the shop
+  already has is pointed out, not refused.
 - **Publishing** puts it in the Products table as a new edition and has the site
   built again. The build asks `GET /catalogue` for the products staff edited or
   added, copies their photos into the site and lays both over `products.json`
