@@ -1,6 +1,6 @@
 // Small Material 3 building blocks shared by the account, checkout and order islands.
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { backendMode } from '@/lib/backend';
 import type { I18n } from '@/lib/i18n';
 import { SvgIcon } from './SvgIcon';
@@ -341,4 +341,26 @@ export function AskFirst({ label, question, keep, yes, busy, disabled, onYes, ch
       </Reveal>
     </div>
   );
+}
+
+/** Counts up to a number, easing out; straight there for reduced motion. */
+export function useCountUp(target: number) {
+  const [value, setValue] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void setValue(target);
+    const start = performance.now();
+    const origin = from.current;
+    let frame = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 900);
+      const v = Math.round(origin + (target - origin) * (1 - Math.pow(1 - p, 3)));
+      from.current = v;
+      setValue(v);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return value;
 }

@@ -876,6 +876,151 @@ html:has(.lux-sheet[open]) {
 }
 
 /*
+ * Management pages (console-ui.tsx, settings-visuals.tsx): the cognac masthead
+ * with the shop's pieces in arches, and what a setting looks like to customers.
+ */
+.lux-masthead {
+  --px: 0;
+}
+/* One pass of light over the panel as it arrives. */
+.lux-sheen,
+.lux-gleam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 236 205 / 0.2) 50%, transparent 58%);
+  translate: -70% 0;
+  animation: lux-sheen 1.8s 0.35s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+.lux-gleam::after {
+  animation: lux-sheen 5s 1s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+@keyframes lux-sheen {
+  from { translate: -70% 0; }
+  45%, to { translate: 70% 0; }
+}
+.lux-arch {
+  position: relative;
+  width: 2rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  overflow: clip;
+  border-radius: 9999px 9999px 0.4rem 0.4rem;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel-2) 80%, transparent), 0 0 0 3px color-mix(in srgb, var(--panel-chart-1) 55%, transparent);
+  translate: calc(var(--px) * (var(--d) + 1) * -2px) 0;
+  transition: translate 0.8s ease-out;
+  animation: lux-arch 0.9s calc(0.15s + var(--d) * 90ms) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.lux-arch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: lux-settle 9s calc(0.15s + var(--d) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (min-width: 40rem) {
+  .lux-arch {
+    width: 3.4rem;
+    height: 4.6rem;
+    border-radius: 9999px 9999px 0 0;
+  }
+  .lux-arch:nth-child(even) { height: 5.4rem; }
+}
+@keyframes lux-arch {
+  from { clip-path: inset(100% -4px 0 -4px); }
+  to { clip-path: inset(-4px); }
+}
+.lux-settle {
+  animation: lux-settle 9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Paper torn off along its lower edge, coming out of the till line by line. */
+.lux-paper {
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+.lux-paper-shadow {
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.16));
+}
+.lux-print {
+  animation: lux-print 1.5s steps(16) both;
+}
+@keyframes lux-print {
+  from { translate: 0 -100%; }
+  to { translate: 0; }
+}
+/* The dial of days. */
+.lux-mark {
+  stroke: var(--panel-chart-1);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  animation: fade-in 0.35s var(--ease-effects) both;
+}
+.lux-orbit {
+  fill: var(--panel-chart-2);
+  transform-origin: 60px 60px;
+  animation: lux-orbit 16s linear infinite;
+}
+@keyframes lux-orbit {
+  to { rotate: 1turn; }
+}
+/* The seal: its ring hurries while the shop is being updated, and it is stamped when published. */
+.lux-seal[data-moving] .lux-portrait-ring {
+  animation-duration: 1.6s;
+}
+.lux-stamp {
+  animation: lux-stamp 0.6s var(--ease-spatial) both;
+}
+@keyframes lux-stamp {
+  from { scale: 2.4; rotate: -14deg; opacity: 0; }
+  55% { scale: 0.9; rotate: 0deg; opacity: 1; }
+  to { scale: 1; }
+}
+.lux-ray {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 0.7rem;
+  margin: -0.35rem -1px;
+  border-radius: 9999px;
+  background: linear-gradient(var(--brand), transparent);
+  opacity: 0;
+  rotate: var(--turn);
+  animation: lux-ray 0.9s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lux-ray {
+  from { transform: translateY(-1.6rem) scaleY(0.2); opacity: 1; }
+  to { transform: translateY(-3.6rem); opacity: 0; }
+}
+/* Versions hang on a gilt thread, drawn from the newest down. */
+.lux-thread {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+.lux-thread:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 2.6rem;
+  bottom: -0.25rem;
+  left: calc(1.125rem - 0.5px);
+  width: 1px;
+  background: linear-gradient(var(--brand), color-mix(in oklab, var(--brand) 35%, transparent));
+  transform-origin: top;
+  animation: lux-thread 0.6s calc(0.25s + var(--d) * 0.18s) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+@keyframes lux-thread {
+  from { scale: 1 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lux-orbit,
+  .lux-gleam::after,
+  .lux-seal .lux-portrait-ring { animation: none; }
+}
+
+/*
  * Printing. Paper is always light. A page that carries a receipt prints that
  * and nothing else. The sheet has no margin of its own, which keeps the
  * browser's date and address lines off it; the receipt brings the margin,

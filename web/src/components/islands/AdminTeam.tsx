@@ -279,7 +279,7 @@ function Changes({ log, i18n: { t, l, ago } }: { log: TeamChange[]; i18n: I18n }
   );
 }
 
-function TeamPage({ visit: { api, me, here }, icons, i18n, onLost }: { visit: Inside; icons: StatusIcons; i18n: I18n; onLost: () => void }) {
+function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { visit: Inside; icons: StatusIcons; photos: string[]; i18n: I18n; onLost: () => void }) {
   const { t } = i18n;
   const [team, setTeam] = useState<Team>();
   const [open, setOpen] = useState('');
@@ -339,7 +339,7 @@ function TeamPage({ visit: { api, me, here }, icons, i18n, onLost }: { visit: In
   const alone = owner && people.length === 1;
   return (
     <div ref={top} class="flex scroll-mt-20 flex-col gap-4 pt-4">
-      <ConsoleHead page="team" can={here.can} i18n={i18n}>
+      <ConsoleHead page="team" can={here.can} photos={photos} i18n={i18n}>
         {team && owner && !inviting && !alone && (
           <Button type="button" variant="inverse" class="w-full rounded-full sm:w-auto sm:justify-self-end" onClick={() => invite('orders')}>
             <SvgIcon name="add-rounded" class="size-5" />
@@ -406,8 +406,8 @@ function TeamPage({ visit: { api, me, here }, icons, i18n, onLost }: { visit: In
   );
 }
 
-export default function AdminTeam({ locale, icons }: { locale: string; icons: StatusIcons }): ComponentChildren {
+export default function AdminTeam({ locale, icons, photos }: { locale: string; icons: StatusIcons; photos: string[] }): ComponentChildren {
   const i18n = createI18n(locale);
   const [door, knock] = useDoor('team', i18n);
-  return door.state === 'in' ? <TeamPage visit={door.visit} icons={icons} i18n={i18n} onLost={() => knock(true)} /> : <Doorstep door={door} i18n={i18n} onRetry={() => knock(true)} />;
+  return door.state === 'in' ? <TeamPage visit={door.visit} icons={icons} photos={photos} i18n={i18n} onLost={() => knock(true)} /> : <Doorstep door={door} i18n={i18n} onRetry={() => knock(true)} />;
 }

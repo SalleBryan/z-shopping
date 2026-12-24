@@ -2,7 +2,7 @@
 // who you are on the left, the piece you are waiting for in the middle, and
 // your shopping in numbers on the right. Orders are listed underneath.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useStore } from '@nanostores/preact';
 import { accountBackend, AccountError, type Account, type AccountBackend, type Order } from '@/lib/account';
 import { cleanAddress, type Address } from '@/lib/address';
@@ -23,7 +23,7 @@ import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
-import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner } from './ui';
+import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner, useCountUp } from './ui';
 
 type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
@@ -33,28 +33,6 @@ const STEPS = orderSteps();
 function group(order: Order): Exclude<Filter, 'all'> {
   const step = statusById(order.status)?.step ?? 0;
   return step < 0 ? 'cancelled' : step >= FINAL_STEP ? 'delivered' : 'progress';
-}
-
-/** Counts up to a number, easing out; straight there for reduced motion. */
-function useCountUp(target: number) {
-  const [value, setValue] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void setValue(target);
-    const start = performance.now();
-    const origin = from.current;
-    let frame = 0;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / 900);
-      const v = Math.round(origin + (target - origin) * (1 - Math.pow(1 - p, 3)));
-      from.current = v;
-      setValue(v);
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target]);
-  return value;
 }
 
 function Counted({ value, format }: { value: number; format?: (n: number) => string }) {
