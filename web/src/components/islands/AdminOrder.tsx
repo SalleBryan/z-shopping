@@ -19,7 +19,7 @@ import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type Statu
 import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
 import { SvgIcon } from './SvgIcon';
-import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, StepBack, ToolButton } from './ui';
+import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, Segments, StepBack, ToolButton } from './ui';
 
 interface Props {
   order: ShopOrder;
@@ -137,7 +137,7 @@ function CourierLink({ order, secret, i18n: { t, href } }: { order: ShopOrder; s
       </p>
       <div class="flex items-center gap-2">
         <a href={whatsApp(t('admin.link.message', { order: orderNumber(order.orderId), link }))} target="_blank" rel="noopener noreferrer" data-ripple class="state-layer press-morph inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-tertiary px-5 text-label-l font-medium text-on-tertiary">
-          <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+          <SvgIcon name="whatsapp" class="size-5 shrink-0" />
           {t('admin.link.share')}
         </a>
         <ToolButton icon="content-copy-outline-rounded" label={t('admin.copyLink')} doneLabel={t('admin.copied')} onClick={() => navigator.clipboard?.writeText(link)} />
@@ -343,17 +343,31 @@ function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder
   );
 }
 
-function Tell({ order, i18n: { t } }: { order: ShopOrder; i18n: I18n }) {
-  const said = byHand(order);
+function Tell({ order, i18n: { t, locale, intl } }: { order: ShopOrder; i18n: I18n }) {
+  const [own, setOwn] = useState(false);
+  const said = byHand(order, locale);
   if (!said) return null;
+  const names = new Intl.DisplayNames([intl], { type: 'language' });
+  const name = (id: string) => names.of(id) ?? id;
+  const option = (id: string) => ({ id, label: name(id).replace(/^./, (c) => c.toLocaleUpperCase(intl)) });
+  const shown = own || !said.reading ? said.locale : locale;
   return (
     <Card title={t('admin.tell')} delay={160}>
-      <p class="rounded-2xl rounded-tl-sm bg-surface-container p-3.5 text-body-m break-words">{said.text}</p>
+      {said.reading && <Segments value={shown} label={t('admin.tell.read')} options={[option(locale), option(said.locale)]} onChange={(id) => setOwn(id === said.locale)} />}
+      <p key={shown} lang={shown} class="animate-fade-in rounded-2xl rounded-tl-sm bg-surface-container p-3.5 text-body-m break-words">
+        {own || !said.reading ? said.text : said.reading}
+      </p>
+      {said.reading && (
+        <p class="flex items-start gap-2.5 text-body-m text-on-surface-variant">
+          <SvgIcon name="language-rounded" class="mt-0.5 size-5 shrink-0" />
+          {t('admin.tell.language', { language: name(said.locale) })}
+        </p>
+      )}
       {said.automatic && <p class="text-body-m text-on-surface-variant">{t('admin.tell.automatic', { channel: said.automatic })}</p>}
       <div class="flex items-center gap-2">
         {said.link ? (
           <a href={said.link} target="_blank" rel="noopener noreferrer" data-ripple class="state-layer press-morph inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-outline-variant px-4 text-label-l font-medium">
-            <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+            <SvgIcon name="whatsapp" class="size-5 shrink-0" />
             {t('admin.tell.whatsapp')}
           </a>
         ) : (
@@ -484,7 +498,7 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
             <AddressPanel id="customer" heading="h3" address={address} i18n={i18n} label={t('admin.customer')}>
               {address.phone && (
                 <a href={whatsApp('', address.phone)} target="_blank" rel="noopener noreferrer" data-ripple class={`${panelAction} border border-on-night/40`}>
-                  <SvgIcon name="chat-outline-rounded" class="size-5 shrink-0" />
+                  <SvgIcon name="whatsapp" class="size-5 shrink-0" />
                   WhatsApp
                 </a>
               )}

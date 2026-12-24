@@ -759,6 +759,8 @@
   "admin.money.back": "Given back on {date}",
   "admin.money.reference": "Payment reference",
   "admin.tell": "Tell the customer",
+  "admin.tell.read": "Read the message in",
+  "admin.tell.language": "It is sent and copied in {language}, the language they ordered in.",
   "admin.tell.automatic": "They already get this by {channel}, so there is no need to send it.",
   "admin.tell.whatsapp": "Write on WhatsApp",
   "admin.tell.noPhone": "No phone number was given.",

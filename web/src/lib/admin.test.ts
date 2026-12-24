@@ -52,23 +52,30 @@ describe('cancelling', () => {
 describe('telling a customer by hand', () => {
   const soon = new Date(T(3));
   it('says where the order is, in their language, addressed to them', () => {
-    const said = byHand(order('SHIPPED', { locale: 'fr' }), soon)!;
+    const said = byHand(order('SHIPPED', { locale: 'fr' }), undefined, soon)!;
     expect(said.text).toContain('7F3A9C21 est en route');
     expect(said.text).toContain('/fr/account/order/?id=20261201T100000-7f3a9c21d4e5');
     expect(said.link).toMatch(/^https:\/\/wa\.me\/33639980142\?text=Votre%20commande/);
   });
+  it('can be read in another language, while they still get their own', () => {
+    const said = byHand(order('SHIPPED', { locale: 'fr' }), 'en', soon)!;
+    expect(said.reading).toContain('is on its way');
+    expect(said.text).toContain('est en route');
+    expect(said.link).toContain('text=Votre%20commande');
+    expect(byHand(order('SHIPPED', { locale: 'fr' }), 'fr', soon)).not.toHaveProperty('reading');
+  });
   it('says it is late once it is', () => {
-    expect(byHand(order('SHIPPED'), new Date(T(20)))!.text).toContain('running late');
+    expect(byHand(order('SHIPPED'), undefined, new Date(T(20)))!.text).toContain('running late');
   });
   it('has nothing to say before it is paid, or about what they did themselves', () => {
-    expect(byHand(order('PENDING_PAYMENT', { history: [{ status: 'PENDING_PAYMENT', at: T(1) }] }), soon)).toBeUndefined();
-    expect(byHand(order('DELIVERED', { returns: [back('REQUESTED', 5)] }), soon)).toBeUndefined();
+    expect(byHand(order('PENDING_PAYMENT', { history: [{ status: 'PENDING_PAYMENT', at: T(1) }] }), undefined, soon)).toBeUndefined();
+    expect(byHand(order('DELIVERED', { returns: [back('REQUESTED', 5)] }), undefined, soon)).toBeUndefined();
   });
   it('is about the return that moved last', () => {
-    expect(byHand(order('DELIVERED', { returns: [back('REFUNDED', 9), back('ACCEPTED', 6)] }), soon)!.text).toContain('given back the money');
+    expect(byHand(order('DELIVERED', { returns: [back('REFUNDED', 9), back('ACCEPTED', 6)] }), undefined, soon)!.text).toContain('given back the money');
   });
   it('writes to the number they chose for updates, and has no link without one', () => {
-    expect(byHand(order('SHIPPED', { updates: { channel: 'sms', phone: '+237671234567' } }), soon)!.link).toContain('wa.me/237671234567');
-    expect(byHand(order('SHIPPED', { shipping: { method: 'standard', address: { name: 'Camille', country: 'FR' } } }), soon)).not.toHaveProperty('link');
+    expect(byHand(order('SHIPPED', { updates: { channel: 'sms', phone: '+237671234567' } }), undefined, soon)!.link).toContain('wa.me/237671234567');
+    expect(byHand(order('SHIPPED', { shipping: { method: 'standard', address: { name: 'Camille', country: 'FR' } } }), undefined, soon)).not.toHaveProperty('link');
   });
 });

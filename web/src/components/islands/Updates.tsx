@@ -127,7 +127,7 @@ export function UpdatesCard({ order, api, i18n, icons, onOrder }: {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <span class={`grid size-10 shrink-0 place-items-center rounded-full ${channel ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-surface-container text-on-surface-variant'}`}>
-            <SvgIcon body={icons[(channel ?? messageChannels()[0]!).icon]} class="size-5" />
+            <SvgIcon name="chat-outline-rounded" body={channel && icons[channel.icon]} class="size-5" />
           </span>
           <div class="flex min-w-0 flex-col gap-0.5">
             <h2 id="updates-title" class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">
