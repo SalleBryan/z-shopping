@@ -72,8 +72,19 @@ export function Doorstep({ door, i18n: { t, href }, onRetry }: { door: Exclude<D
   );
 }
 
-/** The page's name, beside the names of the others this person can open; `children` is what can be done here. */
-export function ConsoleHead({ page, can, i18n: { t, href }, children }: { page: ConsolePage; can: string[]; i18n: I18n; children?: ComponentChildren }) {
+/** The layers of the masthead lean a little with the pointer, as in the sign-in showcase. */
+function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
+  if (e.pointerType !== 'mouse') return;
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--px', (((e.clientX - box.left) / box.width) * 2 - 1).toFixed(3));
+}
+
+/**
+ * The masthead: the page's name beside the names of the others this person can
+ * open, over the shop's own pieces in arches. `children` is what can be done
+ * here. The panel is dark in both themes, so everything on it takes its dark colours.
+ */
+export function ConsoleHead({ page, can, photos, i18n: { t, href }, children }: { page: ConsolePage; can: string[]; photos: string[]; i18n: I18n; children?: ComponentChildren }) {
   const pages = pagesFor(can);
   const nav = useRef<HTMLElement>(null);
   // On a phone the names do not all fit: bring this page's into view.
@@ -82,27 +93,43 @@ export function ConsoleHead({ page, can, i18n: { t, href }, children }: { page: 
     if (here) nav.current!.scrollLeft = here.offsetLeft - (nav.current!.clientWidth - here.offsetWidth) / 2;
   }, []);
   return (
-    <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,22rem)] sm:justify-between">
+    <div
+      onPointerMove={lean}
+      onPointerLeave={(e) => e.currentTarget.style.setProperty('--px', '0')}
+      class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-4 pt-3.5 pb-3 text-on-surface scheme-dark sm:px-7 ${children ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]' : ''}`}
+    >
+      <span aria-hidden="true" class="lux-sheen" />
       <h1 class="sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
-      <nav ref={nav} aria-label={t('console.pages')} class="scroll-row relative -mx-1 overflow-x-auto px-1">
+      <p aria-hidden="true" class="flex items-center gap-3 self-center text-label-m tracking-[0.28em] text-brand uppercase">
+        <span class="truncate">{shop.name}</span>
+        <span class="lux-banner-rule h-px w-10 shrink-0 bg-current opacity-60 max-sm:hidden" />
+      </p>
+      <div aria-hidden="true" class={`-mb-1 flex items-end gap-2 self-end sm:row-span-2 sm:gap-2.5 ${children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
+        {photos.map((src, i) => (
+          <span key={src} class="lux-arch max-lg:nth-[n+4]:hidden" style={{ '--d': i }}>
+            <img src={src} alt="" width={120} height={160} decoding="async" />
+          </span>
+        ))}
+      </div>
+      <nav ref={nav} aria-label={t('console.pages')} class="scroll-row relative -mx-1 overflow-x-auto px-1 max-sm:col-span-2 sm:col-start-1 sm:row-start-2">
         <ul class="flex items-baseline gap-5 sm:gap-7">
           {pages.map((p) => (
             <li key={p.id} class="shrink-0">
               <a
                 href={href(p.path)}
                 aria-current={p.id === page ? 'page' : undefined}
-                class="group relative block py-1 font-display text-headline-l leading-tight text-on-surface-variant/70 transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface"
+                class="group relative block py-1.5 font-display text-headline-l leading-tight text-on-surface/60 transition-colors duration-(--duration-effects) hover:text-on-surface aria-[current=page]:text-on-surface"
               >
                 {t(p.label)}
                 {pages.length > 1 && (
-                  <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 rounded-full bg-on-surface transition-[scale] duration-(--duration-spatial) ease-(--ease-spatial) group-aria-[current=page]:scale-x-100" />
+                  <span aria-hidden="true" class={`absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-brand ${p.id === page ? 'lux-step' : 'scale-x-0 opacity-60 transition-[scale] duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-x-100 group-focus-visible:scale-x-100'}`} />
                 )}
               </a>
             </li>
           ))}
         </ul>
       </nav>
-      {children}
+      {children && <div class="col-span-2 grid pt-2 pb-1 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0">{children}</div>}
     </div>
   );
 }

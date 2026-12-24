@@ -3,6 +3,7 @@
 // platform's API decides who may see it, and gives the names.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AdminTeam from '@/components/islands/AdminTeam';
+import { getConsolePhotos } from '@/lib/console-photos';
 import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
 import { roles } from '@/lib/staff';
@@ -10,8 +11,9 @@ import { roles } from '@/lib/staff';
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const icons = iconBodies(roles.map((r) => r.icon));
+const photos = await getConsolePhotos();
 ---
 
 <BaseLayout title={t('team.title')} noindex header="shop">
-  <AdminTeam client:only="preact" locale={locale} icons={icons} />
+  <AdminTeam client:only="preact" locale={locale} icons={icons} photos={photos} />
 </BaseLayout>

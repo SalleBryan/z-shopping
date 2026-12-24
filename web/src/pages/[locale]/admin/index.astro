@@ -3,6 +3,7 @@
 // are, comes from the order API, so nothing here is worth finding.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AdminOrders from '@/components/islands/AdminOrders';
+import { getConsolePhotos } from '@/lib/console-photos';
 import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
 import { paymentMethods } from '@/lib/payments';
@@ -14,8 +15,9 @@ export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const icons = iconBodies([...orderStatuses, ...returnSteps, ...paymentMethods].map((x) => x.icon));
 const facts = await getReorderFacts();
+const photos = await getConsolePhotos();
 ---
 
 <BaseLayout title={t('admin.orders')} noindex header="shop">
-  <AdminOrders client:only="preact" locale={locale} icons={icons} facts={facts} />
+  <AdminOrders client:only="preact" locale={locale} icons={icons} photos={photos} facts={facts} />
 </BaseLayout>

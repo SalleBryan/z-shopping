@@ -107,9 +107,10 @@ function EmptyList({ view, query, counts, i18n: { t, l }, onGo, onClear }: { vie
 interface Props {
   icons: StatusIcons;
   facts: Record<string, ReorderFacts>;
+  photos: string[];
 }
 
-function OrdersPage({ visit, i18n, icons, facts, onLost }: Props & { visit: Inside; i18n: I18n; onLost: () => void }) {
+function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { visit: Inside; i18n: I18n; onLost: () => void }) {
   const { t, l } = i18n;
   const api = visit.api.orders;
   const { can } = visit.here;
@@ -265,7 +266,7 @@ function OrdersPage({ visit, i18n, icons, facts, onLost }: Props & { visit: Insi
 
   return (
     <div class="flex flex-col gap-4 pt-4">
-      <ConsoleHead page="orders" can={can} i18n={i18n}>
+      <ConsoleHead page="orders" can={can} photos={photos} i18n={i18n}>
         <SearchBar id="order-search" size="compact" label={t('admin.search')} placeholder={t('admin.searchHint')} clearLabel={t('search.clear')} value={words} onInput={setWords} />
       </ConsoleHead>
       <Segments
