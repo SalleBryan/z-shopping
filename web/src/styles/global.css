@@ -1503,6 +1503,48 @@ html:has(.lux-sheet[open]) {
   12%, 80% { opacity: 1; }
   92%, 100% { opacity: 0; translate: var(--to) 0; }
 }
+/* A wave leaves the shop now and then; each area gives a little as it passes, the nearest first. */
+.lux-wave {
+  opacity: 0;
+  animation: lux-wave var(--every) 1.2s linear infinite;
+}
+@keyframes lux-wave {
+  0% { scale: var(--from); opacity: 0; }
+  4% { opacity: 0.55; }
+  40%, 100% { scale: 1; opacity: 0; }
+}
+.lux-reached {
+  animation: lux-reached var(--every) calc(1.2s + var(--after)) infinite;
+}
+@keyframes lux-reached {
+  0% { scale: 1; animation-timing-function: var(--ease-effects); }
+  3% { scale: 1.2; animation-timing-function: var(--ease-spatial-fast); }
+  12%, 100% { scale: 1; }
+}
+.lux-drift {
+  animation: lux-turn 120s linear infinite;
+}
+@keyframes lux-turn {
+  to { rotate: 1turn; }
+}
+/* The shop's seal goes through the Material 3 Expressive shapes; the area it sends to wears a cookie. */
+.lux-seal-shape {
+  clip-path: var(--cookie);
+  animation: lux-shapes 12s var(--ease-spatial) infinite, lux-turn 36s linear infinite;
+}
+.lux-seal-shape.lux-portrait-ring {
+  animation: lux-shapes 12s var(--ease-spatial) infinite, lux-turn 36s linear infinite, lux-ring-turn 14s linear infinite;
+}
+@keyframes lux-shapes {
+  0%, 27% { clip-path: var(--cookie); }
+  33%, 60% { clip-path: var(--clover); }
+  67%, 93% { clip-path: var(--sunny); }
+  100% { clip-path: var(--cookie); }
+}
+.lux-halo {
+  clip-path: var(--cookie-12);
+  animation: pop-in var(--duration-spatial) var(--ease-spatial) both, lux-turn 16s linear infinite;
+}
 /* The seam of the parcel's label, and the road under a way to deliver. */
 .lux-stitch {
   background: linear-gradient(to right, var(--brand) 55%, transparent 0) 0 / 9px 100%;
@@ -1518,6 +1560,7 @@ html:has(.lux-sheet[open]) {
 }
 /* What someone pays with; without colour while it is turned off. */
 .lux-pay {
+  color-scheme: light;
   overflow: visible;
   opacity: 0.45;
   filter: grayscale(1);
@@ -1528,18 +1571,23 @@ html:has(.lux-sheet[open]) {
   filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.22));
   rotate: -3deg;
 }
-.lux-pay .body { fill: var(--panel-1); }
+.lux-pay .body { fill: var(--panel-1); stroke: var(--panel-chart-1); stroke-opacity: 0.45; stroke-width: 0.8; }
 .lux-pay .back { fill: var(--panel-3); }
 .lux-pay .face { fill: color-mix(in srgb, var(--brand-sand) 82%, var(--panel-1)); }
 .lux-pay .edge { fill: none; stroke: var(--brand-sand); stroke-opacity: 0.45; }
-.lux-pay .coin { fill: var(--brand); }
+.lux-pay .coin { fill: var(--panel-chart-1); }
 .lux-pay .line { fill: none; stroke: var(--brand-sand); stroke-width: 2; stroke-linecap: round; stroke-opacity: 0.8; }
 .lux-pay .tick { fill: none; stroke: var(--panel-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) {
   .lux-reach,
   .lux-spot,
   .lux-path,
-  .lux-speed { animation: none; }
+  .lux-speed,
+  .lux-wave,
+  .lux-reached,
+  .lux-drift,
+  .lux-halo,
+  .lux-seal-shape.lux-seal-shape { animation: none; }
   .lux-sent { animation: none; translate: var(--to) 0; }
 }
 /* Taken off sale after the page was built (src/scripts/prices.ts). */

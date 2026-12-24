@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { areaFor, deliveryOptions, type DeliveryArea, type DeliveryMethod, type Place } from '@/lib/delivery-areas';
 import { areaKind, areaName, asksFor, cashWorks, exampleIn, few, firstBasket, newId, payersIn, withoutArea, withoutMethod, writes, type Regions } from '@/lib/delivery-draft';
 import { createI18n, LOCALES, type I18n } from '@/lib/i18n';
-import { paymentMethods, waysToPay, type ShopPayment } from '@/lib/payments';
+import { paymentMethods, walletNames, waysToPay, type ShopPayment } from '@/lib/payments';
 import { areaLimits, check, connected, methodLimits, paymentLimits, type Values } from '@/lib/settings';
 import { shop } from '@/lib/shop';
 import { Doorstep, useDoor } from './console-ui';
@@ -22,6 +22,8 @@ import { AskFirst, Button, Notice, Segments } from './ui';
 type Icons = Record<string, string>;
 /** With more countries than this, how many says more than which. */
 const MANY = 12;
+/** The wallet whose badge stands for mobile money where people have it (wallets.json). */
+const MOMO = 'MTN MoMo';
 /** The address being tried, which area is being changed, and what helps to show them. */
 interface Trying {
   place: Place;
@@ -379,7 +381,7 @@ function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
           return (
             <li key={p.id} class={`@container flex animate-rise-in flex-col gap-4 rounded-[1.25rem] border p-4 ${active ? 'border-outline-variant/60' : 'border-dashed border-outline-variant'}`}>
               <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3">
-                <PayArt id={p.id} on={active} />
+                <PayArt id={p.id === 'mobile_money' && payersIn(p, areas).some((c) => walletNames(c).includes(MOMO)) ? 'momo' : p.id} on={active} />
                 <span class="flex min-w-0 flex-col gap-0.5 @max-sm:col-span-3 @max-sm:row-start-2">
                   <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span class="text-title-m leading-snug font-medium">{l(method.label)}</span>
