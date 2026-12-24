@@ -14,12 +14,23 @@ import { SvgIcon } from './SvgIcon';
 
 /** The map's own units: its half width, where the first and the last mark are. */
 const HALF = 100;
-const NEAR = 42;
-const FAR = 86;
+const NEAR = 48;
+const FAR = 88;
+/** How long the wave that leaves the shop takes to come again, how much of that it travels, and from where to where. */
+const WAVE = { every: 6, travels: 0.4, from: 24, to: 98 };
 /** With more areas than this around the shop, each is drawn smaller. */
 const MANY = 14;
 /** Where something stands, in the map's units, a turn (in degrees) and a distance away from the shop. */
 const at = (turn: number, out: number) => [Math.cos((turn * Math.PI) / 180) * out, Math.sin((turn * Math.PI) / 180) * out] as const;
+
+/** A Material 3 Expressive shape, as an outline every other one can morph into: a circle with this many soft waves around it. */
+const shape = (waves: number, deep: number) =>
+  `polygon(${Array.from({ length: 90 }, (_, i) => {
+    const [x, y] = at(i * 4, 50 - deep + deep * Math.cos((i * 4 * waves * Math.PI) / 180));
+    return `${(50 + x).toFixed(1)}% ${(50 + y).toFixed(1)}%`;
+  }).join(',')})`;
+/** The cookies, the clover and the sunny shape of the Material 3 set. */
+const SHAPES = { '--cookie': shape(9, 2.2), '--clover': shape(4, 7), '--sunny': shape(8, 3.6), '--cookie-12': shape(12, 2.6) };
 
 /** The shop in the middle and each area around it, farther out the more working days it takes. */
 export function ReachMap({ areas, chosen, onGo, regions, i18n }: { areas: DeliveryArea[]; /** The area to send a parcel to. */ chosen?: string; onGo: (id: string) => void; regions?: Regions; i18n: I18n }) {
@@ -49,19 +60,20 @@ export function ReachMap({ areas, chosen, onGo, regions, i18n }: { areas: Delive
   return (
     <section class="lux-stats relative isolate flex flex-col gap-3 overflow-clip rounded-[1.5rem] p-4 text-on-surface scheme-dark sm:p-5">
       <h2 class={`${LABEL} text-brand`}>{t('areas.map')}</h2>
-      <div ref={ref} class="relative mx-auto mb-auto aspect-square w-full max-w-72">
+      <div ref={ref} style={{ ...SHAPES, '--every': `${WAVE.every}s` }} class="relative mx-auto mb-auto aspect-square w-full max-w-72">
         <svg viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`} aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
           {marks.map((d, i) => (
             <g key={d} class="lux-reach" style={{ '--d': i }}>
-              <circle r={far(d)} fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray={i % 2 ? '1.5 3' : undefined} stroke-width="0.6" />
+              <circle r={far(d)} fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-dasharray={i % 2 ? '1.5 3' : undefined} stroke-width="0.6" class={i % 2 ? 'lux-drift' : undefined} />
             </g>
           ))}
+          {seen && <circle r={WAVE.to} fill="none" stroke="var(--color-brand)" stroke-width="1.5" vector-effect="non-scaling-stroke" class="lux-wave" style={{ '--from': WAVE.from / WAVE.to }} />}
           {goal && seen && (
-            <g key={`${goal.area.id}-${goal.out}`} transform={`rotate(${goal.turn})`} style={{ '--to': `${goal.out - 40}px` }}>
-              <line x1={26} x2={goal.out - 12} y1="0" y2="0" stroke="var(--color-brand)" stroke-width="1" stroke-dasharray="3 2.5" class={goal.days === undefined ? 'opacity-40' : 'lux-path'} />
+            <g key={`${goal.area.id}-${goal.out}`} transform={`rotate(${goal.turn})`} style={{ '--to': `${goal.out - 38}px` }}>
+              <line x1={24} x2={goal.out - 12} y1="0" y2="0" stroke="var(--color-brand)" stroke-width="1" stroke-dasharray="3 2.5" class={goal.days === undefined ? 'opacity-40' : 'lux-path'} />
               {goal.days !== undefined && (
                 <g class="lux-sent">
-                  <rect x={24} y="-3.5" width="7" height="7" rx="1.2" fill="var(--color-brand)" />
+                  <rect x={22} y="-3.5" width="7" height="7" rx="1.2" fill="var(--color-brand)" />
                 </g>
               )}
             </g>
@@ -73,9 +85,9 @@ export function ReachMap({ areas, chosen, onGo, regions, i18n }: { areas: Delive
           </span>
         ))}
         <span class="absolute top-1/2 left-1/2 grid size-14 -translate-1/2 place-items-center">
-          <span class="lux-portrait-ring absolute inset-0 rounded-full" />
-          <span class="absolute inset-0.5 rounded-full bg-(--panel-2)" />
-          <Emblem id="reach" class="relative size-8" />
+          <span class="lux-seal-shape lux-portrait-ring absolute inset-0" />
+          <span class="lux-seal-shape absolute inset-0.5 bg-(--panel-2)" />
+          <Emblem id="reach" class="relative size-7" />
         </span>
         {spots.map(({ area, days: d, turn, out }, i) => {
           const [x, y] = at(turn, out);
@@ -93,7 +105,11 @@ export function ReachMap({ areas, chosen, onGo, regions, i18n }: { areas: Delive
               style={{ left: `${50 + x / 2}%`, top: `${50 + y / 2}%`, '--i': i }}
               class={`lux-spot absolute grid ${small ? 'size-6' : 'size-9'} -translate-1/2 place-items-center rounded-full transition-[left,top,scale] duration-(--duration-spatial) ease-(--ease-spatial) focus-visible:outline-2 focus-visible:outline-brand ${here ? 'z-10 scale-120' : 'hover:scale-110'}`}
             >
-              <span class={`grid ${small ? 'size-5' : 'size-7'} place-items-center rounded-full transition-shadow duration-(--duration-effects) ${here ? 'shadow-[0_0_0_3px_var(--color-brand),0_6px_18px_rgb(0_0_0/0.5)]' : 'shadow-[0_3px_10px_rgb(0_0_0/0.45)]'} ${d === undefined ? 'opacity-45 grayscale' : ''}`}>
+              {here && <span aria-hidden="true" class={`lux-halo absolute ${small ? '-inset-0.5' : '-inset-px'} bg-brand`} />}
+              <span
+                style={{ '--after': `${(WAVE.every * WAVE.travels * (out - WAVE.from)) / (WAVE.to - WAVE.from)}s` }}
+                class={`relative grid ${small ? 'size-5' : 'size-7'} place-items-center rounded-full shadow-[0_3px_10px_rgb(0_0_0/0.45)] ${d === undefined ? 'opacity-45 grayscale' : seen ? 'lux-reached' : ''}`}
+              >
                 <Flag code={area.countries === '*' ? undefined : area.countries[0]} size={`${small ? 'size-5' : 'size-7'} ring-0! ring-offset-0!`} />
               </span>
             </button>
@@ -201,9 +217,17 @@ export const MethodArt = ({ icon }: { icon?: string }) => (
   </span>
 );
 
-/** What someone pays with: a telephone, a bank card, or notes. */
+/** What someone pays with: MoMo's badge where MTN's wallet is one of those taken, a telephone where it is not, a bank card, or notes. */
 export function PayArt({ id, on }: { id: string; on: boolean }) {
   const art: Record<string, ComponentChildren> = {
+    momo: (
+      <>
+        <rect x="18" y="2" width="60" height="60" rx="8.500" class="body" />
+        <path d="M18.300 54.300h59.400a8.500 8.500 0 0 1-8.200 7.700h-43a8.500 8.500 0 0 1-8.200-7.700Z" class="coin" />
+        <path fill-rule="evenodd" d="M42.100 14.100 30.400 32.200c10.100 1.500 22.700 8.300 29.200 16.900 1.400-9.800-.7-21.200-6.700-28.200-3-3.300-6.900-5.500-10.800-6.800Zm2.300 7.500a5.400 5.400 0 1 1 0 10.800 5.400 5.400 0 0 1 0-10.800Z" class="coin" />
+        <path d="M53.700 7.300 49.100 14.400c6.100 5.500 10.800 12.800 12.400 21.100 1-10.500-1.500-20.600-7.800-28.200Z" class="coin wave" />
+      </>
+    ),
     mobile_money: (
       <>
         <rect x="32" y="7" width="32" height="50" rx="6" class="body" />
