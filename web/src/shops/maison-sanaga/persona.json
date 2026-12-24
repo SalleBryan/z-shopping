@@ -447,5 +447,9 @@
       "price": 38000,
       "brand": "maison-sanaga"
     }
+  ],
+  "stock": [
+    {"id": "jacquard-band-knit-polo", "daysAgo": 8, "by": "Nadia Bello", "what": "arrived", "pieces": {"cream|S": 4, "cream|M": 6, "cream|L": 3}},
+    {"id": "gold-ring-set", "daysAgo": 3, "by": "Lina Haddad", "what": "arrived", "pieces": {"gold|one-size": 5}}
   ]
 }

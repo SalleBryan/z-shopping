@@ -1,12 +1,12 @@
 {
   "_comment": "What each person may do, checked against both src/lib/staff.ts and infra/functions/staff.py.",
   "can": [
-    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit", "team.manage"] },
-    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "settings.edit"] },
-    { "role": "orders", "extra": [], "can": ["orders.view", "orders.handle"] },
-    { "role": "catalogue", "extra": ["orders.view"], "can": ["products.edit"] },
-    { "role": "orders", "extra": ["orders.refund"], "can": ["orders.view", "orders.handle", "orders.refund"] },
-    { "role": "orders", "extra": ["team.manage"], "can": ["orders.view", "orders.handle"] },
+    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit", "team.manage"] },
+    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit"] },
+    { "role": "orders", "extra": [], "can": ["orders.view", "orders.handle", "stock.edit"] },
+    { "role": "catalogue", "extra": ["orders.view"], "can": ["products.edit", "stock.edit"] },
+    { "role": "orders", "extra": ["orders.refund"], "can": ["orders.view", "orders.handle", "orders.refund", "stock.edit"] },
+    { "role": "orders", "extra": ["team.manage"], "can": ["orders.view", "orders.handle", "stock.edit"] },
     { "role": "accounts", "extra": ["orders.refund"], "can": ["orders.view"] },
     { "role": "nobody", "extra": ["orders.view"], "can": [] }
   ],

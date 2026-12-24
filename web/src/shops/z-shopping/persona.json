@@ -759,5 +759,24 @@
       ],
       "price": 48
     }
+  ],
+  "stock": [
+    {"id": "jordan-4-sail", "daysAgo": 16, "by": "Sam Diallo", "what": "arrived", "pieces": {"sail|39": 2, "sail|40": 4, "sail|41": 6, "sail|42": 8, "sail|43": 8, "sail|44": 5, "sail|45": 2}},
+    {"id": "jordan-4-sail", "daysAgo": 2, "by": "Lina Haddad", "what": "counted", "pieces": {"sail|39": 0, "sail|40": 0, "sail|41": -3, "sail|42": -6, "sail|43": -7, "sail|44": 0, "sail|45": -2}},
+    {"id": "air-force-1-07-white", "daysAgo": 12, "by": "Sam Diallo", "what": "counted", "pieces": {"white|39": 4, "white|40": 8, "white|41": 10, "white|42": 14, "white|43": 12, "white|44": 9, "white|45": 5}},
+    {"id": "adidas-campus-00s", "daysAgo": 9, "by": "Sam Diallo", "what": "arrived", "pieces": {"grey-white|39": 3, "grey-white|40": 5, "grey-white|41": 8, "grey-white|42": 9, "grey-white|43": 8, "grey-white|44": 6, "grey-white|45": 4}},
+    {"id": "adidas-campus-00s", "daysAgo": 9, "by": "Sam Diallo", "what": "arrived", "pieces": {"black-white|39": 4, "black-white|40": 6, "black-white|41": 6, "black-white|42": 2, "black-white|43": 1, "black-white|44": 5, "black-white|45": 4}},
+    {"id": "puma-suede-xl-black-white", "daysAgo": 7, "by": "Sam Diallo", "what": "arrived", "pieces": {"black-white|40": 2, "black-white|41": 5, "black-white|42": 6, "black-white|43": 5, "black-white|44": 3}},
+    {"id": "check-tailored-trousers", "daysAgo": 6, "by": "Nadia Bello", "what": "arrived", "pieces": {"grey-check|XS": 3, "grey-check|S": 6, "grey-check|M": 9, "grey-check|L": 6, "grey-check|XL": 3}},
+    {"id": "check-tailored-trousers", "daysAgo": 6, "by": "Nadia Bello", "what": "arrived", "pieces": {"black-check|XS": 2, "black-check|S": 5, "black-check|M": 8, "black-check|L": 5, "black-check|XL": 1}},
+    {"id": "m-logo-cap", "daysAgo": 5, "by": "Sam Diallo", "what": "arrived", "pieces": {"black|one-size": 24}},
+    {"id": "m-logo-cap", "daysAgo": 5, "by": "Sam Diallo", "what": "arrived", "pieces": {"brown|one-size": 12}},
+    {"id": "m-logo-cap", "daysAgo": 5, "by": "Sam Diallo", "what": "arrived", "pieces": {"white|one-size": 9}},
+    {"id": "signature-horseshoe-chain-bag", "daysAgo": 4, "by": "Nadia Bello", "what": "arrived", "pieces": {"tan|one-size": 6}},
+    {"id": "signature-horseshoe-chain-bag", "daysAgo": 4, "by": "Nadia Bello", "what": "arrived", "pieces": {"pink|one-size": 4}},
+    {"id": "quilted-denim-chain-bag", "daysAgo": 3, "by": "Lina Haddad", "what": "arrived", "pieces": {"denim-blue|one-size": 3}},
+    {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "pieces": {"white|XS": 4, "white|S": 8, "white|M": 12, "white|L": 8, "white|XL": 4}},
+    {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "pieces": {"brown|XS": 4, "brown|S": 6, "brown|M": 10, "brown|L": 7, "brown|XL": 5}},
+    {"id": "tipped-johnny-collar-polo", "daysAgo": 1, "by": "Sam Diallo", "what": "arrived", "pieces": {"cream|XS": 3, "cream|S": 6, "cream|M": 7, "cream|L": 5, "cream|XL": 2}}
   ]
 }

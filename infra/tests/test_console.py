@@ -112,7 +112,7 @@ def test_someone_is_invited_then_signs_in(room):
     assert {"Name": "custom:invite", "Value": "z-shopping|fr"} in account["UserAttributes"]
 
     status, me = call("GET", sub=nadia["person"], shop=None)
-    assert [(s["id"], s["role"], s["can"]) for s in me["shops"]] == [(SHOP, "orders", ["orders.handle", "orders.refund", "orders.view"])]
+    assert [(s["id"], s["role"], s["can"]) for s in me["shops"]] == [(SHOP, "orders", ["orders.handle", "orders.refund", "orders.view", "stock.edit"])]
     assert room.row(nadia["person"])["status"] == "active" and "seen" in room.row(nadia["person"])
     assert call("GET")[1]["log"][0]["what"] == "join"
 

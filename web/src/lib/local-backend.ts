@@ -8,6 +8,7 @@ import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PA
 import { isComplete } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter } from '@/lib/local-staff';
+import type { StockChange } from '@/lib/stockroom';
 import { shop } from '@/lib/shop';
 import { needed } from '@/lib/staff';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
@@ -28,6 +29,10 @@ export const LOCAL_PAYMENTS = 'shop:local-payments';
 
 /** Messages sent, for the dev server's page (src/dev/messages.astro). */
 const MESSAGES = 'shop:local-messages';
+/** What staff counted, by product, in place of the opening stock (src/lib/local-stock.ts). */
+export const COUNTS_KEY = 'shop:local-stock';
+export type Counts = Record<string, { base: Availability; rev?: string; changes: StockChange[] }>;
+export const counts = (): Counts => JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}') as Counts;
 
 interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
@@ -66,7 +71,7 @@ async function stockNow(s: Store): Promise<Record<string, Availability>> {
   }
   save(s);
   return Object.fromEntries(
-    Object.entries(await opening).map(([id, left]) => [id, Object.fromEntries(Object.entries(left).map(([v, n]) => [v, n - (s.taken?.[id]?.[v] ?? 0)]))]),
+    Object.entries({ ...(await opening), ...Object.fromEntries(Object.entries(counts()).map(([id, c]) => [id, c.base])) }).map(([id, left]) => [id, Object.fromEntries(Object.entries(left).map(([v, n]) => [v, n - (s.taken?.[id]?.[v] ?? 0)]))]),
   );
 }
 function take(s: Store, items: { productId: string; color: string; size: string; quantity: number }[], sign = 1) {
@@ -77,6 +82,8 @@ function take(s: Store, items: { productId: string; color: string; size: string;
     of[v] = (of[v] ?? 0) + sign * i.quantity;
   }
 }
+export const levels = () => stockNow(load());
+export const taken = () => load().taken ?? {};
 export async function localAvailability(ids: string[]) {
   const all = await stockNow(load());
   const products = offers(ids);

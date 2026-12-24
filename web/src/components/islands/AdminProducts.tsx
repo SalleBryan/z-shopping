@@ -14,61 +14,28 @@ import { PieceEditor, type Step } from './AdminPiece';
 import { AdminProduct, type Item } from './AdminProduct';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
+import { asked, Departments, EmptyShelf, EVERYWHERE, HiddenTag, PAGE, PieceCard, remember, TAG, useWide } from './product-list';
 import { SvgIcon } from './SvgIcon';
 import { Button, Notice, Segments, Spinner } from './ui';
 
-const WIDE = '(min-width: 64rem)';
-/** As many cards at a time as someone looks through. */
-const PAGE = 24;
-const EVERYWHERE = 'every';
 /** In the address, in place of an id: a product that has none yet. */
 const NEW = 'new';
-const asked = () => new URLSearchParams(location.search);
 const listOf = (id: string | null): ProductList => productLists.find((x) => x === id) ?? productLists[0];
 
-/** Keeps what is on screen in the address, so a reload or Back finds it again. */
-function remember(set: Record<string, string | null>, how: 'push' | 'replace') {
-  const url = new URL(location.href);
-  for (const [k, v] of Object.entries(set)) v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
-  history[how === 'push' ? 'pushState' : 'replaceState'](history.state, '', url);
-}
-
-function ProductCard({ item, open, index, i18n: { t, money }, onOpen }: { item: Item; open: boolean; index: number; i18n: I18n; onOpen: () => void }) {
-  const tag = 'inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-label-m font-medium whitespace-nowrap';
+function ProductCard({ item, open, index, i18n, onOpen }: { item: Item; open: boolean; index: number; i18n: I18n; onOpen: () => void }) {
+  const { t, money } = i18n;
   return (
-    <li class="animate-rise-in" style={{ animationDelay: `${Math.min(index % PAGE, 8) * 40}ms` }}>
-      <button
-        type="button"
-        data-ripple
-        aria-current={open || undefined}
-        onClick={onOpen}
-        class={`state-layer group grid h-full w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-[1.5rem] border p-3.5 text-left transition-[border-color,background-color] duration-(--duration-effects) ${open ? 'border-on-surface bg-surface-container-low' : 'border-outline-variant/60 bg-surface hover:border-outline'}`}
-      >
-        <span class="h-20 w-16 overflow-hidden rounded-t-full rounded-b-lg bg-surface-container">
-          {item.image ? <img src={item.image} alt="" width={64} height={80} loading="lazy" class={`size-full object-cover transition-[scale,filter,opacity] duration-(--duration-spatial) ease-(--ease-spatial) group-hover:scale-108 ${item.hidden ? 'opacity-55 grayscale' : ''}`} /> : <SvgIcon name="add-photo-alternate-outline-rounded" class="m-5 mt-7 size-6 text-on-surface-variant" />}
+    <PieceCard image={item.image} brand={item.brandName} name={item.name || t('products.edit.unnamed')} open={open} index={index} dim={item.hidden} onOpen={onOpen}>
+      <span class={`font-display text-title-m whitespace-nowrap lining-nums tabular-nums ${item.hidden ? 'text-on-surface-variant' : ''}`}>{item.price ? money(String(item.price), shop.currency) : t('products.noPrice')}</span>
+      {item.hidden && <HiddenTag i18n={i18n} />}
+      {item.draft && (
+        <span class={`${TAG} bg-secondary-container text-on-secondary-container`}>
+          <SvgIcon name="edit-note-rounded" class="size-4" />
+          {t(item.draft.new ? 'products.tag.new' : 'products.tag.draft')}
         </span>
-        <span class="flex min-w-0 flex-col gap-1">
-          {item.brandName && <span class="truncate text-label-m tracking-[0.18em] text-on-surface-variant uppercase">{item.brandName}</span>}
-          <span class="line-clamp-2 text-title-m leading-snug font-medium">{item.name || t('products.edit.unnamed')}</span>
-          <span class="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5">
-            <span class={`font-display text-title-m whitespace-nowrap lining-nums tabular-nums ${item.hidden ? 'text-on-surface-variant' : ''}`}>{item.price ? money(String(item.price), shop.currency) : t('products.noPrice')}</span>
-            {item.hidden && (
-              <span class={`${tag} bg-inverse-surface text-inverse-on-surface`}>
-                <SvgIcon name="visibility-off-outline-rounded" class="size-4" />
-                {t('products.tag.hidden')}
-              </span>
-            )}
-            {item.draft && (
-              <span class={`${tag} bg-secondary-container text-on-secondary-container`}>
-                <SvgIcon name="edit-note-rounded" class="size-4" />
-                {t(item.draft.new ? 'products.tag.new' : 'products.tag.draft')}
-              </span>
-            )}
-            {toCheck(item) && <span class={`${tag} border border-outline-variant text-on-surface-variant`}>{t('products.tag.check')}</span>}
-          </span>
-        </span>
-      </button>
-    </li>
+      )}
+      {toCheck(item) && <span class={`${TAG} border border-outline-variant text-on-surface-variant`}>{t('products.tag.check')}</span>}
+    </PieceCard>
   );
 }
 
@@ -109,21 +76,8 @@ function EmptyList({ list, query, department, i18n: { t }, onAll, onClear }: { l
       ? [t('products.empty.department', { department }), t('products.empty.departmentText')]
       : [t(`products.empty.${list}.title`), t(`products.empty.${list}.text`)];
   const icon = query ? 'search-off-rounded' : list === 'check' ? 'price-check-rounded' : list === 'draft' ? 'edit-note-rounded' : list === 'hidden' ? 'visibility-outline-rounded' : 'sell-outline-rounded';
-  return (
-    <section class="lux-banner relative isolate flex animate-rise-in flex-col items-center gap-3 overflow-clip rounded-[1.75rem] px-6 py-9 text-center">
-      <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10" />
-      <span class="grid h-20 w-16 place-items-center rounded-t-full rounded-b-lg bg-surface text-brand ring-1 ring-brand/40">
-        <SvgIcon name={icon} class="size-7" />
-      </span>
-      <h2 class="font-display text-headline-s">{title}</h2>
-      <p class="max-w-prose text-body-m text-on-surface-variant">{text}</p>
-      {(query || department || list !== 'all') && (
-        <Button type="button" variant="tonal" class="rounded-full" onClick={query ? onClear : onAll}>
-          {t(query ? 'search.clear' : department ? 'products.everywhere' : 'products.back')}
-        </Button>
-      )}
-    </section>
-  );
+  const back = query ? t('search.clear') : department ? t('products.everywhere') : list !== 'all' ? t('products.back') : undefined;
+  return <EmptyShelf icon={icon} title={title} text={text} action={back} onAction={query ? onClear : onAll} />;
 }
 
 interface Props {
@@ -151,19 +105,12 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
   const [files, setFiles] = useState<Record<string, string>>({});
   const [many, setMany] = useState(PAGE);
   const [error, setError] = useState('');
-  const [wide, setWide] = useState(() => matchMedia(WIDE).matches);
+  const wide = useWide();
   /** Where the list was when a product opened over it, to come back to. */
   const left = useRef<number | undefined>(undefined);
   /** The editor was opened from here, so Back leaves it. */
   const came = useRef(false);
   const query = words.trim();
-
-  useEffect(() => {
-    const media = matchMedia(WIDE);
-    const change = () => setWide(media.matches);
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
-  }, []);
 
   const failed = (e: unknown) => {
     // Their role changed, or was taken away, while the page was open.
@@ -354,15 +301,7 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
       </ConsoleHead>
       <div class="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <Segments value={query ? ('' as ProductList) : list} label={t('products.lists')} options={productLists.map((id) => ({ id, label: t(`products.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
-        {filled.length > 1 && (
-          <div class="scroll-row flex min-w-0 gap-2 overflow-x-auto" role="group" aria-label={t('products.department')}>
-            {[{ id: EVERYWHERE, label: t('products.everywhere') }, ...filled].map((d) => (
-              <button key={d.id} type="button" data-ripple aria-pressed={!query && d.id === department} onClick={() => (go({ in: d.id }), haptic(6))} class="state-layer press-morph h-11 shrink-0 rounded-full border border-outline-variant px-4 text-label-l font-medium whitespace-nowrap text-on-surface-variant transition-colors duration-(--duration-effects) aria-pressed:border-on-surface aria-pressed:bg-surface-container-low aria-pressed:text-on-surface">
-                {d.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <Departments departments={filled} at={query ? undefined : department} onGo={(id) => go({ in: id })} i18n={i18n} />
       </div>
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)] lg:gap-6">
         <div class={`flex min-w-0 flex-col gap-3 ${open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 [scrollbar-color:var(--color-outline-variant)_transparent] [scrollbar-width:thin]`}>

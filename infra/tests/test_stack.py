@@ -111,6 +111,7 @@ def test_who_can_change_what(template):
         ("settings.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
         ("catalogue.handler", "Products"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
         ("catalogue.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},
+        ("stockroom.handler", "Stock"): {"dynamodb:UpdateItem"},
     }
 
 
@@ -138,13 +139,13 @@ def test_functions_carry_the_sites_rules(template):
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}", "GET /admin/stock", "POST /admin/stock"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
-    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 3
+    assert [(s["Action"], s["Condition"]) for s in lookups] == [("dynamodb:GetItem", {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": ["z-shopping", "*"]}})] * 4
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),

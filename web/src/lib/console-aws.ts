@@ -24,6 +24,7 @@ import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
 import type { Me, Team } from '@/lib/staff';
+import type { ShopStock } from '@/lib/stockroom';
 
 Amplify.configure({ Auth: { Cognito: { userPoolId: backend.staffPoolId!, userPoolClientId: backend.staffClientId! } } });
 
@@ -58,6 +59,7 @@ const orders: AdminBackend = {
     ),
 };
 const ofProducts = inWords({ 'checkout.error.rejected': 'products.error.rejected', 'admin.error.changed': 'products.error.changed', 'order.error.not-found': 'products.error.gone' });
+const ofStock = inWords({ 'checkout.error.rejected': 'stock.error.rejected', 'admin.error.changed': 'stock.error.changed' });
 const teamPath = (shopId: string) => `/shops/${encodeURIComponent(shopId)}/team`;
 
 const impl: ConsoleBackend = {
@@ -103,6 +105,11 @@ const impl: ConsoleBackend = {
       .catch(ofProducts),
   piece: (id) => ofShop<Opened>(`/admin/products/${encodeURIComponent(id)}`).catch(ofProducts),
   setPiece: (action) => ofShop<Partial<Opened>>('/admin/products', action).catch(ofProducts),
+  stock: () => ofShop('/admin/stock'),
+  setStock: (action) =>
+    ofShop<{ item: ShopStock }>('/admin/stock', action)
+      .then((r) => r.item)
+      .catch(ofStock),
   async photo(file) {
     const { photo, url, upload } = await ofShop<{ photo: string; url: string; upload: { url: string; fields: Record<string, string> } }>('/admin/products', { do: 'photo', type: file.type }).catch(ofProducts);
     // Straight to where photos are kept, which takes this one file and nothing else.

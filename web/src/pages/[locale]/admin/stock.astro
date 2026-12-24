@@ -1,0 +1,17 @@
+---
+// What is left of each product. One static page: the shop's API decides who may see it, and has the numbers.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminStock from '@/components/islands/AdminStock';
+import { getConsoleFacts } from '@/lib/console-facts';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const i18n = useI18n(Astro);
+const [{ facts, departments, brands }, photos] = await Promise.all([getConsoleFacts(i18n), getConsolePhotos()]);
+const pieces = facts.map(({ placeholder: _, ...f }) => f);
+---
+
+<BaseLayout title={i18n.t('stock.title')} noindex header="shop">
+  <AdminStock client:only="preact" locale={i18n.locale} photos={photos} facts={pieces} departments={departments} brands={brands} />
+</BaseLayout>
