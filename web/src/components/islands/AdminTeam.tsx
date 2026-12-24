@@ -7,11 +7,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import type { TeamAction } from '@/lib/console';
 import { createI18n, type I18n } from '@/lib/i18n';
+import { nameOf, type Place } from '@/lib/places';
+import { hasFeature } from '@/lib/plan';
 import { shop } from '@/lib/shop';
 import { inviteDays, inviteEnds, onlyOwner, permissions, platformRole, roleById, roleLabel, roles, supportDays, type Person, type Team, type TeamChange } from '@/lib/staff';
 import { ConsoleHead, Doorstep, Monogram, useDoor, type Inside } from './console-ui';
 import { Field, Reveal, Switch, haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
+import { SelectField } from './picker';
 import { Beside } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { Door, Doors, DoorsInShort, Letter } from './team-visuals';
@@ -51,12 +54,35 @@ function RolePick({ name, role, extra, only, icons, i18n: { t, l }, onChange }: 
   );
 }
 
-function InviteForm({ start, only, busy, icons, i18n, act, onClose }: { start: string; only?: string; busy: boolean; icons: StatusIcons; i18n: I18n; act: Act; onClose?: () => void }) {
+/** Someone who packs can be kept to one place of the shop, when it has several. */
+function WorksIn({ role, place, places, i18n, onChange }: { role: string; place: string; places: Place[]; i18n: I18n; onChange: (place: string) => void }) {
+  const { t } = i18n;
+  if (places.length < 2 || !roleById(role)?.onePlace) return null;
+  const gone = !!place && !places.some((p) => p.id === place);
+  return (
+    <div class="animate-rise-in">
+      <SelectField
+        label={t('team.place')}
+        icon="warehouse-outline-rounded"
+        value={place}
+        options={[{ value: '', label: t('team.place.all') }, ...places.map((p) => ({ value: p.id, label: nameOf(places, p.id, t) }))]}
+        placeholder={t('places.closed')}
+        hint={t(place ? 'team.place.hint' : 'team.place.allHint')}
+        error={gone ? t('team.place.gone') : undefined}
+        onChange={onChange}
+        i18n={i18n}
+      />
+    </div>
+  );
+}
+
+function InviteForm({ start, only, places, busy, icons, i18n, act, onClose }: { start: string; only?: string; places: Place[]; busy: boolean; icons: StatusIcons; i18n: I18n; act: Act; onClose?: () => void }) {
   const { t, locale } = i18n;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState(start);
   const [extra, setExtra] = useState<string[]>([]);
+  const [place, setPlace] = useState('');
   const [left, setLeft] = useState({ name: false, email: false });
   const [shake, setShake] = useState(0);
   const first = useRef<HTMLInputElement>(null);
@@ -73,7 +99,7 @@ function InviteForm({ start, only, busy, icons, i18n, act, onClose }: { start: s
       setShake((n) => n + 1);
       return haptic([30, 40, 30]);
     }
-    if (await act({ do: 'invite', name: name.trim(), email: email.trim(), role, extra, locale }, name.trim())) onClose?.();
+    if (await act({ do: 'invite', name: name.trim(), email: email.trim(), role, extra, ...(place && roleById(role)?.onePlace ? { place } : {}), locale }, name.trim())) onClose?.();
   };
   return (
     <form noValidate onSubmit={submit} aria-labelledby="invite-title" class="@container flex animate-rise-in flex-col gap-4 rounded-[1.75rem] bg-surface-container-low p-4 sm:p-5">
@@ -103,6 +129,7 @@ function InviteForm({ start, only, busy, icons, i18n, act, onClose }: { start: s
           <Field label={t('auth.email')} icon="mail-outline-rounded" type="email" inputMode="email" value={email} onInput={setEmail} maxLength={254} autoComplete="off" required {...field('email')} />
         </div>
         <RolePick name="invite-role" role={role} extra={extra} only={only} icons={icons} i18n={i18n} onChange={(r, e) => (setRole(r), setExtra(e))} />
+        <WorksIn role={role} place={place} places={places} i18n={i18n} onChange={setPlace} />
         <Button type="submit" variant="inverse" busy={busy} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
           {t('team.invite.send')}
         </Button>
@@ -119,16 +146,18 @@ function Standing({ person, i18n: { t, ago, date } }: { person: Person; i18n: I1
   return <span>{t(ends ? 'team.invited' : 'team.invitedKnown', { when: ago(person.since), date: ends ? date(ends.toISOString()) : '' })}</span>;
 }
 
-function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, i18n, act, index }: { person: Person; mine: boolean; editable: boolean; first: boolean; open: boolean; onOpen: () => void; busy: boolean; icons: StatusIcons; i18n: I18n; act: Act; index: number }) {
+function PersonCard({ person, places, mine, editable, first, open, onOpen, busy, icons, i18n, act, index }: { person: Person; places: Place[]; mine: boolean; editable: boolean; first: boolean; open: boolean; onOpen: () => void; busy: boolean; icons: StatusIcons; i18n: I18n; act: Act; index: number }) {
   const { t, l, locale } = i18n;
   const [role, setRole] = useState(person.role);
   const [extra, setExtra] = useState(person.extra ?? []);
+  const [place, setPlace] = useState(person.place ?? '');
   useEffect(() => {
     if (open) return;
     setRole(person.role);
     setExtra(person.extra ?? []);
+    setPlace(person.place ?? '');
   }, [open, person]);
-  const same = role === person.role && [...extra].sort().join() === [...(person.extra ?? [])].sort().join();
+  const same = role === person.role && [...extra].sort().join() === [...(person.extra ?? [])].sort().join() && (!roleById(role)?.onePlace || place === (person.place ?? ''));
   const invited = person.status === 'invited';
   const face = (
     <>
@@ -144,6 +173,12 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
             <SvgIcon body={icons[roleById(person.role)?.icon ?? '']} class="size-4" />
             {l(roleLabel(person.role))}
           </span>
+          {places.length > 1 && person.place && roleById(person.role)?.onePlace && (
+            <span class={`inline-flex h-6 max-w-full items-center gap-1 rounded-full border px-2.5 text-label-m font-medium ${places.some((p) => p.id === person.place) ? 'border-outline-variant' : 'border-error text-error'}`}>
+              <SvgIcon name="warehouse-outline-rounded" class="size-4 shrink-0" />
+              <span class="truncate">{nameOf(places, person.place, t)}</span>
+            </span>
+          )}
           {person.extra?.map((id) => (
             <span key={id} class="inline-flex h-6 items-center rounded-full border border-outline-variant px-2.5 text-label-m font-medium">
               {l(permissions.find((p) => p.id === id)?.label)}
@@ -179,8 +214,9 @@ function PersonCard({ person, mine, editable, first, open, onOpen, busy, icons, 
             {!first && (
               <Beside stage={<Doors role={role} extra={extra} icons={icons} i18n={i18n} />}>
                 <RolePick name={`role-${person.person}`} role={role} extra={extra} icons={icons} i18n={i18n} onChange={(r, e) => (setRole(r), setExtra(e))} />
+                <WorksIn role={role} place={place} places={places} i18n={i18n} onChange={setPlace} />
                 <Reveal open={!same} class={same ? '-mb-4' : ''}>
-                  <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'change', person: person.person, role, extra }, person.name)} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto">
+                  <Button type="button" variant="inverse" busy={busy} onClick={() => void act({ do: 'change', person: person.person, role, extra, ...(place && roleById(role)?.onePlace ? { place } : {}) }, person.name)} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto">
                     {t('common.save')}
                   </Button>
                 </Reveal>
@@ -319,6 +355,7 @@ function Changes({ log, i18n: { t, l, ago } }: { log: TeamChange[]; i18n: I18n }
 function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { visit: Inside; icons: StatusIcons; photos: string[]; i18n: I18n; onLost: () => void }) {
   const { t } = i18n;
   const [team, setTeam] = useState<Team>();
+  const [places, setPlaces] = useState<Place[]>([]);
   const [open, setOpen] = useState('');
   const [inviting, setInviting] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -337,7 +374,11 @@ function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { v
     setError('');
     return api.team(shop.id).then(setTeam, failed);
   };
-  useEffect(() => void load(), []);
+  useEffect(() => {
+    void load();
+    // Who works where only matters in a shop with several places.
+    if (owner && hasFeature('warehouses')) api.places().then((p) => setPlaces(p.list), () => undefined);
+  }, []);
 
   const act: Act = async (action, about = '') => {
     setBusy(true);
@@ -396,14 +437,15 @@ function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { v
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
           <div class="flex min-w-0 flex-col gap-3">
             {!owner && <Notice>{t(waits ? 'team.first.wait' : 'team.first.done')}</Notice>}
-            {naming && <InviteForm start="owner" only="owner" busy={busy} icons={icons} i18n={i18n} act={act} />}
-            {inviting && <InviteForm key={inviting} start={inviting} busy={busy} icons={icons} i18n={i18n} act={act} onClose={() => setInviting(undefined)} />}
+            {naming && <InviteForm start="owner" only="owner" places={[]} busy={busy} icons={icons} i18n={i18n} act={act} />}
+            {inviting && <InviteForm key={inviting} start={inviting} places={places} busy={busy} icons={icons} i18n={i18n} act={act} onClose={() => setInviting(undefined)} />}
             {people.length > 0 && (
               <ul class="flex flex-col gap-3" aria-label={t('team.title')}>
                 {people.map((p, i) => (
                   <PersonCard
                     key={p.person}
                     person={p}
+                    places={places}
                     mine={p.person === me.id}
                     editable={owner ? p.person !== me.id : waits && p.status === 'invited'}
                     first={!owner}

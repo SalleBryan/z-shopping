@@ -4,11 +4,13 @@
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
-import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type ShopOrder } from '@/lib/admin';
+import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import { isComplete } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter } from '@/lib/local-staff';
-import type { StockChange } from '@/lib/stockroom';
+import { placeList } from '@/lib/local-places';
+import { kept, MAIN, partsOf, placeOf, sellable, share, type HeldLine, type Need, type Row } from '@/lib/places';
+import type { StockChange, Transfer } from '@/lib/stockroom';
 import { shop } from '@/lib/shop';
 import { needed } from '@/lib/staff';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
@@ -31,19 +33,21 @@ export const LOCAL_PAYMENTS = 'shop:local-payments';
 const MESSAGES = 'shop:local-messages';
 /** What staff counted, by product, in place of the opening stock (src/lib/local-stock.ts). */
 export const COUNTS_KEY = 'shop:local-stock';
-export type Counts = Record<string, { base: Availability; rev?: string; changes: StockChange[] }>;
+export type Counts = Record<string, { base: Availability; at?: Record<string, Availability>; moves?: Transfer[]; rev?: string; changes: StockChange[] }>;
+/** An order with where its pieces are, in a shop with several places. Its customer gets it without. */
+export type LocalOrder = Order & { held?: HeldLine[]; places?: string[] };
 export const counts = (): Counts => JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}') as Counts;
 
 interface Store {
   users: Record<string, { hash: string; name: string; confirmed: boolean; address?: Account['address']; picture?: string; country?: string }>;
-  orders: Record<string, Order[]>;
+  orders: Record<string, LocalOrder[]>;
   signedIn: string | null;
-  /** Pieces taken by orders, on top of the shop's opening stock. */
+  /** Pieces taken by orders, on top of the shop's opening stock; `product@place` for those of another place than the shop itself. */
   taken?: Record<string, Availability>;
   /** Codes tried on each courier's link. */
   tries?: Record<string, number>;
   /** Who took which step of an order. */
-  done?: Record<string, { at: string; by: string }[]>;
+  done?: Record<string, { at: string; do?: string; by: string }[]>;
 }
 
 const load = (): Store => {
@@ -57,8 +61,9 @@ const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
 const inMinutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
 
 let opening: Promise<Record<string, Availability>> | undefined;
-/** Follows infra/functions/stock.py: what is left now, after giving back what was not paid in time. */
-async function stockNow(s: Store): Promise<Record<string, Availability>> {
+const takenAt = (id: string, place: string) => (place === MAIN ? id : `${id}@${place}`);
+/** What each place has now, after giving back what was not paid in time. */
+async function rowsNow(s: Store): Promise<Record<string, Row>> {
   // A failed request is asked again next time.
   opening ??= fetch('/__dev/stock.json').then((r) => r.json() as Promise<Record<string, Availability>>).catch((e) => ((opening = undefined), Promise.reject(e)));
   for (const order of Object.values(s.orders).flat()) {
@@ -67,23 +72,55 @@ async function stockNow(s: Store): Promise<Record<string, Availability>> {
     delete order.holdUntil;
     order.cancelledBecause = 'unpaid';
     advance(order, 'CANCELLED');
-    take(s, order.items, -1);
+    take(s, order.held ?? order.items, -1);
   }
   save(s);
+  const less = (id: string, place: string, base: Availability) => Object.fromEntries(Object.entries(base).map(([v, n]) => [v, n! - (s.taken?.[takenAt(id, place)]?.[v] ?? 0)]));
+  const counted: Record<string, { base: Availability; at?: Record<string, Availability> }> = { ...Object.fromEntries(Object.entries(await opening).map(([id, base]) => [id, { base }])), ...counts() };
   return Object.fromEntries(
-    Object.entries({ ...(await opening), ...Object.fromEntries(Object.entries(counts()).map(([id, c]) => [id, c.base])) }).map(([id, left]) => [id, Object.fromEntries(Object.entries(left).map(([v, n]) => [v, n - (s.taken?.[id]?.[v] ?? 0)]))]),
+    Object.entries(counted).map(([id, { base, at }]) => [id, { left: less(id, MAIN, base), ...(at ? { at: Object.fromEntries(Object.entries(at).map(([place, x]) => [place, less(id, place, x)])) } : {}) }]),
   );
 }
-function take(s: Store, items: { productId: string; color: string; size: string; quantity: number }[], sign = 1) {
+/** Follows infra/functions/stock.py: what customers can buy. */
+async function stockNow(s: Store): Promise<Record<string, Availability>> {
+  const places = placeList();
+  return Object.fromEntries(Object.entries(await rowsNow(s)).map(([id, row]) => [id, sellable(row, places)]));
+}
+function take(s: Store, items: { productId: string; color: string; size: string; quantity: number; place?: string }[], sign = 1) {
   s.taken ??= {};
   for (const i of items) {
-    const of = (s.taken[i.productId] ??= {});
+    const of = (s.taken[takenAt(i.productId, placeOf(i))] ??= {});
     const v = variantKey(i.color, i.size);
     of[v] = (of[v] ?? 0) + sign * i.quantity;
   }
 }
-export const levels = () => stockNow(load());
-export const taken = () => load().taken ?? {};
+/** Takes these pieces and gives where from, in a shop with several places. */
+async function reserve(s: Store, items: { productId: string; color: string; size: string; quantity: number }[]): Promise<Pick<LocalOrder, 'held' | 'places'>> {
+  const places = placeList();
+  if (places.length < 2) return take(s, items), {};
+  const rows = await rowsNow(s);
+  const need = new Map<string, Need>();
+  for (const { productId, color, size, quantity } of items) {
+    const v = variantKey(color, size);
+    if (sellable(rows[productId], places)[v] === undefined) continue;
+    const line = need.get(`${productId}|${v}`) ?? [productId, v, 0];
+    line[2] += quantity;
+    need.set(`${productId}|${v}`, line);
+  }
+  const held = share([...need.values()], rows, places).map(([place, productId, v, quantity]): HeldLine => {
+    const [color, size] = v.split('|') as [string, string];
+    return { productId, color, size, quantity, ...(place === MAIN ? {} : { place }) };
+  });
+  take(s, held);
+  return { held, places: held.length ? [...new Set(held.map(placeOf))] : [places.find((p) => p.sends)!.id] };
+}
+export const rows = () => rowsNow(load());
+/** What to keep for a product so that, less what orders took, these are what is there. */
+export function baseOf(id: string, row: Row): { base: Availability; at?: Record<string, Availability> } {
+  const { taken = {} } = load();
+  const more = (place: string, left: Availability) => Object.fromEntries(Object.entries(left).map(([v, n]) => [v, n! + (taken[takenAt(id, place)]?.[v] ?? 0)]));
+  return { base: more(MAIN, row.left), ...(Object.keys(row.at ?? {}).length ? { at: Object.fromEntries(Object.entries(row.at!).map(([place, left]) => [place, more(place, left)])) } : {}) };
+}
 export async function localAvailability(ids: string[]) {
   const all = await stockNow(load());
   const products = offers(ids);
@@ -198,7 +235,7 @@ export async function localHandover({ token, code }: HandoverRequest): Promise<P
   };
 }
 /** Follows infra/functions/returns.py: a new return, with what it is to be exchanged for set aside. */
-async function openReturn(s: Store, order: Order, { outcome, items, note }: NewReturn) {
+async function openReturn(s: Store, order: LocalOrder, { outcome, items, note }: NewReturn) {
   const within = returnWindow(order);
   const left = (i: NewReturn['items'][number]) => returnable(order).find(({ line: x }) => x.productId === i.productId && x.color === i.color && x.size === i.size)?.left ?? 0;
   if (within.state !== 'open' || items.some((i) => i.quantity > left(i))) throw new AccountError('return.error.changed');
@@ -207,7 +244,8 @@ async function openReturn(s: Store, order: Order, { outcome, items, note }: NewR
   const stock = await stockNow(s);
   if (swaps.some((i) => (variantStock(stock[i.productId], i.color, i.size).left ?? Infinity) < i.quantity))
     throw new AccountError('return.error.stock', Object.fromEntries(swaps.map((i) => [i.productId, stock[i.productId] ?? {}])));
-  take(s, swaps);
+  const { held, places } = await reserve(s, swaps);
+  if (held?.length) order.places = [...new Set([...(order.places ?? [MAIN]), ...places!])];
   const { cents, amount, currency } = refundOf(order, items);
   order.returns = [
     ...(order.returns ?? []),
@@ -217,18 +255,19 @@ async function openReturn(s: Store, order: Order, { outcome, items, note }: NewR
       outcome,
       items,
       ...(note ? { note } : {}),
+      ...(held?.length ? { held } : {}),
       sendBack: oursToPay(items) ? 'shop' : within.terms.sendBack,
       ...(outcome === 'refund' ? { refund: { cents, amount, currency } } : {}),
       history: [{ status: 'REQUESTED', at: new Date().toISOString() }],
     },
   ];
 }
-function moveReturn(s: Store, order: Order, returnId: string, status: string, note?: string, resell = true) {
+function moveReturn(s: Store, order: LocalOrder, returnId: string, status: string, note?: string, resell = true, place = order.places?.[0]) {
   const ret = order.returns?.find((r) => r.id === returnId);
   if (!ret || !returnStep(ret.status)?.next.includes(status)) throw new AccountError('return.error.changed');
   const { step, next } = returnStep(status)!;
-  if (step < 0) take(s, ret.items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : [])), -1);
-  else if (!next.length && resell) take(s, ret.items.filter((i) => reasonById(i.reason)?.resell !== false), -1);
+  if (step < 0) take(s, ret.held ?? ret.items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : [])), -1);
+  else if (!next.length && resell) take(s, ret.items.filter((i) => reasonById(i.reason)?.resell !== false).map((i) => ({ ...i, place })), -1);
   ret.status = status;
   ret.history = [...ret.history, { status, at: new Date().toISOString(), ...(note ? { note } : {}) }];
 }
@@ -398,7 +437,7 @@ const impl: AccountBackend = {
       return left !== undefined && left < i.quantity;
     });
     if (short) throw new AccountError('checkout.error.stock', Object.fromEntries(items.map((i) => [i.productId, stock[i.productId] ?? {}])));
-    take(s, items);
+    Object.assign(placed, await reserve(s, items));
     (s.orders[user] ??= []).push(placed);
     save(s);
     return placed;
@@ -467,16 +506,64 @@ const impl: AccountBackend = {
 };
 
 /** Follows infra/functions/admin.py. */
-const seen = (order: Order, userId: string): ShopOrder => {
+const seen = (order: LocalOrder, userId: string): ShopOrder => {
   const { handover, ...rest } = order;
   return { ...rest, userId, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 };
+const isHere = (order: LocalOrder, place?: string) => !place || (order.places ?? [MAIN]).includes(place);
 async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {
   await wait();
-  enter('orders.view');
+  const { place } = enter('orders.view');
   const s = load();
   await stockNow(s);
-  return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.map((o) => seen(o, user))) };
+  return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.filter((o) => isHere(o, place)).map((o) => seen(o, user))) };
+}
+/** Keeps where its pieces are, and the places that have to do with it. */
+function keep(order: LocalOrder, held: HeldLine[]) {
+  order.held = held;
+  order.places = [...new Set([...held.map(placeOf), ...held.flatMap((h) => h.from ?? [])])];
+}
+function packPart(order: LocalOrder, place?: string) {
+  const parts = partsOf(order);
+  if (parts.length < 2) {
+    if (order.held) keep(order, order.held.map(({ from: _, ...h }) => h));
+    return advance(order, 'PACKED');
+  }
+  if (!parts.some((p) => p.place === place)) throw new AccountError('admin.error.rejected');
+  keep(order, order.held!.map((h) => (placeOf(h) === place ? { ...h, packed: true } : h)));
+  if (order.held!.every((h) => h.packed)) advance(order, 'PACKED');
+}
+/** What that place has itself is taken there; the rest is brought over. */
+async function bringTo(s: Store, order: LocalOrder, to: string) {
+  if (!order.held?.length || !placeList().some((p) => p.id === to && p.sends)) throw new AccountError('admin.error.rejected');
+  const all = await rowsNow(s);
+  const at = (place: string) => (place === MAIN ? {} : { place });
+  keep(
+    order,
+    order.held.map(({ place, from, packed, ...h }) => {
+      const was = place ?? MAIN;
+      if (was === to) return { ...h, ...at(to), ...(from ? { from } : {}), ...(packed ? { packed } : {}) };
+      if (from === to) return { ...h, ...at(to) };
+      const spare = kept(all[h.productId], to);
+      const v = variantKey(h.color, h.size);
+      if (from || (spare[v] ?? 0) < h.quantity) return { ...h, ...at(to), from: from ?? was };
+      spare[v]! -= h.quantity;
+      take(s, [{ ...h, ...at(was) }], -1);
+      take(s, [{ ...h, ...at(to) }]);
+      return { ...h, ...at(to) };
+    }),
+  );
+}
+/** Follows in_their_place() in infra/functions/admin.py. */
+function inTheirPlace(order: LocalOrder, action: OrderAction, theirs: string) {
+  const parts = partsOf(order).map((p) => p.place);
+  const place = 'place' in action && action.place ? action.place : parts[0];
+  const others =
+    !isHere(order, theirs) ||
+    (['pack', 'brought', 'return'].includes(action.do) && place !== theirs) ||
+    (action.do === 'send' && ['PAID', 'CONFIRMED'].includes(order.status) && parts.some((p) => p !== theirs)) ||
+    (action.do === 'bring' && action.to !== theirs);
+  if (others) throw new AccountError('admin.error.place');
 }
 export const admin: AdminBackend = {
   async list(id, after) {
@@ -489,7 +576,7 @@ export const admin: AdminBackend = {
     return {
       orders,
       ...(found.length > PAGE_SIZE ? { next: by(orders.at(-1)!) } : {}),
-      ...(after ? {} : { counts: Object.fromEntries(orderViews.filter((v) => v.count).map((v) => [v.id, all.filter((o) => inView(o, v)).length])) }),
+      ...(after ? {} : { counts: Object.fromEntries(orderViews.filter((v) => v.count).map((v) => [v.id, all.filter((o) => inView(o, v)).length])), ...(placeList().length > 1 ? { places: placeList() } : {}) }),
     };
   },
   async search(asked) {
@@ -503,12 +590,14 @@ export const admin: AdminBackend = {
   async act({ orderId, userId }, action) {
     const { s } = await everyOrder();
     const order = s.orders[userId]?.find((o) => o.orderId === orderId);
-    const { who } = enter(needed(action, !!order && isPaidOnline(order)));
+    const { who, place: theirs } = enter(needed(action, !!order && isPaidOnline(order)));
+    if (order && theirs) inTheirPlace(order, action, theirs);
     /** What it did is at the time the order says it happened. */
     const wrote = (now: Store) => {
       const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
-      const at = action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
-      ((now.done ??= {})[orderId] ??= []).push({ at, by: who.name });
+      const part = action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
+      const at = part ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
+      ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name });
       save(now);
       return seen(o, userId);
     };
@@ -518,15 +607,19 @@ export const admin: AdminBackend = {
     };
     const LEAVES = ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'];
     let courier: string | undefined;
-    if (action.do === 'pack') advance(at('PAID', 'CONFIRMED'), 'PACKED');
-    else if (action.do === 'send' && action.by === 'courier') {
+    if (action.do === 'pack') packPart(at('PAID', 'CONFIRMED'), action.place);
+    else if (action.do === 'bring') await bringTo(s, at('PAID', 'CONFIRMED'), action.to);
+    else if (action.do === 'brought') {
+      if (!at('PAID', 'CONFIRMED').held?.some((h) => h.from)) throw new AccountError('admin.error.changed');
+      keep(order!, order!.held!.map(({ from: _, ...h }) => h));
+    } else if (action.do === 'send' && action.by === 'courier') {
       if (at(...LEAVES).tracking) throw new AccountError('admin.error.changed');
       courier = localSendOut(orderId);
       return { order: wrote(load()), courier };
     } else if (action.do === 'send') {
-      const { carrier, number, url } = action;
+      const { carrier, number, url, more } = action;
       if (at(...LEAVES).handover) throw new AccountError('admin.error.changed');
-      order!.tracking = { carrier, ...(number ? { number } : {}), ...(url ? { url } : {}) };
+      order!.tracking = { carrier, ...(number ? { number } : {}), ...(url ? { url } : {}), ...(more?.length ? { more } : {}) };
       if (order!.status !== 'SHIPPED') advance(order!, 'SHIPPED');
     } else if (action.do === 'deliver') {
       advance(at('SHIPPED'), 'DELIVERED');
@@ -542,11 +635,11 @@ export const admin: AdminBackend = {
       order.cancelledBecause = reason.id;
       if (refunded) order.refundedAt = new Date().toISOString();
       delete order.handover;
-      if (reason.resell !== false) take(s, order.items, -1);
+      if (reason.resell !== false) take(s, order.held ?? order.items, -1);
     } else {
       if (['ACCEPTED', 'REFUSED'].includes(action.status) && !action.note?.trim()) throw new AccountError('admin.error.rejected');
       try {
-        moveReturn(s, at('DELIVERED'), action.return, action.status, action.note?.trim(), action.resell);
+        moveReturn(s, at('DELIVERED'), action.return, action.status, action.note?.trim(), action.resell, action.place);
       } catch {
         throw new AccountError('admin.error.changed');
       }

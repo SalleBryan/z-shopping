@@ -36,13 +36,19 @@ export function MiniShelves({ sizes }: { sizes: { size: string; left?: number }[
 
 const ORDER: Level[] = ['fine', 'low', 'gone', 'open'];
 /** Every product on sale in one bar, by how its sizes stand. */
-export function StockRoom({ stands, i18n: { t, intl } }: { stands: ReturnType<typeof standOf>[]; i18n: I18n }) {
+export function StockRoom({ stands, place, kept, onPlaces, i18n: { t, intl } }: { stands: ReturnType<typeof standOf>[]; /** The one place it is about, by name. */ place?: string; /** Nothing leaves from it to customers. */ kept?: boolean; /** To say that the shop has another place. */ onPlaces?: () => void; i18n: I18n }) {
   const left = stands.reduce((n, s) => n + s.left, 0);
   const waiting = stands.reduce((n, s) => n + s.waiting, 0);
   const shown = useCountUp(left);
   const of = (level: Level) => stands.filter((s) => s.level === level).length;
   const number = (n: number) => new Intl.NumberFormat(intl).format(n);
   if (!stands.length) return null;
+  const elsewhere = onPlaces && (
+    <button type="button" data-ripple onClick={onPlaces} class="state-layer press-morph -mb-1 -ml-3 inline-flex min-h-10 w-fit items-center gap-2 rounded-full px-3 text-left text-label-l font-medium">
+      <SvgIcon name="warehouse-outline-rounded" class="size-5 shrink-0 text-brand" />
+      {t('places.invite')}
+    </button>
+  );
   // A shop that has not begun reads how to.
   if (of('open') === stands.length)
     return (
@@ -50,14 +56,16 @@ export function StockRoom({ stands, i18n: { t, intl } }: { stands: ReturnType<ty
         <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10" />
         <h2 class="font-display text-title-l">{t('stock.start')}</h2>
         <p class="text-body-m text-on-surface-variant">{t('stock.start.text')}</p>
+        {elsewhere}
       </section>
     );
   return (
     <section class="lux-banner relative isolate flex shrink-0 flex-col gap-3 overflow-clip rounded-[1.25rem] p-4 sm:p-5">
       <div aria-hidden="true" class="lux-banner-glow pointer-events-none absolute -inset-1/4 -z-10" />
+      {place && <span class={`${LABEL} -mb-2 text-brand`}>{place}</span>}
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <span class="font-display text-headline-m leading-none lining-nums tabular-nums">{number(shown)}</span>
-        <h2 class={`${LABEL} text-on-surface-variant`}>{t('stock.total', { count: left })}</h2>
+        <h2 class={`${LABEL} text-on-surface-variant`}>{t(kept ? 'stock.totalKept' : 'stock.total', { count: left })}</h2>
       </div>
       <span aria-hidden="true" class="lux-stock-bar" data-tooltip={t('stock.bar', { low: lowFrom })}>
         {ORDER.map((level) => of(level) > 0 && <span key={level} data-level={level} style={{ flexGrow: of(level) }} />)}
@@ -74,6 +82,7 @@ export function StockRoom({ stands, i18n: { t, intl } }: { stands: ReturnType<ty
         )}
       </ul>
       {waiting > 0 && <p class="text-body-m text-on-surface-variant">{t('stock.waiting', { count: waiting })}</p>}
+      {elsewhere}
     </section>
   );
 }

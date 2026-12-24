@@ -5,6 +5,8 @@
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
 import { COUNTS_KEY, type Counts } from '@/lib/local-backend';
+import { PLACES_KEY } from '@/lib/local-places';
+import type { Place } from '@/lib/places';
 import { CATALOGUE_KEY, PIECES_KEY, showEdited, type PieceStore } from '@/lib/local-catalogue';
 import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
@@ -34,6 +36,7 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
   manager: { label: 'Manager', note: 'Runs the orders, not the team; packs in another shop too', signedIn: false },
   packer: { label: 'Orders', note: 'Packs, sends and counts the stock, cannot confirm refunds', signedIn: false },
+  warehouse: { label: 'Warehouse', note: 'Packs and counts in one warehouse only', signedIn: false },
   catalogue: { label: 'Catalogue', note: 'Sets prices, edits products and counts the stock, sees no order', signedIn: false },
   accounts: { label: 'Accounts', note: 'Only looks', signedIn: false },
   support: { label: 'Platform support', note: 'Works for the platform; sees orders only when let in', signedIn: false },
@@ -63,10 +66,12 @@ export interface ShopperPast {
   counted: string[];
   /** Its products that wait to be published. */
   drafts: PieceStore['drafts'];
+  /** Where it keeps its stock, when that is more than one place. */
+  places: Place[];
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
-const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', catalogue: 'catalogue', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
+const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', warehouse: 'orders', catalogue: 'catalogue', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
 export const hasPast = (id: string) => id === 'shopper' || id in STAFF;
 
 function staffOf(id: string, past: ShopperPast): StaffStore {
@@ -78,7 +83,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
     log: log.sort((a, b) => b.at.localeCompare(a.at)),
     ...(id === 'manager' ? { elsewhere: [{ id: 'another', name: 'Another shop', url: 'https://another.example.test', role: 'orders', can: [] }] } : {}),
     ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
-    signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id])!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
+    signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id] && !!p.place === (id === 'warehouse'))!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
   };
 }
 
@@ -106,6 +111,8 @@ export async function applyPersona(id: string, past?: ShopperPast) {
   if (old) localStorage.setItem(COUNTS_KEY, JSON.stringify(past!.stock));
   else if (id === 'opening') localStorage.setItem(COUNTS_KEY, JSON.stringify(Object.fromEntries(past!.counted.map((product) => [product, { base: {}, changes: [] }]))));
   else localStorage.removeItem(COUNTS_KEY);
+  if (old && past!.places.length) localStorage.setItem(PLACES_KEY, JSON.stringify({ list: past!.places, rev: 'preview' }));
+  else localStorage.removeItem(PLACES_KEY);
   await showEdited();
   await showPublished(versions[0]?.version, versions[0]?.values);
   localStorage.setItem(

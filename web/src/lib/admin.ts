@@ -5,10 +5,11 @@
 // tested with. Only the API decides who may see any of it.
 import adminJson from '@/data/admin.json';
 import messagesJson from '@/data/messages.json';
-import type { Order } from '@/lib/account';
+import type { Order, Parcel } from '@/lib/account';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { isLocale, DEFAULT_LOCALE, pick, type Locale, type Localized } from '@/lib/i18n';
 import { messageChannels } from '@/lib/messages';
+import type { HeldLine, Place } from '@/lib/places';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
 import { orderNumber, orderStatuses } from '@/lib/site-data';
@@ -30,16 +31,20 @@ export interface CancelReason {
   /** What the customer reads. */
   told: Localized;
 }
-/** An order with whose it is. It never has the customer's handover code. */
-export type ShopOrder = Order & { userId: string };
+/** An order with whose it is. It never has the customer's handover code. In a shop with several places: where its pieces are, and the places that have to do with it. */
+export type ShopOrder = Order & { userId: string; held?: HeldLine[]; places?: string[] };
 
 export type OrderAction =
-  | { do: 'pack' }
+  /** `place`: which part of it, when it is in several. */
+  | { do: 'pack'; place?: string }
+  /** Pack all of it in one place, and: what was on its way there has arrived. */
+  | { do: 'bring'; to: string }
+  | { do: 'brought' }
   | { do: 'send'; by: 'courier' }
-  | { do: 'send'; by: 'carrier'; carrier: string; number?: string; url?: string }
+  | ({ do: 'send'; by: 'carrier'; more?: Parcel[] } & Parcel)
   | { do: 'deliver' }
   | { do: 'cancel'; reason: string; refunded?: boolean }
-  | { do: 'return'; return: string; status: string; note?: string; resell?: boolean };
+  | { do: 'return'; return: string; status: string; note?: string; resell?: boolean; place?: string };
 
 export interface OrderPage {
   orders: ShopOrder[];
@@ -47,6 +52,8 @@ export interface OrderPage {
   next?: string;
   /** How many wait in each list, with its first page. */
   counts?: Record<string, number>;
+  /** The shop's places, with its first page, when it has several. */
+  places?: Place[];
   /** A search that did not look at every order, or found more than it shows. */
   cut?: boolean;
 }
@@ -56,7 +63,7 @@ export interface AdminBackend {
   /** `courier`: the secret of a new courier's link, given this once. */
   act(order: ShopOrder, action: OrderAction): Promise<{ order: ShopOrder; courier?: string }>;
   /** Who took which of its steps, each at the very time the order's history has. */
-  done(orderId: string): Promise<{ at: string; by: string }[]>;
+  done(orderId: string): Promise<{ at: string; do?: string; by: string }[]>;
 }
 
 export const PAGE_SIZE = adminJson.pageSize;

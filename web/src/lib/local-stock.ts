@@ -3,66 +3,140 @@
 // stock and the orders that src/lib/local-backend.ts keeps.
 import { AccountError } from '@/lib/account';
 import { variantKey, type Availability } from '@/lib/inventory';
-import { COUNTS_KEY, counts, levels, localOrders, taken } from '@/lib/local-backend';
+import { baseOf, COUNTS_KEY, counts, localOrders, rows, type LocalOrder } from '@/lib/local-backend';
 import { products, shape } from '@/lib/local-catalogue';
+import { loadPlaces, placeList, savePlaces } from '@/lib/local-places';
+import { kept, MAIN, partsOf, placeOf, type HeldLine, type PlaceDraft, type Places } from '@/lib/places';
 import { returnStep } from '@/lib/returns';
-import { after, historySize, most, type ShopStock, type StockAction } from '@/lib/stockroom';
+import { after, historySize, most, piecesIn, type ShopStock, type StockAction, type StockChange, type Transfer } from '@/lib/stockroom';
 
 /** Orders whose pieces are sold and still on the shelf. */
 const ON_SHELF = ['PENDING_PAYMENT', 'PAID', 'CONFIRMED'];
+type Who = { name: string; place?: string };
 
+/** By place, then by product. */
 function waiting() {
-  const found: Record<string, Availability> = {};
-  const add = (id: string, color: string, size: string, n: number) => {
-    const of = (found[id] ??= {});
-    of[variantKey(color, size)] = (of[variantKey(color, size)] ?? 0) + n;
+  const found: Record<string, Record<string, Availability>> = {};
+  const add = (h: HeldLine) => {
+    const of = ((found[placeOf(h)] ??= {})[h.productId] ??= {});
+    const v = variantKey(h.color, h.size);
+    of[v] = (of[v] ?? 0) + h.quantity;
   };
-  for (const order of localOrders()) {
-    if (ON_SHELF.includes(order.status)) for (const i of order.items) add(i.productId, i.color, i.size, i.quantity);
-    for (const ret of order.returns ?? []) if (returnStep(ret.status)?.next.length) for (const i of ret.items) if (i.to) add(i.productId, i.to.color, i.to.size, i.quantity);
+  for (const order of localOrders() as LocalOrder[]) {
+    // What is packed, or on its way to where it will be, is on no shelf.
+    if (ON_SHELF.includes(order.status)) for (const part of partsOf(order)) for (const h of part.lines) if (!h.from && !h.packed) add({ ...h, place: part.place });
+    for (const ret of order.returns ?? [])
+      if (returnStep(ret.status)?.next.length) for (const h of ret.held ?? ret.items.flatMap((i) => (i.to ? [{ productId: i.productId, quantity: i.quantity, ...i.to }] : []))) add(h);
   }
   return found;
 }
 
-export async function stock(): Promise<{ stock: ShopStock[]; photos: Record<string, string> }> {
-  const all = await levels();
-  const [sold, kept, { products: list, photos }] = [waiting(), counts(), products()];
+export async function stock(): Promise<{ stock: ShopStock[]; places: Places; photos: Record<string, string> }> {
+  const all = await rows();
+  const [sold, saved, { products: list, photos }, places] = [waiting(), counts(), products(), loadPlaces()];
   return {
+    places,
     stock: list
       .filter((p) => !p.draft?.new)
-      .map((p) => ({
-        id: p.id,
-        left: all[p.id] ?? {},
-        waiting: sold[p.id] ?? {},
-        ...(kept[p.id]?.rev ? { rev: kept[p.id]!.rev } : {}),
-        ...(p.hidden ? { hidden: true } : {}),
-        ...(p.edition ? { edition: p.edition, card: p.card, ...shape(p.id) } : {}),
-        changes: kept[p.id]?.changes ?? [],
-      })),
+      .map((p) => {
+        const { rev, moves, changes = [] } = saved[p.id] ?? {};
+        const shelf = (place: string) => ({ left: kept(all[p.id], place), waiting: sold[place]?.[p.id] ?? {} });
+        return {
+          id: p.id,
+          ...shelf(MAIN),
+          ...(places.list.length > 1 ? { at: Object.fromEntries(places.list.filter((x) => x.id !== MAIN).map((x) => [x.id, shelf(x.id)])) } : {}),
+          ...(moves?.length ? { moves } : {}),
+          ...(rev ? { rev } : {}),
+          ...(p.hidden ? { hidden: true } : {}),
+          ...(p.edition ? { edition: p.edition, card: p.card, ...shape(p.id) } : {}),
+          changes,
+        };
+      }),
     photos,
   };
 }
 
-export async function changeStock(action: StockAction, by: string): Promise<ShopStock> {
+export async function changeStock(action: StockAction, who: Who): Promise<ShopStock> {
   const { colors, sizes } = shape(action.id);
-  const kept = counts();
-  const was = kept[action.id];
+  const saved = counts();
+  const was = saved[action.id];
+  const places = placeList();
   if (was?.rev !== action.rev) throw new AccountError('stock.error.changed');
-  const left = (await levels())[action.id] ?? {};
+  const row = (await rows())[action.id];
   const has = new Set(colors.flatMap((c) => sizes.map((s) => variantKey(c.id, s))));
-  const pieces = action.do === 'stop' ? {} : action.pieces;
-  if (Object.entries(pieces).some(([v, n]) => !has.has(v) || !Number.isInteger(n) || Math.abs(n) > most) || (action.do !== 'stop' && !Object.keys(pieces).length)) throw new AccountError('stock.error.rejected');
-  const now = action.do === 'stop' ? {} : { ...left, ...Object.fromEntries(Object.entries(pieces).map(([v, n]) => [v, after(left[v], n)])) };
-  const lines = Object.keys(pieces).flatMap((v) => (now[v] === left[v] ? [] : [{ variant: v, ...(left[v] === undefined ? {} : { was: left[v] }), now: now[v]! }]));
-  if (lines.length || (action.do === 'stop' && Object.keys(left).length)) {
-    const gone = taken()[action.id] ?? {};
-    kept[action.id] = {
+  let at: Record<string, Availability> = Object.fromEntries([MAIN, ...Object.keys(row?.at ?? {})].map((p) => [p, { ...kept(row, p) }]));
+  let moves = was?.moves ?? [];
+
+  const worksIn = (place?: string) => {
+    if (who.place && who.place !== place) throw new AccountError('admin.error.place');
+  };
+  const known = (place: string) => {
+    if (!places.some((p) => p.id === place)) throw new AccountError('stock.error.rejected');
+    return place;
+  };
+  const numbers = (given: Record<string, number>, least: number) => {
+    if (!Object.keys(given).length || Object.entries(given).some(([v, n]) => !has.has(v) || !Number.isInteger(n) || n < least || n > most)) throw new AccountError('stock.error.rejected');
+    return given;
+  };
+  const put = (place: string, by: Record<string, number>) => {
+    const left = (at[place] ??= {});
+    return Object.entries(by).flatMap(([v, n]) => {
+      const before = left[v];
+      left[v] = after(before, n);
+      return left[v] === before ? [] : [{ variant: v, ...(before === undefined ? {} : { was: before }), now: left[v]! }];
+    });
+  };
+
+  let line: Partial<StockChange> = {};
+  if (action.do === 'stop') {
+    worksIn();
+    const counted = Object.values(at).some((x) => Object.keys(x).length) || moves.length;
+    at = Object.fromEntries(Object.keys(at).map((p) => [p, {}]));
+    moves = [];
+    if (counted) line = { pieces: undefined, what: 'stop' };
+  } else if (action.do === 'arrived' || action.do === 'counted') {
+    const place = known(action.place ?? who.place ?? MAIN);
+    worksIn(place);
+    const pieces = put(place, numbers(action.pieces, -most));
+    if (pieces.length) line = { ...(place === MAIN ? {} : { place }), pieces };
+  } else if (action.do === 'move') {
+    const [from, to] = [known(action.from), known(action.to)];
+    worksIn(from);
+    if (from === to) throw new AccountError('stock.error.rejected');
+    const sent = numbers(action.pieces, 1);
+    if (Object.entries(sent).some(([v, n]) => (at[from]?.[v] ?? 0) < n)) throw new AccountError('stock.error.changed');
+    const move: Transfer = { id: crypto.randomUUID().slice(0, 8), from, to, at: new Date().toISOString(), by: who.name, pieces: sent };
+    line = { from, to, pieces: put(from, Object.fromEntries(Object.entries(sent).map(([v, n]) => [v, -n]))) };
+    moves = [move, ...moves];
+  } else if (action.do === 'here' || action.do === 'undo') {
+    const move = moves.find((m) => m.id === action.move);
+    if (!move) throw new AccountError('stock.error.changed');
+    const place = action.do === 'here' ? move.to : move.from;
+    worksIn(place);
+    const came = { ...move.pieces, ...(action.do === 'here' ? action.pieces : {}) };
+    if (Object.entries(came).some(([v, n]) => n < 0 || n > (move.pieces[v] ?? -1))) throw new AccountError('stock.error.rejected');
+    const missing = Object.fromEntries(Object.entries(move.pieces).flatMap(([v, n]) => (came[v]! < n ? [[v, n - came[v]!]] : [])));
+    moves = moves.filter((m) => m !== move);
+    line = { from: move.from, to: move.to, pieces: put(place, came), ...(Object.keys(missing).length ? { missing } : {}) };
+  }
+
+  if (Object.keys(line).length) {
+    const { [MAIN]: left = {}, ...others } = at;
+    saved[action.id] = {
       // What orders took is taken off again each time it is read.
-      base: Object.fromEntries(Object.entries(now).map(([v, n]) => [v, n! + (gone[v] ?? 0)])),
+      ...baseOf(action.id, { left, at: others }),
+      ...(moves.length ? { moves } : {}),
       rev: crypto.randomUUID(),
-      changes: [{ at: new Date().toISOString(), by, what: action.do, ...(lines.length ? { pieces: lines } : {}) }, ...(was?.changes ?? [])].slice(0, historySize),
+      changes: [{ at: new Date().toISOString(), by: who.name, what: action.do, ...line }, ...(was?.changes ?? [])].slice(0, historySize),
     };
-    localStorage.setItem(COUNTS_KEY, JSON.stringify(kept));
+    localStorage.setItem(COUNTS_KEY, JSON.stringify(saved));
   }
   return (await stock()).stock.find((p) => p.id === action.id)!;
 }
+
+export const changePlaces = (list: PlaceDraft[], rev: string | undefined, by: string) =>
+  savePlaces(list, rev, by, async (id) => {
+    const all = await rows();
+    const moving = Object.values(counts()).some((c) => c.moves?.some((m) => m.from === id || m.to === id));
+    return !moving && !Object.keys(waiting()[id] ?? {}).length && Object.values(all).every((r) => !piecesIn(kept(r, id)));
+  });

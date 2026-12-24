@@ -8,6 +8,7 @@ import { AccountError } from '@/lib/account';
 import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, whatsApp, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
+import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
 import { paymentMethod } from '@/lib/payments';
 import { receiptOf } from '@/lib/receipt';
 import type { ReorderFacts } from '@/lib/reorder';
@@ -16,6 +17,8 @@ import { orderNumber, statusById } from '@/lib/site-data';
 import { needed } from '@/lib/staff';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
+import { SelectField } from './picker';
+import { PackPlaces } from './pack-places';
 import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
 import { SvgIcon } from './SvgIcon';
@@ -26,6 +29,9 @@ interface Props {
   api: AdminBackend;
   /** What this person's role allows. */
   can: string[];
+  /** The shop's places when it has several, and the only one this person works in. */
+  places: Place[];
+  mine?: string;
   i18n: I18n;
   icons: StatusIcons;
   facts: Record<string, ReorderFacts>;
@@ -37,6 +43,8 @@ interface Props {
 /** Sends a step to the shop's server; false when it was refused. */
 type Act = (action: OrderAction) => Promise<boolean>;
 
+/** Steps that leave the order where it is. */
+const PARTLY = ['pack', 'bring', 'brought'];
 /** Whether this person may take a step. */
 type May = (action: OrderAction) => boolean;
 
@@ -76,45 +84,61 @@ function Work({ scene, photos, order, i18n, fresh, children }: { scene: Scene; p
 }
 
 /** Who carries it: the shop's courier, who gets a link, or a carrier with a number of its own. */
-function SendForm({ order, i18n: { t }, busy, act }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act }) {
+function SendForm({ order, places, i18n: { t }, busy, act }: { order: ShopOrder; places: Place[]; i18n: I18n; busy: boolean; act: Act }) {
   const fixing = order.status === 'SHIPPED';
   const [by, setBy] = useState<'courier' | 'carrier'>(fixing ? 'carrier' : 'courier');
-  const [carrier, setCarrier] = useState(order.tracking?.carrier ?? '');
-  const [number, setNumber] = useState(order.tracking?.number ?? '');
-  const [url, setUrl] = useState(order.tracking?.url ?? '');
+  /** One parcel from each place it was packed in. */
+  const from = places.length > 1 ? partsOf(order).map((p) => p.place) : [MAIN];
+  const [parcels, setParcels] = useState(() => {
+    const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
+    return from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '' }));
+  });
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(0);
-  const wrong = {
+  const wrong = parcels.map(({ carrier, number, url }) => ({
     carrier: carrier.trim().length < 2 ? t('admin.carrier.missing') : '',
     number: number.trim() && !/^[A-Za-z0-9 ./-]{3,40}$/.test(number.trim()) ? t('admin.carrier.numberWrong') : '',
     url: url.trim() && !/^https:\/\/[^\s"'<>\\]{4,300}$/.test(url.trim()) ? t('admin.carrier.urlWrong') : '',
-  };
-  const field = (id: keyof typeof wrong) => ({ onBlur: () => setLeft((now) => ({ ...now, [id]: true })), error: left[id] ? wrong[id] : '', shake: wrong[id] ? shake : 0 });
+  }));
+  type Part = 'carrier' | 'number' | 'url';
+  const field = (i: number, id: Part) => ({
+    value: parcels[i]![id],
+    onInput: (value: string) => setParcels((all) => all.map((p, j) => (j === i ? { ...p, [id]: value } : p))),
+    onBlur: () => setLeft((now) => ({ ...now, [`${id}${i}`]: true })),
+    error: left[`${id}${i}`] ? wrong[i]![id] : '',
+    shake: wrong[i]![id] ? shake : 0,
+  });
   const submit = (e: Event) => {
     e.preventDefault();
     if (by === 'courier') return void act({ do: 'send', by });
-    if (Object.values(wrong).some(Boolean)) {
-      setLeft({ carrier: true, number: true, url: true });
+    if (wrong.some((w) => Object.values(w).some(Boolean))) {
+      setLeft(Object.fromEntries(parcels.flatMap((_, i) => ['carrier', 'number', 'url'].map((id) => [`${id}${i}`, true]))));
       setShake((n) => n + 1);
       return haptic([30, 40, 30]);
     }
-    void act({ do: 'send', by, carrier: carrier.trim(), ...(number.trim() ? { number: number.trim() } : {}), ...(url.trim() ? { url: url.trim() } : {}) });
+    const [first, ...more] = parcels.map(({ carrier, number, url }) => ({ carrier: carrier.trim(), ...(number.trim() ? { number: number.trim() } : {}), ...(url.trim() ? { url: url.trim() } : {}) }));
+    void act({ do: 'send', by, ...first!, ...(more.length ? { more } : {}) });
   };
   return (
     <form noValidate onSubmit={submit} class="flex flex-col gap-3">
       {!fixing && (
         <div role="radiogroup" aria-label={t('admin.send.who')} class="grid gap-2.5 @2xl:grid-cols-2">
-          <ChoiceCard name="by" value="courier" checked={by === 'courier'} onPick={() => setBy('courier')} icon={builtIn['two-wheeler-outline-rounded']} title={t('admin.send.courier')} detail={t('admin.send.courierText')} />
+          <ChoiceCard name="by" value="courier" checked={by === 'courier'} onPick={() => setBy('courier')} icon={builtIn['two-wheeler-outline-rounded']} title={t('admin.send.courier')} detail={t(from.length > 1 ? 'admin.send.courierBoth' : 'admin.send.courierText')} />
           <ChoiceCard name="by" value="carrier" checked={by === 'carrier'} onPick={() => setBy('carrier')} icon={builtIn['local-shipping-outline-rounded']} title={t('admin.send.carrier')} detail={t('admin.send.carrierText')} />
         </div>
       )}
       <Reveal open={by === 'carrier'} class={by === 'carrier' ? '' : '-mb-3'}>
-        <div class="grid gap-3 pt-2 @2xl:grid-cols-2">
-          <Field label={t('admin.carrier.name')} value={carrier} onInput={setCarrier} maxLength={40} required {...field('carrier')} />
-          <Field label={t('admin.carrier.number')} value={number} onInput={setNumber} maxLength={40} {...field('number')} />
-          <div class="@2xl:col-span-2">
-            <Field label={t('admin.carrier.url')} value={url} onInput={setUrl} maxLength={300} hint={t('admin.carrier.urlHint')} {...field('url')} />
-          </div>
+        <div class="flex flex-col gap-4 pt-2">
+          {from.map((place, i) => (
+            <div key={place} class="grid gap-3 @2xl:grid-cols-2">
+              {from.length > 1 && <span class="text-title-s font-medium @2xl:col-span-2">{t('admin.carrier.from', { place: nameOf(places, place, t) })}</span>}
+              <Field label={t('admin.carrier.name')} maxLength={40} required {...field(i, 'carrier')} />
+              <Field label={t('admin.carrier.number')} maxLength={40} {...field(i, 'number')} />
+              <div class="@2xl:col-span-2">
+                <Field label={t('admin.carrier.url')} maxLength={300} hint={i ? undefined : t('admin.carrier.urlHint')} {...field(i, 'url')} />
+              </div>
+            </div>
+          ))}
         </div>
       </Reveal>
       <Button type="submit" variant="inverse" busy={busy} class="w-full rounded-full tracking-[0.12em] uppercase sm:w-auto sm:self-start">
@@ -156,9 +180,13 @@ function Reading({ children }: { children: ComponentChildren }) {
   );
 }
 
-function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { order: ShopOrder; i18n: I18n; facts: Record<string, ReorderFacts>; fresh: boolean; courier?: string; busy: boolean; act: Act; may: May }) {
+function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act, may }: { order: ShopOrder; places: Place[]; mine?: string; i18n: I18n; facts: Record<string, ReorderFacts>; fresh: boolean; courier?: string; busy: boolean; act: Act; may: May }) {
   const { t, l, date, money } = i18n;
   const [early, setEarly] = useState(false);
+  const parts = places.length > 1 ? partsOf(order) : [];
+  /** Packed place by place, or still partly somewhere else for this person. */
+  const split = parts.length > 1;
+  const theirs = !mine || (!split && (parts[0]?.place ?? mine) === mine);
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
   const late = lateBy(order);
   const due = receiptOf(order);
@@ -170,7 +198,7 @@ function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { orde
         return [t('admin.next.wait'), order.holdUntil ? t('admin.next.waitUntil', { time: date(order.holdUntil, true) }) : t('admin.next.waitText')];
       case 'PAID':
       case 'CONFIRMED':
-        return [t('admin.next.pack', { count }), t('admin.next.packText')];
+        return [t('admin.next.pack', { count }), t(split ? 'admin.next.packSplit' : 'admin.next.packText')];
       case 'PACKED':
         return [t('admin.next.send'), t('admin.next.sendText')];
       case 'SHIPPED':
@@ -199,7 +227,8 @@ function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { orde
         </div>
       </Work>
       {!may({ do: 'pack' }) && ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status) && <Reading>{t('admin.reading')}</Reading>}
-      {may({ do: 'pack' }) && ['PAID', 'CONFIRMED'].includes(order.status) && (
+      {parts.length > 0 && ['PAID', 'CONFIRMED'].includes(order.status) && <PackPlaces key={parts.map((p) => p.place).join()} order={order} parts={parts} places={places} mine={mine} facts={facts} may={may({ do: 'pack' })} busy={busy} act={act} i18n={i18n} />}
+      {may({ do: 'pack' }) && theirs && !split && ['PAID', 'CONFIRMED'].includes(order.status) && (
         <div>
           <Reveal open={!early}>
             <div class="flex flex-wrap items-center gap-2">
@@ -212,11 +241,11 @@ function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { orde
             </div>
           </Reveal>
           <Reveal open={early}>
-            <SendForm order={order} i18n={i18n} busy={busy} act={act} />
+            <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />
           </Reveal>
         </div>
       )}
-      {may({ do: 'pack' }) && order.status === 'PACKED' && <SendForm order={order} i18n={i18n} busy={busy} act={act} />}
+      {may({ do: 'pack' }) && order.status === 'PACKED' && <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />}
       {may({ do: 'pack' }) && order.status === 'SHIPPED' && (
         <>
           {courier && <CourierLink order={order} secret={courier} i18n={i18n} />}
@@ -232,7 +261,7 @@ function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { orde
                   </button>
                 </Reveal>
                 <Reveal open={early}>
-                  <SendForm order={order} i18n={i18n} busy={busy} act={async (a) => (await act(a)) && (setEarly(false), true)} />
+                  <SendForm order={order} places={places} i18n={i18n} busy={busy} act={async (a) => (await act(a)) && (setEarly(false), true)} />
                 </Reveal>
               </>
             )}
@@ -244,20 +273,21 @@ function NextStep({ order, i18n, facts, fresh, courier, busy, act, may }: { orde
 }
 
 /** A return under way, with the steps that can follow. */
-function ReturnWork({ ret, order, i18n, icons, facts, busy, act, may }: { ret: OrderReturn; order: ShopOrder; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; busy: boolean; act: Act; may: May }) {
+function ReturnWork({ ret, order, places, mine, i18n, icons, facts, busy, act, may }: { ret: OrderReturn; order: ShopOrder; places: Place[]; mine?: string; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; busy: boolean; act: Act; may: May }) {
   const { t, l, money, intl } = i18n;
   const [how, setHow] = useState('');
   const [why, setWhy] = useState('');
   const [shake, setShake] = useState({ how: 0, why: 0 });
   const [missing, setMissing] = useState({ how: false, why: false });
   const [resell, setResell] = useState(true);
+  const [shelf, setShelf] = useState(mine ?? order.places?.[0] ?? MAIN);
   const step = returnStep(ret.status)!;
   const by = refundBy(order, ret);
   const forward = ret.status === 'REQUESTED' ? 'ACCEPTED' : ret.status === 'ACCEPTED' ? 'RECEIVED' : ret.outcome === 'refund' ? 'REFUNDED' : 'EXCHANGED';
   const last = !returnStep(forward)!.next.length;
   const allowed = may({ do: 'return', return: ret.id, status: forward });
   const sellable = ret.items.some((i) => reasonById(i.reason)?.resell !== false);
-  const send = (status: string, note = '') => void act({ do: 'return', return: ret.id, status, ...(note.trim() ? { note: note.trim() } : {}), ...(last && !resell ? { resell: false } : {}) });
+  const send = (status: string, note = '') => void act({ do: 'return', return: ret.id, status, ...(note.trim() ? { note: note.trim() } : {}), ...(last && !resell ? { resell: false } : {}), ...(places.length > 1 && (last || mine) ? { place: mine ?? shelf } : {}) });
   const need = (field: 'how' | 'why', value: string, status: string) => {
     if (value.trim()) return send(status, value);
     setMissing((now) => ({ ...now, [field]: true }));
@@ -297,6 +327,11 @@ function ReturnWork({ ret, order, i18n, icons, facts, busy, act, may }: { ret: O
         <div class="flex items-center justify-between gap-4">
           <span class="text-body-m">{t('admin.return.resell')}</span>
           <Switch checked={resell} onChange={setResell} label={t('admin.return.resell')} />
+        </div>
+      )}
+      {allowed && last && sellable && resell && !mine && places.length > 1 && (
+        <div class="sm:max-w-80">
+          <SelectField label={t('admin.return.where')} value={shelf} options={places.map((p) => ({ value: p.id, label: nameOf(places, p.id, t) }))} onChange={setShelf} i18n={i18n} />
         </div>
       )}
       {allowed && (
@@ -417,7 +452,7 @@ function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopO
   );
 }
 
-export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBack, onChange }: Props) {
+export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, courier, onBack, onChange }: Props) {
   const { t, l, date } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -425,10 +460,14 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
   /** A step was just taken here, which its picture celebrates. */
   const [fresh, setFresh] = useState(false);
   const [did, setDid] = useState<Record<string, string>>({});
+  /** Its pieces are shown place by place while it is packed. */
+  const parted = places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && !order.returns?.length && partsOf(order).length > 1;
+  /** What was done between its steps: a part packed, or pieces brought over. */
+  const [between, setBetween] = useState<{ at: string; do: string }[]>([]);
   const may: May = (action) => can.includes(needed(action, isPaidOnline(order)));
   // Who did what is beside the order, never on it: the customer gets the order as it is.
   const moves = (order.history?.length ?? 0) + (order.returns ?? []).reduce((n, r) => n + r.history.length, 0);
-  useEffect(() => void api.done(order.orderId).then((all) => setDid(Object.fromEntries(all.map((d) => [d.at, d.by]))), () => undefined), [order.orderId, moves]);
+  useEffect(() => void api.done(order.orderId).then((all) => (setDid(Object.fromEntries(all.map((d) => [d.at, d.by]))), setBetween(all.flatMap((d) => (d.do && PARTLY.includes(d.do) ? [{ at: d.at, do: d.do }] : [])))), () => undefined), [order.orderId, moves, JSON.stringify(order.held)]);
   const act: Act = async (action) => {
     setBusy(true);
     setError('');
@@ -459,6 +498,7 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
   const steps = [
     ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label), icon: statusById(h.status)?.icon })),
     ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }), icon: returnStep(h.status)?.icon }))),
+    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: t(`admin.did.${b.do}`), icon: statusById('PACKED')?.icon })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>
@@ -472,13 +512,15 @@ export function AdminOrder({ order, api, can, i18n, icons, facts, courier, onBac
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/order:grid-cols-[minmax(0,1fr)_minmax(17rem,21rem)]">
         <div class="flex min-w-0 flex-col gap-4">
           {open.map((ret) => (
-            <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} may={may} />
+            <ReturnWork key={`${ret.id}${ret.status}`} ret={ret} order={order} places={places} mine={mine} i18n={i18n} icons={icons} facts={facts} busy={busy} act={act} may={may} />
           ))}
-          {!open.length && <NextStep key={order.status} order={order} i18n={i18n} facts={facts} fresh={fresh} courier={courier} busy={busy} act={act} may={may} />}
-          <section class="flex min-w-0 flex-col gap-3">
-            <h3 class={`px-1 ${LABEL}`}>{t('courier.items')}</h3>
-            <PieceList items={order.items} facts={facts} i18n={i18n} />
-          </section>
+          {!open.length && <NextStep key={order.status} order={order} places={places} mine={mine} i18n={i18n} facts={facts} fresh={fresh} courier={courier} busy={busy} act={act} may={may} />}
+          {!parted && (
+            <section class="flex min-w-0 flex-col gap-3">
+              <h3 class={`px-1 ${LABEL}`}>{t('courier.items')}</h3>
+              <PieceList items={order.items} facts={facts} i18n={i18n} />
+            </section>
+          )}
           {may({ do: 'pack' }) && <Tell order={order} i18n={i18n} />}
           {settled.length > 0 && (
             <Card title={t('admin.settled')}>

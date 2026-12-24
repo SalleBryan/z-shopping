@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
 import { createI18n, type I18n } from '@/lib/i18n';
+import { MAIN, nameOf, type Place } from '@/lib/places';
 import type { ReorderFacts } from '@/lib/reorder';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
@@ -31,7 +32,7 @@ function remember(set: Record<string, string | null>, how: 'push' | 'replace') {
   history[how === 'push' ? 'pushState' : 'replaceState'](history.state, '', url);
 }
 
-function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: ShopOrder; open: boolean; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; onOpen: () => void; index: number }) {
+function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: { order: ShopOrder; places: Place[]; open: boolean; i18n: I18n; icons: StatusIcons; facts: Record<string, ReorderFacts>; onOpen: () => void; index: number }) {
   const { t, l, money, ago } = i18n;
   const status = statusById(order.status);
   const back = order.returns?.findLast((r) => returnStep(r.status)?.next.length);
@@ -70,6 +71,12 @@ function OrderCard({ order, open, i18n, icons, facts, onOpen, index }: { order: 
               {back ? t('return.badge', { step: l(returnStep(back.status)!.label) }) : status && l(status.label)}
             </span>
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
+            {places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && (
+              <span class={`${tag} max-w-full border border-outline-variant`}>
+                <SvgIcon name="warehouse-outline-rounded" class="size-4" />
+                <span class="truncate">{(order.places ?? [MAIN]).map((id) => nameOf(places, id, t)).join(' + ')}</span>
+              </span>
+            )}
             {cash && <span class={`${tag} border border-outline-variant`}>{t('admin.cash')}</span>}
           </span>
         </span>
@@ -122,7 +129,9 @@ interface Props {
 function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { visit: Inside; i18n: I18n; onLost: () => void }) {
   const { t, l } = i18n;
   const api = visit.api.orders;
-  const { can } = visit.here;
+  const { can, place: mine } = visit.here;
+  /** Where the shop keeps its stock; empty when that is one place. */
+  const [places, setPlaces] = useState<Place[]>([]);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState(() => viewOf(asked().get('view')));
   const [words, setWords] = useState('');
@@ -172,7 +181,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
       if (mine !== run.current) return;
       setPage(found);
       setMore(false);
-      if (found.counts) setCounts(found.counts);
+      if (found.counts) setCounts(found.counts), setPlaces(found.places ?? []);
       setError('');
       // The longest wait is what to do next, so a wide screen opens it at once.
       if (!quiet && wide && !query) setOpen((now) => now ?? found.orders[0]);
@@ -269,7 +278,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
 
   const list = page?.orders;
   const detail = open && (
-    <AdminOrder key={open.orderId} order={open} api={api} can={can} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} />
+    <AdminOrder key={open.orderId} order={open} api={api} can={can} places={places} mine={mine} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} />
   );
   if (!wide && detail) return detail;
 
@@ -291,7 +300,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
           {list && list.length > 0 && (
             <ul class="flex flex-col gap-3" aria-label={query ? t('admin.found') : l(orderViews.find((v) => v.id === view)!.label)}>
               {list.map((order, i) => (
-                <OrderCard key={order.orderId} order={order} open={order.orderId === open?.orderId} i18n={i18n} icons={icons} facts={facts} index={i} onOpen={() => (pick(order), haptic(6))} />
+                <OrderCard key={order.orderId} order={order} places={places} open={order.orderId === open?.orderId} i18n={i18n} icons={icons} facts={facts} index={i} onOpen={() => (pick(order), haptic(6))} />
               ))}
             </ul>
           )}

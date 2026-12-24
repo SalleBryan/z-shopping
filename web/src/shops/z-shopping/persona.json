@@ -283,7 +283,7 @@
           ],
           "items": [
             {
-              "id": "plaid-overshirt",
+              "place": "montreuil", "id": "plaid-overshirt",
               "size": "L",
               "color": "black-white",
               "quantity": 1
@@ -367,7 +367,7 @@
           ],
           "items": [
             {
-              "id": "jordan-4-sail",
+              "place": "montreuil", "id": "jordan-4-sail",
               "size": "43",
               "color": "sail",
               "quantity": 1
@@ -487,13 +487,13 @@
           ],
           "items": [
             {
-              "id": "check-tailored-trousers",
+              "place": "montreuil", "id": "check-tailored-trousers",
               "size": "M",
               "color": "grey-check",
               "quantity": 1
             },
             {
-              "id": "m-logo-cap",
+              "place": "montreuil", "id": "m-logo-cap",
               "size": "one-size",
               "color": "black",
               "quantity": 1
@@ -619,6 +619,7 @@
       ],
       "daysAgo": 2
     },
+    {"name": "Yann Costa", "email": "yann.preview@example.test", "role": "orders", "place": "montreuil", "daysAgo": 19, "seenMinutesAgo": 34},
     {
       "name": "Lina Haddad",
       "email": "lina.preview@example.test",
@@ -760,6 +761,11 @@
       "price": 48
     }
   ],
+  "places": [
+    {"id": "main", "name": "", "kind": "shop", "sends": true},
+    {"id": "montreuil", "name": "Montreuil", "kind": "warehouse", "sends": true},
+    {"id": "saint-denis", "name": "Saint-Denis", "kind": "warehouse", "sends": false}
+  ],
   "stock": [
     {"id": "jordan-4-sail", "daysAgo": 16, "by": "Sam Diallo", "what": "arrived", "pieces": {"sail|39": 2, "sail|40": 4, "sail|41": 6, "sail|42": 8, "sail|43": 8, "sail|44": 5, "sail|45": 2}},
     {"id": "jordan-4-sail", "daysAgo": 2, "by": "Lina Haddad", "what": "counted", "pieces": {"sail|39": 0, "sail|40": 0, "sail|41": -3, "sail|42": -6, "sail|43": -7, "sail|44": 0, "sail|45": -2}},
@@ -777,6 +783,18 @@
     {"id": "quilted-denim-chain-bag", "daysAgo": 3, "by": "Lina Haddad", "what": "arrived", "pieces": {"denim-blue|one-size": 3}},
     {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "pieces": {"white|XS": 4, "white|S": 8, "white|M": 12, "white|L": 8, "white|XL": 4}},
     {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "pieces": {"brown|XS": 4, "brown|S": 6, "brown|M": 10, "brown|L": 7, "brown|XL": 5}},
-    {"id": "tipped-johnny-collar-polo", "daysAgo": 1, "by": "Sam Diallo", "what": "arrived", "pieces": {"cream|XS": 3, "cream|S": 6, "cream|M": 7, "cream|L": 5, "cream|XL": 2}}
+    {"id": "tipped-johnny-collar-polo", "daysAgo": 1, "by": "Sam Diallo", "what": "arrived", "pieces": {"cream|XS": 3, "cream|S": 6, "cream|M": 7, "cream|L": 5, "cream|XL": 2}},
+    {"id": "jordan-4-sail", "daysAgo": 15, "by": "Sam Diallo", "what": "arrived", "place": "montreuil", "pieces": {"sail|39": 4, "sail|40": 6, "sail|41": 9, "sail|42": 14, "sail|43": 12, "sail|44": 8, "sail|45": 4}},
+    {"id": "jordan-4-sail", "daysAgo": 0.2, "by": "Yann Costa", "what": "move", "from": "montreuil", "to": "main", "pieces": {"sail|42": 3, "sail|43": 3}},
+    {"id": "air-force-1-07-white", "daysAgo": 11, "by": "Sam Diallo", "what": "arrived", "place": "montreuil", "pieces": {"white|39": 6, "white|40": 10, "white|41": 16, "white|42": 20, "white|43": 18, "white|44": 12, "white|45": 6}},
+    {"id": "plaid-overshirt", "daysAgo": 10, "by": "Nadia Bello", "what": "arrived", "place": "montreuil", "pieces": {"black-white|XS": 3, "black-white|S": 7, "black-white|M": 9, "black-white|L": 8, "black-white|XL": 4}},
+    {"id": "check-tailored-trousers", "daysAgo": 5, "by": "Yann Costa", "what": "arrived", "place": "montreuil", "pieces": {"grey-check|XS": 4, "grey-check|S": 8, "grey-check|M": 10, "grey-check|L": 8, "grey-check|XL": 4}},
+    {"id": "m-logo-cap", "daysAgo": 4, "by": "Yann Costa", "what": "arrived", "place": "montreuil", "pieces": {"black|one-size": 30, "brown|one-size": 18}},
+    {"id": "m-logo-cap", "daysAgo": 4, "by": "Yann Costa", "what": "arrived", "place": "saint-denis", "pieces": {"black|one-size": 60, "white|one-size": 40}},
+    {"id": "tipped-johnny-collar-polo", "daysAgo": 3, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"cream|XS": 10, "cream|S": 20, "cream|M": 24, "cream|L": 20, "cream|XL": 10}},
+    {"id": "tipped-johnny-collar-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"black|XS": 8, "black|S": 16, "black|M": 20, "black|L": 16, "black|XL": 8}},
+    {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"burgundy|XS": 6, "burgundy|S": 12, "burgundy|M": 18, "burgundy|L": 12, "burgundy|XL": 6}},
+    {"id": "textured-knit-polo", "daysAgo": 1, "by": "Nadia Bello", "what": "move", "from": "saint-denis", "to": "main", "pieces": {"burgundy|S": 3, "burgundy|M": 6, "burgundy|L": 3}},
+    {"id": "puma-suede-xl-black-white", "daysAgo": 6, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"black-white|40": 6, "black-white|41": 8, "black-white|42": 12, "black-white|43": 10, "black-white|44": 6}}
   ]
 }
