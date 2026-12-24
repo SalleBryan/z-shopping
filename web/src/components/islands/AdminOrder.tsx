@@ -181,7 +181,7 @@ function Reading({ children }: { children: ComponentChildren }) {
 }
 
 function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act, may }: { order: ShopOrder; places: Place[]; mine?: string; i18n: I18n; facts: Record<string, ReorderFacts>; fresh: boolean; courier?: string; busy: boolean; act: Act; may: May }) {
-  const { t, l, date, money } = i18n;
+  const { t, l, date, money, intl } = i18n;
   const [early, setEarly] = useState(false);
   const parts = places.length > 1 ? partsOf(order) : [];
   /** Packed place by place, or still partly somewhere else for this person. */
@@ -190,6 +190,8 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
   const late = lateBy(order);
   const due = receiptOf(order);
+  /** One for each parcel, when it left from several places. */
+  const carriers = new Intl.ListFormat(intl).format([...new Set(order.tracking ? [order.tracking, ...(order.tracking.more ?? [])].map((p) => p.carrier) : [])]);
   const at = order.history?.at(-1)?.at;
   const reason = cancelReasons.find((r) => r.id === order.cancelledBecause);
   const [title, text] = (() => {
@@ -202,7 +204,7 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
       case 'PACKED':
         return [t('admin.next.send'), t('admin.next.sendText')];
       case 'SHIPPED':
-        return [t(order.handover ? 'admin.next.courier' : 'admin.next.carrier', { carrier: order.tracking?.carrier ?? '' }), t(order.handover ? 'admin.next.courierText' : 'admin.next.carrierText')];
+        return [t(order.handover ? 'admin.next.courier' : 'admin.next.carrier', { carrier: carriers }), t(order.handover ? 'admin.next.courierText' : 'admin.next.carrierText')];
       case 'DELIVERED':
         return [t('admin.next.done'), t(order.handover && !order.handover.by ? 'admin.next.doneCode' : 'admin.next.doneShop', { date: at ? date(at, true) : '' })];
       default:
