@@ -1,10 +1,12 @@
 import json
+import shutil
 from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
+import new_shop
 import terms
 from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn
 from z_shopping.platform_stack import PlatformStack
@@ -355,10 +357,89 @@ def test_a_shop_follows_its_terms_at_every_request(template, messages_template):
 def test_the_platform_has_a_shop_build_its_site_without_a_key_to_it(platform):
     template = Template.from_stack(BackendStack(cdk.App(), "Test", site_origins=["https://shop.example.com"], site=Site(app="d1a2b3c4")))
     [rule] = template.find_resources("AWS::Events::Rule").values()
-    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail": {"shop": ["z-shopping"]}}
+    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail-type": [terms.CHANGED], "detail": {"shop": ["z-shopping"]}}
     [telling] = [s for p in platform.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if s["Action"] == "events:PutEvents"]
     assert telling["Condition"] == {"StringEquals": {"events:source": terms.SOURCE}}
     assert "amplify:" not in json.dumps(platform.to_json())
+
+
+def _keys(template, function):
+    """The keys of the Staff table a function may read at all."""
+    policies = [p["Properties"]["PolicyDocument"]["Statement"] for k, p in template.find_resources("AWS::IAM::Policy").items() if k.startswith(function)]
+    return {k for statements in policies for s in statements for c in s.get("Condition", {}).values() for k in c.get("dynamodb:LeadingKeys", [])}
+
+
+REPO = "https://github.com/someone/shops"
+
+
+@pytest.fixture
+def made_shop():
+    """A shop as the setup finds it: its folder written from its answers."""
+    folder = SHOPS[0].parents[1] / "test-made"
+    shutil.copytree(SHOPS[0].parent, folder, ignore=shutil.ignore_patterns("assets", "public"))
+    (folder / "answers.json").write_text('{"id": "test-made"}\n', encoding="utf-8")
+    yield "test-made"
+    shutil.rmtree(folder)
+
+
+def test_a_shop_makes_its_own_site_with_all_its_settings(made_shop):
+    stack = BackendStack(cdk.App(), "Test", shop=made_shop, site_origins=["http://localhost:4321"], site=Site(repo=REPO), payments=Payments(pawapay="sandbox"))
+    template = Template.from_stack(stack)
+    template.has_resource_properties("AWS::Amplify::App", {"Name": made_shop, "Repository": REPO, "AccessToken": "{{resolve:secretsmanager:_platform/github-token:SecretString:::}}"})
+    [branch] = template.find_resources("AWS::Amplify::Branch").values()
+    env = {v["Name"]: v["Value"] for v in branch["Properties"]["EnvironmentVariables"]}
+    assert env["SHOP"] == made_shop and json.loads(env["SHOP_ANSWERS"]) == {"id": made_shop} and env["PUBLIC_PAYMENT_PROVIDERS"] == "pawapay"
+    # Every setting the README lists for a site, but for what is not switched on.
+    assert {k for k in env if k.startswith("PUBLIC_")} == {
+        "PUBLIC_API_URL", "PUBLIC_PHOTOS_URL", "PUBLIC_AWS_REGION", "PUBLIC_USER_POOL_ID", "PUBLIC_USER_POOL_CLIENT_ID", "PUBLIC_PAYMENT_PROVIDERS",
+        "PUBLIC_STAFF_API_URL", "PUBLIC_STAFF_POOL_ID", "PUBLIC_STAFF_CLIENT_ID",
+    }
+    # Its backend lets that site in, and it is built again when its settings change.
+    [api] = template.find_resources("AWS::ApiGatewayV2::Api").values()
+    origins = api["Properties"]["CorsConfiguration"]["AllowOrigins"]
+    assert origins == [env["SHOP_URL"], "http://localhost:4321"] and "DefaultDomain" in json.dumps(origins[0])
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "settings.handler", "Environment": {"Variables": Match.object_like({"AMPLIFY_BRANCH": "main"})}})
+    for name in ("SiteApp", "SiteUrl"):
+        template.has_output(name, {})
+
+
+def test_a_shop_with_a_folder_can_have_its_site_made_too():
+    template = Template.from_stack(BackendStack(cdk.App(), "Test", site_origins=["https://shop.example.com"], site=Site(repo=REPO + ".git/")))
+    [branch] = template.find_resources("AWS::Amplify::Branch").values()
+    assert not {"SHOP_ANSWERS", "SHOP_URL"} & {v["Name"] for v in branch["Properties"]["EnvironmentVariables"]}
+
+
+@pytest.mark.parametrize("given", [{}, {"app": "d1a2b3c4", "repo": REPO}, {"repo": "https://example.com/someone/shops"}, {"repo": "https://github.com/someone"}])
+def test_a_site_is_one_or_the_other(given):
+    with pytest.raises(ValueError, match="github"):
+        Site(**given)
+
+
+@pytest.fixture(scope="module")
+def making():
+    """The platform when shops made from the console are set up by themselves."""
+    return Template.from_stack(PlatformStack(cdk.App(), "Platform", site_origins=["http://localhost:4321"], github=REPO))
+
+
+def test_new_shops_are_set_up_by_a_job_the_console_cannot_steer(making, platform):
+    platform.resource_count_is("AWS::CodeBuild::Project", 0)
+    making.has_resource_properties("AWS::CodeBuild::Project", {"Source": Match.object_like({"Location": REPO + ".git", "Type": "GITHUB"}), "SourceVersion": "main"})
+    [rule] = making.find_resources("AWS::Events::Rule").values()
+    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail-type": [new_shop.ASKED_FOR]}
+    # Only the name of the shop is passed on, never what to run.
+    [sent] = [t["InputTransformer"] for t in rule["Properties"]["Targets"]]
+    assert sent["InputPathsMap"] == {"detail-shop": "$.detail.shop"}
+    assert sent["InputTemplate"] == '{"environmentVariablesOverride":[{"name":"SHOP","type":"PLAINTEXT","value":<detail-shop>}]}'
+    starters = {k for k, p in making.find_resources("AWS::IAM::Policy").items() if "codebuild:StartBuild" in json.dumps(p)}
+    assert len(starters) == 1 and not any(k.startswith("ConsoleFunction") for k in starters)
+    making.has_resource_properties("AWS::Lambda::Function", {"Handler": "console.handler", "Environment": {"Variables": Match.object_like({"SHOP_SETUP": "on"})}})
+    assert "SHOP_SETUP" not in json.dumps(platform.to_json())
+    # Of the staff, it touches only the list of shops.
+    assert _keys(making, "SetUpShop") == {new_shop.ALL}
+
+
+def test_a_new_shops_site_may_ask_the_platform_at_once(making):
+    making.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({"AllowOrigins": ["https://*", "http://localhost:4321"]})})
 
 
 @pytest.mark.parametrize("given", [{"sms": "Z-SHOP"}, {"sms": "12345"}, {"sms": "AB"}, {"sms": "TWELVELETTER"}, {"whatsapp": "+33612345678"}])
@@ -381,11 +462,12 @@ def test_nobody_signs_up_as_staff_by_themselves(platform):
 
 def test_the_invitation_reads_only_what_shops_are_called(platform):
     [names] = [s for p in platform.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringLike" in s.get("Condition", {})]
+    assert _keys(platform, "InvitationFunction") == {"name#*", new_shop.ALL}
     assert (names["Action"], names["Condition"]) == ("dynamodb:GetItem", {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["name#*"]}})
 
 
 def test_the_platform_api_is_for_staff_on_every_shops_site(platform):
-    for route in ("GET /me", "GET /shops", "GET /shops/{shop}", "POST /shops/{shop}", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
+    for route in ("GET /me", "GET /shops", "POST /shops", "GET /shops/{shop}", "POST /shops/{shop}", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
         platform.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
     platform.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({
         "AllowOrigins": sorted({"https://main.example.com", *(json.loads(p.read_text(encoding="utf-8"))["url"] for p in SHOPS)}),
@@ -394,7 +476,7 @@ def test_the_platform_api_is_for_staff_on_every_shops_site(platform):
 
 def test_the_platform_leaves_the_shops_what_they_look_for(platform):
     names = {p["Properties"]["Name"] for p in platform.find_resources("AWS::SSM::Parameter").values()}
-    assert names == {"/shops/staff/table", "/shops/staff/pool", "/shops/staff/client"}
+    assert names == {"/shops/staff/table", "/shops/staff/pool", "/shops/staff/client", "/shops/staff/api"}
     platform.resource_count_is("AWS::DynamoDB::GlobalTable", 1)
 
 

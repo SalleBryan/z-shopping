@@ -1,9 +1,11 @@
 // Picking a shade in the platform's own style, instead of the browser's colour
-// window: a field of the hue from pale to deep, a rail of hues, and its code.
+// window: the shades that are ready, and for any other a field of the hue from pale to deep, a rail of hues, and its code.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { I18n } from '@/lib/i18n';
 import { hexOf, readHex, toneOf, type Tone } from '@/lib/shade';
-import { Field } from './fields';
+import { isGrey } from '@/lib/theme.mjs';
+import { Field, haptic, Reveal } from './fields';
+import { SvgIcon } from './SvgIcon';
 
 const within = (n: number) => Math.min(1, Math.max(0, n));
 /** How far an arrow key goes; with Shift, further. */
@@ -98,5 +100,50 @@ export function ShadePicker({ hex, onPick, i18n: { t } }: { hex: string; onPick:
         </div>
       </div>
     </div>
+  );
+}
+
+/** The colour everything of a shop is drawn from: one that is ready, or any other. `atOnce`: picked whole, not on the way to another. */
+export function ShadeChoice({ seed, shades, onPick, i18n }: { seed: string; shades: { id: string; hex: string }[]; onPick: (hex: string, atOnce: boolean) => void; i18n: I18n }) {
+  const { t } = i18n;
+  const ready = shades.find((s) => s.hex === seed.toUpperCase());
+  const [open, setOpen] = useState(!ready);
+  return (
+    <>
+      <div role="radiogroup" aria-label={t('settings.shop.themeSeed')} class="grid grid-cols-4 gap-x-2 gap-y-3.5">
+        {shades.map((s, i) => {
+          const on = s === ready;
+          return (
+            <button key={s.id} type="button" role="radio" aria-checked={on} onClick={() => (haptic(8), setOpen(false), onPick(s.hex, true))} style={{ animationDelay: `${i * 35}ms` }} class="group flex min-w-0 animate-pop-in flex-col items-center gap-1.5 rounded-2xl outline-offset-4">
+              <span
+                data-ripple
+                style={{ backgroundColor: s.hex }}
+                class="state-layer grid size-14 place-items-center overflow-clip rounded-full text-white ring-1 ring-on-surface/15 ring-offset-0 ring-offset-surface transition-[border-radius,box-shadow] duration-(--duration-spatial) ease-(--ease-spatial-fast) group-aria-checked:rounded-[1.1rem] group-aria-checked:ring-2 group-aria-checked:ring-on-surface group-aria-checked:ring-offset-3"
+              >
+                {on && <SvgIcon name="check-rounded" class="size-6 animate-pop-in" />}
+              </span>
+              <span class="max-w-full truncate text-label-m group-aria-checked:font-medium">{t(`settings.brand.shade.${s.id}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div class="flex flex-col rounded-[1.25rem] border border-outline-variant/60">
+        <button type="button" data-ripple aria-expanded={open} onClick={() => (setOpen(!open), haptic(6))} class="state-layer press-morph flex min-h-14 items-center gap-3 rounded-[1.25rem] px-4 text-left text-body-l font-medium">
+          <span aria-hidden="true" class="lux-hues size-7 rounded-full" />
+          <span class="min-w-0 flex-1">{t('settings.brand.another')}</span>
+          {!ready && <span class="text-body-m text-on-surface-variant lining-nums">{seed}</span>}
+          <SvgIcon name="expand-more-rounded" class={`size-6 transition-[rotate] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${open ? 'rotate-180' : ''}`} />
+        </button>
+        <Reveal open={open}>
+          <div class="@container p-4 pt-2">
+            <ShadePicker hex={seed.toLowerCase()} onPick={(hex) => onPick(hex, false)} i18n={i18n} />
+          </div>
+        </Reveal>
+      </div>
+      <p key={String(isGrey(seed))} class="flex animate-fade-in items-start gap-2 text-body-m text-on-surface-variant">
+        <SvgIcon name="info-outline-rounded" class="mt-0.5 size-4.5 shrink-0" />
+        {t(isGrey(seed) ? 'settings.brand.grey' : 'settings.brand.drawnFrom')}
+      </p>
+    </>
   );
 }

@@ -5,9 +5,10 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { backendMode } from '@/lib/backend';
 import type { ConsoleBackend, TermsAction } from '@/lib/console';
 import type { I18n } from '@/lib/i18n';
-import { FEATURE_ICONS, featuresOf, planDiffers, PLANS, type Feature } from '@/lib/plan';
+import { planDiffers } from '@/lib/plan';
 import { updateMinutes } from '@/lib/settings';
 import { shop } from '@/lib/shop';
 import { pageOf, type ShopFacts } from '@/lib/shops';
@@ -15,31 +16,19 @@ import { suspendedFor, suspendFor, type TeamChange } from '@/lib/staff';
 import { Changes } from './change-log';
 import { useShake } from './fields';
 import type { StatusIcons } from './orders-ui';
-import { TAG } from './product-list';
+import { Lines, PlanCards } from './plan-cards';
 import { House } from './shop-visuals';
 import { LABEL } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { Button, haptic, Notice, Reveal, Spinner, useDone } from './ui';
 
 const PANEL = 'flex min-w-0 flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 bg-surface p-4 sm:p-5';
-/** How often its site is looked at while it has not followed a change yet. */
+/** How often its site is looked at while it has not followed a change yet, in milliseconds. */
 const LOOK_AGAIN = 20_000;
+/** The same while it is being set up; the preview does that in half a minute. */
+const LOOK_FOR_SETUP = backendMode === 'local' ? 4_000 : 20_000;
 
-/** Features, a line each. */
-function Lines({ features, icons, text }: { features: Feature[]; icons: StatusIcons; text: (f: Feature) => ComponentChildren }) {
-  return (
-    <ul class="flex flex-col gap-2 text-body-m">
-      {features.map((f) => (
-        <li key={f} class="flex items-start gap-2.5">
-          <SvgIcon body={icons[FEATURE_ICONS[f]]} class="mt-0.5 size-4.5 shrink-0" />
-          <span class="min-w-0">{text(f)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }: { id: string; first?: ShopFacts; api: ConsoleBackend; icons: StatusIcons; next: (facts: ShopFacts, again: () => Promise<boolean>) => ComponentChildren; i18n: I18n; onBack: () => void; onFacts: (facts: ShopFacts) => void }) {
+export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }: { id: string; first?: ShopFacts; api: ConsoleBackend; icons: StatusIcons; next: (facts: ShopFacts, again: () => Promise<boolean>, setUp: () => Promise<void>) => ComponentChildren; i18n: I18n; onBack: () => void; onFacts: (facts: ShopFacts) => void }) {
   const { t, l, locale, href, ago, date } = i18n;
   const [s, setFacts] = useState(first);
   const [log, setLog] = useState<TeamChange[]>();
@@ -69,12 +58,13 @@ export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }
     );
   };
   useEffect(() => void load(), []);
+  const follows = !!s?.setup && s.setup.state !== 'stuck';
   // Its site takes a few minutes to follow, so this page looks for itself.
   useEffect(() => {
-    if (!s?.behind) return;
-    const timer = window.setInterval(() => void (document.hidden || busy || load(true)), LOOK_AGAIN);
+    if (!s?.behind && !follows) return;
+    const timer = window.setInterval(() => void (document.hidden || busy || load(true)), follows ? LOOK_FOR_SETUP : LOOK_AGAIN);
     return () => clearInterval(timer);
-  }, [s?.behind, busy]);
+  }, [s?.behind, follows, busy]);
 
   const settle = async (action: TermsAction) => {
     setBusy(action.do);
@@ -105,10 +95,12 @@ export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }
       </button>
       {s && (
         <span class="flex gap-2">
-          <a href={mine ? href('/') : pageOf(s, locale, '/')} {...away} data-ripple class={link} aria-label={t('shops.site.of', { name: s.name })}>
-            {t('shops.site')}
-            {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70 max-[23rem]:hidden" />}
-          </a>
+          {s.url && (
+            <a href={mine ? href('/') : pageOf(s, locale, '/')} {...away} data-ripple class={link} aria-label={t('shops.site.of', { name: s.name })}>
+              {t('shops.site')}
+              {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70 max-[23rem]:hidden" />}
+            </a>
+          )}
           {s.online && (
             <a href={mine ? href('/admin/team/') : pageOf(s, locale, '/admin/team/')} {...away} data-ripple class={link} aria-label={t('shops.team.of', { name: s.name })}>
               {t('shops.team')}
@@ -162,27 +154,13 @@ export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }
               </Button>
             </section>
           )}
-          {!s.suspended && next(s, () => load(true))}
+          {!s.suspended && next(s, () => load(true), () => settle({ do: 'setUp' }))}
 
           <section class={PANEL} aria-labelledby="plan-title">
             <h2 id="plan-title" class={LABEL}>
               {t('shops.plan')}
             </h2>
-            <div role="radiogroup" aria-labelledby="plan-title" class="grid grid-cols-[minmax(0,1fr)] gap-2.5 min-[30rem]:grid-cols-3 md:max-lg:grid-cols-[minmax(0,1fr)]">
-              {PLANS.map((p) => (
-                <label key={p} class="cursor-pointer">
-                  <input type="radio" name="plan" value={p} checked={p === plan} onChange={() => (setPicked(p), haptic(6))} class="peer sr-only" />
-                  <span class="state-layer flex h-full flex-col gap-2.5 rounded-2xl border border-outline-variant p-4 transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary">
-                    <span class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <span class="font-display text-title-l">{t(`shops.plan.${p}`)}</span>
-                      {p === s.plan && <span class={`${TAG} bg-inverse-surface text-inverse-on-surface`}>{t('shops.plan.now')}</span>}
-                    </span>
-                    <span class="text-body-m text-on-surface-variant">{t(p === PLANS[0] ? 'shops.plan.base' : 'shops.plan.adds', { plan: t(`shops.plan.${PLANS[PLANS.indexOf(p) - 1] ?? p}`) })}</span>
-                    {featuresOf(p).length > 0 && <Lines features={featuresOf(p)} icons={icons} text={(f) => t(`plan.${f}`)} />}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <PlanCards plan={plan} now={s.plan} labelledBy="plan-title" onPick={setPicked} icons={icons} i18n={i18n} />
             {s.extras && (
               <p class="text-body-m text-on-surface-variant">{t('shops.plan.extras', { list: new Intl.ListFormat(i18n.intl).format(s.extras.map((f) => t(`plan.${f}`))) })}</p>
             )}
@@ -219,76 +197,79 @@ export function ShopPanel({ id, first, api, icons, next, i18n, onBack, onFacts }
             {saved && plan === s.plan && <Saved text={t('shops.saved')} />}
           </section>
 
-          <section class={PANEL} aria-labelledby="orders-title">
-            <h2 id="orders-title" class={LABEL}>
-              {t('shops.orders')}
-            </h2>
-            {s.suspended ? (
-              <div key="closed" class="flex animate-rise-in flex-col gap-4">
-                <div class="flex items-start gap-3.5 rounded-2xl bg-secondary-container p-4 text-on-secondary-container">
-                  <SvgIcon body={icons[reason?.icon ?? '']} class="mt-0.5 size-6 shrink-0" />
-                  <div class="flex min-w-0 flex-col gap-1">
-                    <h3 class="text-title-m font-medium">{t('shops.suspended', { date: date(s.suspended.since, true) })}</h3>
-                    <p class="text-body-m">{l(reason?.label ?? '')}</p>
-                  </div>
-                </div>
-                <div class="flex flex-col gap-1 text-body-m">
-                  <p class="text-on-surface-variant">{t('shops.suspended.read')}</p>
-                  <p class="border-l-2 border-brand pl-3">{l(reason?.text ?? '')}</p>
-                </div>
-                <Button type="button" variant="inverse" class="self-start rounded-full max-sm:w-full" busy={busy === 'reopen'} onClick={() => void settle({ do: 'reopen', rev })}>
-                  {t('shops.reopen')}
-                </Button>
-              </div>
-            ) : (
-              <div key="open">
-                <Reveal open={!closing}>
-                  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                    <p class="min-w-0 flex-1 basis-56 text-body-m text-on-surface-variant">{t(s.products ? 'shops.orders.open' : 'shops.orders.notYet')}</p>
-                    <Button type="button" variant="tonal" class="rounded-full max-sm:w-full" onClick={() => (setClosing(true), setNoWhy(false))}>
-                      {t('shops.suspend')}
-                    </Button>
-                  </div>
-                </Reveal>
-                <Reveal open={closing}>
-                  <div class="flex flex-col gap-4">
-                    <div ref={reasons} role="radiogroup" aria-labelledby="why-title" class="flex flex-col gap-2.5">
-                      <h3 id="why-title" class={`text-title-m font-medium ${noWhy ? 'text-error' : ''}`}>
-                        {t(noWhy ? 'shops.suspend.whyFirst' : 'shops.suspend.why')}
-                      </h3>
-                      <div class="grid grid-cols-[minmax(0,1fr)] gap-2 min-[30rem]:grid-cols-2 md:max-lg:grid-cols-[minmax(0,1fr)]">
-                        {suspendFor.map((r) => (
-                          <label key={r.id} class="cursor-pointer">
-                            <input type="radio" name="why" value={r.id} checked={why === r.id} onChange={() => (setWhy(r.id), setNoWhy(false), haptic(6))} class="peer sr-only" />
-                            <span class={`state-layer flex h-full min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 text-body-m transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary ${noWhy ? 'border-error' : 'border-outline-variant'}`}>
-                              <SvgIcon body={icons[r.icon]} class="size-5 shrink-0" />
-                              {l(r.label)}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
+          {/* One without a site has no orders to stop. */}
+          {(!s.setup || s.suspended) && (
+            <section class={PANEL} aria-labelledby="orders-title">
+              <h2 id="orders-title" class={LABEL}>
+                {t('shops.orders')}
+              </h2>
+              {s.suspended ? (
+                <div key="closed" class="flex animate-rise-in flex-col gap-4">
+                  <div class="flex items-start gap-3.5 rounded-2xl bg-secondary-container p-4 text-on-secondary-container">
+                    <SvgIcon body={icons[reason?.icon ?? '']} class="mt-0.5 size-6 shrink-0" />
+                    <div class="flex min-w-0 flex-col gap-1">
+                      <h3 class="text-title-m font-medium">{t('shops.suspended', { date: date(s.suspended.since, true) })}</h3>
+                      <p class="text-body-m">{l(reason?.label ?? '')}</p>
                     </div>
-                    <ul class="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-4 text-body-m">
-                      {(['customers', 'orders', 'team'] as const).map((who) => (
-                        <li key={who} class="flex items-start gap-2.5">
-                          <SvgIcon name={who === 'customers' ? 'door-front-outline-rounded' : who === 'orders' ? 'package-2-outline-rounded' : 'group-outline-rounded'} class="mt-0.5 size-4.5 shrink-0" />
-                          {t(`shops.suspend.${who}`)}
-                        </li>
-                      ))}
-                    </ul>
-                    <span class="flex flex-wrap justify-end gap-2">
-                      <Button type="button" variant="text" class="rounded-full" onClick={() => (setClosing(false), setWhy(''))}>
-                        {t('shops.suspend.no')}
-                      </Button>
-                      <Button type="button" variant="inverse" class="rounded-full" busy={busy === 'suspend'} onClick={suspend}>
-                        {t('shops.suspend.yes')}
-                      </Button>
-                    </span>
                   </div>
-                </Reveal>
-              </div>
-            )}
-          </section>
+                  <div class="flex flex-col gap-1 text-body-m">
+                    <p class="text-on-surface-variant">{t('shops.suspended.read')}</p>
+                    <p class="border-l-2 border-brand pl-3">{l(reason?.text ?? '')}</p>
+                  </div>
+                  <Button type="button" variant="inverse" class="self-start rounded-full max-sm:w-full" busy={busy === 'reopen'} onClick={() => void settle({ do: 'reopen', rev })}>
+                    {t('shops.reopen')}
+                  </Button>
+                </div>
+              ) : (
+                <div key="open">
+                  <Reveal open={!closing}>
+                    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                      <p class="min-w-0 flex-1 basis-56 text-body-m text-on-surface-variant">{t(s.products ? 'shops.orders.open' : 'shops.orders.notYet')}</p>
+                      <Button type="button" variant="tonal" class="rounded-full max-sm:w-full" onClick={() => (setClosing(true), setNoWhy(false))}>
+                        {t('shops.suspend')}
+                      </Button>
+                    </div>
+                  </Reveal>
+                  <Reveal open={closing}>
+                    <div class="flex flex-col gap-4">
+                      <div ref={reasons} role="radiogroup" aria-labelledby="why-title" class="flex flex-col gap-2.5">
+                        <h3 id="why-title" class={`text-title-m font-medium ${noWhy ? 'text-error' : ''}`}>
+                          {t(noWhy ? 'shops.suspend.whyFirst' : 'shops.suspend.why')}
+                        </h3>
+                        <div class="grid grid-cols-[minmax(0,1fr)] gap-2 min-[30rem]:grid-cols-2 md:max-lg:grid-cols-[minmax(0,1fr)]">
+                          {suspendFor.map((r) => (
+                            <label key={r.id} class="cursor-pointer">
+                              <input type="radio" name="why" value={r.id} checked={why === r.id} onChange={() => (setWhy(r.id), setNoWhy(false), haptic(6))} class="peer sr-only" />
+                              <span class={`state-layer flex h-full min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 text-body-m transition-[border-color,background-color] duration-(--duration-effects) peer-checked:border-on-surface peer-checked:bg-surface-container-low peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary ${noWhy ? 'border-error' : 'border-outline-variant'}`}>
+                                <SvgIcon body={icons[r.icon]} class="size-5 shrink-0" />
+                                {l(r.label)}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      <ul class="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-4 text-body-m">
+                        {(['customers', 'orders', 'team'] as const).map((who) => (
+                          <li key={who} class="flex items-start gap-2.5">
+                            <SvgIcon name={who === 'customers' ? 'door-front-outline-rounded' : who === 'orders' ? 'package-2-outline-rounded' : 'group-outline-rounded'} class="mt-0.5 size-4.5 shrink-0" />
+                            {t(`shops.suspend.${who}`)}
+                          </li>
+                        ))}
+                      </ul>
+                      <span class="flex flex-wrap justify-end gap-2">
+                        <Button type="button" variant="text" class="rounded-full" onClick={() => (setClosing(false), setWhy(''))}>
+                          {t('shops.suspend.no')}
+                        </Button>
+                        <Button type="button" variant="inverse" class="rounded-full" busy={busy === 'suspend'} onClick={suspend}>
+                          {t('shops.suspend.yes')}
+                        </Button>
+                      </span>
+                    </div>
+                  </Reveal>
+                </div>
+              )}
+            </section>
+          )}
 
           <section class={PANEL} aria-label={t('shops.people')}>
             <h2 class={LABEL}>{t('shops.people')}</h2>

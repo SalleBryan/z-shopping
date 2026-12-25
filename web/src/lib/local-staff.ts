@@ -20,6 +20,8 @@ export interface StaffStore {
   /** The platform's other shops, for its overview, and what it did there. */
   shops?: ShopFacts[];
   logs?: Record<string, TeamChange[]>;
+  /** When each shop made here was asked for. */
+  made?: Record<string, string>;
   /** The other shops whoever is signed in works in. */
   elsewhere?: WorkPlace[];
   /** Between the password and what comes after it. */

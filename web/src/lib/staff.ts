@@ -43,7 +43,7 @@ export interface Person {
 export interface TeamChange {
   id: string;
   at: string;
-  what: 'invite' | 'resend' | 'join' | 'change' | 'remove' | 'support' | 'supportEnd' | 'plan' | 'suspend' | 'reopen';
+  what: 'invite' | 'resend' | 'join' | 'change' | 'remove' | 'support' | 'supportEnd' | 'create' | 'plan' | 'suspend' | 'reopen';
   /** Who did it; missing for someone coming in by themselves. */
   by?: string;
   platform?: boolean;
@@ -92,6 +92,8 @@ export const roles: Role[] = staffJson.roles;
 export const permissions: Permission[] = staffJson.permissions;
 export const platformRole = staffJson.platform;
 export const { suspendFor } = platformRole;
+/** How many minutes setting up a new shop usually takes. */
+export const setupMinutes = platformRole.setup.minutes;
 export const suspendedFor = (why: string | undefined) => suspendFor.find((r) => r.id === why);
 export const { supportDays, inviteDays, quietDays, logSize, invitation } = staffJson;
 export const roleById = (id: string | undefined) => roles.find((r) => r.id === id);

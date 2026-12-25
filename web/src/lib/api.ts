@@ -17,7 +17,7 @@ export async function callApi<T>(url: string, token: string | undefined, init: R
     // The bag takes up the prices the order was refused for.
     noteOffers(products);
     if (code === 'suspended') $closed.set(true);
-    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', suspended: 'checkout.error.suspended', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full' };
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', suspended: 'checkout.error.suspended', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full', taken: 'newShop.error.taken' };
     throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');

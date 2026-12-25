@@ -1,7 +1,8 @@
 // How far each shop of the platform is, and whose turn it is. The platform's
 // API gives the facts (infra/functions/console.py); what they add up to is
 // decided here, and nowhere else.
-import { drawEmblem } from '@/lib/emblem.mjs';
+import starts from '@/data/new-shop.json';
+import { drawEmblem, type Emblem } from '@/lib/emblem.mjs';
 import { inviteEnds, quietDays, type Person, type Suspension } from '@/lib/staff';
 
 export interface ShopFacts {
@@ -31,6 +32,10 @@ export interface ShopFacts {
   rev?: string;
   /** The platform stopped it from taking orders. */
   suspended?: Suspension;
+  /** One made from the console, until its site answers: how far setting it up is, and since when. */
+  setup?: { state: 'asked' | 'working' | 'done' | 'byHand' | 'stuck'; at: string };
+  /** The letters it was given for its emblem. */
+  letters?: string;
   /** Its site was last built with another plan or state than it has now. */
   behind?: boolean;
 }
@@ -44,6 +49,8 @@ export const stages = [
   { id: 'in', done: (s: ShopFacts) => s.owner?.status === 'active' },
   { id: 'sale', done: (s: ShopFacts) => !!s.products },
 ] as const;
+/** Setting it up goes on by itself, or waits for someone. */
+export const setupWaits = (s: ShopFacts) => s.setup?.state === 'stuck' || s.setup?.state === 'byHand';
 export const isOpen = (s: ShopFacts) => !s.suspended && stages.every((x) => x.done(s));
 
 /** For how many whole days nobody of its team has been here; nothing before its owner has come in. */
@@ -53,9 +60,11 @@ export const daysAway = (s: ShopFacts, now: Date) => (s.owner?.status === 'activ
  * The one thing to do next, the most pressing first. `ours`: the platform does
  * it; the others are up to the shop's owner, or there is nothing left to do.
  */
-export function nextFor(s: ShopFacts, now: Date): { id: 'suspended' | 'site' | 'owner' | 'again' | 'waiting' | 'quiet' | 'sale' | 'open'; ours: boolean } {
+export function nextFor(s: ShopFacts, now: Date): { id: 'suspended' | 'setup' | 'byHand' | 'stuck' | 'site' | 'owner' | 'again' | 'waiting' | 'quiet' | 'sale' | 'open'; ours: boolean } {
   // Whatever it was suspended for has to be settled first, which is the owner's part.
   if (s.suspended) return { id: 'suspended', ours: false };
+  if (s.setup?.state === 'stuck' || s.setup?.state === 'byHand') return { id: s.setup.state, ours: true };
+  if (s.setup) return { id: 'setup', ours: false };
   if (!s.online) return { id: 'site', ours: true };
   if (!s.owner) return { id: 'owner', ours: true };
   if (s.owner.status === 'invited') {
@@ -85,8 +94,9 @@ export function inOrder(shops: ShopFacts[], now: Date, intl: string): ShopFacts[
 /** A page of a shop's own site, in this language when it speaks it. */
 export const pageOf = (s: ShopFacts, locale: string, path: string) => `${s.url.replace(/\/$/, '')}/${s.locales.includes(locale) ? locale : s.locales[0]}${path}`;
 
-/** Its emblem as a picture, which cannot run anything; its first letters in a frame until its site shows one. */
-export function emblemOf(s: ShopFacts): string {
+/** Its emblem as a picture, which cannot run anything. Until its site shows one, it is drawn as a new shop's is, or with its first letters. */
+export function emblemOf(s: Pick<ShopFacts, 'name' | 'themeSeed' | 'emblem' | 'letters'>): string {
+  if (!s.emblem && s.letters !== undefined) return `data:image/svg+xml,${encodeURIComponent(drawEmblem({ ...(starts.emblem as Omit<Extract<Emblem, { letters: string }>, 'letters'>), letters: s.letters.toUpperCase() }, s.themeSeed))}`;
   const letters = s.name
     .split(/[\s-]+/)
     .map((word) => word.charAt(0).toUpperCase())

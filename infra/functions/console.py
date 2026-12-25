@@ -1,4 +1,4 @@
-"""The people who run shops: GET /me, GET /shops, and GET and POST /shops/{shop} and /shops/{shop}/team.
+"""The people who run shops: GET /me, GET and POST /shops, and GET and POST /shops/{shop} and /shops/{shop}/team.
 
 One API for every shop, on accounts apart from the customers'. staff.py says
 who may do what. An owner invites people, changes their role and removes them;
@@ -13,6 +13,10 @@ Nothing of its orders or customers is in it. GET /shops/{shop} adds what the
 platform did there, and POST changes its plan, suspends it or reopens it
 (terms.py), which counts at once for its APIs; its site is told, and follows
 once it has been built again.
+
+POST /shops makes a new shop out of the answers of whoever sets it up
+(new_shop.py). Building its site and backend is not done here: this only says
+that it is asked for, and whatever builds it writes down how far it is.
 """
 
 from __future__ import annotations
@@ -34,6 +38,7 @@ import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import BotoCoreError, ClientError
 
+import new_shop
 import staff
 import terms
 from common import BadRequest, error, logger, parse_json_body, response, shared_rules, user_id
@@ -51,11 +56,22 @@ class Changed(Exception):
     """Someone else changed it meanwhile, or it would leave the shop without an owner."""
 
 
+class Taken(Exception):
+    """Another shop has this short name."""
+
+
 @cache
-def shops() -> dict[str, dict[str, Any]]:
-    """Every shop there is, from the shop.json of each."""
+def _with_a_folder() -> dict[str, dict[str, Any]]:
     folder = Path(os.environ.get("SHOPS_DATA", "/opt/shops"))
     return {p.parent.name: json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*/shop.json"))}
+
+
+@cache
+def shops() -> dict[str, dict[str, Any]]:
+    """Every shop there is: from the shop.json of each, and those made here. Read once for each request."""
+    table = os.environ.get("STAFF_TABLE")
+    made = new_shop.rows(table) if table else {}
+    return {shop: new_shop.as_settings(r) | {"made": r} for shop, r in made.items()} | _with_a_folder()
 
 
 def _text(raw: Any, longest: int, what: str) -> str:
@@ -130,6 +146,7 @@ def invitation(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     """Cognito asks what to write to someone who was just invited."""
     if event["triggerSource"] != "CustomMessage_AdminCreateUser":
         return event
+    shops.cache_clear()
     asked, about = event["request"], event["request"]["userAttributes"]
     shop_id, _, locale = about.get("custom:invite", "").partition("|")
     shop, words = shops().get(shop_id), rules()["invitation"]
@@ -308,18 +325,66 @@ def reopen(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
     _settle(shop, who, body, now, {"what": "reopen"}, suspended=None)
 
 
-def _tell(shop: str) -> bool:
-    """Has the shop build its site again. What was settled is kept either way, and it can be told again."""
-    event = {"Source": terms.SOURCE, "DetailType": "Terms changed", "Detail": json.dumps({"shop": shop})}
+def _say(shop: str, what: str) -> bool:
+    event = {"Source": terms.SOURCE, "DetailType": what, "Detail": json.dumps({"shop": shop})}
     try:
         return boto3.client("events").put_events(Entries=[event])["FailedEntryCount"] == 0
     except (BotoCoreError, ClientError):
-        logger.exception("%s could not be told that its terms changed", shop)
+        logger.exception("%s: '%s' could not be said", shop, what)
         return False
+
+
+def _tell(shop: str) -> bool:
+    """Has the shop build its site again. What was settled is kept either way, and it can be told again."""
+    return _say(shop, terms.CHANGED)
 
 
 # "tell" changes nothing: it only has the site built again.
 TERMS_ACTIONS = {"plan": move, "suspend": suspend, "reopen": reopen, "tell": lambda *_: None}
+
+
+# ---- New shops ----
+
+def create(who: Member, body: Any, now: datetime) -> str:
+    """A new shop: its answers are kept, and setting it up is asked for."""
+    answers = new_shop.checked(body)
+    shop = answers["id"]
+    if shop in shops():
+        raise Taken
+    row = {"shop": new_shop.ALL, **answers, "state": new_shop.ASKED, "at": now.isoformat(), "since": now.isoformat()}
+    try:
+        _write(shop, [{"Put": {"TableName": os.environ["STAFF_TABLE"], "Item": row, "ConditionExpression": "attribute_not_exists(id)"}}], who, {"what": "create", "plan": answers["plan"]}, now)
+    except Changed as exc:
+        raise Taken from exc
+    _ask_for(shop, now)
+    return shop
+
+
+def _ask_for(shop: str, now: datetime) -> None:
+    """Says that a shop is to be set up, where something listens; else it waits for someone (scripts/set_up_shop.py)."""
+    if new_shop.by_itself() and not _say(shop, new_shop.ASKED_FOR):
+        new_shop.note(os.environ["STAFF_TABLE"], shop, new_shop.FAILED, now)
+
+
+def _setup(made: dict[str, Any], now: datetime) -> str:
+    """How far setting it up is, or nothing once its site should answer. "byHand" waits for someone to run the
+    command, and "stuck" stopped, or was not heard of for longer than it ever takes."""
+    late = now - datetime.fromisoformat(made["at"]) > timedelta(minutes=rules()["platform"]["setup"]["stuckMinutes"])
+    if made["state"] == new_shop.DONE:
+        return "" if late else new_shop.DONE
+    if made["state"] == new_shop.WORKING and not late:
+        return new_shop.WORKING
+    if not new_shop.by_itself():
+        return "byHand"
+    return "stuck" if late or made["state"] == new_shop.FAILED else new_shop.ASKED
+
+
+def set_up_again(shop: str, now: datetime) -> None:
+    made = shops()[shop].get("made")
+    if made is None or _setup(made, now) != "stuck":
+        raise Changed
+    new_shop.note(os.environ["STAFF_TABLE"], shop, new_shop.ASKED, now)
+    _ask_for(shop, now)
 
 
 # ---- What is shown ----
@@ -375,7 +440,8 @@ def me(person: str, now: datetime) -> dict[str, Any]:
     mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", []))), **({"place": place} if (place := staff.place_of(r)) else {})} for r in rows if r["shop"] in shops()}
     if ours:
         rule = rules()["platform"]
-        for s in shops():
+        # One that is still being set up has no page to go to.
+        for s in (s for s, first in shops().items() if first["url"]):
             mine.setdefault(s, about(s) | {"role": "platform", "can": [*rule["can"], *(rule["visiting"] if staff.visiting(s, now) else [])]})
             mine[s]["can"] = [*mine[s]["can"], *rule["everywhere"]]
     first = rows[0] if rows else {}
@@ -384,6 +450,8 @@ def me(person: str, now: datetime) -> dict[str, Any]:
 
 def _site(url: str) -> dict[str, Any] | None:
     """What a shop's site says of itself, or nothing when it does not answer. Another site's words, so only what is expected is kept."""
+    if not url:
+        return None
     try:
         with urllib.request.urlopen(f"{url.rstrip('/')}/shop-status.json", timeout=SITE_SECONDS) as answer:  # noqa: S310 - from its shop.json
             said = json.loads(answer.read(SITE_BYTES))
@@ -410,10 +478,13 @@ def _facts(shop: str, site: dict[str, Any] | None, now: datetime) -> dict[str, A
     # The one who came in, else the one asked last.
     owner = max((p for p in here if p["role"] == "owner"), key=lambda p: (p["status"] == ACTIVE, p["since"]), default=None)
     until = (staff.row(shop, "support") or {}).get("until") or ""
+    # How far setting it up is, until its site has answered for the first time.
+    made = first.get("made") if site is None else None
+    state = _setup(made, now) if made else ""
     return {
         "id": shop, "name": staff.called(shop, first["name"]), **{k: first[k] for k in ("url", "country", "currency", "themeSeed")},
         "locales": [x["id"] for x in first["locales"]], "online": site is not None, **said, "team": len(here), "plan": plan, "rev": kept.get("rev", ""),
-        **({"extras": first["extras"]} if first.get("extras") else {}),
+        **({"setup": {"state": state, "at": made["at"]}} if state else {}), **({"letters": made["letters"]} if made else {}), **({"extras": first["extras"]} if first.get("extras") else {}),
         **({"suspended": held} if held else {}), **({"behind": True} if behind else {}),
         **({"owner": {k: owner[k] for k in ("name", "email", "status", "since", "known") if k in owner}} if owner else {}),
         **({"seen": seen} if (seen := max((p["seen"] for p in here if p.get("seen")), default="")) else {}),
@@ -429,7 +500,7 @@ def every_shop(now: datetime) -> list[dict[str, Any]]:
 
 def one_shop(shop: str, now: datetime) -> dict[str, Any]:
     """A shop, and what passed between it and the platform. The rest of what its team did is the team's."""
-    ours = Attr("what").is_in(["plan", "suspend", "reopen", "support", "supportEnd"]) | Attr("platform").eq(True) | (Attr("what").eq("join") & Attr("role").eq("owner"))
+    ours = Attr("what").is_in(["create", "plan", "suspend", "reopen", "support", "supportEnd"]) | Attr("platform").eq(True) | (Attr("what").eq("join") & Attr("role").eq("owner"))
     return {"shop": _facts(shop, _site(shops()[shop]["url"]), now), "log": _log(shop, FilterExpression=ours)}
 
 
@@ -445,7 +516,15 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     if who is None:  # API Gateway should already have rejected this.
         return error(401, "Sign in first.")
     shop = (event.get("pathParameters") or {}).get("shop")
+    shops.cache_clear()
     try:
+        if event.get("routeKey") == "POST /shops":
+            ours = staff.enter_platform(event)
+            ours.need("shops.manage")
+            made = create(ours, parse_json_body(event), now)
+            logger.info("%s made by %s", made, who)
+            shops.cache_clear()
+            return response(201, one_shop(made, now))
         if event.get("routeKey") == "GET /shops":
             staff.enter_platform(event).need("shops.view")
             return response(200, {"shops": every_shop(now)})
@@ -461,6 +540,10 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 return response(200, one_shop(shop, now))
             ours.need("shops.manage")
             body = parse_json_body(event)
+            if isinstance(body, dict) and body.get("do") == "setUp":
+                set_up_again(shop, now)
+                shops.cache_clear()
+                return response(200, one_shop(shop, now))
             action = _action(TERMS_ACTIONS, body)
             action(shop, ours, body, now)
             logger.info("%s: %s by %s", shop, body["do"], who)
@@ -479,6 +562,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(400, str(exc))
     except NotYours as exc:
         return response(403, {"error": str(exc), "code": exc.code})
+    except Taken:
+        return response(409, {"error": "Another shop has this short name.", "code": "taken"})
     except Changed:
         return response(409, {"error": "This has just changed. Look at it again.", "code": "changed"})
     except Exception:

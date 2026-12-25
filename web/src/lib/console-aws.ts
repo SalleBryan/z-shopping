@@ -98,6 +98,7 @@ const impl: ConsoleBackend = {
   orders,
   shops: () => platform<{ shops: ShopFacts[] }>('/shops').then((r) => r.shops),
   shop: (shopId) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`),
+  create: (answers) => platform<ShopFile>('/shops', answers).catch(inWords({ 'checkout.error.rejected': 'newShop.error.rejected' })),
   settle: (shopId, action) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`, action).catch(inWords({ 'checkout.error.rejected': 'shops.error.changed', 'admin.error.changed': 'shops.error.changed' })),
   team: (shopId) => platform<Team>(teamPath(shopId)),
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),

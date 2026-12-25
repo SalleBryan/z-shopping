@@ -2,6 +2,7 @@
 // team, and the shop's orders. Staff accounts have nothing to do with the
 // customers' (src/lib/account.ts): another user pool on AWS, another record in
 // the local stand-in. Loaded only on the console's pages.
+import type { Answers } from '../../new-shop.mjs';
 import type { AccountBackend, SignInResult } from '@/lib/account';
 import type { AdminBackend } from '@/lib/admin';
 import { backend, backendMode } from '@/lib/backend';
@@ -28,7 +29,9 @@ export type TermsAction =
   | { do: 'suspend'; why: string; rev?: string }
   | { do: 'reopen'; rev?: string }
   /** Has its site built again, when it did not follow a change. */
-  | { do: 'tell' };
+  | { do: 'tell' }
+  /** Sets it up again, when that stopped. */
+  | { do: 'setUp' };
 /** A shop, what passed between it and the platform, and after a change whether it could be told. */
 export interface ShopFile {
   shop: ShopFacts;
@@ -51,6 +54,8 @@ export interface ConsoleBackend {
   /** Every shop of the platform, for its own people only. */
   shops(): Promise<ShopFacts[]>;
   shop(shopId: string): Promise<ShopFile>;
+  /** A new shop, which is then set up. */
+  create(answers: Answers): Promise<ShopFile>;
   settle(shopId: string, action: TermsAction): Promise<ShopFile>;
   team(shopId: string): Promise<Team>;
   change(shopId: string, action: TeamAction): Promise<Team>;

@@ -1,4 +1,5 @@
-// The files a new shop starts with (`pnpm shop:new`, scripts/shop-new.mjs).
+// What a new shop may be, and the files it starts with: for `pnpm shop:new`
+// (scripts/shop-new.mjs) and for the console's page (NewShop.tsx).
 // It has nothing to sell yet: its owner adds the products, and until the first
 // one is published the site says that it opens soon.
 import countryToCurrency from 'country-to-currency';
@@ -9,6 +10,7 @@ import plans from './src/data/plans.json' with { type: 'json' };
 import ratesFile from './src/data/rates.json' with { type: 'json' };
 import settings from './src/data/settings.json' with { type: 'json' };
 import taxonomy from './src/data/taxonomy.json' with { type: 'json' };
+import offsets from './src/data/utc-offsets.json' with { type: 'json' };
 import wallets from './src/data/wallets.json' with { type: 'json' };
 import { drawEmblem } from './src/lib/emblem.mjs';
 import { shadesOf, themeCss } from './src/lib/theme.mjs';
@@ -19,10 +21,16 @@ import { shadesOf, themeCss } from './src/lib/theme.mjs';
  */
 
 const EMBLEM = settings.fields['shop.emblem'];
+const NAME = settings.fields['shop.name'].max;
+const AREAS = settings.fields['shipping.areas'];
+/** Where a shop can be: wherever the days off and the hours are known. */
+export const COUNTRIES = new Set(Object.keys(offsets.countries));
 /** @param {string} country */
-const currencyOf = (country) => /** @type {Record<string, string>} */ ({ ...countryToCurrency, ...markets.countries })[country];
+export const currencyOf = (country) => /** @type {Record<string, string>} */ ({ ...countryToCurrency, ...markets.countries })[country];
 /** The first letters of its first two words. @param {string} name */
 export const lettersOf = (name) => (name.match(/[\p{L}\p{Nd}]+/gu) ?? []).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
+/** A short name to start from: the shop's, in small letters without accents. @param {string} name */
+export const idOf = (name) => name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^[-0-9]+/, '').slice(0, starts.limits.id).replace(/-+$/, '');
 /** The language most spoken there, when the site has it. @param {string} country */
 export function languagesOf(country) {
   const first = new Intl.Locale(`und-${country}`).maximize().language;
@@ -30,30 +38,72 @@ export function languagesOf(country) {
   return [...all].sort((a, b) => Number(b === first) - Number(a === first));
 }
 
-/** What is wrong with the answers, one line each. @param {Answers} given */
-export function problemsIn(given) {
-  const { id, name, country, delivery, languages, plan, colour, letters, currency, days, url } = given;
+/** The answers with the usual value for each that was left out. @param {Answers} given */
+const filled = ({ id, name, country, delivery, languages, plan, colour, letters, currency, days }) => ({
+  id,
+  name: name ?? '',
+  country,
+  currency: currency ?? currencyOf(country) ?? '',
+  languages: languages ?? (COUNTRIES.has(country) ? languagesOf(country).join() : locales[0]?.id ?? ''),
+  plan: plan ?? starts.defaults.plan,
+  colour: colour ?? starts.defaults.themeSeed,
+  letters: letters ?? lettersOf(name ?? ''),
+  delivery: delivery ?? '',
+  days: days ?? starts.defaults.deliveryDays,
+});
+
+/**
+ * Which of the answers cannot be right. The console's API goes by the same rules
+ * (infra/functions/new_shop.py); src/lib/new-shop.cases.json holds the examples both are tested with.
+ * @param {Answers} given
+ * @returns {(keyof Omit<Answers, 'url'>)[]}
+ */
+export function wrongIn(given) {
+  const a = filled(given);
   const known = locales.map((l) => l.id);
-  const paidIn = currency ?? currencyOf(country);
-  const [from, to] = (days ?? starts.defaults.deliveryDays).split('-').map(Number);
-  return [
+  const all = a.languages.split(',');
+  const [, from, to] = (a.days.match(/^(\d{1,3})-(\d{1,3})$/) ?? []).map(Number);
+  const wrong = {
+    id: !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(a.id) || a.id.length > starts.limits.id,
+    name: !a.name.trim() || [...a.name.trim()].length > NAME || /\p{C}/u.test(a.name),
+    country: !COUNTRIES.has(a.country),
+    currency: !(a.currency in ratesFile.rates) && COUNTRIES.has(a.country),
+    languages: !all.every((l, i) => known.includes(l) && all.indexOf(l) === i),
+    plan: !plans.plans.includes(a.plan),
+    colour: !/^#[0-9a-f]{6}$/i.test(a.colour),
+    letters: !new RegExp(`^[\\p{L}\\p{Nd}&]{1,${EMBLEM.letters}}$`, 'u').test(a.letters),
+    delivery: !/^\d{1,9}$/.test(a.delivery) || Number(a.delivery) > AREAS.amount,
+    days: from === undefined || to === undefined || from > to || to > AREAS.days,
+  };
+  return /** @type {(keyof typeof wrong)[]} */ (Object.keys(wrong)).filter((k) => wrong[k]);
+}
+
+/** What is wrong with the answers, one line each, for whoever types them in a terminal. @param {Answers} given */
+export function problemsIn(given) {
+  const { country, currency, url } = given;
+  const wrong = new Set(wrongIn(given));
+  const words = {
     // Names of what runs in the cloud are made from it.
-    !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id) || id.length > 30 ? 'id: small letters, digits and single dashes, 30 at most, such as maison-sanaga' : '',
-    !name?.trim() || name.trim().length > settings.fields['shop.name'].max ? `name: up to ${settings.fields['shop.name'].max} letters` : '',
-    !(country in countryToCurrency) ? 'country: two capitals, such as CM' : '',
-    country in countryToCurrency && !(paidIn && paidIn in ratesFile.rates) ? `currency: there is no exchange rate for ${paidIn}; choose one the shop can be paid in` : '',
-    !/^\d+$/.test(delivery ?? '') ? "delivery: what it costs in the shop's own country, a whole number in its currency; 0 when it is free" : '',
-    languages !== undefined && !(languages && languages.split(',').every((l, i, all) => known.includes(l) && all.indexOf(l) === i)) ? `languages: some of ${known.join(', ')}, separated by commas` : '',
-    plan !== undefined && !plans.plans.includes(plan) ? `plan: one of ${plans.plans.join(', ')}` : '',
-    colour !== undefined && !/^#[0-9a-f]{6}$/i.test(colour) ? 'colour: such as #8F7456' : '',
-    !new RegExp(`^[\\p{L}\\p{Nd}&]{1,${EMBLEM.letters}}$`, 'u').test(letters ?? lettersOf(name ?? '')) ? `letters: up to ${EMBLEM.letters} letters, digits or &, for the emblem` : '',
-    !/^\d+-\d+$/.test(days ?? starts.defaults.deliveryDays) || /** @type {number} */ (from) > /** @type {number} */ (to) ? 'days: from the shortest to the longest, such as 1-5' : '',
-    url !== undefined && !/^https:\/\/[^/\s]+$/.test(url) ? 'url: such as https://www.example.com' : '',
-  ].filter(Boolean);
+    id: `small letters, digits and single dashes, ${starts.limits.id} at most, such as maison-sanaga`,
+    name: `up to ${NAME} letters`,
+    country: 'two capitals, such as CM',
+    currency: `there is no exchange rate for ${currency ?? currencyOf(country)}; choose one the shop can be paid in`,
+    delivery: `what it costs in the shop's own country, a whole number in its currency, ${AREAS.amount} at most; 0 when it is free`,
+    languages: `some of ${locales.map((l) => l.id).join(', ')}, separated by commas`,
+    plan: `one of ${plans.plans.join(', ')}`,
+    colour: 'such as #8F7456',
+    // Without a name, there are no letters to take from it.
+    letters: `up to ${EMBLEM.letters} letters, digits or &, for the emblem`,
+    days: `from the shortest to the longest, such as 1-5, ${AREAS.days} at most`,
+  };
+  return [
+    ...Object.entries(words).flatMap(([k, text]) => (wrong.has(/** @type {keyof typeof words} */ (k)) ? [`${k}: ${text}`] : [])),
+    ...(url !== undefined && !/^https:\/\/[^/\s]+$/.test(url) ? ['url: such as https://www.example.com'] : []),
+  ];
 }
 
 /** The first way to be paid online that works there: a wallet when people have them in the shop's money, else a card. @param {string} country @param {string} currency */
-function onlineWay(country, currency) {
+export function onlineWay(country, currency) {
   const there = /** @type {Record<string, { currencies: Record<string, number> }>} */ (wallets.countries)[country];
   return there && currency in there.currencies ? { id: 'mobile_money', provider: 'pawapay' } : { id: 'card', provider: 'stripe' };
 }

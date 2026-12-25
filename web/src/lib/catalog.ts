@@ -108,7 +108,7 @@ const siteDataSchemas = {
       .array(z.strictObject({ id: slug, icon: z.string(), can: permissionIds.min(1), may: permissionIds, twoStep: z.boolean().optional(), onePlace: z.boolean().optional(), label: localized, text: localized }))
       .min(1)
       .refine((all) => all.some((r) => r.id === 'owner' && r.twoStep && r.can.includes('team.manage')), 'must have an owner, with a second step, who manages the team'),
-    platform: z.strictObject({ can: z.array(z.string()).min(1), visiting: permissionIds, everywhere: z.array(z.string()).min(1), suspendFor: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized, text: localized })).min(1), twoStep: z.boolean(), label: localized }),
+    platform: z.strictObject({ can: z.array(z.string()).min(1), visiting: permissionIds, everywhere: z.array(z.string()).min(1), suspendFor: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized, text: localized })).min(1), setup: z.strictObject({ minutes: z.number().int().positive(), stuckMinutes: z.number().int().positive() }), twoStep: z.boolean(), label: localized }),
     supportDays: z.array(z.number().int().positive()).min(1),
     inviteDays: z.number().int().min(1).max(365),
     quietDays: z.number().int().positive(),

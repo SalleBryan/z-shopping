@@ -107,6 +107,8 @@ export function createI18n(requested: Locale) {
     size: (id: string) => lookup(`size.${id}`) ?? id,
     /** The same, said in full: "Size M", but just "One size". */
     sizeLabel: (id: string) => lookup(`size.${id}`) ?? t('cart.size', { size: id }),
+    /** What a currency is called: "euro". */
+    currencyName: (code: string) => new Intl.DisplayNames([intl], { type: 'currency' }).of(code) ?? code,
     country: (code: string) => new Intl.DisplayNames([intl], { type: 'region' }).of(code) ?? code,
   };
 }
