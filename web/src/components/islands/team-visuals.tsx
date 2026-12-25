@@ -4,17 +4,9 @@
 import type { I18n } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
 import { cans, invitation, permissions } from '@/lib/staff';
-import { Emblem, LABEL, Stage } from './stage';
+import { Door, Emblem, LABEL, Stage } from './stage';
 import type { StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
-
-/** One arched door: light comes through when it is open. */
-export const Door = ({ open, icon, class: className = '' }: { open: boolean; icon?: string; class?: string }) => (
-  <span aria-hidden="true" data-open={open || undefined} class={`lux-door ${className}`}>
-    <span class="lux-door-light">{icon && <SvgIcon body={icon} class="size-1/2" />}</span>
-    <span class="lux-door-leaf" />
-  </span>
-);
 
 /** The doors in small, for a card: what they stand for is told in words. */
 export function DoorsInShort({ role, extra, i18n: { t, l } }: { role: string; extra?: string[]; i18n: I18n }) {

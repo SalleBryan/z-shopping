@@ -387,7 +387,7 @@ class BackendStack(Stack):
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
         money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json", "plans.json"], "Mobile money and currency parities by country, and what each plan has")
         shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json", "home.json"], f"How {shop} sells, delivers and is paid")
-        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json", "taxonomy.json", "catalogue.json"], "What a shop can change by itself, and what each role may do")
+        settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json", "taxonomy.json", "catalogue.json", "timezones.json"], "What a shop can change by itself, and what each role may do")
         region_rules = rules_layer("RegionRules", SHARED_DATA / "address", ["subdivisions.json"], "The regions of each country")
         orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
 

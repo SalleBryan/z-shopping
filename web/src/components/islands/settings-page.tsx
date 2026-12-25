@@ -5,6 +5,7 @@
 // src/data/settings.json, and the shop's API checks them again.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { aboutChanges } from '@/lib/about';
 import { AccountError } from '@/lib/account';
 import { whatChanged } from '@/lib/delivery-draft';
 import { homeChanges } from '@/lib/home';
@@ -61,7 +62,7 @@ function Publishing({ now, shown, fresh, busy, i18n, act, onPublish }: { now: Se
         </div>
         <ul class="flex flex-col gap-2">
           {changed.map((field) => {
-            const lines = homeChanges(field, now.values[field], draft.values[field], i18n) ?? whatChanged(field, now.values[field], draft.values[field], withDraft(now)['shipping.methods'], withDraft(now)['shipping.areas'], i18n);
+            const lines = aboutChanges(field, now.values[field], draft.values[field], i18n) ?? homeChanges(field, now.values[field], draft.values[field], i18n) ?? whatChanged(field, now.values[field], draft.values[field], withDraft(now)['shipping.methods'], withDraft(now)['shipping.areas'], i18n);
             return (
               <li key={field} class="flex animate-rise-in items-start justify-between gap-3 rounded-2xl bg-surface-container-low py-2.5 pr-2 pl-4">
                 <span class="flex min-w-0 flex-col py-0.5 text-body-m wrap-anywhere">

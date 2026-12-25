@@ -62,8 +62,9 @@ export default function DeliveryFacts({ locale, view }: Props) {
       </ul>
     );
 
-  const row = (icon: Parameters<typeof SvgIcon>[0]['name'], text: ComponentChildren) => (
-    <li class="flex items-center gap-3">
+  // `whole`: a sentence waits until the amount in it can be shown.
+  const row = (icon: Parameters<typeof SvgIcon>[0]['name'], text: ComponentChildren, whole = true) => (
+    <li class={`flex items-center gap-3 ${whole ? '' : 'invisible'}`}>
       <span class="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-on-surface-variant">
         <SvgIcon name={icon} class="size-5" />
       </span>
@@ -73,7 +74,7 @@ export default function DeliveryFacts({ locale, view }: Props) {
   return (
     <ul class="contents">
       {facts ? row('local-shipping-outline-rounded', t('product.deliveryWindow', { country: place, from: facts.days[0], to: facts.days[1] })) : row('local-shipping-outline-rounded', t('delivery.none', { country: place }))}
-      {facts?.freeOver !== undefined && row('redeem-rounded', withAmount('product.freeOver', facts.freeOver))}
+      {facts?.freeOver !== undefined && row('redeem-rounded', withAmount('product.freeOver', facts.freeOver), ready)}
       {facts && row('replay-rounded', returns)}
     </ul>
   );

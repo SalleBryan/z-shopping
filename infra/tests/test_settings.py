@@ -98,6 +98,14 @@ def test_what_every_shop_starts_with_could_be_saved(shop, monkeypatch):
         common.shop_file.cache_clear()
 
 
+def test_hours_are_in_a_time_zone_of_the_shops_country():
+    days = [[["09:00", "18:00"]], *[[]] * 6]
+    assert settings.check("shop.hours", {"days": days, "zone": "Europe/Paris"})["zone"] == "Europe/Paris"
+    for zone in ("Africa/Douala", "Europe/Atlantis", "", 3):
+        with pytest.raises(BadRequest):
+            settings.check("shop.hours", {"days": days, "zone": zone})
+
+
 # ---- Who ----
 
 @pytest.mark.parametrize(("sub", "code"), [("grace", "role"), ("paul", "role"), ("bryan", "role"), ("lina", "staff"), ("user-1", "staff")])

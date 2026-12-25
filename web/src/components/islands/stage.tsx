@@ -1,13 +1,22 @@
 // What the pictures of the management pages stand on: the warm stage with its
-// label, its place beside what is being changed, and the shop's emblem.
+// label, its place beside what is being changed, a door that opens, and the shop's emblem.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { emblemSvg } from '@/lib/logo';
+import { SvgIcon } from './SvgIcon';
 
 export const LABEL = 'text-label-m tracking-[0.2em] uppercase';
 
 /** The shop's emblem; `id` keeps the colours of two on one page apart. */
 export const Emblem = ({ id, class: className }: { id: string; class: string }) => <span class={`block shrink-0 ${className}`} dangerouslySetInnerHTML={{ __html: emblemSvg(id, 'size-full') }} />;
+
+/** One arched door: light comes through when it is open. */
+export const Door = ({ open, icon, class: className = '' }: { open: boolean; icon?: string; class?: string }) => (
+  <span aria-hidden="true" data-open={open || undefined} class={`lux-door ${className}`}>
+    <span class="lux-door-light">{icon && <SvgIcon body={icon} class="size-1/2" />}</span>
+    <span class="lux-door-leaf" />
+  </span>
+);
 
 /** True from the first time the element is on screen, so that nothing moves before it is looked at. */
 export function useSeen() {

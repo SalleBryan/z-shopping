@@ -647,13 +647,17 @@
             "75000 Paris"
           ],
           "email": "receipts.preview@example.test",
+          "phone": "+33 1 00 00 00 00",
+          "whatsapp": "+33 6 00 00 00 00",
           "ids": [
             {
               "label": "SIRET",
               "value": "000 000 000 00000"
             }
           ]
-        }
+        },
+        "shop.place": {"visits": "welcome", "landmark": {"en": "Opposite the covered market, blue door", "fr": "En face du marché couvert, porte bleue"}, "point": "48.8566, 2.3522"},
+        "shop.hours": {"days": [[["10:00", "19:00"]], [["10:00", "19:00"]], [["10:00", "19:00"]], [["10:00", "19:00"]], [["10:00", "19:00"]], [["10:00", "13:00"], ["14:00", "19:00"]], []]}
       }
     },
     {

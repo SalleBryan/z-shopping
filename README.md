@@ -319,9 +319,10 @@ payment, on delivery once the parcel was handed over. Until then, and for a
 cancelled order, it is an order summary that says it is not a receipt
 (`web/src/lib/receipt.ts`). Its sums are the ones kept with the order, in the
 shop's currency, with what was paid in the currency it was paid in. Name the
-seller on it from the Settings page, or in `business` in `shop.json`: registered `name`,
-`address` (a list of lines), and optionally `phone`, `email` and `ids`
-(registration and tax numbers, each with a `label` and a `value`). It shows no
+seller on it from the Settings page, or in `business` in `shop.json`: registered
+`name`, `address` (a list of lines), and optionally `phone`, `whatsapp` (with the
+country code), `email` and `ids` (registration and tax numbers, each with a
+`label` and a `value`). It shows no
 VAT, so it does not replace a tax invoice where the law asks for one.
 
 ## The shop's own pages
@@ -412,13 +413,12 @@ Texts, photos, colours and sizes, and new products:
 
 Owners and managers change the shop from four pages, listed under `pages` in
 `settings.json`: its description, who sells (printed on receipts) and the return
-terms in `/admin/settings/`; its name, emblem and colour in
-`/admin/settings/brand/`; where it delivers, how, for how much, and how it is
-paid in `/admin/settings/delivery/`; and its home page in
-`/admin/settings/home/`. A shop's own files in
-`web/src/shops/<shop>/` hold what it starts with; the Settings table holds what
-it changed since. `web/src/data/settings.json` lists what can be changed and
-within what limits.
+terms, where customers can come and when it is open, in `/admin/settings/`; its
+name, emblem and colour in `/admin/settings/brand/`; where it delivers, how, for
+how much, and how it is paid in `/admin/settings/delivery/`; and its home page
+in `/admin/settings/home/`. A shop's own files in `web/src/shops/<shop>/` hold
+what it starts with; the Settings table holds what it changed since.
+`web/src/data/settings.json` lists what can be changed and within what limits.
 
 - **Draft, then publish.** A change is kept as soon as it is made, and only the
   team sees it until someone publishes. If someone else changed the draft in the
@@ -442,6 +442,18 @@ within what limits.
   gives its place to the next featured one, and a department with nothing on
   sale to the fullest one not on the page yet (`onSale` in
   `web/src/lib/home.ts`), so nothing on it leads nowhere.
+- **About the shop.** `/<language>/about/`, linked from the foot of every page and
+  the phone menu, says who the shop is: its contacts, hours, address and the way
+  there, who sells, what buying there means, and how to tell that a site or a
+  message is really the shop's. It is made only of settings (`shop.business`,
+  `shop.place`, `shop.hours`), and what has not been given yet is said, never
+  invented. A shop can be *online only*: no address or way there is shown, and
+  its hours are when it answers.
+- **Hours.** Up to two spans a day, on the half hour. They are read in the shop's
+  time zone, wherever the visitor is; one is asked for only in a country with
+  several. The site is static, so whether the shop is open is worked out in the
+  browser (`web/src/lib/hours.ts`), with "closes soon" in the last 30 minutes
+  (`soon` in `settings.json`). Public holidays are not known, and the page says so.
 - **The brand.** A shop has one colour (`themeSeed`), and every shade in light and
   in dark is drawn from it (`web/src/lib/theme.mjs`, also behind
   `pnpm shop:theme`), so texts can always be read; one with almost no hue gives a

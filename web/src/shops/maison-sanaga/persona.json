@@ -384,13 +384,17 @@
             "1 rue de l'Exemple",
             "Douala"
           ],
+          "phone": "+237 200 00 00 00",
+          "whatsapp": "+237 600 00 00 00",
           "ids": [
             {
               "label": "NIU",
               "value": "P000000000000X"
             }
           ]
-        }
+        },
+        "shop.place": {"visits": "welcome", "landmark": {"fr": "Derrière la station-service, face à la pharmacie", "en": "Behind the petrol station, across from the pharmacy"}},
+        "shop.hours": {"days": [[["08:30", "18:00"]], [["08:30", "18:00"]], [["08:30", "18:00"]], [["08:30", "18:00"]], [["08:30", "18:00"]], [["09:00", "15:00"]], []]}
       }
     },
     {

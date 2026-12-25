@@ -13,7 +13,7 @@ import type { I18n, Localized } from '@/lib/i18n';
 import { COUNTRIES } from '@/lib/market';
 import type { ShopPayment } from '@/lib/payments';
 import type { ShopReturns } from '@/lib/returns';
-import { shop, type Business } from '@/lib/shop';
+import { shop, type Business, type ShopHours, type ShopPlace, type Span } from '@/lib/shop';
 // As the shop started, whatever it changed since.
 import paymentsFile from '@shop/payments.json?raw';
 
@@ -45,6 +45,12 @@ interface Marks {
   grounds: string[];
   metals: string[];
 }
+interface Times {
+  type: 'hours';
+  optional?: boolean;
+  /** The most pieces of one day. */
+  spans: number;
+}
 type Spec =
   | Line
   | { type: 'words'; max: number; required?: boolean; optional?: boolean }
@@ -58,6 +64,7 @@ type Spec =
   | { type: 'colour'; required?: boolean }
   | Marks
   | Areas
+  | Times
   | { type: 'methods'; most: number; max: number; icons: string[] }
   | { type: 'payments'; most: number; areas: number; amount: number }
   | { type: 'group'; optional?: boolean; required?: boolean; fields: Record<string, Spec> };
@@ -66,6 +73,8 @@ type Spec =
 export type Values = Record<string, unknown> & {
   'shop.description': Localized;
   'shop.business': Business | null;
+  'shop.place': ShopPlace | null;
+  'shop.hours': ShopHours | null;
   'shop.name': string;
   'shop.wordmark': string | null;
   'shop.emblem': Emblem | null;
@@ -124,6 +133,8 @@ export type SettingsPageId = 'shop' | 'brand' | 'home' | 'delivery';
 const specs = settingsJson.fields as unknown as Record<string, Spec>;
 export const FIELDS = Object.keys(specs) as Field[];
 export const businessFields = settingsJson.fields['shop.business'].fields;
+export const placeFields = settingsJson.fields['shop.place'].fields;
+export const hourLimits = settingsJson.fields['shop.hours'];
 export const areaLimits = settingsJson.fields['shipping.areas'];
 export const methodLimits = settingsJson.fields['shipping.methods'];
 export const paymentLimits = settingsJson.fields['payments.methods'];
@@ -247,6 +258,28 @@ function payment(spec: { areas: number; amount: number }, value: unknown): ShopP
   return { id: way.id, ...(provider ? { provider } : {}), ...(areas ? { areas } : {}), ...(v.upTo == null ? {} : { upTo: whole(v.upTo, 1, spec.amount) }) };
 }
 
+const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+/** The API also checks that the zone is one of the shop's country. */
+const ZONE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/;
+/** When the shop is open; null when it never is. */
+function hours(spec: Times, value: unknown): ShopHours | null {
+  const { days, zone } = known(value, ['days'], ['zone']);
+  if (!Array.isArray(days) || days.length !== 7) return refuse();
+  const week = days.map((day): Span[] => {
+    if (!Array.isArray(day) || day.length > spec.spans) return refuse();
+    const all = day.map((span): Span => {
+      if (!Array.isArray(span) || span.length !== 2) return refuse();
+      const [from, to] = span as unknown[];
+      const right = typeof from === 'string' && typeof to === 'string' && TIME.test(from) && (to === '24:00' || TIME.test(to)) && from < to;
+      return right ? [from, to] : refuse();
+    });
+    all.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    return all.some((span, i) => i > 0 && span[0] <= all[i - 1]![1]) ? refuse() : all;
+  });
+  if (zone != null && !(typeof zone === 'string' && ZONE.test(zone))) return refuse();
+  return week.some((day) => day.length) ? { days: week, ...(zone == null ? {} : { zone: zone as string }) } : null;
+}
+
 function clean(spec: Spec, value: unknown): unknown {
   switch (spec.type) {
     case 'words':
@@ -286,6 +319,8 @@ function clean(spec: Spec, value: unknown): unknown {
       return emblem(spec, value);
     case 'areas':
       return several(spec.most, value, (v) => area(spec, v));
+    case 'hours':
+      return hours(spec, value);
     case 'methods':
       return several(spec.most, value, (v): DeliveryMethod => {
         const m = known(v, ['id', 'icon', 'label']);
@@ -366,7 +401,9 @@ export function inShort(field: Field, value: unknown, { t, l, intl }: Pick<I18n,
       return 'letters' in e ? t('settings.brand.short.letters', { letters: e.letters, frame }) : t('settings.brand.short.photo', { frame });
     }
     case 'group':
-      return (value as Business).name;
+      return field === 'shop.place' ? t(`settings.place.${(value as ShopPlace).visits}`) : (value as Business).name;
+    case 'hours':
+      return t('settings.count.days', { count: (value as ShopHours).days.filter((d) => d.length).length });
     case 'number':
       return t('return.period.days', { count: value as number });
     case 'areas':

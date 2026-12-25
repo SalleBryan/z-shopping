@@ -18,9 +18,30 @@ export interface Business {
   /** The address, a line each. */
   address: string[];
   phone?: string;
+  /** With its country code, for a chat. */
+  whatsapp?: string;
   email?: string;
   /** Registration and tax numbers, each with what it is called there. */
   ids?: { label: Localized; value: string }[];
+}
+
+/** Whether customers can come, and how to find it. */
+export interface ShopPlace {
+  visits: 'welcome' | 'online';
+  /** Where to come, when that is not the registered address. */
+  address?: string[];
+  /** What it is close to, as people say it there. */
+  landmark?: Localized;
+  /** On a map: latitude, longitude. */
+  point?: string;
+}
+/** From one time to another on the same day, such as 09:00 to 18:00; a day can end at 24:00. */
+export type Span = [from: string, to: string];
+export interface ShopHours {
+  /** Monday first; none for a day it is closed. */
+  days: Span[][];
+  /** The time zone they are in, when the shop's country has several. */
+  zone?: string;
 }
 
 export interface Shop {
@@ -56,6 +77,9 @@ export interface Shop {
   loyaltyTiers?: LoyaltyTier[];
   /** Who sells, as receipts must name them: the registered name, address and registration numbers. */
   business?: Business;
+  place?: ShopPlace;
+  /** When customers can come, or when it answers if they cannot. */
+  hours?: ShopHours;
 }
 
-export const shop: Shop = shopJson;
+export const shop: Shop = shopJson as Shop;

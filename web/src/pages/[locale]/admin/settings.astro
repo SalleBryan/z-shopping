@@ -3,17 +3,19 @@
 // the shop's API decides who may see it, and holds the settings.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AdminSettings from '@/components/islands/AdminSettings';
-import { getConsolePhotos, getFrontPhoto } from '@/lib/console-photos';
+import { getConsolePhotos, getFrontPhoto, getWindowPhotos } from '@/lib/console-photos';
 import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
 import { pages, sections } from '@/lib/settings';
+import { shop } from '@/lib/shop';
+import { zonesIn } from '@/lib/zones';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const icons = iconBodies([...pages, ...sections].map((s) => s.icon));
-const [photos, front] = await Promise.all([getConsolePhotos(), getFrontPhoto()]);
+const [photos, front, windows] = await Promise.all([getConsolePhotos(), getFrontPhoto(), getWindowPhotos()]);
 ---
 
 <BaseLayout title={t('settings.title')} noindex header="shop">
-  <AdminSettings client:only="preact" locale={locale} icons={icons} photos={photos} front={front} />
+  <AdminSettings client:only="preact" locale={locale} icons={icons} photos={photos} front={front} windows={windows} zones={zonesIn(shop.country)} />
 </BaseLayout>
