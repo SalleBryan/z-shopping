@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-25.2",
+      "notes": [
+        { "icon": "storefront-outline-rounded", "for": "customers", "text": { "en": "An About page says who the shop is, where it is and when it is open", "fr": "Une page À propos dit qui est la boutique, où elle est et quand elle est ouverte" } },
+        { "icon": "schedule-outline-rounded", "for": "team", "text": { "en": "Opening hours, a landmark and a WhatsApp number can be given in Settings", "fr": "Les horaires, un repère et un numéro WhatsApp se donnent dans les Réglages" } }
+      ]
+    },
+    {
       "id": "2026-12-25",
       "notes": [
         { "icon": "shopping-bag-outline-rounded", "for": "customers", "text": { "en": "The shop itself: products, the cart, payment, delivery and returns", "fr": "La boutique elle-même : produits, panier, paiement, livraison et retours" } },
