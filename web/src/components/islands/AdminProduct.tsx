@@ -8,6 +8,7 @@ import { abroad, moved, onItsWay, readPrice, rules, standing, surprising, toChec
 import { shop } from '@/lib/shop';
 import { Field, haptic, Reveal, Switch } from './fields';
 import { PriceLadder, ShopWindow } from './product-visuals';
+import ShareButton from './ShareButton';
 import { LABEL } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { Button, Notice } from './ui';
@@ -117,6 +118,13 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
       <SvgIcon name="open-in-new-rounded" class="size-4 max-[23rem]:hidden" />
     </a>
   );
+  // A picture of it to post, unless customers cannot buy it.
+  const links = (
+    <span class="flex shrink-0 items-center gap-2">
+      {see && !item.hidden && <ShareButton key={item.id} locale={i18n.locale} id={item.id} price={item.price} forShop />}
+      {see}
+    </span>
+  );
 
   return (
     <article class={`@container flex min-w-0 animate-fade-in flex-col gap-4 ${onBack ? 'pt-3' : ''}`}>
@@ -126,7 +134,7 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
             <SvgIcon name="arrow-back-rounded" class="size-5" />
             {t('products.back')}
           </button>
-          {see}
+          {links}
         </div>
       )}
       <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-1">
@@ -134,7 +142,7 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
           <p class="truncate text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{[item.brandName, department].join(' · ')}</p>
           <h2 class="font-display text-headline-m leading-tight text-balance">{item.name}</h2>
         </div>
-        {!onBack && see}
+        {!onBack && links}
       </header>
 
       {error && <Notice tone="error">{error}</Notice>}

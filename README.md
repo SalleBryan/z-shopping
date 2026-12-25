@@ -365,6 +365,32 @@ country code), `email` and `ids` (registration and tax numbers, each with a
 `label` and a `value`). It shows no
 VAT, so it does not replace a tax invoice where the law asks for one.
 
+### Sharing a piece
+
+The share button of a product opens a picture of it with its name, its price and
+the day of that price, the shop's emblem and a code that opens its page. It is
+drawn in the browser, in the shop's own colours and faces, and is sent through
+the phone's own share sheet, or saved where a browser cannot send files. The
+shop's staff have the same button on a product's page in the console: there the
+price is in the shop's currency, and a product that is off sale has no button.
+A piece with no size left says so on the picture.
+
+`web/src/data/share-card.json` lists the formats (their size in pixels, and how
+much of the top and bottom the apps cover with their buttons, where nothing is
+written), the looks, and the size and quality of the photos.
+`web/src/lib/share-card.ts` decides what goes where and
+`web/src/lib/share-card-draw.ts` paints it. What a product brings to its picture
+is in `/share/<id>.json`, read only when someone opens it.
+
+Every page also names itself, with a picture, for apps that show a preview of a
+link (Open Graph). The price is left out of it, since they keep a preview long
+after a price has changed.
+
+The digits as tall as capitals on the picture come from
+`web/src/assets/fonts/cormorant-garamond-lining-digits.woff2`, taken from
+Cormorant Garamond (SIL Open Font License, beside it), because a canvas cannot
+ask a face for them.
+
 ## The shop's own pages
 
 The people who run the shop work from `/<language>/admin/`, made for a phone

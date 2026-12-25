@@ -56,7 +56,7 @@ const accordion = 'group border-b border-outline-variant/60';
 const summary = 'flex h-14 cursor-pointer list-none items-center justify-between gap-3 text-label-m tracking-[0.2em] uppercase [&::-webkit-details-marker]:hidden';
 ---
 
-<BaseLayout title={title} description={l(p.description)} noindex={p.hidden}>
+<BaseLayout title={title} description={l(p.description)} noindex={p.hidden} image={main}>
   <nav aria-label={t('product.breadcrumb')} class="max-lg:hidden">
     <ol class="flex flex-wrap items-center gap-1 text-label-m tracking-[0.16em] text-on-surface-variant uppercase">
       <li>
@@ -87,7 +87,7 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
             <BrandMark brand={brand} size="size-9" />
           </a>
           <div class="flex shrink-0 gap-2">
-            <ShareButton client:idle locale={locale} title={title} />
+            <ShareButton client:idle locale={locale} id={p.id} price={p.price} />
             <FavoriteButton client:load locale={locale} item={{ id: p.id, name: p.name, brand: brand.name, price: p.price, image: thumb.src, alt: main.alt, path }} />
           </div>
         </div>
