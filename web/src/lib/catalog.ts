@@ -94,7 +94,7 @@ const siteDataSchemas = {
       .min(1),
   }),
   payments: z
-    .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().int().positive().optional() }))
+    .array(z.strictObject({ id: z.enum(paymentMethods.map((m) => m.id)), provider: slug.optional(), areas: z.array(slug).min(1).optional(), upTo: z.number().int().positive().optional(), first: z.union([z.literal('delivery'), z.literal(settingsJson.fields['payments.methods'].first)]).optional() }))
     .min(1),
   paymentMethods: z.array(z.strictObject({ id: z.string(), online: z.boolean(), icon: z.string(), label: localized })).min(1),
   messages: z.strictObject({
@@ -111,7 +111,7 @@ const siteDataSchemas = {
     pageSize: z.number().int().min(1).max(100),
     searchDepth: z.number().int().positive(),
     views: z.array(z.strictObject({ id: slug, statuses: z.array(z.enum(orderStatuses.map((s) => s.id))), returns: z.boolean().optional(), first: z.enum(['oldest', 'newest']), count: z.boolean(), label: localized })).min(1),
-    cancelReasons: z.array(z.strictObject({ id: slug, when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), resell: z.boolean().optional(), label: localized, told: localized })).min(1),
+    cancelReasons: z.array(z.strictObject({ id: slug, when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), resell: z.boolean().optional(), keeps: z.enum(['always', 'unlessLaw']).optional(), label: localized, told: localized })).min(1),
   }),
   staff: z.strictObject({
     _comment: z.string(),
@@ -235,6 +235,7 @@ function validate(): Promise<void> {
     for (const p of shopPayments) {
       const online = paymentMethods.find((m) => m.id === p.id)?.online;
       if (online !== undefined && online !== !!p.provider) problems.push(`payments.json: ${p.id} ${online ? 'needs a provider' : 'is not paid online, so it has no provider'}`);
+      if (p.first !== undefined && (online || !shopPayments.some((x) => x.provider))) problems.push(`payments.json: ${p.id} asks for a part first, which needs a way to pay online beside one that is not`);
       for (const area of p.areas ?? []) if (!deliveryAreas.some((a) => a.id === area)) problems.push(`payments.json: ${p.id} names an unknown area "${area}"`);
     }
     const byId = new Map(categories.map((c) => [c.id, c.data]));

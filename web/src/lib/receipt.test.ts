@@ -23,6 +23,21 @@ describe('receiptOf', () => {
     expect(receiptOf(paid)).toEqual({ state: 'paid', sum: { amount: 285.5, currency: 'EUR' }, method: 'card', paidAt: T(11), reference: 'two' });
   });
 
+  it('says what was paid in each of two parts', () => {
+    const first = { method: 'mobile_money', provider: 'p', country: 'CM', currency: 'XAF', amount: '3000', cents: 500 };
+    const two = { ...cash, first, attempts: [{ ...attempt('one', 'paid'), ...first }] };
+    expect(receiptOf(order(['PENDING_PAYMENT'], two))).toEqual({ state: 'unpaid', sum: { amount: 190275, currency: 'XAF' }, method: 'cash' });
+    const in1 = { amount: 3000, currency: 'XAF', method: 'mobile_money', at: T(11) };
+    expect(receiptOf(order(['PENDING_PAYMENT', 'CONFIRMED', 'PACKED'], two))).toEqual({ state: 'due', sum: { amount: 187275, currency: 'XAF' }, method: 'cash', first: in1, reference: 'one' });
+    expect(receiptOf(order(['PENDING_PAYMENT', 'CONFIRMED', 'SHIPPED', 'DELIVERED'], { ...two, paidAt: T(20) }))).toEqual({
+      state: 'paid', sum: { amount: 190275, currency: 'XAF' }, method: 'cash', first: in1, rest: { amount: 187275, currency: 'XAF' }, paidAt: T(20), reference: 'one',
+    });
+    // Only the first part was ever paid.
+    expect(receiptOf(order(['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED'], two))).toMatchObject({ state: 'cancelled', sum: { amount: 3000, currency: 'XAF' }, method: 'mobile_money' });
+    // In two kinds of money, the whole is in the shop's.
+    expect(receiptOf(order(['PENDING_PAYMENT'], { ...two, first: { ...first, currency: 'EUR', amount: '5' } })).sum).toEqual({ amount: 285.5, currency: 'EUR' });
+  });
+
   it('is not one while the payment is awaited, even with a way picked', () => {
     expect(receiptOf(order(['PENDING_PAYMENT'])).state).toBe('unpaid');
     expect(receiptOf(order(['PENDING_PAYMENT'], { ...card, attempts: [attempt('one', 'open')] }))).toEqual({ state: 'unpaid', sum: { amount: 285.5, currency: 'EUR' }, method: 'card' });

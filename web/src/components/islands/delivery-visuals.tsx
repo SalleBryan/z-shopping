@@ -7,7 +7,7 @@ import type { DeliveryArea, DeliveryOption, Place } from '@/lib/delivery-areas';
 import { areaName, dayMarks, reach, type Regions } from '@/lib/delivery-draft';
 import type { I18n } from '@/lib/i18n';
 import { icons } from '@/lib/icons';
-import { forGuests, paymentMethod, type PaymentWay, type ShopPayment } from '@/lib/payments';
+import { forGuests, paymentMethod, type PaymentOffer, type ShopPayment } from '@/lib/payments';
 import { shop } from '@/lib/shop';
 import { Flag } from './country-picker';
 import { Emblem, LABEL, Stage, useSeen } from './stage';
@@ -134,7 +134,7 @@ export function ParcelLabel({ to, name, options, ways, basket, icons, i18n, none
   /** The place, as people write it. */
   name: string;
   options: DeliveryOption[];
-  ways: PaymentWay[];
+  ways: PaymentOffer[];
   basket: number;
   icons: Record<string, string>;
   i18n: I18n;
@@ -194,7 +194,7 @@ export function ParcelLabel({ to, name, options, ways, basket, icons, i18n, none
                   {ways.map((w) => (
                     <li key={w.method} class="inline-flex min-h-8 animate-pop-in items-center gap-1.5 rounded-full bg-surface-container px-3 text-label-l">
                       <SvgIcon body={icons[paymentMethod(w.method)!.icon]} class="size-4" />
-                      {l(paymentMethod(w.method)!.label)}
+                      {w.first ? t('areas.payFirst', { way: l(paymentMethod(w.method)!.label), amount: cash(w.first.cents / 100) }) : l(paymentMethod(w.method)!.label)}
                     </li>
                   ))}
                 </ul>

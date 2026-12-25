@@ -271,6 +271,53 @@ def test_a_paid_order_needs_its_money_given_back_first(shop):  # noqa: F811
     assert "refundedAt" in do(order, "cancel", reason="asked", refunded=True)[1]["order"]
 
 
+def with_deposit(shop, status):  # noqa: F811
+    """An order whose customer paid delivery first and gives the courier the rest."""
+    order = put(shop, "CONFIRMED", by="cash")
+    order["payment"]["first"] = {"method": "card", "provider": "stripe", "currency": "EUR", "amount": "5", "cents": 500}
+    order["status"] = status
+    shop.orders.put_item(Item=order)
+    return order
+
+
+@pytest.mark.parametrize(("status", "reason"), [("CONFIRMED", "asked"), ("PACKED", "unreachable"), ("PACKED", "stock"), ("SHIPPED", "asked")])
+def test_what_was_paid_first_goes_back(shop, status, reason):  # noqa: F811
+    # Before the parcel leaves, and where the law lets a customer change their mind and gives delivery back.
+    order = with_deposit(shop, status)
+    for wrong in ({}, {"refunded": False}):
+        assert do(order, "cancel", reason=reason, **wrong)[0] == 400
+    answer = do(order, "cancel", reason=reason, refunded=True)[1]["order"]
+    assert "refundedAt" in answer and "depositKept" not in answer
+
+
+def test_what_was_paid_first_may_pay_for_a_trip_made_for_nothing(shop):  # noqa: F811
+    order = with_deposit(shop, "SHIPPED")
+    # The shop has to say which.
+    assert do(order, "cancel", reason="refused")[0] == 400
+    answer = do(order, "cancel", reason="refused", refunded=False)[1]["order"]
+    assert answer["depositKept"] is True and "refundedAt" not in answer
+    # It can still go back later, once.
+    status, answer = do(order, "refund")
+    assert status == 200 and "refundedAt" in answer["order"] and "depositKept" not in answer["order"]
+    assert do(order, "refund")[0] == 409
+
+
+def test_where_no_law_gives_delivery_back(shop, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(admin, "terms", lambda _country, _now: {"delivery": False})
+    order = with_deposit(shop, "SHIPPED")
+    assert do(order, "cancel", reason="asked", refunded=False)[1]["order"]["depositKept"] is True
+    # Only a part paid first can be kept, never the price of the pieces.
+    assert do(put(shop, "PAID") | {"status": "SHIPPED"}, "cancel", reason="asked", refunded=False)[0] == 400
+
+
+def test_only_who_confirms_refunds_decides_about_it(shop):  # noqa: F811
+    works(shop.staff, "grace", "orders")
+    order = with_deposit(shop, "SHIPPED")
+    assert do(order, "cancel", sub="grace", reason="refused", refunded=False)[0] == 403
+    do(order, "cancel", reason="refused", refunded=False)
+    assert do(order, "refund", sub="grace")[0] == 403
+
+
 def test_an_order_being_paid_is_left_alone(shop):  # noqa: F811
     order = shop.saved(shop.order()[1])
     assert "holdUntil" in order and do(order, "cancel", reason="asked")[0] == 409
@@ -331,7 +378,7 @@ def test_a_return_called_off_leaves_the_list(shop, back):  # noqa: F811
 
 # ---- Requests ----
 
-@pytest.mark.parametrize("body", [[], {}, {"do": "pack"}, {"do": ["pack"], "customer": MINE}, {"do": "refund", "customer": MINE}, {"do": "pack", "customer": 5}])
+@pytest.mark.parametrize("body", [[], {}, {"do": "pack"}, {"do": ["pack"], "customer": MINE}, {"do": "repay", "customer": MINE}, {"do": "pack", "customer": 5}])
 def test_what_makes_no_sense_is_refused(shop, body):  # noqa: F811
     order = put(shop, "PAID")
     assert staff("POST", body, order)[0] == 400

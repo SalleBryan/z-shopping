@@ -7,7 +7,7 @@ import { areaFor, deliveryOptions, type DeliveryArea, type DeliveryMethod, type 
 import { areaKind, areaName, asksFor, cashWorks, exampleIn, few, firstBasket, newId, payersIn, withoutArea, withoutMethod, writes, type Regions } from '@/lib/delivery-draft';
 import { createI18n, LOCALES, type I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
-import { forGuests, paymentMethods, walletNames, waysToPay, type ShopPayment } from '@/lib/payments';
+import { askedFirst, forGuests, paymentMethods, walletNames, waysToPay, type ShopPayment } from '@/lib/payments';
 import settingsJson from '@/data/settings.json';
 import { areaLimits, check, connected, methodLimits, paymentLimits, type Values } from '@/lib/settings';
 import { shop } from '@/lib/shop';
@@ -19,8 +19,9 @@ import { Field, haptic, Reveal, Switch } from './fields';
 import { SelectField } from './picker';
 import { CARD, SettingsPage, type Editor, type PageProps } from './settings-page';
 import { SvgIcon } from './SvgIcon';
-import { Beside } from './stage';
-import { AskFirst, Button, ChoiceCard, Notice, Segments } from './ui';
+import { Beside, Stage } from './stage';
+import { TwoParts } from './TwoParts';
+import { AskFirst, Button, Chip, ChoiceCard, Notice, Segments } from './ui';
 
 type Icons = Record<string, string>;
 /** With more countries than this, how many says more than which. */
@@ -48,7 +49,7 @@ function Try({ values, i18n, place, basket, go, setBasket, setOpen, regions, ico
   const at = areaFor(place, areas);
   const options = deliveryOptions(place, amount, areas, values['shipping.methods']);
   const total = amount + (options[0]?.cost ?? 0);
-  const ways = options.length ? waysToPay({ payer: place.country, receiver: place.country, area: at?.id, cents: total * 100 }, values['payments.methods'], shop.currency) : [];
+  const ways = options.length ? waysToPay({ payer: place.country, receiver: place.country, area: at?.id, cents: total * 100, delivery: (options[0]?.cost ?? 0) * 100 }, values['payments.methods'], shop.currency) : [];
   const asks = asksFor(place.country, areas);
   const list = asks.region ? regions?.[place.country] : undefined;
   const region = list?.find(([code]) => code === place.region)?.[1];
@@ -271,6 +272,64 @@ function Methods({ values, i18n, keepAll, icons }: Editor & Trying) {
   );
 }
 
+/** What is asked for online before a parcel paid on delivery leaves, on the order being tried. */
+function AskBefore({ pay, values, place, basket, regions, i18n, onChange }: { pay: ShopPayment; values: Values; place: Place; basket: string; regions?: Regions; i18n: I18n; onChange: (p: ShopPayment) => void }) {
+  const { t, money, intl } = i18n;
+  const [refused, setRefused] = useState(0);
+  const { first, ...rest } = pay;
+  const kind = first === undefined ? 'none' : first === 'delivery' ? 'delivery' : 'share';
+  const online = values['payments.methods'].some((p) => p.provider);
+  const ask = (next?: ShopPayment['first']) => {
+    if (next !== undefined && !online) return void (setRefused((n) => n + 1), haptic([30, 40, 30]));
+    setRefused(0);
+    onChange(next === undefined ? rest : { ...rest, first: next });
+  };
+  const amount = /^\d+$/.test(basket.trim()) ? Number(basket) : 0;
+  // Where it is taken: the place being tried, or else the first area that has it.
+  const areas = values['shipping.areas'];
+  const tried = areaFor(place, areas);
+  const area = tried && (!pay.areas || pay.areas.includes(tried.id)) ? tried : areas.find((a) => !pay.areas || pay.areas.includes(a.id))!;
+  const cost = deliveryOptions(area === tried ? place : exampleIn(area, areas), amount, areas, values['shipping.methods'])[0]?.cost ?? 0;
+  const total = (amount + cost) * 100;
+  const before = askedFirst(first, total, cost * 100);
+  const sum = (cents: number) => money(String(cents / 100), shop.currency);
+  return (
+    <div class="flex flex-col gap-3 border-t border-outline-variant/50 pt-4">
+      <span class="flex flex-col gap-0.5">
+        <span class="text-body-l font-medium">{t('pay.before')}</span>
+        <span class="text-body-m text-on-surface-variant">{t('pay.before.hint')}</span>
+      </span>
+      {/* What is hidden here leaves no gap behind. */}
+      <div class="flex flex-col">
+        <Segments value={kind} label={t('pay.before')} options={(['none', 'delivery', 'share'] as const).map((id) => ({ id, label: t(`pay.before.${id}`) }))} onChange={(id) => ask(id === 'none' ? undefined : id === 'delivery' ? id : paymentLimits.first[1])} />
+        <Reveal open={kind === 'share'}>
+          <div role="radiogroup" aria-label={t('pay.before.shares')} class="flex flex-wrap gap-2 p-0.5 pt-3">
+            {paymentLimits.first.map((n) => (
+              <Chip key={n} name="ask-first" value={String(n)} label={new Intl.NumberFormat(intl, { style: 'percent' }).format(n / 100)} checked={first === n} onPick={() => ask(n)} />
+            ))}
+          </div>
+        </Reveal>
+        <Reveal open={refused > 0}>
+          <div class="pt-3">
+            <Notice tone="error">{t('pay.before.noOnline')}</Notice>
+          </div>
+        </Reveal>
+        <Reveal open={kind !== 'none' && before > 0}>
+          <div class="pt-3">
+            <Stage label={t('settings.sees')}>
+              <div class="mx-auto flex w-full max-w-md flex-col gap-3">
+                <p class="text-body-m">{t('pay.before.example', { amount: sum(total), place: areaName(area, i18n, regions) })}</p>
+                <TwoParts share={before / total} now={{ title: t('payment.first.now'), amount: sum(before) }} later={{ title: t('payment.first.later'), amount: sum(total - before) }} />
+              </div>
+            </Stage>
+          </div>
+        </Reveal>
+      </div>
+      {kind === 'delivery' && <p class="text-body-m text-on-surface-variant">{t('pay.before.free')}</p>}
+    </div>
+  );
+}
+
 /** Where cash is taken, and up to how much. */
 function CashRules({ pay, values, regions, i18n, onChange, leave }: { pay: ShopPayment; values: Values; regions?: Regions; i18n: I18n; onChange: (p: ShopPayment | undefined, later?: boolean) => void; leave: () => void }) {
   const { t } = i18n;
@@ -360,13 +419,14 @@ function CashRules({ pay, values, regions, i18n, onChange, leave }: { pay: ShopP
   );
 }
 
-function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
+function Payments({ values, i18n, keep, leave, regions, place, basket }: Editor & Trying) {
   const { t, l, country } = i18n;
   const FIELD = 'payments.methods';
   const on = values[FIELD];
   const areas = values['shipping.areas'];
-  const [stay, setStay] = useState(0);
-  const set = (next: ShopPayment[]) => (setStay(0), keep(FIELD, next));
+  /** Why a way to pay could not be turned off. */
+  const [stay, setStay] = useState<'pay.keepOne' | 'pay.keepOnline'>();
+  const set = (next: ShopPayment[]) => (setStay(undefined), keep(FIELD, next));
   // What is on in the order it is offered, then what is off; one that needs a company nobody connected comes last.
   const rows = [
     ...on.map((p) => ({ p, on: true, ready: true })),
@@ -413,8 +473,10 @@ function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
                       label={l(method.label)}
                       onChange={(now) => {
                         if (now) return set([...on, p]);
-                        if (on.length === 1) return void (setStay((n) => n + 1), haptic([30, 40, 30]));
-                        set(on.filter((x) => x.id !== p.id));
+                        const left = on.filter((x) => x.id !== p.id);
+                        const why = !left.length ? 'pay.keepOne' : left.some((x) => x.first !== undefined) && !left.some((x) => x.provider) ? 'pay.keepOnline' : undefined;
+                        if (why) return void (setStay(why), haptic([30, 40, 30]));
+                        set(left);
                       }}
                     />
                   ) : (
@@ -422,6 +484,7 @@ function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
                   )}
                 </span>
               </div>
+              {active && !method.online && <AskBefore pay={p} values={values} place={place} basket={basket} regions={regions} i18n={i18n} onChange={(next) => set(on.map((x) => (x.id === p.id ? next : x)))} />}
               {active && !method.online && (
                 <CashRules pay={p} values={values} regions={regions} i18n={i18n} leave={() => leave(FIELD)} onChange={(next, later) => keep(FIELD, next && on.map((x) => (x.id === p.id ? next : x)), later)} />
               )}
@@ -429,8 +492,8 @@ function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
           );
         })}
       </ol>
-      <Reveal open={stay > 0}>
-        <Notice tone="error">{t('pay.keepOne')}</Notice>
+      <Reveal open={!!stay}>
+        <Notice tone="error">{t(stay ?? 'pay.keepOne')}</Notice>
       </Reveal>
       <p class="px-1 text-body-m text-on-surface-variant">{t('pay.own')}</p>
     </div>

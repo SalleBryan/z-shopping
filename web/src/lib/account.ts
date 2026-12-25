@@ -61,6 +61,8 @@ export interface Order {
   cancelledBecause?: string;
   /** When its money was given back, for a paid order the shop cancelled. */
   refundedAt?: string;
+  /** The shop kept what was paid first, for a trip made for nothing. */
+  depositKept?: boolean;
   /** `more`: its other parcels, when it left from several places. */
   tracking?: Parcel & { more?: Parcel[] };
   /** Brought by the shop's courier: the code to tell them, then when it was handed over, `by` the shop's word when no code was given. `link` says nothing by itself. */

@@ -502,6 +502,26 @@
           ]
         },
         {
+          "code": "70c5e2b9d4a8",
+          "daysAgo": 9,
+          "steps": [
+            "PENDING_PAYMENT",
+            "CONFIRMED",
+            "SHIPPED",
+            "CANCELLED"
+          ],
+          "items": [
+            {
+              "id": "puma-suede-xl-black-white",
+              "size": "42",
+              "color": "black-white",
+              "quantity": 1
+            }
+          ],
+          "cancelledBecause": "refused",
+          "depositKept": true
+        },
+        {
           "code": "d17e4c9a60b2",
           "daysAgo": 3,
           "steps": [

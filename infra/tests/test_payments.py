@@ -212,6 +212,71 @@ def test_cash_confirms_the_order_and_needs_no_provider(world):
     assert "url" not in pay()[1]
 
 
+@pytest.fixture
+def first(world, monkeypatch):
+    """A shop that asks for what delivery costs before a parcel paid on delivery leaves."""
+    monkeypatch.setattr(payments, "selling", lambda _now: [{"payments": [*METHODS[:2], METHODS[2] | {"first": "delivery"}]}])
+    saved(world)["shippingCents"] = 1000
+    return world
+
+
+def deposit(method="mobile_money", **more):
+    return pay("cash", first={"method": method, "cents": 1000}, **more)
+
+
+def test_the_first_part_opens_a_page_for_that_part_only(first):
+    body = deposit()[1]
+    assert (body["url"], body["order"]["status"]) == ("https://pay.example/pawapay/1", "PENDING_PAYMENT")
+    kept = saved(first)["payment"]
+    assert (kept["method"], kept["amount"], kept["first"]["amount"], kept["attempts"][0]["amount"]) == ("cash", "209900", "6560", "6560")
+    # The same page while it lasts.
+    assert deposit()[1]["url"] == body["url"] and len(saved(first)["payment"]["attempts"]) == 1
+
+
+def test_an_order_is_confirmed_once_its_first_part_is_in(first):
+    deposit()
+    first.fakes["pawapay"].states["pawapay-1"] = State("paid", "209900", "XAF")
+    assert call("GET")[1]["order"]["status"] == "PENDING_PAYMENT"
+    saved(first)["payment"]["attempts"][0]["state"] = "open"
+    first.fakes["pawapay"].states["pawapay-1"] = State("paid", "6560", "XAF")
+    order = call("GET")[1]["order"]
+    assert order["status"] == "CONFIRMED" and [h["status"] for h in order["history"]] == ["PENDING_PAYMENT", "CONFIRMED"]
+    # The courier collects the rest: a payment without a provider.
+    assert {k: v for k, v in order["payment"].items() if k != "attempts"} == {
+        "method": "cash", "currency": "XAF", "amount": "209900",
+        "first": {"method": "mobile_money", "provider": "pawapay", "country": "CM", "currency": "XAF", "amount": "6560", "cents": 1000},
+    }
+
+
+def test_the_page_that_was_paid_decides_whatever_was_picked_since(first):
+    deposit()
+    pay("card")
+    first.fakes["pawapay"].states["pawapay-1"] = State("paid", "6560", "XAF")
+    order = call("GET")[1]["order"]
+    assert (order["status"], order["payment"]["method"], order["payment"]["first"]["method"]) == ("CONFIRMED", "cash", "mobile_money")
+
+
+def test_all_of_it_can_still_be_paid_online(first):
+    deposit("card")
+    pay("card")
+    assert len(saved(first)["payment"]["attempts"]) == 2 and "first" not in saved(first)["payment"]
+    first.fakes["stripe"].states["stripe-2"] = State("paid", "330", "EUR")
+    order = call("GET")[1]["order"]
+    assert (order["status"], order["payment"]["amount"]) == ("PAID", "330") and "first" not in order["payment"]
+
+
+def test_paying_the_first_part_again_without_a_choice(first):
+    deposit("card")
+    first.fakes["stripe"].states["stripe-1"] = State("failed", None, None)
+    assert call("POST")[1]["url"] == "https://pay.example/stripe/2"
+    assert saved(first)["payment"]["attempts"][1]["amount"] == "10"
+
+
+def test_cash_is_not_confirmed_without_its_first_part(first):
+    assert pay("cash")[0] == 400
+    assert saved(first)["status"] == "PENDING_PAYMENT"
+
+
 def test_paying_again_without_a_choice_keeps_the_last_one(world):
     saved(world)["payment"] = {"method": "card", "provider": "stripe", "currency": "EUR", "amount": "330"}
     assert call("POST")[1]["url"] == "https://pay.example/stripe/1"

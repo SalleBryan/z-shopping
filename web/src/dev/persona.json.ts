@@ -17,7 +17,7 @@ import type { ProductChange, ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { oursToPay, refundOf, shopReturns, type OrderReturn, type ReturnItem } from '@/lib/returns';
-import { paymentMethod, waysToPay } from '@/lib/payments';
+import { choosePayment, paymentMethod, waysToPay } from '@/lib/payments';
 import type { SettingsStore } from '@/lib/local-settings';
 import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
@@ -46,6 +46,7 @@ interface Pick {
   handover?: Order['handover'];
   updates?: Order['updates'];
   cancelledBecause?: string;
+  depositKept?: boolean;
 }
 /** Someone who works in the shop; without `seenMinutesAgo` they have not come in yet. */
 interface Colleague {
@@ -117,7 +118,10 @@ export const GET: APIRoute = async () => {
     const cents = itemsCents + shippingCents;
     // Paid online or on delivery, as the steps say; not picked yet while it waits.
     const online = steps.includes('PAID') || (steps.includes('CONFIRMED') ? false : undefined);
-    const way = waysToPay({ payer: address.country, receiver: address.country, area: delivery.area, cents }).find((w) => paymentMethod(w.method)?.online === online);
+    const offer = waysToPay({ payer: address.country, receiver: address.country, area: delivery.area, cents, delivery: shippingCents }).find((w) => paymentMethod(w.method)?.online === online);
+    const way = offer && choosePayment({ method: offer.method, ...(offer.first ? { first: { method: offer.first.ways[0]!.method, cents: offer.first.cents } } : {}) }, [offer]);
+    /** What was paid online: all of it, or the part before it left. */
+    const paid = way && (way.first ?? (online ? way : undefined));
     const order: LocalOrder = {
       orderId: `${createdAt.replace(/[-:]/g, '').slice(0, 15)}-${code}`,
       status: steps.at(-1)!,
@@ -128,7 +132,7 @@ export const GET: APIRoute = async () => {
       totalCents: cents,
       currency: shop.currency,
       shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address },
-      ...(way ? { payment: { ...way, ...(online ? { attempts: [{ ...way, id: `preview-${code}`, at: createdAt, url: '', state: 'paid' as const }] } : {}) } } : {}),
+      ...(way ? { payment: { ...way, ...(paid ? { attempts: [{ ...paid, id: `preview-${code}`, at: createdAt, url: '', state: 'paid' as const }] } : {}) } } : {}),
       history: steps.map((status, i) => ({ status, at: ago(Math.max(0, daysAgo - i * Math.min(0.6, daysAgo / steps.length)) * DAY) })),
       ...(locale ? { locale } : {}),
       ...(places.length && steps.at(-1) !== 'CANCELLED' ? { held: items.map(({ id, ...line }) => ({ productId: id, ...line })), places: [...new Set(items.map(placeOf))] } : {}),

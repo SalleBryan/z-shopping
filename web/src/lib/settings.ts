@@ -66,7 +66,7 @@ type Spec =
   | Areas
   | Times
   | { type: 'methods'; most: number; max: number; icons: string[] }
-  | { type: 'payments'; most: number; areas: number; amount: number }
+  | { type: 'payments'; most: number; areas: number; amount: number; first: number[] }
   | { type: 'group'; optional?: boolean; required?: boolean; fields: Record<string, Spec> };
 
 /** Every setting by its name; null where the shop has none. */
@@ -249,14 +249,16 @@ function area(spec: Areas, value: unknown): DeliveryArea {
     methods: Object.fromEntries(Object.entries(methods).map(([m, t]) => [id(m), terms(spec, t)])),
   };
 }
-function payment(spec: { areas: number; amount: number }, value: unknown): ShopPayment {
-  const v = known(value, ['id'], ['provider', 'areas', 'upTo']);
+function payment(spec: { areas: number; amount: number; first: number[] }, value: unknown): ShopPayment {
+  const v = known(value, ['id'], ['provider', 'areas', 'upTo', 'first']);
   const way = methodsJson.methods.find((m) => m.id === v.id);
   const provider = connected.find((m) => m.id === v.id)?.provider;
   if (!way || (v.provider ?? undefined) !== provider || (way.online && !provider)) return refuse();
   const areas = v.areas == null ? undefined : texts(v.areas, spec.areas, id);
   if (areas && !areas.length) return refuse();
-  return { id: way.id, ...(provider ? { provider } : {}), ...(areas ? { areas } : {}), ...(v.upTo == null ? {} : { upTo: whole(v.upTo, 1, spec.amount) }) };
+  const first = v.first == null ? undefined : (v.first as ShopPayment['first']);
+  if (first !== undefined && (way.online || (first !== 'delivery' && !spec.first.includes(first)))) return refuse();
+  return { id: way.id, ...(provider ? { provider } : {}), ...(areas ? { areas } : {}), ...(v.upTo == null ? {} : { upTo: whole(v.upTo, 1, spec.amount) }), ...(first === undefined ? {} : { first }) };
 }
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -345,10 +347,11 @@ export function check<F extends Field>(field: F, value: unknown): Values[F] | un
     throw e;
   }
 }
-/** Whether the settings go together: no area that is never reached, no way to pay in one that is gone. */
+/** Whether the settings go together: no area that is never reached, no way to pay in one that is gone, nothing asked first that cannot be paid online. */
 export const fits = (v: Values, regionCodes?: Record<string, string[]>): boolean =>
   !areaProblems(v['shipping.areas'], v['shipping.methods'], regionCodes).length &&
-  v['payments.methods'].every((p) => (p.areas ?? []).every((a) => v['shipping.areas'].some((x) => x.id === a)));
+  v['payments.methods'].every((p) => (p.areas ?? []).every((a) => v['shipping.areas'].some((x) => x.id === a))) &&
+  (!v['payments.methods'].some((p) => p.first !== undefined) || v['payments.methods'].some((p) => p.provider));
 
 /** Whether one text of the business's details could be saved. */
 export const lineFits = (spec: { max: number; pattern?: string }, text: string) => {

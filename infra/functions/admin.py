@@ -32,7 +32,9 @@ from botocore.exceptions import ClientError
 import staff
 from common import ORDER_ID, BadRequest, error, logger, parse_json_body, response, user_id
 from handover import CAN_LEAVE, CannotLeave, send_out
+from payment_rules import deposit_in
 from places import MAIN, read
+from return_rules import country_of, terms
 from returns import INDEX as RETURNS_INDEX
 from returns import OPEN, NotAllowed, move
 from stock import Changed, gather, give_back
@@ -165,8 +167,19 @@ def done(table: Any, order_id: str) -> list[dict[str, Any]]:
 
 # ---- What the shop does ----
 
-def paid_online(order: dict[str, Any]) -> bool:
-    return any(h["status"] == "PAID" for h in order.get("history", []))
+def money_in(order: dict[str, Any]) -> bool:
+    """Whether the customer already paid online, all of it or a part before it leaves."""
+    return deposit_in(order) or any(h["status"] == "PAID" for h in order.get("history", []))
+
+
+def may_keep(order: dict[str, Any], reason: dict[str, Any], now: datetime) -> bool:
+    """Whether the shop may keep the part paid first, for a trip made for nothing.
+
+    Never before the parcel left. When the customer says they changed their
+    mind, not where the law then gives back what delivery cost too.
+    """
+    rule = reason.get("keeps")
+    return bool(rule) and order["status"] == "SHIPPED" and deposit_in(order) and (rule == "always" or not terms(country_of(order), now)["delivery"])
 
 
 def _step(order: dict[str, Any], status: str, now: datetime, *, sets: dict[str, Any] | None = None, removes: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -299,15 +312,26 @@ def cancel(resource: Any, order: dict[str, Any], body: dict[str, Any], now: date
     if order["status"] == "PENDING_PAYMENT" and ("holdUntil" in order or (order.get("payment") or {}).get("attempts")):
         # Its customer may be paying right now; it is cancelled by itself when its time is up (holds.py).
         raise NotAllowed("This order may still be paid.")
-    refunded = paid_online(order)
-    if refunded and body.get("refunded") is not True:
+    paid, refunded = money_in(order), body.get("refunded")
+    if paid and refunded is not True and not (refunded is False and may_keep(order, reason, now)):
         raise BadRequest("Give the money back first, then send 'refunded': true.")
     change = _step(
         order, "CANCELLED", now, removes=("handover",) if "handover" in order else (),
-        sets={"cancelledBecause": reason["id"]} | ({"refundedAt": now.isoformat()} if refunded else {}),
+        sets={"cancelledBecause": reason["id"]} | ({} if not paid else {"refundedAt": now.isoformat()} if refunded else {"depositKept": True}),
     )
     if not give_back(resource, order if reason.get("resell", True) else {}, change):
         raise Changed
+
+
+def refund(resource: Any, order: dict[str, Any], _body: dict[str, Any], now: datetime) -> None:
+    """What was kept of a cancelled order was given back after all: the customer may still have the right to it."""
+    if order["status"] != "CANCELLED" or not order.get("depositKept"):
+        raise NotAllowed("Nothing was kept of this order.")
+    _save(resource, {
+        "TableName": os.environ["ORDERS_TABLE"], "Key": {"userId": order["userId"], "orderId": order["orderId"]},
+        "UpdateExpression": "SET #at = :now REMOVE #kept", "ConditionExpression": "attribute_exists(#kept)",
+        "ExpressionAttributeNames": {"#at": "refundedAt", "#kept": "depositKept"}, "ExpressionAttributeValues": {":now": now.isoformat()},
+    })
 
 
 def turn(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> None:
@@ -339,7 +363,7 @@ def in_their_place(who: staff.Member, order: dict[str, Any], body: dict[str, Any
         raise staff.NotYours("Part of this order is in another place.", "place")
 
 
-ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cancel": cancel, "return": turn}
+ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cancel": cancel, "refund": refund, "return": turn}
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -378,7 +402,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         order = table.get_item(Key=key, ConsistentRead=True).get("Item") if ORDER_ID.match(order_id) and body["customer"] else None
         if order is None or "status" not in order:
             return error(404, "Order not found.")
-        member.need(staff.needed(body, paid_online(order)))
+        member.need(staff.needed(body, money_in(order)))
         in_their_place(member, order, body)
         extra = action(resource, order, body, now)
         table.put_item(Item={"userId": f"done#{order_id}", "orderId": now.isoformat(), "do": body["do"], "by": member.name, "byId": member.id})

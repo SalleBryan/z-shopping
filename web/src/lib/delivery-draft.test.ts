@@ -116,6 +116,9 @@ describe('what changed', () => {
     const [card, cash] = [{ id: 'card', provider: 'stripe' }, { id: 'cash', areas: ['corsica'] }];
     expect(say('payments.methods', [card, cash], [{ id: 'cash', upTo: 200 }, card])).toEqual(['Cash on delivery everywhere', 'Cash on delivery up to €200', 'Cash on delivery comes first']);
     expect(say('payments.methods', [card, cash], [card])).toEqual(['Cash on delivery turned off']);
+    expect(say('payments.methods', [card, cash], [card, { ...cash, first: 'delivery' }])).toEqual(['Cash on delivery: delivery is paid first']);
+    expect(say('payments.methods', [card, { ...cash, first: 'delivery' }], [card, { ...cash, first: 20 }])).toEqual(['Cash on delivery: 20% is paid first']);
+    expect(say('payments.methods', [card, { ...cash, first: 20 }], [card, cash])).toEqual(['Cash on delivery: nothing to pay first']);
     expect(say('returns.days', 1, 2)).toBeUndefined();
   });
 });

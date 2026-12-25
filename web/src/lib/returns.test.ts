@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Order } from '@/lib/account';
 import { lastDay, refundBy, refundedCents, refundOf, returnable, returnReasons, returnSteps, returnTerms, returnWindow, standing, type OrderReturn, type ReturnItem } from '@/lib/returns';
 import { refunds, terms } from '@/lib/returns.cases.json';
+import type { FirstPart } from '@/lib/payments';
 
 const day = (iso: string) => new Date(`${iso}T10:00:00`);
 const ymd = (d?: Date) => d && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -63,10 +64,10 @@ describe('what comes back', () => {
   it.each(refunds)('$why', ({ to, items, delivery, back: now, before, cents, amount, ...rest }) => {
     const lines = (items as [string, number, number][]).map(([productId, unitPriceCents, quantity]) => ({ productId, name: productId, size: 'M', color: 'black', quantity, unitPriceCents }));
     const totalCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, delivery);
-    const { method, country, currency, area, paid } = rest as { method?: string; country?: string; currency?: string; area?: string; paid?: string };
+    const { method, country, currency, area, paid, first } = rest as { method?: string; country?: string; currency?: string; area?: string; paid?: string; first?: FirstPart };
     const order = orderTo(to, { items: lines, shippingCents: delivery, totalCents });
     order.shipping!.area = area;
-    order.payment = { method: method ?? 'card', provider: method === 'cash' ? undefined : 'x', currency: currency ?? 'EUR', amount: paid ?? String(totalCents / 100), ...(country ? { country } : {}) };
+    order.payment = { method: method ?? 'card', provider: method === 'cash' ? undefined : 'x', currency: currency ?? 'EUR', amount: paid ?? String(totalCents / 100), ...(country ? { country } : {}), ...(first ? { first } : {}) };
     if (before) order.returns = [asked(order, back(before))];
     expect(refundOf(order, back(now))).toMatchObject({ cents, amount, currency: currency ?? 'EUR' });
   });

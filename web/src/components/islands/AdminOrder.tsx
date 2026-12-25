@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
 import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
@@ -209,7 +209,7 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
       case 'DELIVERED':
         return [t('admin.next.done'), t(order.handover && !order.handover.by ? 'admin.next.doneCode' : 'admin.next.doneShop', { date: at ? date(at, true) : '' })];
       default:
-        return [t('admin.next.cancelled'), [reason ? l(reason.label) : t('admin.next.ranOut'), order.refundedAt && t('admin.money.back', { date: date(order.refundedAt) })].filter(Boolean).join('. ')];
+        return [t('admin.next.cancelled'), [reason ? l(reason.label) : t('admin.next.ranOut'), order.refundedAt && t('admin.money.back', { date: date(order.refundedAt) }), order.depositKept && t('admin.deposit.kept', { amount: money(String(due.sum.amount), due.sum.currency) })].filter(Boolean).join('. ')];
     }
   })();
   return (
@@ -229,6 +229,9 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
           {due.state === 'due' && order.status !== 'PENDING_PAYMENT' && <p class="text-body-m font-medium">{t('admin.collect', { amount: money(String(due.sum.amount), due.sum.currency) })}</p>}
         </div>
       </Work>
+      {order.depositKept && may({ do: 'refund' }) && (
+        <AskFirst label={t('admin.deposit.return', { amount: money(String(due.sum.amount), due.sum.currency) })} question={t('admin.deposit.returnSure', { amount: money(String(due.sum.amount), due.sum.currency) })} keep={t('admin.notYet')} yes={t('admin.deposit.returnYes')} busy={busy} onYes={() => void act({ do: 'refund' })} />
+      )}
       {!may({ do: 'pack' }) && ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status) && <Reading>{t('admin.reading')}</Reading>}
       {parts.length > 0 && ['PAID', 'CONFIRMED'].includes(order.status) && <PackPlaces key={parts.map((p) => p.place).join()} order={order} parts={parts} places={places} mine={mine} facts={facts} may={may({ do: 'pack' })} busy={busy} act={act} i18n={i18n} />}
       {may({ do: 'pack' }) && theirs && !split && ['PAID', 'CONFIRMED'].includes(order.status) && (
@@ -354,18 +357,28 @@ function ReturnWork({ ret, order, places, mine, i18n, icons, facts, busy, act, m
 }
 
 function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder; icons: StatusIcons; i18n: I18n }) {
-  const { state, sum, method, paidAt, reference, refunds } = receiptOf(order);
+  const { state, sum, method, paidAt, first, reference, refunds } = receiptOf(order);
+  const when = order.refundedAt ?? paidAt ?? (order.depositKept ? order.history?.at(-1)?.at : undefined);
   const way = method ? paymentMethod(method) : undefined;
   return (
     <Card title={t('admin.money')} delay={120}>
       <div class="flex items-center gap-3">
         <IconCircle body={way ? icons[way.icon] : builtIn['payments-outline-rounded']} tone={state === 'paid' ? 'inverse' : 'sand'} />
         <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-body-l font-medium">{t(order.refundedAt ? 'admin.money.given' : `admin.money.${state}`)}</span>
-          <span class="text-body-m text-on-surface-variant">{[way && l(way.label), (order.refundedAt ?? paidAt) && date((order.refundedAt ?? paidAt)!, true)].filter(Boolean).join(' · ')}</span>
+          <span class="text-body-l font-medium">{t(order.refundedAt ? 'admin.money.given' : order.depositKept ? 'admin.money.kept' : `admin.money.${state}`)}</span>
+          <span class="text-body-m text-on-surface-variant">{[way && l(way.label), when && date(when, true)].filter(Boolean).join(' · ')}</span>
         </span>
         <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{money(String(sum.amount), sum.currency)}</span>
       </div>
+      {first && state !== 'cancelled' && (
+        <p class="flex justify-between gap-3 border-t border-outline-variant/50 pt-3 text-body-m">
+          <span class="flex min-w-0 flex-col">
+            <span>{t('admin.money.first')}</span>
+            <span class="text-label-m text-on-surface-variant">{[l(paymentMethod(first.method)?.label), date(first.at!, true)].join(' · ')}</span>
+          </span>
+          <span class="whitespace-nowrap tabular-nums">{money(String(first.amount), first.currency)}</span>
+        </p>
+      )}
       {refunds?.map((r) => (
         <p key={r.at} class="flex justify-between gap-3 text-body-m">
           <span>{t('admin.money.back', { date: date(r.at) })}</span>
@@ -420,12 +433,16 @@ function Tell({ order, i18n: { t, locale, intl } }: { order: ShopOrder; i18n: I1
 function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
   const [reason, setReason] = useState(reasons[0]?.id ?? '');
-  const [refunded, setRefunded] = useState(false);
+  /** Whether what is already paid was given back; false when it is kept, where that may be. */
+  const [refunded, setRefunded] = useState<boolean>();
   const [asked, setAsked] = useState(false);
   if (!canCancel(order)) return null;
   if (!may({ do: 'cancel', reason })) return may({ do: 'pack' }) ? <Reading>{t('admin.cancelRefunder')}</Reading> : null;
-  const paid = isPaidOnline(order);
-  const { sum } = receiptOf(order);
+  const paid = moneyIn(order);
+  const { first, sum: all } = receiptOf(order);
+  const sum = first ?? all;
+  const keepable = mayKeep(order, reasons.find((r) => r.id === reason));
+  const said = refunded || (refunded === false && keepable);
   return (
     <div class="px-1">
       <AskFirst
@@ -434,18 +451,31 @@ function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopO
         keep={t('admin.cancelKeep')}
         yes={t('admin.cancel')}
         busy={busy}
-        onYes={() => (paid && !refunded ? (setAsked(true), haptic([30, 40, 30])) : void act({ do: 'cancel', reason, ...(paid ? { refunded } : {}) }))}
+        onYes={() => (paid && !said ? (setAsked(true), haptic([30, 40, 30])) : void act({ do: 'cancel', reason, ...(paid ? { refunded } : {}) }))}
       >
         <div role="radiogroup" aria-label={t('admin.cancelSure')} class="flex flex-wrap gap-2">
           {reasons.map((r) => (
-            <Chip key={r.id} name="cancel" value={r.id} label={l(r.label)} checked={reason === r.id} onPick={() => setReason(r.id)} />
+            <Chip key={r.id} name="cancel" value={r.id} label={l(r.label)} checked={reason === r.id} onPick={() => (setReason(r.id), setRefunded(undefined), setAsked(false))} />
           ))}
         </div>
-        {paid && (
+        {paid && keepable && (
+          <div class="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-3.5">
+            <span class="text-body-m">{t('admin.deposit.paid', { amount: money(String(sum.amount), sum.currency) })}</span>
+            <div role="radiogroup" aria-label={t('admin.deposit.pick')} class="flex flex-wrap gap-2">
+              <Chip name="deposit" value="keep" label={t('admin.deposit.keep')} checked={refunded === false} onPick={() => (setRefunded(false), setAsked(false))} />
+              <Chip name="deposit" value="back" label={t('admin.deposit.back')} checked={refunded === true} onPick={() => (setRefunded(true), setAsked(false))} />
+            </div>
+            <Reveal open={refunded === false}>
+              <p class="text-body-m text-on-surface-variant">{t('admin.deposit.later')}</p>
+            </Reveal>
+            {asked && <Notice tone="error">{t('admin.deposit.pick')}</Notice>}
+          </div>
+        )}
+        {paid && !keepable && (
           <div class="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-3.5">
             <div class="flex items-center justify-between gap-4">
               <span class="text-body-m">{t('admin.cancelRefund', { amount: money(String(sum.amount), sum.currency) })}</span>
-              <Switch checked={refunded} onChange={(on) => (setRefunded(on), setAsked(false))} label={t('admin.cancelRefund', { amount: money(String(sum.amount), sum.currency) })} />
+              <Switch checked={!!refunded} onChange={(on) => (setRefunded(on), setAsked(false))} label={t('admin.cancelRefund', { amount: money(String(sum.amount), sum.currency) })} />
             </div>
             {asked && <Notice tone="error">{t('admin.cancelRefundFirst')}</Notice>}
           </div>
@@ -467,7 +497,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const parted = places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && !order.returns?.length && partsOf(order).length > 1;
   /** What was done between its steps: a part packed, or pieces brought over. */
   const [between, setBetween] = useState<{ at: string; do: string }[]>([]);
-  const may: May = (action) => can.includes(needed(action, isPaidOnline(order)));
+  const may: May = (action) => can.includes(needed(action, moneyIn(order)));
   // Who did what is beside the order, never on it: the customer gets the order as it is.
   const moves = (order.history?.length ?? 0) + (order.returns ?? []).reduce((n, r) => n + r.history.length, 0);
   useEffect(() => void api.done(order.orderId).then((all) => (setDid(Object.fromEntries(all.map((d) => [d.at, d.by]))), setBetween(all.flatMap((d) => (d.do && PARTLY.includes(d.do) ? [{ at: d.at, do: d.do }] : [])))), () => undefined), [order.orderId, moves, JSON.stringify(order.held)]);

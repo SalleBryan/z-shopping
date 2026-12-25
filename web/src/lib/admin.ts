@@ -10,7 +10,8 @@ import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { isLocale, DEFAULT_LOCALE, pick, type Locale, type Localized } from '@/lib/i18n';
 import { messageChannels } from '@/lib/messages';
 import type { HeldLine, Place } from '@/lib/places';
-import { returnStep } from '@/lib/returns';
+import { depositIn } from '@/lib/payments';
+import { returnStep, returnTerms } from '@/lib/returns';
 import { shop } from '@/lib/shop';
 import { whatsApp } from '@/lib/whatsapp';
 import { orderLink } from '@/stores/guest-orders';
@@ -29,6 +30,8 @@ export interface CancelReason {
   id: string;
   when: string[];
   resell?: boolean;
+  /** When what was paid first may be kept, of a parcel that left: always, or unless the law gives delivery back. */
+  keeps?: string;
   label: Localized;
   /** What the customer reads. */
   told: Localized;
@@ -45,7 +48,10 @@ export type OrderAction =
   | { do: 'send'; by: 'courier' }
   | ({ do: 'send'; by: 'carrier'; more?: Parcel[] } & Parcel)
   | { do: 'deliver' }
+  /** `refunded`: whether what was already paid was given back; false keeps it, where that may be. */
   | { do: 'cancel'; reason: string; refunded?: boolean }
+  /** What was kept went back after all. */
+  | { do: 'refund' }
   | { do: 'return'; return: string; status: string; note?: string; resell?: boolean; place?: string };
 
 export interface OrderPage {
@@ -89,6 +95,11 @@ export function matches(order: { orderId: string; shipping?: { address: { name: 
 }
 
 export const isPaidOnline = (order: Pick<Order, 'history'>) => !!order.history?.some((h) => h.status === 'PAID');
+/** Whether the customer already paid online, all of it or a part before it leaves. */
+export const moneyIn = (order: Pick<Order, 'history' | 'payment'>) => isPaidOnline(order) || depositIn(order);
+/** Whether the shop may keep what was paid first when it cancels for this reason. Follows infra/functions/admin.py. */
+export const mayKeep = (order: Order, reason?: CancelReason, law = returnTerms(order.shipping?.address.country ?? shop.country).delivery) =>
+  !!reason?.keeps && order.status === 'SHIPPED' && depositIn(order) && (reason.keeps === 'always' || !law);
 /** One its customer may be paying right now ends by itself. */
 export const canCancel = (order: Order) => cancelReasons.some((r) => r.when.includes(order.status)) && !(order.status === 'PENDING_PAYMENT' && (order.holdUntil || order.payment?.attempts?.length));
 export const lateBy = (order: Order, now = new Date()) => {

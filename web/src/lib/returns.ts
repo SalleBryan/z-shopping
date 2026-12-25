@@ -11,7 +11,7 @@ import type { Order, OrderLine } from '@/lib/account';
 import { addWorkingDays, weekendOf } from '@/lib/delivery';
 import type { Localized } from '@/lib/i18n';
 import { variantKey } from '@/lib/inventory';
-import { waysToPay } from '@/lib/payments';
+import { waysToPay, wholeOf } from '@/lib/payments';
 import { shop } from '@/lib/shop';
 import returnsJson from '@shop/returns.json';
 
@@ -210,9 +210,13 @@ function inMoneyPaid(order: Order, cents: number, refunds: OrderReturn[]): { amo
   const plain = { currency: order.currency, amount: cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2) };
   if (!payment) return plain;
   const receiver = order.shipping?.address.country ?? shop.country;
-  const way = waysToPay({ payer: payment.country ?? receiver, receiver, area: order.shipping?.area, cents }).find((w) => w.method === payment.method && w.currency === payment.currency) ?? plain;
-  const decimals = Math.max(...[payment.amount, way.amount].map((a) => a.split('.')[1]?.length ?? 0));
-  const left = refunds.reduce((n, r) => n - Number(r.refund?.amount ?? 0), Number(payment.amount));
+  // In the money it was paid in, whatever the shop takes today and wherever.
+  const same = [{ id: payment.method, provider: payment.provider }];
+  const worth = (n: number) => waysToPay({ payer: payment.country ?? receiver, receiver, cents: n }, same, order.currency).find((w) => w.currency === payment.currency);
+  const way = worth(cents) ?? plain;
+  const paid = wholeOf(payment) ?? worth(order.totalCents)?.amount ?? payment.amount;
+  const decimals = Math.max(...[paid, way.amount].map((a) => a.split('.')[1]?.length ?? 0));
+  const left = refunds.reduce((n, r) => n - Number(r.refund?.amount ?? 0), Number(paid));
   const last = refunds.reduce((n, r) => n - (r.refund?.cents ?? 0), order.totalCents - cents) <= 0;
   return { currency: way.currency, amount: last || Number(way.amount) > left ? left.toFixed(decimals) : way.amount };
 }

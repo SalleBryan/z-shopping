@@ -108,7 +108,7 @@ export function cans(role: string, extra: string[] = []): string[] {
 }
 
 /** The permission a step of an order takes. Saying that money was given back is one of its own. */
-export const needed = (action: OrderAction, paid: boolean) => ((action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
+export const needed = (action: OrderAction, paid: boolean) => (action.do === 'refund' || (action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
 
 /** The pages of the console, for whoever has one of `needs`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [

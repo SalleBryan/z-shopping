@@ -32,6 +32,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const way = receipt.method && paymentMethod(receipt.method);
+  const { first, rest } = receipt;
   const delivery = orderMethod(order.shipping);
   const to = order.shipping?.address;
   const seller = shop.business;
@@ -54,7 +55,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
     [t('receipt.order'), number],
     [t('receipt.ordered'), date(order.createdAt)],
     ...(receipt.paidAt ? [[t('receipt.paidOn'), date(receipt.paidAt)] as [string, string]] : []),
-    ...(way ? [[t('receipt.method'), l(way.label)] as [string, string]] : []),
+    ...(way ? [[t('receipt.method'), first && first.method !== receipt.method ? t('receipt.twoWays', { first: l(paymentMethod(first.method)?.label), rest: l(way.label) }) : l(way.label)] as [string, string]] : []),
   ];
   const totals: [string, string][] = [
     [t('order.subtotalItems', { count }), cents(itemsCents)],
@@ -149,6 +150,18 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
               <dt>{t('checkout.total')}</dt>
               <dd class={NUMBER}>{cents(order.totalCents)}</dd>
             </div>
+            {first && (
+              <div class={ROW}>
+                <dt>{t('receipt.first', { date: date(first.at!) })}</dt>
+                <dd class={NUMBER}>{sum(first)}</dd>
+              </div>
+            )}
+            {rest && (
+              <div class={ROW}>
+                <dt>{t('receipt.rest')}</dt>
+                <dd class={NUMBER}>{sum(rest)}</dd>
+              </div>
+            )}
             {state !== 'cancelled' && (
               <div class={`${ROW} font-medium`}>
                 <dt>{t(`receipt.state.${state}`)}</dt>

@@ -206,7 +206,7 @@ def _method(spec: dict[str, Any], value: Any) -> dict[str, Any]:
 
 def _payment(spec: dict[str, Any], value: Any) -> dict[str, Any]:
     """A way to pay. Who takes the money is not the shop's to change, so an online one has to be there from the start."""
-    _known(value, {"id"}, {"provider", "areas", "upTo"})
+    _known(value, {"id"}, {"provider", "areas", "upTo", "first"})
     online = {m["id"]: m["online"] for m in shared_rules("payment-methods")["methods"]}
     provider = next((m.get("provider") for m in first("payments.methods") if m["id"] == value["id"]), None)
     if not isinstance(value["id"], str) or value["id"] not in online or value.get("provider") != provider or (online[value["id"]] and not provider):
@@ -215,9 +215,13 @@ def _payment(spec: dict[str, Any], value: Any) -> dict[str, Any]:
     areas = None if areas is None else _list(areas, spec["areas"], _id)
     if areas == []:
         raise BadRequest("Name an area, or leave them out for every one.")
+    first_part = value.get("first")
+    if first_part is not None and (online[value["id"]] or isinstance(first_part, bool) or first_part not in ("delivery", *spec["first"])):
+        raise BadRequest("What is paid first is the delivery, or one of the shares, of an order paid on delivery.")
     return {
         "id": value["id"], **({"provider": provider} if provider else {}), **({"areas": areas} if areas else {}),
         **({} if value.get("upTo") is None else {"upTo": _whole(value["upTo"], 1, spec["amount"])}),
+        **({} if first_part is None else {"first": first_part}),
     }
 
 
@@ -367,6 +371,8 @@ def together(values: dict[str, Any]) -> dict[str, Any]:
     known = {a["id"] for a in areas}
     if any(not known.issuperset(p.get("areas", [])) for p in payments):
         raise BadRequest("One of the ways to pay is for an area that is not there.")
+    if any("first" in p for p in payments) and not any("provider" in p for p in payments):
+        raise BadRequest("What is paid first is paid online: turn on a way to do that.")
     return values
 
 
