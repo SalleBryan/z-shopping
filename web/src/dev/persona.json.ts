@@ -23,6 +23,9 @@ import type { LocalPerson } from '@/lib/local-staff';
 import picks from '@shop/persona.json';
 import opening from '@shop/availability.json';
 import productsFile from '@shop/products.json?raw';
+import { drawEmblem, type Emblem } from '@/lib/emblem.mjs';
+import type { ShopFacts } from '@/lib/shops';
+import { shops as neighbours } from './shops.json';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const DAY = 24 * 60;
@@ -49,6 +52,12 @@ interface Colleague {
   place?: string;
   daysAgo: number;
   seenMinutesAgo?: number;
+}
+/** Another shop, in shops.json. */
+interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem'> {
+  owner?: { name: string; daysAgo: number; invited?: boolean };
+  seenMinutesAgo?: number;
+  emblem?: Emblem;
 }
 /** Someone else's orders, for the owner's pages. */
 interface Customer {
@@ -170,6 +179,16 @@ export const GET: APIRoute = async () => {
     drafts[id] = { content: { ...(file ? pieceOf(file) : emptyPiece()), ...changes, ...(colors ? { colors: palette.filter((c) => colors.includes(c.id)) } : {}) }, ...(price ? { price } : {}), rev: 'preview', at: ago(hoursAgo * 60), by };
   }
 
+  // The other shops of the platform; one without products has a site that does not answer.
+  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, ...s }): ShopFacts => ({
+    ...s,
+    url: `https://${s.id}.example.test`,
+    online: s.products !== undefined,
+    ...(emblem ? { emblem: drawEmblem(emblem, s.themeSeed) } : {}),
+    ...(owner ? { owner: { name: owner.name, email: `${s.id}@example.test`, status: owner.invited ? 'invited' : 'active', since: ago(owner.daysAgo * DAY) } } : {}),
+    ...(seen === undefined ? {} : { seen: ago(seen) }),
+  }));
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops }), { headers: { 'content-type': 'application/json' } });
 };

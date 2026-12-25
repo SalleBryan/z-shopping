@@ -1,4 +1,4 @@
-"""The people who run shops: GET /me, and GET and POST /shops/{shop}/team.
+"""The people who run shops: GET /me, GET /shops, and GET and POST /shops/{shop}/team.
 
 One API for every shop, on accounts apart from the customers'. staff.py says
 who may do what. An owner invites people, changes their role and removes them;
@@ -6,6 +6,10 @@ the platform's own people can only name an owner for a shop that has none yet.
 Nobody changes their own access, nor gives more than they have, and the last
 owner who has signed in stays. Each change is written with a line of the log,
 in one transaction.
+
+GET /shops is for the platform's people: how far each shop is, from who works
+there and from what its site says of itself (web/src/pages/shop-status.json.ts).
+Nothing of its orders or customers is in it.
 """
 
 from __future__ import annotations
@@ -15,8 +19,11 @@ import json
 import os
 import re
 import secrets
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import cache
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +38,9 @@ from staff import PLATFORM, Member, NotYours, cans, role_of, rules
 PLACE = re.compile(r"[a-z0-9]{1,16}")
 EMAIL = re.compile(r"[^\s@<>\"]{1,64}@[^\s@<>\"]+\.[^\s@<>\"]{2,}")
 INVITED, ACTIVE = "invited", "active"
+COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+# What a site says of itself: how long it may take, how much of it is read, and how large an emblem is passed on.
+SITE_SECONDS, SITE_BYTES, EMBLEM_LENGTH = 3, 100_000, 40_000
 
 
 class Changed(Exception):
@@ -303,8 +313,46 @@ def me(person: str, now: datetime) -> dict[str, Any]:
         rule = rules()["platform"]
         for s in shops():
             mine.setdefault(s, about(s) | {"role": "platform", "can": [*rule["can"], *(rule["visiting"] if staff.visiting(s, now) else [])]})
+            mine[s]["can"] = [*mine[s]["can"], *rule["everywhere"]]
     first = rows[0] if rows else {}
     return {"id": person, "name": first.get("name", ""), "email": first.get("email", ""), "shops": [mine[s] for s in shops() if s in mine], **({"twoStep": True} if missing else {})}
+
+
+def _site(url: str) -> dict[str, Any] | None:
+    """What a shop's site says of itself, or nothing when it does not answer. Another site's words, so only what is expected is kept."""
+    try:
+        with urllib.request.urlopen(f"{url.rstrip('/')}/shop-status.json", timeout=SITE_SECONDS) as answer:  # noqa: S310 - from its shop.json
+            said = json.loads(answer.read(SITE_BYTES))
+    except (OSError, ValueError, HTTPException):
+        return None
+    if not isinstance(said, dict) or type(said.get("products")) is not int or said["products"] < 0:
+        return None
+    fits = {
+        "name": lambda v: 0 < len(v) <= 80,
+        "themeSeed": COLOUR.fullmatch,
+        "emblem": lambda v: v.startswith("<svg") and len(v) <= EMBLEM_LENGTH,
+    }
+    return {"products": said["products"]} | {k: said[k] for k, fit in fits.items() if isinstance(said.get(k), str) and fit(said[k])}
+
+
+def every_shop(now: datetime) -> list[dict[str, Any]]:
+    """Each shop, how far it is, who owns it, and when someone of its team was last here."""
+    with ThreadPoolExecutor(16) as pool:
+        sites = dict(zip(shops(), pool.map(_site, [s["url"] for s in shops().values()]), strict=True))
+    found = []
+    for shop, first in shops().items():
+        site, here = sites[shop], people(shop)
+        # The one who came in, else the one asked last.
+        owner = max((p for p in here if p["role"] == "owner"), key=lambda p: (p["status"] == ACTIVE, p["since"]), default=None)
+        until = (staff.row(shop, "support") or {}).get("until") or ""
+        found.append({
+            "id": shop, "name": staff.called(shop, first["name"]), **{k: first[k] for k in ("url", "country", "currency", "plan", "themeSeed")},
+            "locales": [x["id"] for x in first["locales"]], "online": site is not None, **(site or {}), "team": len(here),
+            **({"owner": {k: owner[k] for k in ("name", "email", "status", "since", "known") if k in owner}} if owner else {}),
+            **({"seen": seen} if (seen := max((p["seen"] for p in here if p.get("seen")), default="")) else {}),
+            **({"support": until} if until > now.isoformat() else {}),
+        })
+    return found
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -313,6 +361,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(401, "Sign in first.")
     shop = (event.get("pathParameters") or {}).get("shop")
     try:
+        if event.get("routeKey") == "GET /shops":
+            staff.enter_platform(event).need("shops.view")
+            return response(200, {"shops": every_shop(now)})
         if shop is None:
             return response(200, me(who, now))
         if shop not in shops():

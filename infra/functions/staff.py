@@ -124,6 +124,21 @@ def visiting(shop: str, now: datetime) -> bool:
     return ((row(shop, "support") or {}).get("until") or "") > now.isoformat()
 
 
+def _checked(member: Member, two_step: bool) -> Member:
+    if two_step and not has_two_step(member.id):
+        raise NotYours("Set up the second step of your sign-in first.", "two-step")
+    return member
+
+
+def enter_platform(event: dict[str, Any]) -> Member:
+    """Who is asking, as someone who works for the platform, whatever else they do in one of its shops."""
+    person, ours = user_id(event), rules()["platform"]
+    found = row(PLATFORM, f"person#{person}") if person else None
+    if found is None:
+        raise NotYours("Only the platform's own people see every shop.")
+    return _checked(Member(person, found["name"], "platform", frozenset(ours["everywhere"]), platform=True), ours["twoStep"])
+
+
 def enter(event: dict[str, Any], shop: str, now: datetime) -> Member:
     """Who is asking, as someone who works in this shop. Raises NotYours for everyone else."""
     person = user_id(event)
@@ -137,6 +152,4 @@ def enter(event: dict[str, Any], shop: str, now: datetime) -> Member:
         two_step = ours["twoStep"]
     else:
         raise NotYours("You do not work in this shop.", "staff")
-    if two_step and not has_two_step(person):
-        raise NotYours("Set up the second step of your sign-in first.", "two-step")
-    return member
+    return _checked(member, two_step)

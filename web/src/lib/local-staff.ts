@@ -1,6 +1,7 @@
 // The local stand-in's record of who runs the shop, apart from its customers
 // (src/lib/local-backend.ts), as on AWS. Used only by `astro dev`.
 import { AccountError } from '@/lib/account';
+import type { ShopFacts } from '@/lib/shops';
 import { cans, platformRole, roleById, type Person, type TeamChange, type WorkPlace } from '@/lib/staff';
 
 export const STAFF_KEY = 'shop:local-staff';
@@ -13,6 +14,8 @@ export interface StaffStore {
   support?: string;
   /** Someone who works for the platform, not for this shop. */
   platform?: { person: string; name: string; email: string };
+  /** The platform's other shops, for its overview. */
+  shops?: ShopFacts[];
   /** The other shops whoever is signed in works in. */
   elsewhere?: WorkPlace[];
   /** Between the password and what comes after it. */

@@ -106,6 +106,7 @@ class PlatformStack(Stack):
         signed_in = authorizers.HttpUserPoolAuthorizer("StaffAuthorizer", pool, user_pool_clients=[client])
         console = integrations.HttpLambdaIntegration("ConsoleIntegration", console_fn)
         api.add_routes(path="/me", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
+        api.add_routes(path="/shops", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops/{shop}/team", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
 
         for name, value in (("table", staff.table_name), ("pool", pool.user_pool_id), ("client", client.user_pool_client_id)):

@@ -9,6 +9,7 @@ import { shop } from '@/lib/shop';
 import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
+import type { ShopFacts } from '@/lib/shops';
 import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
 import type { PlaceDraft, Places } from '@/lib/places';
 import type { ShopStock, StockAction } from '@/lib/stockroom';
@@ -33,6 +34,8 @@ export interface StaffAccounts extends Pick<AccountBackend, 'signIn' | 'confirmT
 export interface ConsoleBackend {
   accounts: StaffAccounts;
   orders: AdminBackend;
+  /** Every shop of the platform, for its own people only. */
+  shops(): Promise<ShopFacts[]>;
   team(shopId: string): Promise<Team>;
   change(shopId: string, action: TeamAction): Promise<Team>;
   settings(): Promise<Settings>;

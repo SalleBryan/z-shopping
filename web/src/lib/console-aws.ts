@@ -23,6 +23,7 @@ import type { Opened } from '@/lib/piece-draft';
 import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
+import type { ShopFacts } from '@/lib/shops';
 import type { Me, Team } from '@/lib/staff';
 import type { Places } from '@/lib/places';
 import type { ShopStock } from '@/lib/stockroom';
@@ -95,6 +96,7 @@ const impl: ConsoleBackend = {
       }),
   },
   orders,
+  shops: () => platform<{ shops: ShopFacts[] }>('/shops').then((r) => r.shops),
   team: (shopId) => platform<Team>(teamPath(shopId)),
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),
   settings: () => ofShop<Settings>('/admin/settings'),

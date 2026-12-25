@@ -10,6 +10,7 @@ import { act, state } from '@/lib/local-settings';
 import { loadPlaces } from '@/lib/local-places';
 import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
+import type { ShopFacts } from '@/lib/shops';
 import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
 
 const now = () => new Date().toISOString();
@@ -42,7 +43,7 @@ const impl: ConsoleBackend = {
       const p = s.people.find((x) => x.person === s.signedIn);
       if (!p) {
         const ours = s.platform?.person === s.signedIn ? s.platform : undefined;
-        return { id: s.signedIn, name: ours?.name ?? '', email: ours?.email ?? s.signedIn, shops: ours ? [{ ...place, role: 'platform', can: [...platformRole.can, ...(visiting(s) ? platformRole.visiting : [])] }] : [] };
+        return { id: s.signedIn, name: ours?.name ?? '', email: ours?.email ?? s.signedIn, shops: ours ? [{ ...place, role: 'platform', can: [...platformRole.can, ...(visiting(s) ? platformRole.visiting : []), ...platformRole.everywhere] }] : [] };
       }
       const twoStep = !!roleById(p.role)?.twoStep && !p.twoStep;
       if (!twoStep) {
@@ -53,7 +54,7 @@ const impl: ConsoleBackend = {
         p.seen = now();
         saveStaff(s);
       }
-      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: cans(p.role, p.extra), ...(p.place && roleById(p.role)?.onePlace ? { place: p.place } : {}) }, ...(s.elsewhere ?? [])], ...(twoStep ? { twoStep } : {}) };
+      return { id: p.person, name: p.name, email: p.email, shops: [{ ...place, role: p.role, can: [...cans(p.role, p.extra), ...(s.platform?.person === s.signedIn ? platformRole.everywhere : [])], ...(p.place && roleById(p.role)?.onePlace ? { place: p.place } : {}) }, ...(s.elsewhere ?? [])], ...(twoStep ? { twoStep } : {}) };
     },
     async signIn(email, password) {
       await wait();
@@ -108,6 +109,18 @@ const impl: ConsoleBackend = {
     },
   },
   orders: admin,
+  async shops() {
+    await wait();
+    const s = loadStaff();
+    if (!s.signedIn || s.platform?.person !== s.signedIn) throw new AccountError('admin.error.role');
+    // This shop's site says the same of itself as it would to the platform.
+    const site = (await (await fetch('/shop-status.json')).json()) as Pick<ShopFacts, 'name' | 'themeSeed' | 'products' | 'emblem'>;
+    const owner = s.people.filter((p) => p.role === 'owner').sort((a, b) => a.status.localeCompare(b.status) || b.since.localeCompare(a.since))[0];
+    const seen = s.people.flatMap((p) => p.seen ?? []).sort().at(-1);
+    const { id, country, currency, plan } = shop;
+    const here = { id, url: location.origin, locales: shop.locales.map((l) => l.id), country, currency, plan, online: true, ...site, team: s.people.length };
+    return [{ ...here, ...(owner ? { owner } : {}), ...(seen ? { seen } : {}), ...(visiting(s) ? { support: s.support } : {}) }, ...(s.shops ?? [])];
+  },
   async team() {
     await wait();
     const { s, can } = enter();
