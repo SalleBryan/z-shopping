@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-26",
+      "notes": [
+        { "icon": "ios-share-rounded", "for": "customers", "text": { "en": "A product can be shared as a picture with its price, ready for a status, a post or a chat", "fr": "Un produit se partage en image avec son prix, prête pour un statut, une publication ou une discussion" } },
+        { "icon": "image-outline-rounded", "for": "team", "text": { "en": "The page of a product has a Share button that makes a picture to post", "fr": "La page d'un produit a un bouton Partager qui crée une image à publier" } }
+      ]
+    },
+    {
       "id": "2026-12-25.4",
       "notes": [
         { "icon": "payments-outline-rounded", "for": "customers", "text": { "en": "Cash on delivery can ask for the delivery fee or a deposit online first, and the courier collects the rest", "fr": "Le paiement à la livraison peut demander les frais de livraison ou un acompte en ligne, et le livreur encaisse le reste" } },
