@@ -283,7 +283,7 @@ def test_a_long_list_of_areas_is_not_too_much(table):
 
 def test_an_order_is_delivered_and_paid_as_published(table):
     now = datetime.now(UTC)
-    as_set_up = {"areas": settings.first("shipping.areas"), "methods": settings.first("shipping.methods"), "payments": settings.first("payments.methods")}
+    as_set_up = {"areas": settings.first("shipping.areas"), "methods": settings.first("shipping.methods"), "payments": settings.first("payments.methods"), "guests": "anyone"}
     assert settings.selling(now) == [as_set_up]
     published(returns__days=30)
     assert settings.selling(now) == [as_set_up]

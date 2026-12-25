@@ -19,7 +19,8 @@ from typing import Any
 
 import boto3
 
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+import guest
+from common import BadRequest, error, logger, parse_json_body, response
 from places import MAIN, at, used
 from return_rules import country_of, is_open, is_ours, key_of, left_to_return, note_length, own_terms, reasons, refund_of, steps, terms
 from stock import Changed, OutOfStock, give_back, reserve
@@ -161,10 +162,7 @@ def move(resource: Any, order: dict[str, Any], return_id: str, status: str, now:
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    from orders import ORDER_ID  # orders.py also reads the stock module.
-
-    customer = user_id(event)
-    if customer is None:  # API Gateway should already have rejected this.
+    if guest.asking(event) is None:
         return error(401, "Sign in first.")
     order_id = (event.get("pathParameters") or {}).get("orderId", "")
     resource, now = boto3.resource("dynamodb"), datetime.now(UTC)
@@ -173,12 +171,12 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if not isinstance(body, dict):
             raise BadRequest("Send an object with 'items' and an 'outcome', or 'cancel' with a return's id.")
         table = resource.Table(os.environ["ORDERS_TABLE"])
-        order = table.get_item(Key={"userId": customer, "orderId": order_id}, ConsistentRead=True).get("Item") if ORDER_ID.match(order_id) else None
+        order = guest.read(table, event, order_id)
         if order is None:
             return error(404, "Order not found.")
         if "cancel" in body:
-            return response(200, {"order": move(resource, order, body["cancel"], "CANCELLED", now)})
-        return response(201, {"order": ask(resource, order, body, now)})
+            return response(200, {"order": guest.shown(event, move(resource, order, body["cancel"], "CANCELLED", now))})
+        return response(201, {"order": guest.shown(event, ask(resource, order, body, now))})
     except BadRequest as exc:
         return error(400, str(exc))
     except NotAllowed as exc:

@@ -1,5 +1,6 @@
 {
-  "_comment": "The ways to pay, in the order they are offered. provider: who takes the payment (infra/functions/payment_providers.py). areas: only for these delivery areas (shipping.json). upTo: the highest order total, in the shop's currency. See \"Payments\" in the README.",
+  "_comment": "The ways to pay, in the order they are offered. provider: who takes the payment (infra/functions/payment_providers.py). areas: only for these delivery areas (shipping.json). upTo: the highest order total, in the shop's currency. guests: who may order without an account: anyone, only who pays online, or nobody (account). See \"Payments\" in the README.",
+  "guests": "anyone",
   "methods": [
     { "id": "mobile_money", "provider": "pawapay" },
     { "id": "cash", "areas": ["douala", "yaounde"], "upTo": 150000 }

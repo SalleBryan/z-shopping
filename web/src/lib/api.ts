@@ -3,9 +3,10 @@ import { AccountError } from '@/lib/account';
 import type { Availability } from '@/lib/inventory';
 import { $closed, noteOffers, type Offer } from '@/stores/offers';
 
-export async function callApi<T>(url: string, token: string | undefined, init: RequestInit = {}): Promise<T> {
-  if (!token) throw new AccountError('auth.error.signed-out');
-  const res = await fetch(url, { ...init, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...init.headers } });
+/** `token`: null for what is open to everyone. */
+export async function callApi<T>(url: string, token: string | undefined | null, init: RequestInit = {}): Promise<T> {
+  if (token === undefined || token === '') throw new AccountError('auth.error.signed-out');
+  const res = await fetch(url, { ...init, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json', ...init.headers } });
   if (res.status === 403) {
     const { code = 'staff' } = (await res.json().catch(() => ({}))) as { code?: string };
     throw new AccountError(`admin.error.${code}`);
@@ -17,7 +18,7 @@ export async function callApi<T>(url: string, token: string | undefined, init: R
     // The bag takes up the prices the order was refused for.
     noteOffers(products);
     if (code === 'suspended') $closed.set(true);
-    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', suspended: 'checkout.error.suspended', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full', taken: 'newShop.error.taken' };
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', account: 'checkout.error.account', suspended: 'checkout.error.suspended', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full', taken: 'newShop.error.taken' };
     throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');

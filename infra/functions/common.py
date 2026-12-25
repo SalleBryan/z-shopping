@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
@@ -79,6 +80,10 @@ def parse_json_body(event: dict[str, Any], limit: int = MAX_BODY_BYTES) -> Any:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
         raise BadRequest("Request body is not valid JSON.") from exc
+
+
+# Sortable by time, unique by the random suffix.
+ORDER_ID = re.compile(r"^[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$")
 
 
 def user_id(event: dict[str, Any]) -> str | None:

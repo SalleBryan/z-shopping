@@ -1,5 +1,5 @@
 {
-  "_comment": "Examples of the ways to pay for an order. The site (payments.test.ts) and the order API (infra/tests/test_payment_rules.py) are both tested with them. from: the shopper's country; total: in the shop's currency; ways: [method, amount, currency] for each one on offer, in order.",
+  "_comment": "Examples of the ways to pay for an order. The site (payments.test.ts) and the order API (infra/tests/test_payment_rules.py) are both tested with them. from: the shopper's country; total: in the shop's currency; ways: [method, amount, currency] for each one on offer, in order. guests: what is left for someone without an account by the shop's rule for them; null when they need one.",
   "methods": [
     { "id": "mobile_money", "provider": "pawapay" },
     { "id": "card", "provider": "stripe" },
@@ -20,5 +20,12 @@
     { "why": "francs of the other zone, one for one", "currency": "XAF", "from": "CI", "to": "CI", "area": "home", "total": 18500, "ways": [["mobile_money", "18500", "XOF"], ["card", "18500", "XAF"]] },
     { "why": "the shopper's wallet before the receiver's", "currency": "EUR", "from": "SN", "to": "CM", "area": "bush", "total": 10, "ways": [["mobile_money", "6560", "XOF"], ["card", "10", "EUR"]] },
     { "why": "cents where the wallet takes them", "currency": "USD", "from": "ZW", "to": "ZW", "area": "home", "total": 45.5, "ways": [["mobile_money", "45.50", "USD"], ["card", "45.50", "USD"]] }
+  ],
+  "guests": [
+    { "why": "anyone", "rule": "anyone", "from": ["mobile_money", "card", "cash"], "left": ["mobile_money", "card", "cash"] },
+    { "why": "a shop that never chose", "from": ["card", "cash"], "left": ["card", "cash"] },
+    { "why": "only paid before it leaves", "rule": "online", "from": ["mobile_money", "card", "cash"], "left": ["mobile_money", "card"] },
+    { "why": "nothing to pay online with", "rule": "online", "from": ["cash"], "left": null },
+    { "why": "nobody", "rule": "account", "from": ["mobile_money", "card", "cash"], "left": null }
   ]
 }

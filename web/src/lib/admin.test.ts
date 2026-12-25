@@ -57,6 +57,10 @@ describe('telling a customer by hand', () => {
     expect(said.text).toContain('/fr/account/order/?id=20261201T100000-7f3a9c21d4e5');
     expect(said.link).toMatch(/^https:\/\/wa\.me\/33639980142\?text=Votre%20commande/);
   });
+  it('lets someone without an account find the order from the link', () => {
+    const said = byHand(order('SHIPPED', { locale: 'fr', guest: {} }), undefined, soon)!;
+    expect(said.text).toContain('?id=20261201T100000-7f3a9c21d4e5&guest=1');
+  });
   it('can be read in another language, while they still get their own', () => {
     const said = byHand(order('SHIPPED', { locale: 'fr' }), 'en', soon)!;
     expect(said.reading).toContain('is on its way');

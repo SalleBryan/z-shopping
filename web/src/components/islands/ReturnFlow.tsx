@@ -9,6 +9,7 @@ import { icons } from '@/lib/icons';
 import { variantStock } from '@/lib/inventory';
 import type { ReorderFacts } from '@/lib/reorder';
 import { NOTE_LENGTH, oursToPay, reasonById, refundOf, returnable, returnReasons, returnWindow, ownTerms, type Outcome, type ReturnItem } from '@/lib/returns';
+import { guestKey } from '@/stores/guest-orders';
 import { orderNumber } from './orders-ui';
 import { Reveal, haptic } from './fields';
 import { SelectField } from './picker';
@@ -55,7 +56,7 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
     accountBackend().then(async (b) => {
       if (!b) return setUnavailable(true);
       setApi(b);
-      if (!(await b.current())) return location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
+      if (!guestKey(id) && !(await b.current())) return location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
       try {
         const found = id ? await b.getOrder(id) : null;
         if (!found) setMissing(t('order.error.not-found'));

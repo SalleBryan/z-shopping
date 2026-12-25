@@ -140,6 +140,7 @@
   "customers": [
     {
       "email": "brice.preview@example.test",
+      "guest": true,
       "locale": "fr",
       "address": {
         "name": "Brice Etoundi",

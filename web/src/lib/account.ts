@@ -73,6 +73,8 @@ export interface Order {
   updates?: Updates;
   /** The language it was placed in. */
   locale?: string;
+  /** Placed without an account. Its customer has the `key` that opens it; `found` when all they had was its number and phone, which open less. */
+  guest?: { key?: string; found?: boolean };
 }
 
 export interface NewOrder {
@@ -111,7 +113,10 @@ export interface AccountBackend {
   signOut(): Promise<void>;
   listOrders(): Promise<Order[]>;
   getOrder(orderId: string): Promise<Order | null>;
-  placeOrder(order: NewOrder): Promise<Order>;
+  /** `guest`: without an account; the order is then kept on this device (src/stores/guest-orders.ts). */
+  placeOrder(order: NewOrder, guest?: boolean): Promise<Order>;
+  /** A guest's order again, by its number and the phone number it was placed with. */
+  findOrder(number: string, phone: string, country: string): Promise<Order>;
   /**
    * Pay for an order, the way it was placed with or another one. With a `url`,
    * the shopper goes there to approve it; without one, the order says why.

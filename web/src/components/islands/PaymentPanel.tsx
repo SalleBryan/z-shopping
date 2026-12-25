@@ -6,7 +6,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { AccountError, type AccountBackend, type Order } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { pageCountry } from '@/lib/market';
-import { paymentMethod, walletNames, waysToPay } from '@/lib/payments';
+import { guestPayments, paymentMethod, shopPayments, walletNames, waysToPay } from '@/lib/payments';
 import { haptic } from './fields';
 import { PaymentOptions } from './PaymentOptions';
 import { Button, IconCircle, Notice, Spinner } from './ui';
@@ -87,7 +87,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
   }
 
   const address = order.shipping?.address;
-  const ways = address ? waysToPay({ payer: pageCountry(), receiver: address.country, area: order.shipping?.area, cents: order.totalCents }) : [];
+  const ways = address ? waysToPay({ payer: pageCountry(), receiver: address.country, area: order.shipping?.area, cents: order.totalCents }, order.guest ? (guestPayments() ?? []) : shopPayments) : [];
   if (!ways.length && !asking && !onItsWay) return null;
   const way = ways.find((w) => w.method === picked) ?? ways[0];
 

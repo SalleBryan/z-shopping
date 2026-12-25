@@ -11,7 +11,7 @@ import { areaProblems, fold, type DeliveryArea, type DeliveryMethod, type Delive
 import type { Cover, Editorial, Featured, SectionId, Tile } from '@/lib/home';
 import type { I18n, Localized } from '@/lib/i18n';
 import { COUNTRIES } from '@/lib/market';
-import type { ShopPayment } from '@/lib/payments';
+import type { GuestRule, ShopPayment } from '@/lib/payments';
 import type { ShopReturns } from '@/lib/returns';
 import { shop, type Business, type ShopHours, type ShopPlace, type Span } from '@/lib/shop';
 // As the shop started, whatever it changed since.
@@ -86,6 +86,7 @@ export type Values = Record<string, unknown> & {
   'shipping.areas': DeliveryArea[];
   'shipping.methods': DeliveryMethod[];
   'payments.methods': ShopPayment[];
+  'payments.guests': GuestRule;
   'home.cover': Cover;
   'home.tiles': Tile[];
   'home.spotlight'?: string;
@@ -139,7 +140,7 @@ export const areaLimits = settingsJson.fields['shipping.areas'];
 export const methodLimits = settingsJson.fields['shipping.methods'];
 export const paymentLimits = settingsJson.fields['payments.methods'];
 /** What the shop delivers and is paid by: they name each other, so they are checked together. */
-export const SELLING = ['shipping.areas', 'shipping.methods', 'payments.methods'] as const satisfies Field[];
+export const SELLING = ['shipping.areas', 'shipping.methods', 'payments.methods', 'payments.guests'] as const satisfies Field[];
 /** The ways to pay the shop was set up with, and who takes the money for each; neither is the shop's to change. */
 export const connected = (JSON.parse(paymentsFile) as { methods: ShopPayment[] }).methods;
 

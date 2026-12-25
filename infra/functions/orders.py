@@ -1,4 +1,7 @@
-"""Signed-in customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
+"""Customers' orders: POST /orders, GET /orders and GET /orders/{orderId}.
+
+The same under /guest/orders is for people without an account (guest.py), who
+have no list but can find an order again: POST /guest/orders/find.
 
 Prices always come from the products table and delivery prices from the
 shop's delivery areas (see delivery.py and settings.py).
@@ -17,19 +20,19 @@ from typing import Any, Protocol
 import boto3
 from boto3.dynamodb.conditions import Key
 
+import guest
 import terms as platform_terms
 from address import check_address
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+from common import BadRequest, error, logger, parse_json_body, response
 from delivery import kindest_quote
 from holds import new_hold, rules as hold_rules
-from payment_rules import choose_from
+from payment_rules import choose_from, for_guests
 from settings import return_terms, selling
 from stock import HIDDEN, OutOfStock, take, whole
 from updates import check_updates
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
-ORDER_ID = re.compile(r"^[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$")
 MAX_LINES = 20
 MAX_QUANTITY = 10
 
@@ -44,6 +47,10 @@ class PriceChanged(Exception):
 
 class DeliveryChanged(Exception):
     """Delivering it would cost more than the customer agreed to, or is no longer done that way."""
+
+
+class NeedsAccount(Exception):
+    """The shop sells only to people with an account."""
 
 
 class ProductLookup(Protocol):
@@ -137,10 +144,15 @@ def build_order(body: Any, lookup: ProductLookup, terms: list[dict[str, Any]]) -
     }
 
 
+def _offers(terms: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """What the shop lets people without an account pay with."""
+    return [ways for t in terms if (ways := for_guests(t["payments"], t.get("guests"))) is not None]
+
+
 def choose_payment(choice: Any, order: dict[str, Any], terms: list[dict[str, Any]]) -> dict[str, Any]:
     """The way an order will be paid, checked against the shop's rules for that order."""
     return choose_from(
-        choice, [t["payments"] for t in terms], receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
+        choice, _offers(terms) if "guest" in order else [t["payments"] for t in terms], receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
         cents=int(order["totalCents"]), currency=order["currency"],
     )
 
@@ -149,6 +161,15 @@ def _unpaid(orders: Any, customer: str) -> int:
     """How many of a customer's orders hold pieces that nobody has paid for."""
     page = orders.query(KeyConditionExpression=Key("userId").eq(customer), ScanIndexForward=False, Limit=50)
     return sum(1 for o in page.get("Items", []) if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o))
+
+
+def _guest(body: Any) -> str:
+    """Who orders without an account, known by the phone number the parcel goes with."""
+    shipping = body.get("shipping") if isinstance(body, dict) else None
+    phone = check_address(shipping.get("address") if isinstance(shipping, dict) else None).get("phone")
+    if phone is None:
+        raise BadRequest("Without an account, the delivery address needs a 'phone'.")
+    return guest.customer_of(phone)
 
 
 def _resource():
@@ -164,8 +185,9 @@ def _lookup_products(product_ids: list[str]) -> dict[str, dict[str, Any]]:
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    customer = user_id(event)
-    if customer is None:  # API Gateway should already have rejected this.
+    customer = guest.asking(event)
+    route = event.get("routeKey", "")
+    if customer is None and route not in ("POST /guest/orders", "POST /guest/orders/find"):
         return error(401, "Sign in first.")
 
     orders = _resource().Table(os.environ["ORDERS_TABLE"])
@@ -173,9 +195,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     order_id = (event.get("pathParameters") or {}).get("orderId")
     try:
         if method == "GET" and order_id is not None:
-            # The key includes the caller's id, so nobody can read another customer's order.
-            item = orders.get_item(Key={"userId": customer, "orderId": order_id}).get("Item") if ORDER_ID.match(order_id) else None
-            return response(200, item) if item else error(404, "Order not found.")
+            item = guest.read(orders, event, order_id)
+            return response(200, guest.shown(event, item)) if item else error(404, "Order not found.")
 
         if method == "GET":
             page = orders.query(
@@ -187,13 +208,21 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 
         if method == "POST":
             body = parse_json_body(event)
+            if route == "POST /guest/orders/find":
+                item = guest.find(orders, body)
+                return response(200, {"order": item}) if item else error(404, "Order not found.")
             platform_terms.need_open()
-            if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
-                # Otherwise one account could empty the shop without paying.
-                return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
             now = datetime.now(UTC)
             terms = selling(now)
-            priced = build_order(body, _lookup_products, terms)
+            unknown = route == "POST /guest/orders"
+            if unknown:
+                if not _offers(terms):
+                    raise NeedsAccount
+                customer = _guest(body)
+            if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
+                # Otherwise one account, or one phone number, could empty the shop without paying.
+                return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
+            priced = build_order(body, _lookup_products, terms) | ({"guest": {"key": guest.new_key(customer)}} if unknown else {})
             # An order can be saved before a way to pay is picked; one paid on
             # delivery is confirmed at once, any other waits for its payment.
             payment = choose_payment(body["payment"], priced, terms) if body.get("payment") is not None else None
@@ -203,7 +232,6 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
             order = {
                 "userId": customer,
-                # Sortable by time, unique by the random suffix.
                 "orderId": f"{now.strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:12]}",
                 "status": steps[-1],
                 "createdAt": now.isoformat(),
@@ -223,6 +251,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(400, str(exc))
     except platform_terms.Suspended as exc:
         return response(409, {"error": str(exc), "code": exc.code})
+    except NeedsAccount:
+        return response(409, {"error": "This shop needs you to sign in first.", "code": "account"})
     except PriceChanged as exc:
         return response(409, {"error": str(exc), "code": "price", "products": exc.products})
     except DeliveryChanged:

@@ -46,7 +46,7 @@ from rebuild import start_update
 DOC = "settings"
 PERMISSION = "settings.edit"
 # What an order is delivered and paid by. They name each other, so they are checked together.
-SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments": "payments.methods"}
+SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments": "payments.methods", "guests": "payments.guests"}
 SLUG = re.compile(r"^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$")
 POSTCODE = re.compile(r"^[A-Z0-9]{1,10}$")
 COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -360,7 +360,7 @@ def check(field: Any, value: Any) -> Any:
 
 def together(values: dict[str, Any]) -> dict[str, Any]:
     """The same settings, or BadRequest when they do not go together: an area that is never reached, a way to pay in one that is gone."""
-    areas, methods, payments = (values[f] for f in SELLING.values())
+    areas, methods, payments = (values[SELLING[k]] for k in ("areas", "methods", "payments"))
     problems = area_problems(areas, methods, home=shop_settings()["country"], countries=countries(), regions=regions())
     if problems:
         raise BadRequest(f"The delivery areas do not work: {'; '.join(problems)}.")

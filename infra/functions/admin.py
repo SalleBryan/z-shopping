@@ -30,7 +30,7 @@ from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
 import staff
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+from common import ORDER_ID, BadRequest, error, logger, parse_json_body, response, user_id
 from handover import CAN_LEAVE, CannotLeave, send_out
 from places import MAIN, read
 from returns import INDEX as RETURNS_INDEX
@@ -57,6 +57,9 @@ def seen(order: dict[str, Any]) -> dict[str, Any]:
     shown = {k: v for k, v in order.items() if k not in kept}
     if "handover" in shown:
         shown["handover"] = {k: v for k, v in shown["handover"].items() if k != "code"}
+    if "guest" in shown:
+        # Its key would open that code too.
+        shown["guest"] = {}
     return shown
 
 
@@ -340,8 +343,6 @@ ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deli
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    from orders import ORDER_ID  # orders.py also reads the stock module.
-
     who = user_id(event)
     if who is None:  # API Gateway should already have rejected this.
         return error(401, "Sign in first.")

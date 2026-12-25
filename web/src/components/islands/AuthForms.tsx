@@ -4,6 +4,7 @@ import { backend, backendMode } from '@/lib/backend';
 import { consoleBackend, type StaffAccounts } from '@/lib/console';
 import { pageCountry, setCountry } from '@/lib/market';
 import { createI18n } from '@/lib/i18n';
+import { guestRule } from '@/lib/payments';
 import type { SocialProvider } from '@/lib/social-sign-in';
 import { PhotoPicker } from './avatar';
 import { CountryPicker, countryHint } from './country-picker';
@@ -532,6 +533,14 @@ export default function AuthForms({
           >
             {mode === 'sign-in' ? t('auth.signUp') : t('auth.signIn')}
             <SvgIcon name="arrow-forward-rounded" class="size-4 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
+          </a>
+        </p>
+      )}
+      {step === 'form' && mode === 'sign-in' && !staff && guestRule !== 'account' && (
+        <p class="flex flex-wrap items-center justify-center gap-x-2 text-body-m text-on-surface-variant">
+          {t('track.ask')}
+          <a href={href('/track/')} class="font-medium text-on-surface underline decoration-outline underline-offset-4 transition-[text-decoration-color] duration-(--duration-effects) hover:decoration-on-surface">
+            {t('track.link')}
           </a>
         </p>
       )}

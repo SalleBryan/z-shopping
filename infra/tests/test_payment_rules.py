@@ -19,6 +19,12 @@ def test_offers_the_same_ways_as_the_site(case):
     assert [[w["method"], w["amount"], w["currency"]] for w in ways] == case["ways"]
 
 
+@pytest.mark.parametrize("case", EXAMPLES["guests"], ids=lambda c: c["why"])
+def test_lets_guests_pay_as_the_site_does(case):
+    left = payment_rules.for_guests([m for m in EXAMPLES["methods"] if m["id"] in case["from"]], case.get("rule"))
+    assert (left and [m["id"] for m in left]) == case["left"]
+
+
 @pytest.mark.parametrize("choice", [None, "card", {}, {"method": "gold"}, {"method": "cash"}, {"method": ["card"]}, {"method": "card", "country": 5}])
 def test_refuses_a_way_that_is_not_on_offer(choice):
     with pytest.raises(BadRequest):
