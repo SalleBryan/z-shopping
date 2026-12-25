@@ -2,11 +2,13 @@
 // shown on each chip, quantity and a full-width "Add to bag". On phones a slim
 // bar with the same button stays at the bottom while the main one is out of
 // view; it lives in a portal so no animated ancestor can trap it.
+import { useStore } from '@nanostores/preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createI18n, type Localized } from '@/lib/i18n';
 import { isSoldOut, variantStock, type Availability } from '@/lib/inventory';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
+import { $closed } from '@/stores/offers';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
 import { Chip, QuantityStepper } from './ui';
@@ -65,7 +67,8 @@ export default function ProductPurchase(props: Props) {
   const soldOut = isSoldOut(stock, props.colors.map((c) => c.id), props.sizes);
   const chosen = size ? variantStock(stock, color, size) : undefined;
   const limit = Math.min(MAX_QUANTITY, chosen?.left ?? MAX_QUANTITY);
-  const unavailable = soldOut || chosen?.state === 'out_of_stock';
+  const closed = useStore($closed);
+  const unavailable = closed || soldOut || chosen?.state === 'out_of_stock';
   const colour = props.colors.find((c) => c.id === color)!;
 
   // A sold-out size cannot stay selected when the colour changes.
@@ -109,8 +112,8 @@ export default function ProductPurchase(props: Props) {
     window.setTimeout(() => setAdded(false), 1800);
   }
 
-  const buttonIcon = unavailable ? 'block-rounded' : added ? 'check-rounded' : 'local-mall-outline-rounded';
-  const buttonLabel = unavailable ? t('product.soldOut') : added ? t('product.added') : t('product.addToCart');
+  const buttonIcon = closed ? 'door-front-outline-rounded' : unavailable ? 'block-rounded' : added ? 'check-rounded' : 'local-mall-outline-rounded';
+  const buttonLabel = closed ? t('product.closed') : unavailable ? t('product.soldOut') : added ? t('product.added') : t('product.addToCart');
 
   return (
     <div class="flex flex-col gap-6 lg:gap-5">
@@ -193,10 +196,10 @@ export default function ProductPurchase(props: Props) {
         </button>
       </div>
       {/* Under the button: the main task stays in view, the note explains it. */}
-      {soldOut && (
+      {(closed || soldOut) && (
         <p class="flex items-start gap-3 rounded-2xl border border-outline-variant/70 p-4 text-body-m">
           <SvgIcon name="info-outline-rounded" class="size-5 shrink-0" />
-          {t('product.soldOutNote')}
+          {t(closed ? 'product.closedNote' : 'product.soldOutNote')}
         </p>
       )}
       <p class="sr-only" aria-live="polite">
@@ -228,7 +231,7 @@ export default function ProductPurchase(props: Props) {
                 data-done={added || undefined}
               >
                 <SvgIcon key={buttonIcon} name={buttonIcon} class="size-5 animate-pop-in" />
-                {unavailable ? t('product.soldOut') : added ? t('product.added') : t('product.addShort')}
+                {unavailable ? buttonLabel : added ? t('product.added') : t('product.addShort')}
               </button>
             </div>
           </div>,

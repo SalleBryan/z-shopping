@@ -5,7 +5,8 @@ import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
 
-from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn, has_feature
+import terms
+from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn
 from z_shopping.platform_stack import PlatformStack
 
 SHOPS = sorted((Path(__file__).parents[2] / "web/src/shops").glob("*/shop.json"))
@@ -148,7 +149,7 @@ def test_the_shops_pages_need_a_staff_account(template):
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
     only = lambda *keys: {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": list(keys)}}  # noqa: E731
-    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("z-shopping", "*"))] * 4 + [("dynamodb:PutItem", only("name#z-shopping"))]
+    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("terms#z-shopping"))] * 5 + [("dynamodb:GetItem", only("z-shopping", "*"))] * 4 + [("dynamodb:PutItem", only("name#z-shopping"))]
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -341,18 +342,29 @@ def test_messages_follow_the_orders_and_change_none(messages_template):
     assert '"Effect": "Deny", "Resource": "arn:aws:sns:*:*:*"' in policies
 
 
-def test_a_plan_without_messages_cannot_turn_them_on():
-    assert has_feature("z-shopping", "autoMessages") and not has_feature("maison-sanaga", "autoMessages")
-    assert has_feature("z-shopping", "warehouses") and not has_feature("maison-sanaga", "warehouses")
-    with pytest.raises(ValueError, match="plan"):
-        Messages(sms="SANAGA").channels("maison-sanaga")
-    assert Messages().channels("maison-sanaga") == {}
+def test_a_shop_follows_its_terms_at_every_request(template, messages_template):
+    """Whatever asks for the plan, or whether the shop is suspended, is told where that is kept."""
+    asking = {"orders", "payments", "stock", "settings", "stockroom"}
+    for stack, handlers in ((template, asking), (messages_template, asking | {"messages", "updates"})):
+        found = [f["Properties"] for f in stack.find_resources("AWS::Lambda::Function").values()]
+        told = {p["Handler"].split(".")[0] for p in found if "TERMS_TABLE" in p.get("Environment", {}).get("Variables", {})}
+        assert told == handlers
+        assert all(p["Environment"]["Variables"]["SHOP"] == "z-shopping" and len(p.get("Layers", [])) <= 5 for p in found if p["Handler"].split(".")[0] in told)
+
+
+def test_the_platform_has_a_shop_build_its_site_without_a_key_to_it(platform):
+    template = Template.from_stack(BackendStack(cdk.App(), "Test", site_origins=["https://shop.example.com"], site=Site(app="d1a2b3c4")))
+    [rule] = template.find_resources("AWS::Events::Rule").values()
+    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail": {"shop": ["z-shopping"]}}
+    [telling] = [s for p in platform.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if s["Action"] == "events:PutEvents"]
+    assert telling["Condition"] == {"StringEquals": {"events:source": terms.SOURCE}}
+    assert "amplify:" not in json.dumps(platform.to_json())
 
 
 @pytest.mark.parametrize("given", [{"sms": "Z-SHOP"}, {"sms": "12345"}, {"sms": "AB"}, {"sms": "TWELVELETTER"}, {"whatsapp": "+33612345678"}])
 def test_misspelt_senders_are_refused(given):
     with pytest.raises(ValueError, match="must be"):
-        Messages(**given).channels("z-shopping")
+        Messages(**given).channels()
 
 
 @pytest.fixture(scope="module")
@@ -373,7 +385,7 @@ def test_the_invitation_reads_only_what_shops_are_called(platform):
 
 
 def test_the_platform_api_is_for_staff_on_every_shops_site(platform):
-    for route in ("GET /me", "GET /shops", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
+    for route in ("GET /me", "GET /shops", "GET /shops/{shop}", "POST /shops/{shop}", "GET /shops/{shop}/team", "POST /shops/{shop}/team"):
         platform.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT"})
     platform.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": Match.object_like({
         "AllowOrigins": sorted({"https://main.example.com", *(json.loads(p.read_text(encoding="utf-8"))["url"] for p in SHOPS)}),

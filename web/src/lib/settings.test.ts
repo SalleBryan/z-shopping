@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withPublished } from '../../published.mjs';
+import { withPublished, withTerms } from '../../published.mjs';
 import { MESSAGES } from '@/lib/i18n';
 import subdivisions from '@/data/address/subdivisions.json';
 import { deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
@@ -78,5 +78,12 @@ describe('the published values over a shop\'s files', () => {
     expect(withPublished('returns', file, { 'returns.days': 30, 'shop.days': 5 })).toEqual({ ...file, days: 30 });
     expect(withPublished('shop', file, { 'shop.business': null })).toEqual({ days: 14, sendBack: 'customer' });
     expect(file.days).toBe(14);
+  });
+  it('lays the terms the platform gave over the shop, and nothing else', () => {
+    const file = { name: 'Z', plan: 'pro' };
+    const laid = (answer: Parameters<typeof withTerms>[0]) => withPublished('shop', file, withTerms(answer).values);
+    expect(laid({ version: 1, values: {}, plan: 'essential', suspended: true })).toEqual({ name: 'Z', plan: 'essential', suspended: true });
+    expect(laid({ version: 1, values: { 'shop.name': 'Y' }, plan: 'pro', suspended: false })).toEqual({ name: 'Y', plan: 'pro' });
+    expect(laid({ version: 0, values: {} })).toEqual(file);
   });
 });

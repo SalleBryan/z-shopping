@@ -5,6 +5,7 @@ import '@shop/theme.css';
 import themeCss from '@shop/theme.css?raw';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import ClosedNotice from '@/components/ClosedNotice.astro';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
@@ -17,10 +18,12 @@ interface Props {
   noindex?: boolean;
   /** Header variant: the full store header, the slim one for single-task pages, or the shop's own pages. */
   header?: 'store' | 'focus' | 'shop';
+  /** The front of the shop, which says itself when it is closed. */
+  front?: boolean;
 }
 
 const i18n = useI18n(Astro);
-const { title, description = i18n.l(shop.description), noindex = false, header = 'store' } = Astro.props;
+const { title, description = i18n.l(shop.description), noindex = false, header = 'store', front = false } = Astro.props;
 const fullTitle = title ? `${title} | ${shop.name}` : shop.name;
 const path = Astro.url.pathname;
 // Named after its contents, so a browser fetches it again only when they change.
@@ -56,6 +59,7 @@ const [, surfaceLight, surfaceDark] = /--md-surface: light-dark\((#\w+), (#\w+)\
     </a>
     <Header variant={header} />
     <main id="main" class="mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-3 pb-12 sm:px-6">
+      {shop.suspended && !front && header !== 'shop' && <ClosedNotice />}
       <slot />
     </main>
     {header !== 'shop' && <Footer />}

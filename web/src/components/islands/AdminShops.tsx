@@ -1,18 +1,20 @@
 // The platform's own page: every shop as a shopfront in its colour, how far it
 // is, and the one thing to do next (the rules are in src/lib/shops.ts). It
 // says nothing of a shop's orders, which only its owner can show.
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { rank } from '@/lib/search';
 import { shop } from '@/lib/shop';
 import { daysAway, emblemOf, inOrder, inShopList, isOpen, nextFor, pageOf, shopLists, stages, type ShopFacts, type ShopList } from '@/lib/shops';
-import { inviteDays, inviteEnds, quietDays } from '@/lib/staff';
+import { inviteDays, inviteEnds, quietDays, suspendedFor } from '@/lib/staff';
 import { shadesOf } from '@/lib/theme.mjs';
-import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
+import { ConsoleBar, ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { Flag } from './country-picker';
 import { SearchBar } from './fields';
+import type { StatusIcons } from './orders-ui';
 import { asked, EmptyShelf, PAGE, remember, TAG } from './product-list';
+import { ShopPanel } from './ShopPanel';
 import { useSeen } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { Door } from './team-visuals';
@@ -20,6 +22,7 @@ import { Button, haptic, Notice, Segments, Spinner, ToolButton, useDone } from '
 
 type Icon = Parameters<typeof SvgIcon>[0]['name'];
 const NEXT_ICONS: Record<ReturnType<typeof nextFor>['id'], Icon> = {
+  suspended: 'door-front-outline-rounded',
   site: 'cloud-off-outline-rounded',
   owner: 'key-outline-rounded',
   again: 'schedule-send-outline-rounded',
@@ -35,6 +38,7 @@ const ACTION = 'state-layer press-morph inline-flex h-10 w-fit items-center gap-
 function Front({ facts: s, i18n: { t, country }, seen }: { facts: ShopFacts; i18n: I18n; seen: boolean }) {
   const shade = shadesOf(s.themeSeed);
   const open = isOpen(s);
+  const state = t(s.suspended ? 'shops.door.suspended' : open ? 'shops.door.open' : 'shops.door.closed');
   return (
     <div class="lux-front relative isolate flex items-end gap-3.5 overflow-clip px-4 pt-5 text-white scheme-dark sm:px-5" style={{ backgroundImage: `radial-gradient(90% 120% at 85% 100%, ${shade(34, 36)}, transparent 70%), linear-gradient(115deg, ${shade(16, 13)}, ${shade(26, 23)})` }}>
       <span aria-hidden="true" class="lux-sheen" />
@@ -50,8 +54,8 @@ function Front({ facts: s, i18n: { t, country }, seen }: { facts: ShopFacts; i18
           </span>
         </p>
       </div>
-      <span class="relative shrink-0 self-end" data-tooltip={t(open ? 'shops.door.open' : 'shops.door.closed')}>
-        <span class="sr-only">{t(open ? 'shops.door.open' : 'shops.door.closed')}</span>
+      <span class="relative shrink-0 self-end" data-tooltip={state}>
+        <span class="sr-only">{state}</span>
         <Door open={open && seen} class="h-19 w-12 rounded-b-none" />
       </span>
     </div>
@@ -59,7 +63,7 @@ function Front({ facts: s, i18n: { t, country }, seen }: { facts: ShopFacts; i18
 }
 
 /** The steps to its first customer, and which are done. */
-function Path({ facts: s, i18n: { t } }: { facts: ShopFacts; i18n: I18n }) {
+function Path({ facts: s, plan = true, i18n: { t } }: { facts: ShopFacts; plan?: boolean; i18n: I18n }) {
   const done = stages.filter((x) => x.done(s)).length;
   return (
     <div class="flex flex-col gap-2">
@@ -73,7 +77,7 @@ function Path({ facts: s, i18n: { t } }: { facts: ShopFacts; i18n: I18n }) {
       </ol>
       <p class="flex items-center justify-between gap-3 text-label-m text-on-surface-variant">
         <span aria-hidden="true">{t('shops.progress', { done, all: stages.length })}</span>
-        <span class={`${TAG} shrink-0 border border-outline-variant text-on-surface`}>{t(`shops.plan.${s.plan}`)}</span>
+        {plan && <span class={`${TAG} shrink-0 border border-outline-variant text-on-surface`}>{t(`shops.plan.${s.plan}`)}</span>}
       </p>
     </div>
   );
@@ -81,13 +85,13 @@ function Path({ facts: s, i18n: { t } }: { facts: ShopFacts; i18n: I18n }) {
 
 /** What it needs now, from whom, and the way there. */
 function Next({ facts: s, now, i18n, onAgain }: { facts: ShopFacts; now: Date; i18n: I18n; onAgain: () => Promise<boolean> }) {
-  const { t, locale, href, ago, date } = i18n;
+  const { t, l, locale, href, ago, date } = i18n;
   const { id, ours } = nextFor(s, now);
   const [busy, setBusy] = useState(false);
   const [looked, flash] = useDone();
   const name = s.owner?.name ?? '';
   const ends = s.owner && inviteEnds(s.owner);
-  const vars = { name, when: s.owner ? ago(s.owner.since) : '', date: ends ? date(ends.toISOString()) : '', count: id === 'quiet' ? daysAway(s, now)! : (s.products ?? 0) };
+  const vars = { name, when: s.owner ? ago(s.owner.since) : '', date: ends ? date(ends.toISOString()) : '', count: id === 'quiet' ? daysAway(s, now)! : (s.products ?? 0), ...(s.suspended ? { date: date(s.suspended.since, true), why: l(suspendedFor(s.suspended.why)?.label ?? '') } : {}) };
   const text = t(id === 'waiting' && !ends ? 'shops.next.waiting.known' : `shops.next.${id}.text`, vars);
   const team = s.id === shop.id ? href('/admin/team/') : pageOf(s, locale, '/admin/team/');
   return (
@@ -133,7 +137,7 @@ function Next({ facts: s, now, i18n, onAgain }: { facts: ShopFacts; now: Date; i
   );
 }
 
-function ShopCard({ facts: s, now, index, i18n, onAgain }: { facts: ShopFacts; now: Date; index: number; i18n: I18n; onAgain: () => Promise<boolean> }) {
+function ShopCard({ facts: s, now, index, i18n, onAgain, onOpen }: { facts: ShopFacts; now: Date; index: number; i18n: I18n; onAgain: () => Promise<boolean>; onOpen: () => void }) {
   const { t, locale, href, ago, date } = i18n;
   const [ref, seen] = useSeen();
   const mine = s.id === shop.id;
@@ -167,17 +171,13 @@ function ShopCard({ facts: s, now, index, i18n, onAgain }: { facts: ShopFacts; n
           )}
         </div>
         <div class="flex gap-1 border-t border-outline-variant/60 p-2">
+          <button type="button" data-ripple onClick={onOpen} class={`${link} bg-secondary-container text-on-secondary-container`} aria-label={t('shops.manage.of', { name: s.name })}>
+            {t('shops.manage')}
+          </button>
           <a href={mine ? href('/') : pageOf(s, locale, '/')} {...away} data-ripple class={link} aria-label={t('shops.site.of', { name: s.name })}>
             {t('shops.site')}
             {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70" />}
           </a>
-          {/* Its pages are on its site, so there are none while that does not answer. */}
-          {s.online && (
-            <a href={mine ? href('/admin/team/') : pageOf(s, locale, '/admin/team/')} {...away} data-ripple class={link} aria-label={t('shops.team.of', { name: s.name })}>
-              {t('shops.team')}
-              {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70" />}
-            </a>
-          )}
         </div>
       </article>
     </li>
@@ -202,7 +202,7 @@ function Plot({ only, index, i18n: { t } }: { only: boolean; index: number; i18n
   );
 }
 
-function ShopsPage({ visit: { api, here }, photos, i18n, onLost }: { visit: Inside; photos: string[]; i18n: I18n; onLost: () => void }) {
+function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visit: Inside; photos: string[]; icons: StatusIcons; i18n: I18n; onLost: () => void }) {
   const { t, country, intl, locale } = i18n;
   const [shops, setShops] = useState<ShopFacts[]>();
   const [now, setNow] = useState(() => new Date());
@@ -210,6 +210,28 @@ function ShopsPage({ visit: { api, here }, photos, i18n, onLost }: { visit: Insi
   const [words, setWords] = useState('');
   const [many, setMany] = useState(PAGE);
   const [list, setList] = useState<ShopList>(() => shopLists.find((l) => l === asked().get('list')) ?? 'all');
+  /** The shop being looked at, kept in the address; without one, all of them. */
+  const [openId, setOpenId] = useState(() => asked().get('id'));
+  const left = useRef(0);
+  const came = useRef(false);
+  const open = (id: string) => {
+    left.current = scrollY;
+    came.current = true;
+    remember({ id }, 'push');
+    setOpenId(id);
+  };
+  useEffect(() => {
+    const back = () => setOpenId(asked().get('id'));
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+  // A shop starts at its top; back in the list it is where it was left.
+  useLayoutEffect(() => scrollTo({ top: openId ? 0 : left.current, behavior: 'instant' }), [openId]);
+  const close = () => {
+    if (came.current) return history.back();
+    remember({ id: null }, 'replace');
+    setOpenId(null);
+  };
 
   const load = async () => {
     setError('');
@@ -245,6 +267,28 @@ function ShopsPage({ visit: { api, here }, photos, i18n, onLost }: { visit: Insi
   const several = sorted.length > 1;
   const plot = !query && list === 'all' && shown.length <= many;
 
+  if (openId && (shops || error))
+    return (
+      <>
+        <ShopPanel
+          key={openId}
+          id={openId}
+          first={shops?.find((s) => s.id === openId)}
+          api={api}
+          icons={icons}
+          i18n={i18n}
+          onBack={close}
+          onFacts={(facts) => setShops((all) => all?.map((s) => (s.id === facts.id ? facts : s)))}
+          next={(facts, again) => (
+            <>
+              {!isOpen(facts) && <Path facts={facts} plan={false} i18n={i18n} />}
+              <Next facts={facts} now={now} i18n={i18n} onAgain={again} />
+            </>
+          )}
+        />
+        <ConsoleBar page="shops" can={here.can} i18n={i18n} />
+      </>
+    );
   return (
     <div class="flex flex-col gap-4 pt-4">
       <ConsoleHead page="shops" can={here.can} photos={photos} i18n={i18n}>
@@ -261,7 +305,7 @@ function ShopsPage({ visit: { api, here }, photos, i18n, onLost }: { visit: Insi
       {shops && (shown.length > 0 || plot) && (
         <ul class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={query ? t('shops.found') : t(`shops.list.${list}`)}>
           {shown.slice(0, many).map((s, i) => (
-            <ShopCard key={s.id} facts={s} now={now} index={i} i18n={i18n} onAgain={load} />
+            <ShopCard key={s.id} facts={s} now={now} index={i} i18n={i18n} onAgain={load} onOpen={() => open(s.id)} />
           ))}
           {plot && <Plot only={!several} index={shown.length} i18n={i18n} />}
         </ul>
@@ -284,7 +328,7 @@ function ShopsPage({ visit: { api, here }, photos, i18n, onLost }: { visit: Insi
   );
 }
 
-export default function AdminShops({ locale, ...rest }: { locale: string; photos: string[] }) {
+export default function AdminShops({ locale, ...rest }: { locale: string; photos: string[]; icons: StatusIcons }) {
   const i18n = createI18n(locale);
   const [door, knock] = useDoor('shops', i18n);
   return door.state === 'in' ? <ShopsPage visit={door.visit} i18n={i18n} onLost={() => knock(true)} {...rest} /> : <Doorstep door={door} i18n={i18n} onRetry={() => knock(true)} />;

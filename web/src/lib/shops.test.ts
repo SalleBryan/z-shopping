@@ -12,7 +12,8 @@ const facts = (more: Partial<ShopFacts> = {}): ShopFacts => ({ id: 'a', name: 'A
 describe('what a shop needs next', () => {
   it.each([
     ['nothing, once it is open', {}, 'open', false],
-    ['its site, before anything else', { online: false, products: undefined, owner: undefined }, 'site', true],
+    ['whatever it was suspended for, before anything else', { suspended: { since: ago(2), why: 'unpaid' }, online: false }, 'suspended', false],
+    ['its site, before what comes after it', { online: false, products: undefined, owner: undefined }, 'site', true],
     ['its site, also when it stops after opening', { online: false, products: undefined }, 'site', true],
     ['an owner', { owner: undefined, products: 0 }, 'owner', true],
     ['the owner to sign in', { owner: owner({ status: 'invited', since: ago(inviteDays - 1) }) }, 'waiting', false],
@@ -43,6 +44,7 @@ describe('lists', () => {
   it('a shop is open only once every step is done', () => {
     expect(isOpen(facts())).toBe(true);
     expect(isOpen(facts({ online: false }))).toBe(false);
+    expect(isOpen(facts({ suspended: { since: ago(1), why: 'asked' } }))).toBe(false);
   });
 });
 
@@ -56,7 +58,7 @@ describe('what is shown of it', () => {
     expect(emblemOf(facts({ emblem: '<svg id="own"/>' }))).toBe(`data:image/svg+xml,${encodeURIComponent('<svg id="own"/>')}`);
   });
   it('has words for every step, plan and list', () => {
-    const keys = [...stages.map((s) => `shops.stage.${s.id}`), ...plans.plans.map((p) => `shops.plan.${p}`), ...shopLists.map((l) => `shops.list.${l}`), ...['site', 'owner', 'again', 'waiting', 'quiet', 'sale', 'open'].map((n) => `shops.next.${n}`)];
+    const keys = [...stages.map((s) => `shops.stage.${s.id}`), ...plans.plans.map((p) => `shops.plan.${p}`), ...shopLists.map((l) => `shops.list.${l}`), ...Object.keys(plans.features).flatMap((f) => [`plan.${f}`, `plan.${f}.needs`, `plan.${f}.lost`]), ...['suspended', 'site', 'owner', 'again', 'waiting', 'quiet', 'sale', 'open'].map((n) => `shops.next.${n}`)];
     for (const messages of Object.values(MESSAGES)) for (const key of keys) expect(messages).toHaveProperty([key]);
   });
 });

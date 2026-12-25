@@ -17,6 +17,7 @@ from typing import Any, Protocol
 import boto3
 from boto3.dynamodb.conditions import Key
 
+import terms as platform_terms
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from delivery import kindest_quote
@@ -186,6 +187,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
 
         if method == "POST":
             body = parse_json_body(event)
+            platform_terms.need_open()
             if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
                 # Otherwise one account could empty the shop without paying.
                 return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
@@ -195,7 +197,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             # An order can be saved before a way to pay is picked; one paid on
             # delivery is confirmed at once, any other waits for its payment.
             payment = choose_payment(body["payment"], priced, terms) if body.get("payment") is not None else None
-            updates = check_updates(body["updates"], priced["shipping"]["address"]["country"]) if body.get("updates") is not None else None
+            # Left out when the plan has just lost messages: an order is worth more than its updates.
+            wanted = body.get("updates") if platform_terms.has("autoMessages") else None
+            updates = check_updates(wanted, priced["shipping"]["address"]["country"]) if wanted is not None else None
             steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
             order = {
                 "userId": customer,
@@ -217,6 +221,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return error(405, "Method not allowed.")
     except BadRequest as exc:
         return error(400, str(exc))
+    except platform_terms.Suspended as exc:
+        return response(409, {"error": str(exc), "code": exc.code})
     except PriceChanged as exc:
         return response(409, {"error": str(exc), "code": "price", "products": exc.products})
     except DeliveryChanged:

@@ -1,9 +1,14 @@
 {
-  "_comment": "The tiers the template is sold in, cheapest first; each one includes everything below it. features: the lowest tier that has each feature. Code asks hasFeature(id) in src/lib/plan.ts, so moving a feature to another tier is a change here only. A shop can also be given single features with \"extras\" in its shop.json.",
+  "_comment": "The tiers the template is sold in, cheapest first; each one includes everything below it. features: the lowest tier that has each feature. Code asks hasFeature(id) in src/lib/plan.ts, so moving a feature to another tier is a change here only. infra/functions/terms.py applies the same to the APIs. icons: a picture for each feature. The platform moves a shop to another plan on its page in the console; the one in its shop.json is only what it starts on. A shop can also be given single features with \"extras\" in its shop.json.",
   "plans": ["essential", "pro", "prestige"],
   "features": {
     "autoMessages": "pro",
     "warehouses": "pro",
     "loyalty": "prestige"
+  },
+  "icons": {
+    "autoMessages": "sms-outline-rounded",
+    "warehouses": "warehouse-outline-rounded",
+    "loyalty": "workspace-premium-outline-rounded"
   }
 }

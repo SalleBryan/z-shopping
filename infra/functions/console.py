@@ -1,4 +1,4 @@
-"""The people who run shops: GET /me, GET /shops, and GET and POST /shops/{shop}/team.
+"""The people who run shops: GET /me, GET /shops, and GET and POST /shops/{shop} and /shops/{shop}/team.
 
 One API for every shop, on accounts apart from the customers'. staff.py says
 who may do what. An owner invites people, changes their role and removes them;
@@ -9,7 +9,10 @@ in one transaction.
 
 GET /shops is for the platform's people: how far each shop is, from who works
 there and from what its site says of itself (web/src/pages/shop-status.json.ts).
-Nothing of its orders or customers is in it.
+Nothing of its orders or customers is in it. GET /shops/{shop} adds what the
+platform did there, and POST changes its plan, suspends it or reopens it
+(terms.py), which counts at once for its APIs; its site is told, and follows
+once it has been built again.
 """
 
 from __future__ import annotations
@@ -28,11 +31,12 @@ from pathlib import Path
 from typing import Any
 
 import boto3
-from boto3.dynamodb.conditions import Key
-from botocore.exceptions import ClientError
+from boto3.dynamodb.conditions import Attr, Key
+from botocore.exceptions import BotoCoreError, ClientError
 
 import staff
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+import terms
+from common import BadRequest, error, logger, parse_json_body, response, shared_rules, user_id
 from staff import PLATFORM, Member, NotYours, cans, role_of, rules
 
 PLACE = re.compile(r"[a-z0-9]{1,16}")
@@ -263,7 +267,66 @@ def support(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None
 ACTIONS = {"invite": invite, "resend": resend, "change": change, "remove": remove, "support": support}
 
 
+# ---- What the platform does ----
+
+def _settle(shop: str, who: Member, body: dict[str, Any], now: datetime, line: dict[str, Any], **sets: Any) -> None:
+    """Keeps a shop's new terms, if they are still as whoever is asking saw them."""
+    table = os.environ["STAFF_TABLE"]
+    kept = terms.read(table, shop)
+    if kept.get("rev", "") != body.get("rev", ""):
+        raise Changed
+    item = {k: v for k, v in (kept | terms.key(shop) | sets).items() if v is not None} | {"rev": secrets.token_hex(6)}
+    unchanged = {"ConditionExpression": "#rev = :rev", "ExpressionAttributeNames": {"#rev": "rev"}, "ExpressionAttributeValues": {":rev": kept["rev"]}} if kept else {"ConditionExpression": "attribute_not_exists(id)"}
+    _write(shop, [{"Put": {"TableName": table, "Item": item} | unchanged}], who, line, now)
+
+
+def _plan_of(shop: str) -> str:
+    return terms.read(os.environ["STAFF_TABLE"], shop).get("plan") or shops()[shop]["plan"]
+
+
+def move(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    """Another plan. Nothing of the shop's is deleted: what the plan no longer has stops working, and is there again with it."""
+    plan, was = body.get("plan"), _plan_of(shop)
+    if plan not in shared_rules("plans")["plans"] or plan == was:
+        raise BadRequest("Send another one of the plans.")
+    _settle(shop, who, body, now, {"what": "plan", "plan": plan, "planWas": was}, plan=plan)
+
+
+def suspend(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    """No new orders and no payments, until it is opened again. Orders already paid go on, and so does its team."""
+    why = body.get("why")
+    if why not in [r["id"] for r in rules()["platform"]["suspendFor"]]:
+        raise BadRequest("Send one of the reasons.")
+    if terms.read(os.environ["STAFF_TABLE"], shop).get("suspended"):
+        raise Changed
+    _settle(shop, who, body, now, {"what": "suspend", "why": why}, suspended={"since": now.isoformat(), "why": why})
+
+
+def reopen(shop: str, who: Member, body: dict[str, Any], now: datetime) -> None:
+    if not terms.read(os.environ["STAFF_TABLE"], shop).get("suspended"):
+        raise Changed
+    _settle(shop, who, body, now, {"what": "reopen"}, suspended=None)
+
+
+def _tell(shop: str) -> bool:
+    """Has the shop build its site again. What was settled is kept either way, and it can be told again."""
+    event = {"Source": terms.SOURCE, "DetailType": "Terms changed", "Detail": json.dumps({"shop": shop})}
+    try:
+        return boto3.client("events").put_events(Entries=[event])["FailedEntryCount"] == 0
+    except (BotoCoreError, ClientError):
+        logger.exception("%s could not be told that its terms changed", shop)
+        return False
+
+
+# "tell" changes nothing: it only has the site built again.
+TERMS_ACTIONS = {"plan": move, "suspend": suspend, "reopen": reopen, "tell": lambda *_: None}
+
+
 # ---- What is shown ----
+
+def _log(shop: str, **query: Any) -> list[dict[str, Any]]:
+    return [{k: v for k, v in e.items() if k not in ("shop", "byId")} for e in _rows(shop, "log#", ScanIndexForward=False, **query)[: rules()["logSize"]]]
+
 
 def _rows(shop: str, prefix: str, **query: Any) -> list[dict[str, Any]]:
     table = boto3.resource("dynamodb").Table(os.environ["STAFF_TABLE"])
@@ -283,7 +346,7 @@ def team(shop: str, now: datetime) -> dict[str, Any]:
             {k: v for k, v in p.items() if k not in ("shop", "id") and (k != "place" or v)}
             for p in sorted(people(shop), key=lambda p: (order.index(p["role"]) if p["role"] in order else len(order), p["since"]))
         ],
-        "log": [{k: v for k, v in e.items() if k not in ("shop", "byId")} for e in _rows(shop, "log#", ScanIndexForward=False, Limit=rules()["logSize"])],
+        "log": _log(shop, Limit=rules()["logSize"]),
         **({"support": until} if until > now.isoformat() else {}),
     }
 
@@ -307,7 +370,8 @@ def me(person: str, now: datetime) -> dict[str, Any]:
                 )
         except (Changed, ClientError):  # Changed or removed this very moment: the next request says so.
             logger.info("Could not note a visit to %s", r["shop"])
-    about = lambda s: {"id": s, "name": staff.called(s, shops()[s]["name"]), "url": shops()[s]["url"]}  # noqa: E731
+    held = lambda s: terms.read(os.environ["STAFF_TABLE"], s).get("suspended")  # noqa: E731
+    about = lambda s: {"id": s, "name": staff.called(s, shops()[s]["name"]), "url": shops()[s]["url"], **({"suspended": h} if (h := held(s)) else {})}  # noqa: E731
     mine = {r["shop"]: about(r["shop"]) | {"role": r["role"], "can": sorted(cans(r["role"], r.get("extra", []))), **({"place": place} if (place := staff.place_of(r)) else {})} for r in rows if r["shop"] in shops()}
     if ours:
         rule = rules()["platform"]
@@ -331,27 +395,48 @@ def _site(url: str) -> dict[str, Any] | None:
         "name": lambda v: 0 < len(v) <= 80,
         "themeSeed": COLOUR.fullmatch,
         "emblem": lambda v: v.startswith("<svg") and len(v) <= EMBLEM_LENGTH,
+        "plan": lambda v: v in shared_rules("plans")["plans"],
     }
-    return {"products": said["products"]} | {k: said[k] for k, fit in fits.items() if isinstance(said.get(k), str) and fit(said[k])}
+    return {"products": said["products"], "suspended": said.get("suspended") is True} | {k: said[k] for k, fit in fits.items() if isinstance(said.get(k), str) and fit(said[k])}
+
+
+def _facts(shop: str, site: dict[str, Any] | None, now: datetime) -> dict[str, Any]:
+    """How far a shop is, on which plan, who owns it, and when someone of its team was last here."""
+    first, here, kept = shops()[shop], people(shop), terms.read(os.environ["STAFF_TABLE"], shop)
+    plan, held = kept.get("plan") or first["plan"], kept.get("suspended")
+    # The plan and state its pages were built with; one that says no plan is from before sites said it.
+    said = {k: v for k, v in (site or {}).items() if k not in ("plan", "suspended")}
+    behind = bool(site) and "plan" in site and (site["plan"], site["suspended"]) != (plan, bool(held))
+    # The one who came in, else the one asked last.
+    owner = max((p for p in here if p["role"] == "owner"), key=lambda p: (p["status"] == ACTIVE, p["since"]), default=None)
+    until = (staff.row(shop, "support") or {}).get("until") or ""
+    return {
+        "id": shop, "name": staff.called(shop, first["name"]), **{k: first[k] for k in ("url", "country", "currency", "themeSeed")},
+        "locales": [x["id"] for x in first["locales"]], "online": site is not None, **said, "team": len(here), "plan": plan, "rev": kept.get("rev", ""),
+        **({"extras": first["extras"]} if first.get("extras") else {}),
+        **({"suspended": held} if held else {}), **({"behind": True} if behind else {}),
+        **({"owner": {k: owner[k] for k in ("name", "email", "status", "since", "known") if k in owner}} if owner else {}),
+        **({"seen": seen} if (seen := max((p["seen"] for p in here if p.get("seen")), default="")) else {}),
+        **({"support": until} if until > now.isoformat() else {}),
+    }
 
 
 def every_shop(now: datetime) -> list[dict[str, Any]]:
-    """Each shop, how far it is, who owns it, and when someone of its team was last here."""
     with ThreadPoolExecutor(16) as pool:
-        sites = dict(zip(shops(), pool.map(_site, [s["url"] for s in shops().values()]), strict=True))
-    found = []
-    for shop, first in shops().items():
-        site, here = sites[shop], people(shop)
-        # The one who came in, else the one asked last.
-        owner = max((p for p in here if p["role"] == "owner"), key=lambda p: (p["status"] == ACTIVE, p["since"]), default=None)
-        until = (staff.row(shop, "support") or {}).get("until") or ""
-        found.append({
-            "id": shop, "name": staff.called(shop, first["name"]), **{k: first[k] for k in ("url", "country", "currency", "plan", "themeSeed")},
-            "locales": [x["id"] for x in first["locales"]], "online": site is not None, **(site or {}), "team": len(here),
-            **({"owner": {k: owner[k] for k in ("name", "email", "status", "since", "known") if k in owner}} if owner else {}),
-            **({"seen": seen} if (seen := max((p["seen"] for p in here if p.get("seen")), default="")) else {}),
-            **({"support": until} if until > now.isoformat() else {}),
-        })
+        sites = list(pool.map(_site, [s["url"] for s in shops().values()]))
+    return [_facts(shop, site, now) for shop, site in zip(shops(), sites, strict=True)]
+
+
+def one_shop(shop: str, now: datetime) -> dict[str, Any]:
+    """A shop, and what passed between it and the platform. The rest of what its team did is the team's."""
+    ours = Attr("what").is_in(["plan", "suspend", "reopen", "support", "supportEnd"]) | Attr("platform").eq(True) | (Attr("what").eq("join") & Attr("role").eq("owner"))
+    return {"shop": _facts(shop, _site(shops()[shop]["url"]), now), "log": _log(shop, FilterExpression=ours)}
+
+
+def _action(actions: dict[str, Any], body: Any) -> Any:
+    found = actions.get(body["do"]) if isinstance(body, dict) and isinstance(body.get("do"), str) else None
+    if found is None:
+        raise BadRequest("Send what to 'do'.")
     return found
 
 
@@ -368,16 +453,26 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, me(who, now))
         if shop not in shops():
             return error(404, "There is no such shop.")
+        method = event["requestContext"]["http"]["method"]
+        if event.get("routeKey", "").endswith("/shops/{shop}"):
+            ours = staff.enter_platform(event)
+            ours.need("shops.view")
+            if method != "POST":
+                return response(200, one_shop(shop, now))
+            ours.need("shops.manage")
+            body = parse_json_body(event)
+            action = _action(TERMS_ACTIONS, body)
+            action(shop, ours, body, now)
+            logger.info("%s: %s by %s", shop, body["do"], who)
+            told = _tell(shop)
+            return response(200, one_shop(shop, now) | {"told": told})
         member = staff.enter(event, shop, now)
         if not member.can & {"team.manage", "team.first"}:
             raise NotYours("Only an owner sees the team.")
         extra = None
-        if event["requestContext"]["http"]["method"] == "POST":
+        if method == "POST":
             body = parse_json_body(event)
-            action = ACTIONS.get(body["do"]) if isinstance(body, dict) and isinstance(body.get("do"), str) else None
-            if action is None:
-                raise BadRequest("Send what to 'do'.")
-            extra = action(shop, member, body, now)
+            extra = _action(ACTIONS, body)(shop, member, body, now)
             logger.info("Team of %s: %s by %s", shop, body["do"], who)
         return response(200, team(shop, now) | (extra or {}))
     except BadRequest as exc:
@@ -385,7 +480,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
     except NotYours as exc:
         return response(403, {"error": str(exc), "code": exc.code})
     except Changed:
-        return response(409, {"error": "The team has just changed. Look at it again.", "code": "changed"})
+        return response(409, {"error": "This has just changed. Look at it again.", "code": "changed"})
     except Exception:
         logger.exception("Unhandled error in console handler")
         return error(500, "Something went wrong.")

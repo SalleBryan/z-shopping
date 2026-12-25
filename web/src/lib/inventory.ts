@@ -3,7 +3,7 @@
 // listed is not counted and always available; so is an unlisted variant.
 import { shop } from '@/lib/shop';
 import { backend, backendMode } from '@/lib/backend';
-import { noteOffers, type Offer } from '@/stores/offers';
+import { $closed, noteOffers, type Offer } from '@/stores/offers';
 
 /** Units left per "color|size" for the variants that are tracked. */
 export type Availability = Record<string, number>;
@@ -40,15 +40,16 @@ export const allGone = (availability: Availability | undefined, variants: number
 const PER_REQUEST = 100;
 
 /**
- * Live stock for some products, which also brings their prices up to date (stores/offers.ts), or null to keep what the page was built with.
+ * Live stock for some products, which also brings their prices, and whether the shop takes orders, up to date (stores/offers.ts), or null to keep what the page was built with.
  * A product that is no longer counted comes back with nothing listed.
  */
 export async function fetchAvailability(ids: string[]): Promise<Record<string, Availability> | null> {
   if (backendMode === 'off' || ids.length === 0) return null;
   try {
     if (backendMode === 'local') {
-      const { availability, products } = await (await import('@/lib/local-backend')).localAvailability(ids);
+      const { availability, products, closed } = await (await import('@/lib/local-backend')).localAvailability(ids);
       noteOffers(products);
+      $closed.set(!!closed);
       return availability;
     }
     const parts = Array.from({ length: Math.ceil(ids.length / PER_REQUEST) }, (_, i) => ids.slice(i * PER_REQUEST, (i + 1) * PER_REQUEST));
@@ -56,8 +57,9 @@ export async function fetchAvailability(ids: string[]): Promise<Record<string, A
       parts.map(async (part) => {
         const res = await fetch(`${backend.apiUrl}/availability?ids=${part.map(encodeURIComponent).join(',')}`);
         if (!res.ok) throw new Error(String(res.status));
-        const { availability, products } = (await res.json()) as { availability: Record<string, Availability>; products?: Record<string, Offer> };
+        const { availability, products, closed } = (await res.json()) as { availability: Record<string, Availability>; products?: Record<string, Offer>; closed?: boolean };
         noteOffers(products);
+        $closed.set(!!closed);
         return availability;
       }),
     );

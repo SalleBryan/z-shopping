@@ -7,6 +7,7 @@ import returnsFile from '@shop/returns.json?raw';
 import shippingFile from '@shop/shipping.json?raw';
 import shopFile from '@shop/shop.json?raw';
 import { AccountError } from '@/lib/account';
+import { loadStaff } from '@/lib/local-staff';
 import { check, FIELDS, fits, historySize, same, type Field, type Settings, type SettingsAction, type Values, type Version } from '@/lib/settings';
 
 export const SETTINGS_KEY = 'shop:local-settings';
@@ -39,7 +40,15 @@ export function state(s = load()): Settings {
 }
 
 /** Has the dev server's pages show a version; without one, the shop as its files say. */
-export const showPublished = (version = 0, values: Changed = {}) => fetch('/__dev/published', { method: 'POST', body: JSON.stringify({ version, values }) });
+export const showPublished = (version = 0, values: Changed = {}) => {
+  const { plan, suspended } = loadStaff().terms ?? {};
+  return fetch('/__dev/published', { method: 'POST', body: JSON.stringify({ version, values: { ...values, ...(plan ? { 'shop.plan': plan } : {}), ...(suspended ? { 'shop.suspended': true } : {}) } }) });
+};
+/** The shop as it is published now, after the platform changed its terms. */
+export const showTerms = () => {
+  const [live] = load().versions;
+  return showPublished(live?.version, live?.values);
+};
 
 export async function act(action: SettingsAction, by: string): Promise<Settings> {
   const s = load();

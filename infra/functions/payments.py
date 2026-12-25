@@ -22,6 +22,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
+import terms
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 from holds import GRACE, longer
 from orders import ORDER_ID, choose_payment
@@ -184,10 +185,14 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             return response(200, {"order": settle(table, order)})
         if method == "POST":
             body = parse_json_body(event) if event.get("body") else {}
+            if order["status"] == "PENDING_PAYMENT":
+                terms.need_open()
             return response(200, start(table, order, body.get("payment") if isinstance(body, dict) else None, event))
         return error(405, "Method not allowed.")
     except BadRequest as exc:
         return error(400, str(exc))
+    except terms.Suspended as exc:
+        return response(409, {"error": str(exc), "code": exc.code})
     except ProviderError as exc:
         logger.warning("Payment provider: %s", exc)
         return error(502, "The payment service is not answering. Try again in a moment.")

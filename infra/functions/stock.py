@@ -24,6 +24,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 import places
+import terms
 from common import error, logger, response
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
@@ -239,7 +240,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         resource = boto3.resource("dynamodb")
         offers = read_offers(resource, ids)
         levels = read_levels(resource, ids) | {i: HIDDEN for i, offer in offers.items() if offer.get("hidden")}
-        result = response(200, {"availability": levels, "products": offers})
+        # Nothing can be ordered while the shop is suspended, so the pages offer nothing.
+        closed = {"closed": True} if terms.suspended() else {}
+        result = response(200, {"availability": levels, "products": offers} | closed)
         # Moving between pages need not ask again every time.
         result["headers"]["cache-control"] = "public, max-age=10"
         return result

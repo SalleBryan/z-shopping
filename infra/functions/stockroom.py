@@ -33,6 +33,7 @@ from botocore.exceptions import ClientError
 
 import pieces
 import staff
+import terms
 from common import BadRequest, error, logger, parse_json_body, response
 from pieces import SLUG, Changed, rules
 from places import MAIN, ROW, at as in_place, kept, listed
@@ -301,7 +302,7 @@ def set_places(who: staff.Member, body: dict[str, Any], at: datetime) -> dict[st
         raise Changed
     now = listed(row)
     wanted = _wanted(body.get("places"), now)
-    if len(wanted) > max(1, len(now)) and os.environ.get("WAREHOUSES") != "on":
+    if len(wanted) > max(1, len(now)) and not terms.has("warehouses"):
         raise staff.NotYours("The shop's plan has one place.", "plan")
     if wanted == now:
         return _places(row)

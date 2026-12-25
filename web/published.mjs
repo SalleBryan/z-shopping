@@ -78,7 +78,16 @@ export async function ask(url, what, take = (res) => res.json()) {
  * @returns {Promise<Published>}
  */
 export async function askPublished(apiUrl) {
-  return apiUrl ? /** @type {Published} */ (await ask(`${apiUrl.replace(/\/$/, '')}/settings`, "the shop's published settings")) : NOTHING;
+  return apiUrl ? withTerms(/** @type {Published} */ (await ask(`${apiUrl.replace(/\/$/, '')}/settings`, "the shop's published settings"))) : NOTHING;
+}
+
+/**
+ * The shop's plan and whether the platform suspended it (infra/functions/terms.py) come beside what it published, and are laid over shop.json like it.
+ * @param {Published & { plan?: string, suspended?: boolean }} answer
+ * @returns {Published}
+ */
+export function withTerms({ plan, suspended, ...published }) {
+  return { ...published, values: { ...published.values, ...(plan ? { 'shop.plan': plan } : {}), ...(suspended ? { 'shop.suspended': true } : {}) } };
 }
 
 /** As many products as the API gives at once (infra/functions/stock.py). */
@@ -145,7 +154,7 @@ export function publishedSettings({ shopDir, published, devFile, homeChanged }) 
           if (homeOf(given) !== homeOf(now())) homeChanged?.();
           // Nearly every module reads a shop's files, so taking up a change is slow.
           if (JSON.stringify(given) === JSON.stringify(now())) return void res.writeHead(204).end();
-          if (given.version) {
+          if (given.version || Object.keys(given.values).length) {
             mkdirSync(dirname(devFile), { recursive: true });
             writeFileSync(devFile, JSON.stringify(given));
           } else rmSync(devFile, { force: true });

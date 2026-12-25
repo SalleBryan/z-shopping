@@ -17,12 +17,13 @@ from aws_cdk import aws_apigatewayv2_authorizers as authorizers
 from aws_cdk import aws_apigatewayv2_integrations as integrations
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as dynamodb
+from aws_cdk import aws_events as events
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
-from .backend_stack import SHARED_DATA, SHOPS, STAFF_PARAMETERS, data_layer, lambda_function, open_api, shop_data
+from .backend_stack import SHARED_DATA, SHOPS, STAFF_PARAMETERS, data_layer, lambda_function, open_api, shop_data, TERMS_SOURCE
 
 
 class PlatformStack(Stack):
@@ -48,7 +49,7 @@ class PlatformStack(Stack):
             )],
         )
 
-        shared = data_layer(self, "StaffRules", SHARED_DATA, ["staff.json"], "What each role may do")
+        shared = data_layer(self, "StaffRules", SHARED_DATA, ["staff.json", "plans.json"], "What each role may do, and the plans")
         # /opt/shops/<shop>/shop.json: which shops there are, their names and addresses.
         shops = lambda_.LayerVersion(
             self, "Shops", description="Every shop's settings",
@@ -102,11 +103,18 @@ class PlatformStack(Stack):
             console_fn, "cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminUpdateUserAttributes",
         )
 
+        # Says that a shop's plan changed, or that it was suspended or reopened; the shop's own stack does the rest.
+        bus = events.EventBus.from_event_bus_name(self, "Bus", "default")
+        console_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["events:PutEvents"], resources=[bus.event_bus_arn], conditions={"StringEquals": {"events:source": TERMS_SOURCE}},
+        ))
+
         api, stage = open_api(self, origins)
         signed_in = authorizers.HttpUserPoolAuthorizer("StaffAuthorizer", pool, user_pool_clients=[client])
         console = integrations.HttpLambdaIntegration("ConsoleIntegration", console_fn)
         api.add_routes(path="/me", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
+        api.add_routes(path="/shops/{shop}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops/{shop}/team", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
 
         for name, value in (("table", staff.table_name), ("pool", pool.user_pool_id), ("client", client.user_pool_client_id)):

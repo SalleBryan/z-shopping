@@ -10,6 +10,7 @@ import returns
 import staff as people
 import stock
 import stockroom
+import terms
 from conftest import DATA
 from people import staff_table, works
 from test_orders import event, line, lookup
@@ -42,7 +43,7 @@ def test_what_customers_can_buy():
 def room(shop, monkeypatch):  # noqa: F811
     monkeypatch.setattr(returns, "_lookup", lambda _resource, ids: lookup(ids))
     monkeypatch.setattr("orders._unpaid", lambda *_: 0)
-    for key, value in (("STAFF_TABLE", "staff"), ("SHOP", "z-shopping"), ("PHOTOS_BUCKET", "photos"), ("WAREHOUSES", "on")):
+    for key, value in (("STAFF_TABLE", "staff"), ("SHOP", "z-shopping"), ("PHOTOS_BUCKET", "photos"), ("TERMS_TABLE", "staff")):
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(people, "has_two_step", lambda _who: True)
     team = staff_table(shop.resource)
@@ -354,8 +355,8 @@ def test_who_may_change_the_places(shop):
     assert save(PLACES, sub="grace")[0] == 403 and save(PLACES, sub="sam")[0] == 200
 
 
-def test_a_plan_with_one_place(shop, monkeypatch):
-    monkeypatch.delenv("WAREHOUSES")
+def test_a_plan_with_one_place(shop):
+    shop.resource.Table("staff").put_item(Item=terms.key("z-shopping") | {"plan": "essential"})
     status, answer = save([*PLACES, {"name": "New", "kind": "shop", "sends": True}])
     assert status == 403 and answer["code"] == "plan"
     # What was there before a smaller plan can still be put right.

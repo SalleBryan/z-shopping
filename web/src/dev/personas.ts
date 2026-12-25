@@ -13,6 +13,7 @@ import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-set
 import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
+import type { TeamChange } from '@/lib/staff';
 
 const KEYS = {
   backend: 'shop:local-backend',
@@ -71,6 +72,7 @@ export interface ShopperPast {
   places: Place[];
   /** The other shops of the platform. */
   shops: ShopFacts[];
+  logs: Record<string, TeamChange[]>;
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
@@ -86,7 +88,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
     log: log.sort((a, b) => b.at.localeCompare(a.at)),
     ...(id === 'manager' ? { elsewhere: [{ id: 'another', name: 'Another shop', url: 'https://another.example.test', role: 'orders', can: [] }] } : {}),
     ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
-    ...(id === 'support' ? { shops: past.shops.filter((s) => s.id !== shop.id) } : {}),
+    ...(id === 'support' ? { shops: past.shops.filter((s) => s.id !== shop.id), logs: past.logs } : {}),
     signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id] && !!p.place === (id === 'warehouse'))!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
   };
 }

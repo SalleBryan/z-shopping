@@ -10,7 +10,8 @@ import { createI18n, type I18n } from '@/lib/i18n';
 import { nameOf, type Place } from '@/lib/places';
 import { hasFeature } from '@/lib/plan';
 import { shop } from '@/lib/shop';
-import { inviteDays, inviteEnds, onlyOwner, permissions, platformRole, roleById, roleLabel, roles, supportDays, type Person, type Team, type TeamChange } from '@/lib/staff';
+import { inviteDays, inviteEnds, onlyOwner, permissions, roleById, roleLabel, roles, supportDays, type Person, type Team } from '@/lib/staff';
+import { Changes } from './change-log';
 import { ConsoleHead, Doorstep, Monogram, useDoor, type Inside } from './console-ui';
 import { Field, Reveal, Switch, haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
@@ -308,50 +309,6 @@ function Support({ until, busy, i18n: { t, date }, act }: { until?: string; busy
   );
 }
 
-const SHOWN = 4;
-function Changes({ log, i18n: { t, l, ago } }: { log: TeamChange[]; i18n: I18n }) {
-  const [all, setAll] = useState(false);
-  const said = ({ what, by, platform, about = '', role, was, days }: TeamChange) =>
-    t(what === 'change' && role === was ? 'team.log.extra' : what === 'support' ? 'team.log.support' : `team.log.${what}`, {
-      by: platform ? l(platformRole.label) : (by ?? ''),
-      about,
-      role: l(roleLabel(role)),
-      was: l(roleLabel(was)),
-      ...(days ? { count: days } : {}),
-    });
-  return (
-    <section class={CARD}>
-      <h2 class={LABEL}>{t('team.log')}</h2>
-      {log.length ? (
-        <ol class="flex flex-col gap-3.5">
-          {log.slice(0, all ? log.length : SHOWN).map((e, i) => (
-            <li key={e.id} class="lux-thread" style={{ '--d': i }}>
-              {e.platform ? (
-                <span class="relative grid size-9 animate-pop-in place-items-center rounded-full border border-brand/60 bg-surface text-brand">
-                  <SvgIcon name="storefront-outline-rounded" class="size-5" />
-                </span>
-              ) : (
-                <Monogram name={e.by ?? e.about ?? ''} class={`relative size-9 animate-pop-in text-title-m ${i ? '' : 'ring-2 ring-brand ring-offset-2 ring-offset-surface'}`} />
-              )}
-              <span class="flex min-w-0 flex-col text-body-m">
-                <span>{said(e)}</span>
-                <span class="text-label-m text-on-surface-variant">{ago(e.at)}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p class="text-body-m text-on-surface-variant">{t('team.log.none')}</p>
-      )}
-      {log.length > SHOWN && !all && (
-        <Button type="button" variant="tonal" class="self-start rounded-full" onClick={() => setAll(true)}>
-          {t('admin.more')}
-        </Button>
-      )}
-    </section>
-  );
-}
-
 function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { visit: Inside; icons: StatusIcons; photos: string[]; i18n: I18n; onLost: () => void }) {
   const { t } = i18n;
   const [team, setTeam] = useState<Team>();
@@ -477,7 +434,7 @@ function TeamPage({ visit: { api, me, here }, icons, photos, i18n, onLost }: { v
               </section>
             )}
             {owner && <Support until={team.support} busy={busy} i18n={i18n} act={act} />}
-            <Changes log={team.log} i18n={i18n} />
+            <Changes log={team.log} title={t('team.log')} none={t('team.log.none')} class={CARD} i18n={i18n} />
           </div>
         </div>
       )}

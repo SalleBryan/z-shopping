@@ -35,6 +35,8 @@ export interface Shop {
   plan: string;
   /** Features sold on top of the plan. */
   extras?: string[];
+  /** The platform stopped it from taking orders (infra/functions/terms.py). Only ever published, never in the file. */
+  suspended?: boolean;
   /** The emblem it chose since it was set up; without one, emblem.svg is as it was drawn. */
   emblem?: Emblem;
   /** The colour the theme is generated from (pnpm shop:theme). */

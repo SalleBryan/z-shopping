@@ -23,6 +23,7 @@ from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeDeserializer
 from botocore.exceptions import ClientError
 
+import terms
 from common import logger
 from message_channels import NotSent, channel
 from message_rules import LATE, event_for, events, late_from
@@ -88,7 +89,7 @@ def deliver(resource: Any, item: dict[str, Any], now: datetime) -> str:
         return "waiting"
     order = orders.get_item(Key={"userId": item["customer"], "orderId": item["orderId"]}, ConsistentRead=True).get("Item")
     wanted = (order or {}).get("updates")
-    if not order or not wanted or order["status"] not in events()[item["event"]]["when"]:
+    if not order or not wanted or order["status"] not in events()[item["event"]]["when"] or not terms.has("autoMessages"):
         return _close(messages, item, "skipped")
     try:
         sent = channel(wanted["channel"]).send(wanted["phone"], item["event"], order)

@@ -5,13 +5,17 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AdminShops from '@/components/islands/AdminShops';
 import { getConsolePhotos } from '@/lib/console-photos';
+import { iconBodies } from '@/lib/icon-body';
 import { localeParams, useI18n } from '@/lib/page';
+import { FEATURE_ICONS } from '@/lib/plan';
+import { suspendFor } from '@/lib/staff';
 
 export const getStaticPaths = localeParams;
 const { t, locale } = useI18n(Astro);
 const photos = await getConsolePhotos();
+const icons = iconBodies([...Object.values(FEATURE_ICONS), ...suspendFor.map((r) => r.icon)]);
 ---
 
 <BaseLayout title={t('shops.title')} noindex header="shop">
-  <AdminShops client:only="preact" locale={locale} photos={photos} />
+  <AdminShops client:only="preact" locale={locale} photos={photos} icons={icons} />
 </BaseLayout>
