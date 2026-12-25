@@ -228,6 +228,24 @@ def open_api(scope: Construct, site_origins: list[str]) -> tuple[apigw.HttpApi, 
     return api, stage
 
 
+# What a shop is deployed with from cdk context (see app.py), beside its name.
+OPTIONS = (
+    "siteOrigins", "authDomainPrefix", "googleClientId", "facebookAppId", "instagramAppId", "pawapay", "stripe", "sms", "whatsapp", "amplifyApp", "amplifyBranch", "github",
+)
+
+
+def options_parameter(shop: str) -> str:
+    return f"/shops/{shop}/options"
+
+
+def remember_options(stack: Stack, shop: str, given: dict[str, str | None]) -> None:
+    """Keeps them for its updates (scripts/set_up_shop.py), which would else switch off its payments or messages. None is a secret."""
+    ssm.StringParameter(
+        stack, "Options", parameter_name=options_parameter(shop), description="What this shop was deployed with",
+        string_value=json.dumps({k: str(given[k]) for k in OPTIONS if given.get(k)}, sort_keys=True),
+    )
+
+
 class BackendStack(Stack):
     def __init__(
         self, scope: Construct, construct_id: str, *, site_origins: list[str],
@@ -726,7 +744,8 @@ class BackendStack(Stack):
                 **({"PUBLIC_MESSAGE_CHANNELS": ",".join(channels)} if channels else {}),
             }
             amplify.CfnBranch(
-                self, "SiteBranch", app_id=site_app, branch_name=site.branch, stage="PRODUCTION", framework="Astro", enable_auto_build=True,
+                self, "SiteBranch", app_id=site_app, branch_name=site.branch, stage="PRODUCTION", framework="Astro",
+                enable_auto_build=False,  # What is merged reaches a shop when it is updated, not before (functions/versions.py).
                 environment_variables=[amplify.CfnBranch.EnvironmentVariableProperty(name=k, value=v) for k, v in settings_of_the_site.items()],
             )
             CfnOutput(self, "SiteApp", value=site_app)

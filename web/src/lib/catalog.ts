@@ -13,6 +13,7 @@ import subdivisions from '@/data/address/subdivisions.json';
 import admin from '@/data/admin.json';
 import settingsJson from '@/data/settings.json';
 import staff from '@/data/staff.json';
+import releases from '@/data/releases.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -115,6 +116,14 @@ const siteDataSchemas = {
     logSize: z.number().int().positive().max(100),
     invitation: z.strictObject({ subject: localized, text: localized.refine((v) => typeof v !== 'string' && Object.values(v).every((x) => x.includes('{password}') && x.includes('{email}')), 'must hold {email} and {password}') }),
   }),
+  // Shops are updated in this order, so each version comes once and the newest first.
+  releases: z.strictObject({
+    _comment: z.string(),
+    releases: z
+      .array(z.strictObject({ id: z.string().regex(/^\d{4}-\d{2}-\d{2}(\.[1-9]\d?)?$/), notes: z.array(z.strictObject({ icon: z.string(), for: z.enum(['customers', 'team']), feature: z.enum(Object.keys(FEATURES)).optional(), text: localized })).min(1) }))
+      .min(1)
+      .refine((all) => all.every((r, i) => !i || r.id.localeCompare(all[i - 1]!.id, 'en', { numeric: true }) < 0), 'must go from the newest to the oldest, each once'),
+  }),
   settings: z.strictObject({
     _comment: z.string(),
     historySize: z.number().int().min(1).max(100),
@@ -200,6 +209,7 @@ function validate(): Promise<void> {
       ['messages.json', siteDataSchemas.messages, messages],
       ['admin.json', siteDataSchemas.admin, admin],
       ['staff.json', siteDataSchemas.staff, staff],
+      ['releases.json', siteDataSchemas.releases, releases],
       ['settings.json', siteDataSchemas.settings, settingsJson],
       ['returns.json', siteDataSchemas.returns, shopReturns],
       ['return-steps.json', siteDataSchemas.returnSteps, returnRules],

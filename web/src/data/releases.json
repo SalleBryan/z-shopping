@@ -1,0 +1,13 @@
+{
+  "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
+  "releases": [
+    {
+      "id": "2026-12-25",
+      "notes": [
+        { "icon": "shopping-bag-outline-rounded", "for": "customers", "text": { "en": "The shop itself: products, the cart, payment, delivery and returns", "fr": "La boutique elle-même : produits, panier, paiement, livraison et retours" } },
+        { "icon": "package-2-outline-rounded", "for": "team", "text": { "en": "Orders, products, stock and settings are run from the shop's own pages", "fr": "Commandes, produits, stock et réglages se gèrent depuis les pages de la boutique" } },
+        { "icon": "chat-outline-rounded", "for": "customers", "feature": "autoMessages", "text": { "en": "Order updates arrive by WhatsApp and SMS", "fr": "Le suivi des commandes arrive par WhatsApp et SMS" } }
+      ]
+    }
+  ]
+}

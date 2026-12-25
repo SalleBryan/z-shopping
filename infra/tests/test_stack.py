@@ -8,7 +8,8 @@ from aws_cdk.assertions import Match, Template
 
 import new_shop
 import terms
-from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn
+import versions
+from z_shopping.backend_stack import BackendStack, Messages, Payments, Site, SocialSignIn, remember_options
 from z_shopping.platform_stack import PlatformStack
 
 SHOPS = sorted((Path(__file__).parents[2] / "web/src/shops").glob("*/shop.json"))
@@ -387,6 +388,7 @@ def test_a_shop_makes_its_own_site_with_all_its_settings(made_shop):
     template = Template.from_stack(stack)
     template.has_resource_properties("AWS::Amplify::App", {"Name": made_shop, "Repository": REPO, "AccessToken": "{{resolve:secretsmanager:_platform/github-token:SecretString:::}}"})
     [branch] = template.find_resources("AWS::Amplify::Branch").values()
+    assert branch["Properties"]["EnableAutoBuild"] is False
     env = {v["Name"]: v["Value"] for v in branch["Properties"]["EnvironmentVariables"]}
     assert env["SHOP"] == made_shop and json.loads(env["SHOP_ANSWERS"]) == {"id": made_shop} and env["PUBLIC_PAYMENT_PROVIDERS"] == "pawapay"
     # Every setting the README lists for a site, but for what is not switched on.
@@ -421,21 +423,36 @@ def making():
     return Template.from_stack(PlatformStack(cdk.App(), "Platform", site_origins=["http://localhost:4321"], github=REPO))
 
 
+def test_the_platform_goes_first_when_there_is_a_new_version(making):
+    [filters] = [p["Properties"]["Triggers"]["FilterGroups"] for p in making.find_resources("AWS::CodeBuild::Project").values() if p["Properties"]["Triggers"]["Webhook"]]
+    assert {(f["Type"], f["Pattern"]) for group in filters for f in group} == {("EVENT", "PUSH"), ("HEAD_REF", "refs/heads/main"), ("FILE_PATH", r"^web/src/data/releases\.json$")}
+
+
+def test_what_a_shop_is_deployed_with_is_remembered():
+    stack = cdk.Stack(cdk.App(), "Shop")
+    remember_options(stack, "z-shopping", {"pawapay": "live", "stripe": None, "amplifyApp": "d1a2", "shop": "z-shopping"})
+    Template.from_stack(stack).has_resource_properties("AWS::SSM::Parameter", {"Name": "/shops/z-shopping/options", "Value": '{"amplifyApp": "d1a2", "pawapay": "live"}'})
+
+
 def test_new_shops_are_set_up_by_a_job_the_console_cannot_steer(making, platform):
     platform.resource_count_is("AWS::CodeBuild::Project", 0)
-    making.has_resource_properties("AWS::CodeBuild::Project", {"Source": Match.object_like({"Location": REPO + ".git", "Type": "GITHUB"}), "SourceVersion": "main"})
+    making.has_resource_properties("AWS::CodeBuild::Project", {"Source": Match.object_like({"Location": REPO + ".git", "Type": "GITHUB", "GitCloneDepth": 0}), "SourceVersion": "main", "Triggers": {"Webhook": False}})
+    # It takes the code of the shop's version, before anything of it runs.
+    job = next(p for p in making.find_resources("AWS::CodeBuild::Project").values() if "WHAT" not in json.dumps(p) and "shop:setup" in json.dumps(p))
+    steps = json.loads(job["Properties"]["Source"]["BuildSpec"])["phases"]["install"]["commands"]
+    assert [i for i, s in enumerate(steps) if "git checkout" in s][0] < steps.index("pnpm install --frozen-lockfile")
     [rule] = making.find_resources("AWS::Events::Rule").values()
-    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail-type": [new_shop.ASKED_FOR]}
-    # Only the name of the shop is passed on, never what to run.
+    assert rule["Properties"]["EventPattern"] == {"source": [terms.SOURCE], "detail-type": [new_shop.ASKED_FOR, versions.ASKED_FOR]}
+    # Only the name of the shop is passed on, and whether it is new or updated; never what to run.
     [sent] = [t["InputTransformer"] for t in rule["Properties"]["Targets"]]
-    assert sent["InputPathsMap"] == {"detail-shop": "$.detail.shop"}
-    assert sent["InputTemplate"] == '{"environmentVariablesOverride":[{"name":"SHOP","type":"PLAINTEXT","value":<detail-shop>}]}'
+    assert sent["InputPathsMap"] == {"detail-shop": "$.detail.shop", "detail-type": "$.detail-type"}
+    assert sent["InputTemplate"] == '{"environmentVariablesOverride":[{"name":"SHOP","type":"PLAINTEXT","value":<detail-shop>},{"name":"WHAT","type":"PLAINTEXT","value":<detail-type>}]}'
     starters = {k for k, p in making.find_resources("AWS::IAM::Policy").items() if "codebuild:StartBuild" in json.dumps(p)}
     assert len(starters) == 1 and not any(k.startswith("ConsoleFunction") for k in starters)
     making.has_resource_properties("AWS::Lambda::Function", {"Handler": "console.handler", "Environment": {"Variables": Match.object_like({"SHOP_SETUP": "on"})}})
     assert "SHOP_SETUP" not in json.dumps(platform.to_json())
     # Of the staff, it touches only the list of shops.
-    assert _keys(making, "SetUpShop") == {new_shop.ALL}
+    assert _keys(making, "SetUpShop") == {new_shop.ALL, versions.ALL}
 
 
 def test_a_new_shops_site_may_ask_the_platform_at_once(making):

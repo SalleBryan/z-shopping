@@ -10,9 +10,10 @@ import type { Place } from '@/lib/places';
 import { CATALOGUE_KEY, PIECES_KEY, showEdited, type PieceStore } from '@/lib/local-catalogue';
 import type { ShopProduct } from '@/lib/products';
 import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-settings';
-import { STAFF_KEY, type LocalPerson, type StaffStore } from '@/lib/local-staff';
+import { STAFF_KEY, type LocalPerson, type LocalRun, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
+import type { Release } from '@/lib/versions';
 import type { TeamChange } from '@/lib/staff';
 
 const KEYS = {
@@ -73,6 +74,9 @@ export interface ShopperPast {
   /** The other shops of the platform. */
   shops: ShopFacts[];
   logs: Record<string, TeamChange[]>;
+  /** Invented versions of the platform, and which shop runs on which. */
+  releases: Release[];
+  runs: Record<string, LocalRun>;
 }
 
 /** The people who open the shop's own pages, and which of the team each one is. */
@@ -88,7 +92,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
     log: log.sort((a, b) => b.at.localeCompare(a.at)),
     ...(id === 'manager' ? { elsewhere: [{ id: 'another', name: 'Another shop', url: 'https://another.example.test', role: 'orders', can: [] }] } : {}),
     ...(id === 'support' || id === 'unstaffed' ? { platform } : {}),
-    ...(id === 'support' ? { shops: past.shops.filter((s) => s.id !== shop.id), logs: past.logs } : {}),
+    ...(id === 'support' ? { shops: past.shops.filter((s) => s.id !== shop.id), logs: past.logs, releases: past.releases, runs: past.runs } : {}),
     signedIn: STAFF[id] ? people.find((p) => p.role === STAFF[id] && !!p.place === (id === 'warehouse'))!.person : id === 'passerby' ? 'aicha.preview@example.test' : platform.person,
   };
 }

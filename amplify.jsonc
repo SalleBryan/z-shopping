@@ -1,11 +1,12 @@
 // AWS Amplify Hosting build settings.
 // The site is static, so Amplify serves web/dist. The Python backend in
 // infra/ is deployed separately with `pnpm infra:deploy` (AWS CDK).
+// SHOP_COMMIT is the version this shop is on; without it, the newest code is built.
 {
   "name": "z-shopping",
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
-    "build": "pnpm run build",
+    "build": "node web/scripts/at-commit.mjs && pnpm run build",
     "output_directory": "web/dist"
   }
 }

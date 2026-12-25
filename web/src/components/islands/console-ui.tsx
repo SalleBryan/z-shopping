@@ -82,8 +82,8 @@ function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
 /** The pages of the console on a phone, under the thumb, where the masthead has no room for their names. */
 export function ConsoleBar({ page, can, i18n: { t, href } }: { page: ConsolePage; can: string[]; i18n: I18n }) {
   const all = pagesFor(can);
-  // Five is what a narrow phone has room for; the platform's page is also in the account menu.
-  const pages = all.length > 5 ? all.filter((p) => p.id !== 'shops') : all;
+  // Five is what a narrow phone has room for; the platform's pages are also in the account menu.
+  const pages = all.length > 5 ? all.filter((p) => !(p.needs as readonly string[]).includes('shops.view')) : all;
   if (pages.length < 2) return null;
   return (
     <nav aria-label={t('console.pages')} class="console-bar fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/60 bg-surface-container/95 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden print:hidden">
@@ -187,7 +187,7 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
         </nav>
         {children && <div class={`grid pt-5 sm:pt-2 sm:pb-1 ${full ? 'max-sm:col-span-2 sm:max-[76rem]:row-start-3 sm:max-[76rem]:self-center min-[76rem]:col-start-2 min-[76rem]:row-span-2 min-[76rem]:row-start-1 min-[76rem]:items-center min-[76rem]:p-0' : 'col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0'}`}>{children}</div>}
       </div>
-      {page !== 'shops' && <SuspendedNotice i18n={i18n} />}
+      {page !== 'shops' && page !== 'updates' && <SuspendedNotice i18n={i18n} />}
       <ConsoleBar page={page} can={can} i18n={i18n} />
     </>
   );
@@ -253,6 +253,10 @@ export function StaffMenu({ locale }: { locale: string }) {
                 <a href={href('/admin/shops/')} class={item}>
                   <SvgIcon name="storefront-outline-rounded" class="size-5" />
                   {t('shops.all')}
+                </a>
+                <a href={href('/admin/updates/')} class={item}>
+                  <SvgIcon name="deployed-code-update-outline-rounded" class="size-5" />
+                  {t('updates.title')}
                 </a>
               </li>
             )}

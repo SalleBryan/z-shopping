@@ -36,6 +36,7 @@ Run everything from the repo root with pnpm:
 | `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
 | `pnpm shop:new <shop> ...` | Make everything a new shop starts with (see "Setting up a shop") |
 | `pnpm shop:setup <shop>` | Set up a shop made on the Shops page: its backend, then its site (see "Setting up a shop") |
+| `pnpm shop:update <shop> [<shop> ...]` | Bring shops to the version of the code you are in (see "Updating the shops") |
 | `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm address:data` | Refresh the address and phone rules of every country |
 | `pnpm market:data` | Refresh the exchange rates and every country's time zones, hours and days off |
@@ -679,6 +680,40 @@ with it.
 
 With `pnpm dev`, open `/__dev/returns` to answer the returns asked for in that
 browser.
+
+## Updating the shops
+
+What is merged into `main` reaches no shop by itself. Each shop stays on its
+version until someone of the platform updates it on the **Updates** page
+(`/<language>/admin/updates/`), so a mistake is seen in one shop and not in all.
+
+1. **Offer a version.** Add an entry at the top of `web/src/data/releases.json`:
+   its day as `id` (`2026-12-25`, then `2026-12-25.2`), and what shops will notice,
+   in every language. The version is the code as it was when that entry reached
+   `main`; what is merged later waits for the next entry. If the platform was
+   deployed with `-c github=...`, it then deploys itself first.
+2. **Try it on one shop.** The page suggests one that is not open yet, or else
+   the one with the fewest products. The server refuses a second shop until the
+   site of the first one says that it runs on the new version.
+3. **Look at it, then update the others.** If one stops, those that have not
+   begun are left as they are, and can be asked for again.
+
+A shop can be *put back* to the version it had before its last update. That
+brings back the code, not data: orders, stock and settings stay. So a version
+must keep reading what the one before it wrote.
+
+Without `-c github=...` nothing runs by itself, and the page gives the command:
+`pnpm shop:update chez-awa`, from a copy of the code that is on `main`.
+
+- **How a site keeps its version.** Each Amplify branch has `SHOP_COMMIT`, and
+  `web/scripts/at-commit.mjs` takes that code before it builds. Its automatic
+  builds are off, so that a merge starts none. A site gives its version in
+  `/shop-status.json`.
+- **Options are remembered.** What a shop's backend was deployed with (payments,
+  sender name, Amplify app) is kept in `/shops/<shop>/options` and used again by
+  each update. A shop from before this has to be deployed once by hand with its
+  options; one whose Amplify app was made by hand also needs
+  `-c amplifyApp=<app id>`, and automatic builds turned off in Amplify.
 
 ## Deploying
 

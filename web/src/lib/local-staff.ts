@@ -2,12 +2,18 @@
 // (src/lib/local-backend.ts), as on AWS. Used only by `astro dev`.
 import { AccountError } from '@/lib/account';
 import type { ShopFacts } from '@/lib/shops';
+import type { Release } from '@/lib/versions';
 import { shop } from '@/lib/shop';
 import { cans, platformRole, roleById, type Person, type Suspension, type TeamChange, type WorkPlace } from '@/lib/staff';
 
 export const STAFF_KEY = 'shop:local-staff';
 /** Without a hash of a password they chose, LOCAL_CODE is their password. */
 export type LocalPerson = Person & { hash?: string; twoStep?: boolean };
+export interface LocalRun extends Pick<ShopFacts, 'version' | 'update' | 'before'> {
+  since?: number;
+  /** Its next update stops half way, to see what that looks like. */
+  stops?: boolean;
+}
 export interface StaffStore {
   signedIn: string | null;
   people: LocalPerson[];
@@ -22,6 +28,9 @@ export interface StaffStore {
   logs?: Record<string, TeamChange[]>;
   /** When each shop made here was asked for. */
   made?: Record<string, string>;
+  /** Invented versions of the platform, and which each shop runs on. An update moves along from when it was asked for. */
+  releases?: Release[];
+  runs?: Record<string, LocalRun>;
   /** The other shops whoever is signed in works in. */
   elsewhere?: WorkPlace[];
   /** Between the password and what comes after it. */

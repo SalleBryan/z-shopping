@@ -11,6 +11,7 @@ import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { ShopFacts } from '@/lib/shops';
+import type { Versions, VersionsAction } from '@/lib/versions';
 import type { Me, Person, Team, TeamChange, WorkPlace } from '@/lib/staff';
 import type { PlaceDraft, Places } from '@/lib/places';
 import type { ShopStock, StockAction } from '@/lib/stockroom';
@@ -57,6 +58,9 @@ export interface ConsoleBackend {
   /** A new shop, which is then set up. */
   create(answers: Answers): Promise<ShopFile>;
   settle(shopId: string, action: TermsAction): Promise<ShopFile>;
+  /** Which shop runs on which version of the platform, and changing that. */
+  versions(): Promise<Versions>;
+  setVersions(action: VersionsAction): Promise<Versions>;
   team(shopId: string): Promise<Team>;
   change(shopId: string, action: TeamAction): Promise<Team>;
   settings(): Promise<Settings>;

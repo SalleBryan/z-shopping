@@ -27,6 +27,9 @@ import { drawEmblem, type Emblem } from '@/lib/emblem.mjs';
 import type { ShopFacts } from '@/lib/shops';
 import type { TeamChange } from '@/lib/staff';
 import { shops as neighbours } from './shops.json';
+import invented from './versions.json';
+import type { LocalRun } from '@/lib/local-staff';
+import type { Release } from '@/lib/versions';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 const DAY = 24 * 60;
@@ -58,6 +61,9 @@ interface Colleague {
 interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem' | 'suspended' | 'setup'> {
   setup?: { state: NonNullable<ShopFacts['setup']>['state']; minutesAgo: number };
   suspended?: { why: string; daysAgo: number };
+  /** How many versions it is behind; its next update stops half way. */
+  on?: number;
+  stops?: boolean;
   log?: (Omit<TeamChange, 'id' | 'at'> & { daysAgo: number })[];
   owner?: { name: string; daysAgo: number; invited?: boolean };
   seenMinutesAgo?: number;
@@ -184,7 +190,7 @@ export const GET: APIRoute = async () => {
   }
 
   // The other shops of the platform; one without products has a site that does not answer.
-  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, suspended, setup, log: _, ...s }): ShopFacts => ({
+  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, suspended, setup, log: _, on: __, stops: ___, ...s }): ShopFacts => ({
     ...s,
     url: setup ? '' : `https://${s.id}.example.test`,
     ...(setup ? { setup: { state: setup.state, at: ago(setup.minutesAgo) } } : {}),
@@ -196,6 +202,10 @@ export const GET: APIRoute = async () => {
   }));
   const logs = Object.fromEntries((neighbours as Neighbour[]).map(({ id, log = [] }) => [id, log.map(({ daysAgo, ...e }, i): TeamChange => ({ ...e, id: `${id}-${i}`, at: ago(daysAgo * DAY) }))]));
 
+  // The versions there are, and which each shop runs on; the shops see what is new as a day.
+  const releases = invented.releases.map(({ daysAgo, notes }) => ({ id: ago(daysAgo * DAY).slice(0, 10), notes })) as Release[];
+  const runs = Object.fromEntries([{ id: shop.id, on: invented.here }, ...(neighbours as Neighbour[]).filter((s) => s.id !== shop.id && s.on !== undefined)].map(({ id, on, stops }: { id: string; on?: number; stops?: boolean }): [string, LocalRun] => [id, { version: releases[on!]!.id, ...(stops ? { stops } : {}) }]));
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops, logs }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
 };

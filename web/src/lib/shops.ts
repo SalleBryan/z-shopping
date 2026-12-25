@@ -38,6 +38,12 @@ export interface ShopFacts {
   letters?: string;
   /** Its site was last built with another plan or state than it has now. */
   behind?: boolean;
+  /** The version its site was built from, once it says so. */
+  version?: string;
+  /** An update that is not finished: to which version, how far it is, and since when. */
+  update?: { to: string; state: 'asked' | 'working' | 'done' | 'held' | 'stuck'; at: string };
+  /** The version from before its last update, which it can be put back to. */
+  before?: string;
 }
 
 const DAY = 86_400_000;
