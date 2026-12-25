@@ -1319,6 +1319,124 @@ html:has(.lux-sheet[open]) {
   background: rgb(0 0 0 / 0.28);
 }
 
+/* The street (version-visuals.tsx): a house for each shop, lit once it has the newest version. */
+.lux-street { position: relative; }
+.lux-street-road {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  overflow: clip;
+  background: color-mix(in oklab, var(--brand) 45%, transparent);
+}
+/* While an update is under way, a light goes along the street. */
+.lux-street[data-way] .lux-street-road::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9rem;
+  background: linear-gradient(90deg, transparent, var(--panel-chart-2), transparent);
+  animation: lux-road 2.6s linear infinite;
+}
+@keyframes lux-road {
+  from { translate: -9rem; }
+  to { translate: 100vw; }
+}
+.lux-home {
+  display: flex;
+  width: 4.75rem;
+  flex-direction: column;
+  gap: 0.4rem;
+  cursor: pointer;
+  border-radius: 0.75rem 0.75rem 0 0;
+  transform-origin: bottom;
+  animation: lux-home 0.7s calc(var(--d) * 0.05s) var(--ease-spatial) both;
+  transition: translate var(--duration-spatial-fast) var(--ease-spatial-fast);
+}
+@keyframes lux-home { from { opacity: 0; scale: 1 0.6; } }
+.lux-home > img { transition: translate var(--duration-spatial-fast) var(--ease-spatial-fast), scale var(--duration-spatial-fast) var(--ease-spatial-fast); }
+.lux-home:hover > img { translate: 0 -3px; }
+.lux-home[data-at] > img { scale: 1.16; }
+.lux-home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.lux-home-walls {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: linear-gradient(180deg, var(--wall), var(--wall-deep));
+  box-shadow: inset 0 2px 0 var(--trim), 0 0 0 1px color-mix(in oklab, var(--trim) 22%, transparent);
+  transition: box-shadow 0.8s;
+}
+.lux-home[data-at] .lux-home-walls { box-shadow: inset 0 2px 0 var(--trim), 0 0 0 2px var(--brand); }
+.lux-home[data-lit] .lux-home-walls { box-shadow: inset 0 2px 0 var(--trim), 0 0 1.6rem -0.3rem color-mix(in oklab, var(--panel-chart-1) 75%, transparent); }
+.lux-home-floor {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 0.5rem 0.5rem 0;
+}
+.lux-pane {
+  width: 1.15rem;
+  height: 1.5rem;
+  border-radius: 9999px 9999px 0.15rem 0.15rem;
+  background: rgb(0 0 0 / 0.32);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--trim) 50%, transparent);
+  transition: background-color 0.7s calc(0.2s + var(--d) * 0.06s), box-shadow 0.7s calc(0.2s + var(--d) * 0.06s);
+}
+.lux-home[data-lit] .lux-pane {
+  background-color: var(--panel-chart-2);
+  box-shadow: 0 0 0.9rem -0.1rem var(--panel-chart-1);
+}
+.lux-home[data-way] .lux-pane { animation: lux-pane 1.6s ease-in-out infinite alternate; }
+.lux-home[data-way] .lux-pane:nth-child(2) { animation-delay: 0.5s; }
+.lux-home[data-way] .lux-home-floor:nth-child(2n) .lux-pane { animation-delay: 0.9s; }
+@keyframes lux-pane {
+  from { background-color: rgb(0 0 0 / 0.32); }
+  to { background-color: color-mix(in oklab, var(--panel-chart-2) 75%, transparent); }
+}
+.lux-home-ground {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+}
+.lux-home-ground .lux-awning { height: 0.7rem; }
+
+/* The way from a shop's version to the newest, and the part of a bar that is at work. */
+.lux-leg {
+  position: absolute;
+  top: calc(0.625rem - 1px);
+  right: 0;
+  left: 1.25rem;
+  height: 2px;
+  background: var(--md-outline-variant);
+}
+.lux-leg[data-coming] {
+  background: linear-gradient(90deg, var(--brand) 50%, var(--md-outline-variant) 50%) 0 0 / 200% 100%;
+  animation: lux-coming 2s var(--ease-effects) infinite;
+}
+@keyframes lux-coming {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.lux-running {
+  transform-origin: left;
+  animation: lux-running 1.6s var(--ease-effects) infinite alternate;
+}
+@keyframes lux-running {
+  from { scale: 0.15 1; }
+  to { scale: 0.9 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lux-home,
+  .lux-leg[data-coming],
+  .lux-running,
+  .lux-home[data-way] .lux-pane,
+  .lux-street[data-way] .lux-street-road::after { animation: none; }
+  .lux-home[data-way] .lux-pane { background-color: color-mix(in oklab, var(--panel-chart-2) 45%, transparent); }
+}
+
 /* Doors and letters (team-visuals.tsx): what someone may do, and their invitation. */
 .lux-door {
   position: relative;

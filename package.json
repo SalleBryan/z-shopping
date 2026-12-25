@@ -13,6 +13,7 @@
     "shop": "pnpm --filter web shop",
     "shop:new": "pnpm --filter web shop:new",
     "shop:setup": "uv run --project infra --directory infra python -m scripts.set_up_shop",
+    "shop:update": "uv run --project infra --directory infra python -m scripts.set_up_shop --update",
     "shop:theme": "pnpm --filter web shop:theme",
     "address:data": "pnpm --filter web address:data",
     "market:data": "pnpm --filter web market:data",

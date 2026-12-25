@@ -18,6 +18,7 @@ from test_terms import bus, one  # noqa: F401  (a fixture too)
 EXAMPLES = json.loads((DATA.parent / "lib/new-shop.cases.json").read_text(encoding="utf-8"))
 AWA = EXAMPLES["right"]
 URL = "https://main.d1a2.amplifyapp.com"
+COMMIT = "c" * 40
 
 
 @pytest.fixture
@@ -143,10 +144,17 @@ def test_without_a_setup_of_its_own_it_waits_for_someone(bus, monkeypatch):  # n
 
 class Amplify:
     def __init__(self):
-        self.started = []
+        self.started, self.branch = [], {"SHOP": "chez-awa"}
+
+    def get_branch(self, **_asked):
+        return {"branch": {"environmentVariables": self.branch}}
+
+    def update_branch(self, *, enableAutoBuild, environmentVariables, **_asked):  # noqa: N803
+        assert enableAutoBuild is False
+        self.branch = environmentVariables
 
     def start_job(self, **job):
-        self.started.append(job)
+        self.started.append(job | {"commit": self.branch.get("SHOP_COMMIT")})
 
 
 @pytest.fixture
@@ -155,6 +163,7 @@ def work(bus, monkeypatch, tmp_path):  # noqa: F811
     amplify, real = Amplify(), set_up_shop.boto3.client
     monkeypatch.setattr(set_up_shop.boto3, "client", lambda name, **k: amplify if name == "amplify" else real(name, **k))
     monkeypatch.setattr(set_up_shop, "SHOPS", tmp_path)
+    monkeypatch.setenv("GITHUB_REPO", "https://github.com/someone/shops")
     return amplify
 
 
@@ -173,10 +182,11 @@ def test_setting_up_builds_the_backend_then_the_site(work, tmp_path):
         during.append((new_shop.row("staff", shop)["state"], options, (tmp_path / shop).exists()))
         return {"SiteApp": "d1a2", "SiteUrl": URL}
 
-    assert set_up_shop.set_up("chez-awa", "staff", ["-c", "pawapay=sandbox"], deploy=deploy, run=write(tmp_path, seen)) == URL
-    assert during == [("working", ["-c", "pawapay=sandbox"], True)]
+    assert set_up_shop.set_up("chez-awa", "staff", ["-c", "pawapay=sandbox"], COMMIT, deploy=deploy, run=write(tmp_path, seen)) == URL
+    assert during == [("working", ["-c", "github=https://github.com/someone/shops", "-c", "pawapay=sandbox"], True)]
     assert json.loads(seen[0][1]["SHOP_ANSWERS"]) == {**AWA, "country": "SN", "currency": "XOF"}
-    assert [(j["appId"], j["branchName"], j["jobType"]) for j in work.started] == [("d1a2", "main", "RELEASE")]
+    assert [(j["appId"], j["branchName"], j["jobType"], j["commit"]) for j in work.started] == [("d1a2", "main", "RELEASE", COMMIT)]
+    assert work.branch["SHOP"] == "chez-awa"
     row = new_shop.row("staff", "chez-awa")
     assert (row["state"], row["url"]) == ("done", URL)
     # Nothing of it is left to end up in Git.
@@ -188,16 +198,16 @@ def test_what_goes_wrong_is_written_down(work, tmp_path):
         raise RuntimeError("no room")
 
     with pytest.raises(RuntimeError):
-        set_up_shop.set_up("chez-awa", "staff", [], deploy=deploy, run=write(tmp_path, []))
+        set_up_shop.set_up("chez-awa", "staff", [], COMMIT, deploy=deploy, run=write(tmp_path, []))
     assert new_shop.row("staff", "chez-awa")["state"] == "failed" and not (tmp_path / "chez-awa").exists() and not work.started
 
 
 def test_only_shops_made_from_the_console_are_set_up_so(work, tmp_path):
-    with pytest.raises(SystemExit, match="No shop"):
-        set_up_shop.set_up("nowhere", "staff", [])
+    with pytest.raises(SystemExit, match="was not made"):
+        set_up_shop.set_up("nowhere", "staff", [], COMMIT)
     (tmp_path / "chez-awa").mkdir()
-    with pytest.raises(SystemExit, match="a folder of its own"):
-        set_up_shop.set_up("chez-awa", "staff", [])
+    with pytest.raises(SystemExit, match="was not made"):
+        set_up_shop.set_up("chez-awa", "staff", [], COMMIT)
     assert (tmp_path / "chez-awa").exists() and new_shop.row("staff", "chez-awa")["state"] == "asked"
 
 

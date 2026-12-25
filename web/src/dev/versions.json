@@ -1,0 +1,18 @@
+{
+  "_comment": "Invented versions, newest first, for ?as=support to review the Updates page. here: how many versions this shop is behind; the others say so themselves in shops.json (on).",
+  "here": 1,
+  "releases": [
+    { "daysAgo": 1, "notes": [
+      { "icon": "smartphone-outline", "for": "customers", "text": { "en": "MTN MoMo and Orange Money show their own marks when paying", "fr": "MTN MoMo et Orange Money affichent leur propre marque au paiement" } },
+      { "icon": "warehouse-outline-rounded", "for": "team", "feature": "warehouses", "text": { "en": "Stock can be kept in several warehouses, and moved between them", "fr": "Le stock peut être réparti entre plusieurs entrepôts, et déplacé de l'un à l'autre" } },
+      { "icon": "palette-outline", "for": "team", "text": { "en": "The home page, colours and emblem are chosen in Settings", "fr": "La page d'accueil, les couleurs et l'emblème se choisissent dans les réglages" } }
+    ] },
+    { "daysAgo": 23, "notes": [
+      { "icon": "assignment-return-outline-rounded", "for": "customers", "text": { "en": "Customers ask for a return from their account", "fr": "Les retours se demandent depuis le compte client" } },
+      { "icon": "receipt-long-outline-rounded", "for": "customers", "text": { "en": "A real receipt to download for each order", "fr": "Un vrai reçu à télécharger pour chaque commande" } }
+    ] },
+    { "daysAgo": 58, "notes": [
+      { "icon": "storefront-outline-rounded", "for": "customers", "text": { "en": "The first version: products, the cart, payment and delivery", "fr": "La première version : produits, panier, paiement et livraison" } }
+    ] }
+  ]
+}

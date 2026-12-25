@@ -29,6 +29,8 @@ from .backend_stack import SHARED_DATA, SHOPS, STAFF_PARAMETERS, TERMS_SOURCE, d
 
 # As in functions/new_shop.py.
 ALL_SHOPS, ASKED_FOR = "all#shops", "Shop asked for"
+# As in functions/versions.py.
+ALL_UPDATES, UPDATE_ASKED_FOR = "all#updates", "Update asked for"
 
 
 class PlatformStack(Stack):
@@ -58,7 +60,7 @@ class PlatformStack(Stack):
             )],
         )
 
-        shared = data_layer(self, "StaffRules", SHARED_DATA, ["staff.json", "plans.json", "new-shop.json", "settings.json", "locales.json", "rates.json", "utc-offsets.json"], "What each role may do, the plans, and what a new shop may be")
+        shared = data_layer(self, "StaffRules", SHARED_DATA, ["staff.json", "plans.json", "new-shop.json", "settings.json", "locales.json", "rates.json", "utc-offsets.json", "releases.json"], "What each role may do, the plans, what a new shop may be, and the versions")
         # /opt/shops/<shop>/shop.json: which shops there are, their names and addresses.
         shops = lambda_.LayerVersion(
             self, "Shops", description="Every shop's settings",
@@ -122,13 +124,14 @@ class PlatformStack(Stack):
         ))
 
         if github:
-            self._set_up_shops(github, staff, console_fn)
+            self._set_up_shops(github, site_origins, staff, console_fn)
 
         api, stage = open_api(self, origins)
         signed_in = authorizers.HttpUserPoolAuthorizer("StaffAuthorizer", pool, user_pool_clients=[client])
         console = integrations.HttpLambdaIntegration("ConsoleIntegration", console_fn)
         api.add_routes(path="/me", methods=[apigw.HttpMethod.GET], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
+        api.add_routes(path="/updates", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops/{shop}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
         api.add_routes(path="/shops/{shop}/team", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=console, authorizer=signed_in)
 
@@ -139,20 +142,23 @@ class PlatformStack(Stack):
         CfnOutput(self, "StaffPoolId", value=pool.user_pool_id)
         CfnOutput(self, "StaffClientId", value=client.user_pool_client_id)
 
-    def _set_up_shops(self, github: str, staff: dynamodb.TableV2, console_fn: lambda_.Function) -> None:
-        """Builds the backend and the site of a shop as soon as the console asks for it (scripts/set_up_shop.py).
+    def _set_up_shops(self, github: str, site_origins: list[str], staff: dynamodb.TableV2, console_fn: lambda_.Function) -> None:
+        """Builds the backend and the site of a shop as soon as the console asks for it, new or updated (scripts/set_up_shop.py).
 
         The job may do what `cdk deploy` does, which is nearly everything in this
         account. So nothing can start it with orders of its own: the console only
-        says which shop is asked for, and the rule passes on that name alone.
+        says which shop is asked for, and the rule passes on that name and whether
+        it is new or updated. Which code runs is looked up on the main branch.
         """
         owner, repo = github_repo(github)
         # Also reads the code once the repository is private.
-        codebuild.GitHubSourceCredentials(self, "GitHub", access_token=github_token())
+        access = codebuild.GitHubSourceCredentials(self, "GitHub", access_token=github_token())
+        image = codebuild.BuildEnvironment(build_image=codebuild.LinuxBuildImage.STANDARD_7_0, compute_type=codebuild.ComputeType.MEDIUM)
+        tools = ["n 24", "npm install --global pnpm@10.20.0", "pip install uv"]
         job = codebuild.Project(
-            self, "SetUpShop", description="Builds the backend and the site of a new shop",
-            source=codebuild.Source.git_hub(owner=owner, repo=repo, branch_or_ref="main", webhook=False, clone_depth=1),
-            environment=codebuild.BuildEnvironment(build_image=codebuild.LinuxBuildImage.STANDARD_7_0, compute_type=codebuild.ComputeType.MEDIUM),
+            self, "SetUpShop", description="Builds the backend and the site of a shop, new or updated",
+            source=codebuild.Source.git_hub(owner=owner, repo=repo, branch_or_ref="main", webhook=False, clone_depth=0),  # With its history, to find a version in.
+            environment=image,
             environment_variables={
                 "STAFF_TABLE": codebuild.BuildEnvironmentVariable(value=staff.table_name),
                 "GITHUB_REPO": codebuild.BuildEnvironmentVariable(value=f"https://github.com/{owner}/{repo}"),
@@ -161,7 +167,12 @@ class PlatformStack(Stack):
             build_spec=codebuild.BuildSpec.from_object({
                 "version": "0.2",
                 "phases": {
-                    "install": {"commands": ["n 24", "npm install --global pnpm@10.20.0", "pip install uv", "pnpm install --frozen-lockfile"]},
+                    "install": {"commands": [
+                        *tools,
+                        'VERSION="$(uv run --quiet --project infra --directory infra python -m scripts.set_up_shop --commit "$SHOP")"',
+                        'git checkout --quiet --detach "$VERSION"',
+                        "pnpm install --frozen-lockfile",
+                    ]},
                     # The name was checked by the console, and is again by the script.
                     "build": {"commands": ['pnpm shop:setup "$SHOP"']},
                 },
@@ -170,15 +181,42 @@ class PlatformStack(Stack):
         # What `cdk deploy` works through: the roles `cdk bootstrap` made for it.
         job.add_to_role_policy(iam.PolicyStatement(actions=["sts:AssumeRole"], resources=[f"arn:{self.partition}:iam::{self.account}:role/cdk-*"]))
         job.add_to_role_policy(iam.PolicyStatement(
-            actions=["dynamodb:GetItem", "dynamodb:UpdateItem"], resources=[staff.table_arn], conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [ALL_SHOPS]}},
+            actions=["dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"], resources=[staff.table_arn],
+            conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [ALL_SHOPS, ALL_UPDATES]}},
         ))
-        # The first build of a new site; later ones start by themselves.
-        sites = self.format_arn(service="amplify", resource="apps", resource_name="*/branches/main/jobs/*")
-        job.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[sites]))
+        # Which version each site is built from, and building it.
+        sites = self.format_arn(service="amplify", resource="apps", resource_name="*/branches/*")
+        job.add_to_role_policy(iam.PolicyStatement(actions=["amplify:GetBranch", "amplify:UpdateBranch"], resources=[sites]))
+        job.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{sites}/jobs/*"]))
+        # What each shop was deployed with, so that an update takes nothing away.
+        job.add_to_role_policy(iam.PolicyStatement(actions=["ssm:GetParameter"], resources=[self.format_arn(service="ssm", resource="parameter", resource_name="shops/*/options")]))
         events.Rule(
-            self, "ShopAskedFor", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail_type=[ASKED_FOR]),
+            self, "ShopAskedFor", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail_type=[ASKED_FOR, UPDATE_ASKED_FOR]),
             targets=[targets.CodeBuildProject(job, retry_attempts=2, event=events.RuleTargetInput.from_object({
-                "environmentVariablesOverride": [{"name": "SHOP", "type": "PLAINTEXT", "value": events.EventField.from_path("$.detail.shop")}],
+                "environmentVariablesOverride": [{"name": "SHOP", "type": "PLAINTEXT", "value": events.EventField.from_path("$.detail.shop")}, {"name": "WHAT", "type": "PLAINTEXT", "value": events.EventField.detail_type}],
             }))],
         )
         console_fn.add_environment("SHOP_SETUP", "on")
+
+        # The platform goes first: a new version is offered on the Updates page once this stack knows of it.
+        ahead = codebuild.Project(
+            self, "UpdatePlatform", description="Deploys what the shops share when there is a new version",
+            source=codebuild.Source.git_hub(owner=owner, repo=repo, branch_or_ref="main", clone_depth=1, webhook=True, webhook_filters=[
+                codebuild.FilterGroup.in_event_of(codebuild.EventAction.PUSH).and_branch_is("main").and_file_path_is(r"^web/src/data/releases\.json$"),
+            ]),
+            environment=image,
+            environment_variables={
+                "GITHUB_REPO": codebuild.BuildEnvironmentVariable(value=f"https://github.com/{owner}/{repo}"),
+                "SITE_ORIGINS": codebuild.BuildEnvironmentVariable(value=",".join(site_origins)),
+            },
+            concurrent_build_limit=1, timeout=Duration.minutes(45),
+            build_spec=codebuild.BuildSpec.from_object({
+                "version": "0.2",
+                "phases": {
+                    "install": {"commands": [*tools, "pnpm install --frozen-lockfile"]},
+                    "build": {"commands": ['pnpm platform:deploy --require-approval never -c github="$GITHUB_REPO" -c siteOrigins="$SITE_ORIGINS"']},
+                },
+            }),
+        )
+        ahead.node.add_dependency(access)  # Without it, GitHub cannot be told to say when something is pushed.
+        ahead.add_to_role_policy(iam.PolicyStatement(actions=["sts:AssumeRole"], resources=[f"arn:{self.partition}:iam::{self.account}:role/cdk-*"]))

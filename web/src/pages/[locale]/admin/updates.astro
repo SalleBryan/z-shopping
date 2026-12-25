@@ -1,0 +1,28 @@
+---
+// Which shop runs on which version of the platform, and bringing them to the
+// newest, for the people who run it. One static page: everything on it comes
+// from the platform's API, once it knows who is asking.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminVersions from '@/components/islands/AdminVersions';
+import { releases } from '@/data/releases.json';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { iconBodies, iconBody } from '@/lib/icon-body';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const { t, locale } = useI18n(Astro);
+const photos = await getConsolePhotos();
+// The preview has invented versions beside the real ones.
+const invented = import.meta.env.DEV ? (await import('@/dev/versions.json')).releases : [];
+// The API may know a version from after this site was built: what is new there
+// then shows who it is for instead of its own icon.
+const icons = {
+  ...iconBodies([...releases, ...invented].flatMap((r) => r.notes.map((n) => n.icon))),
+  customers: iconBody('shopping-bag-outline-rounded'),
+  team: iconBody('storefront-outline-rounded'),
+};
+---
+
+<BaseLayout title={t('updates.title')} noindex header="shop">
+  <AdminVersions client:only="preact" locale={locale} photos={photos} icons={icons} />
+</BaseLayout>

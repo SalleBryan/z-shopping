@@ -2,7 +2,7 @@ import os
 
 import aws_cdk as cdk
 
-from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, Site, SocialSignIn, stack_name
+from z_shopping.backend_stack import DEFAULT_SHOP, OPTIONS, BackendStack, Messages, Payments, Site, SocialSignIn, remember_options, stack_name
 from z_shopping.platform_stack import PlatformStack
 
 app = cdk.App()
@@ -67,7 +67,7 @@ if ctx("platform"):
     app.synth()
     raise SystemExit
 
-BackendStack(
+stack = BackendStack(
     app,
     # z-shopping is ZShoppingBackend.
     stack_name(shop),
@@ -79,5 +79,6 @@ BackendStack(
     site=site,
     env=env,
 )
+remember_options(stack, shop, {k: ctx(k) for k in OPTIONS})
 
 app.synth()

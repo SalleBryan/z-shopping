@@ -24,6 +24,7 @@ import type { ShopProduct } from '@/lib/products';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
 import type { ShopFacts } from '@/lib/shops';
+import type { Versions } from '@/lib/versions';
 import type { Me, Team } from '@/lib/staff';
 import type { Places } from '@/lib/places';
 import type { ShopStock } from '@/lib/stockroom';
@@ -99,6 +100,8 @@ const impl: ConsoleBackend = {
   shops: () => platform<{ shops: ShopFacts[] }>('/shops').then((r) => r.shops),
   shop: (shopId) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`),
   create: (answers) => platform<ShopFile>('/shops', answers).catch(inWords({ 'checkout.error.rejected': 'newShop.error.rejected' })),
+  versions: () => platform<Versions>('/updates'),
+  setVersions: (action) => platform<Versions>('/updates', action).catch(inWords({ 'checkout.error.rejected': 'updates.error.changed', 'admin.error.changed': 'updates.error.changed' })),
   settle: (shopId, action) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`, action).catch(inWords({ 'checkout.error.rejected': 'shops.error.changed', 'admin.error.changed': 'shops.error.changed' })),
   team: (shopId) => platform<Team>(teamPath(shopId)),
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),

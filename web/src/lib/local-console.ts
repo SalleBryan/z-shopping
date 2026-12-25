@@ -10,6 +10,8 @@ import { act, showTerms, state } from '@/lib/local-settings';
 import { loadPlaces } from '@/lib/local-places';
 import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
+import { canUpdate, rollout, type Release, type Versions } from '@/lib/versions';
+import { releases as published } from '@/data/releases.json';
 import type { ShopFacts } from '@/lib/shops';
 import { cans, logSize, platformRole, roleById, roles, type Suspension, type Team, type TeamChange } from '@/lib/staff';
 
@@ -54,9 +56,10 @@ async function hereNow(s: StaffStore): Promise<ShopFacts> {
     ...(owner ? { owner } : {}),
     ...(seen ? { seen } : {}),
     ...(visiting(s) ? { support: s.support } : {}),
+    ...runOf(s, id),
   };
 }
-const betweenUs = (e: TeamChange) => ['create', 'plan', 'suspend', 'reopen', 'support', 'supportEnd'].includes(e.what) || !!e.platform || (e.what === 'join' && e.role === 'owner');
+const betweenUs = (e: TeamChange) => ['create', 'plan', 'suspend', 'reopen', 'update', 'updateBack', 'support', 'supportEnd'].includes(e.what) || !!e.platform || (e.what === 'join' && e.role === 'owner');
 /** How long setting up a new shop takes in the preview: when it is at work, when its site is built, when that answers. */
 const SET_UP_MS = [4_000, 16_000, 28_000] as const;
 /** Moves the shops that are being set up along, as the job on AWS does. */
@@ -71,10 +74,51 @@ function follow(s: StaffStore) {
     else {
       delete found.setup;
       Object.assign(found, { online: true, products: 0, url: `https://${id}.example.test` });
+      s.runs = { ...s.runs, [id]: { version: listed(s)[0]!.id } };
     }
   }
   saveStaff(s);
 }
+const listed = (s: StaffStore): Release[] => s.releases ?? (published as Release[]);
+/** What is known of a shop's version; without invented ones, this shop's site has said it already. */
+function runOf(s: StaffStore, id: string): Pick<ShopFacts, 'version' | 'update' | 'before'> {
+  const { since: _, stops: __, ...run } = s.runs?.[id] ?? {};
+  return run;
+}
+/** How long an update takes in the preview: when it is at work, when its site is built, when that answers. */
+const UPDATE_MS = [2_500, 9_000, 15_000] as const;
+/** Moves updates along, as the job on AWS does: one that stops leaves those that had not begun as they were. */
+function followUpdates(s: StaffStore) {
+  const runs = Object.values(s.runs ?? {}).filter((r) => r.update && r.since);
+  for (const r of runs) {
+    const gone = Date.now() - r.since!;
+    const to = r.update!.to;
+    const state = gone < UPDATE_MS[0] ? 'asked' : gone < UPDATE_MS[1] ? 'working' : gone < UPDATE_MS[2] ? 'done' : undefined;
+    if (r.stops && state !== 'asked' && gone > (UPDATE_MS[0] + UPDATE_MS[1]) / 2) {
+      r.update = { to, state: 'stuck', at: now() };
+      delete r.since;
+      delete r.stops;
+      for (const other of runs) if (other.update?.to === to && other.update.state === 'asked') (other.update = { to, state: 'held', at: now() }), delete other.since;
+    } else if (r.since && state !== r.update!.state) {
+      if (state) r.update = { to, state, at: now() };
+      else {
+        const older = listed(s).findIndex((x) => x.id === r.version) > listed(s).findIndex((x) => x.id === to);
+        if (older) r.before = r.version;
+        else delete r.before;
+        r.version = to;
+        delete r.update;
+        delete r.since;
+      }
+    }
+  }
+  saveStaff(s);
+}
+async function everyVersion(s: StaffStore): Promise<Versions> {
+  follow(s);
+  followUpdates(s);
+  return { releases: listed(s), byItself: true, shops: [await hereNow(s), ...(s.shops ?? []).map((x) => ({ ...x, ...runOf(s, x.id) }))] };
+}
+
 /** How long another shop's site takes to follow, in the preview. */
 const FOLLOWS_MS = 25_000;
 async function fileOf(s: StaffStore, id: string): Promise<ShopFile> {
@@ -186,6 +230,41 @@ const impl: ConsoleBackend = {
     s.made = { ...s.made, [a.id]: now() };
     saveStaff(s);
     return fileOf(s, a.id);
+  },
+  async versions() {
+    await wait();
+    return everyVersion(platformOnly());
+  },
+  async setVersions(action) {
+    await wait();
+    const s = platformOnly();
+    const { shops, releases } = await everyVersion(s);
+    const newest = releases[0]!.id;
+    const changed = () => new AccountError('updates.error.changed');
+    /** Several at once begin one after the other, as those a job has no room for yet. */
+    const ask = (id: string, to: string, what: 'update' | 'updateBack', turn = 0) => {
+      const run = ((s.runs ??= {})[id] ??= {});
+      const older = releases.findIndex((x) => x.id === run.version) > releases.findIndex((x) => x.id === to);
+      if (older) run.before = run.version;
+      Object.assign(run, { update: { to, state: 'asked', at: now() }, since: Date.now() + turn * 1_500 });
+      const line: TeamChange = { id: crypto.randomUUID(), at: now(), by: s.platform!.name, platform: true, what, to };
+      if (id === shop.id) s.log = [line, ...s.log].slice(0, logSize);
+      else s.logs = { ...s.logs, [id]: [line, ...(s.logs?.[id] ?? [])] };
+    };
+    if (action.do === 'update') {
+      const asked = action.shops.map((id) => shops.find((x) => x.id === id));
+      const { tried, at } = rollout(shops, newest);
+      if (action.to !== newest || !asked.length || !asked.every((x) => x && canUpdate(x, newest)) || (!tried && (asked.length > 1 || at.length))) throw changed();
+      action.shops.forEach((id, i) => ask(id, newest, 'update', i));
+    } else {
+      const found = shops.find((x) => x.id === action.shop);
+      const { state, to } = found?.update ?? {};
+      if (action.do === 'again' && to && (state === 'stuck' || state === 'held')) ask(action.shop, to, 'update');
+      else if (action.do === 'back' && found?.before && (!state || state === 'stuck' || state === 'held')) ask(action.shop, found.before, 'updateBack');
+      else throw changed();
+    }
+    saveStaff(s);
+    return everyVersion(s);
   },
   async shop(id) {
     await wait();

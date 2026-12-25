@@ -1,4 +1,4 @@
-"""The people who run shops: GET /me, GET and POST /shops, and GET and POST /shops/{shop} and /shops/{shop}/team.
+"""The people who run shops: GET /me, GET and POST /shops and /updates, and GET and POST /shops/{shop} and /shops/{shop}/team.
 
 One API for every shop, on accounts apart from the customers'. staff.py says
 who may do what. An owner invites people, changes their role and removes them;
@@ -17,6 +17,10 @@ once it has been built again.
 POST /shops makes a new shop out of the answers of whoever sets it up
 (new_shop.py). Building its site and backend is not done here: this only says
 that it is asked for, and whatever builds it writes down how far it is.
+
+GET /updates gives the versions there are and which shop is on which; POST
+brings shops to the newest, or one back to the version before (versions.py). A
+version goes to one shop first, and to the others once that one runs on it.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 import new_shop
 import staff
 import terms
+import versions
 from common import BadRequest, error, logger, parse_json_body, response, shared_rules, user_id
 from staff import PLATFORM, Member, NotYours, cans, role_of, rules
 
@@ -387,6 +392,62 @@ def set_up_again(shop: str, now: datetime) -> None:
     _ask_for(shop, now)
 
 
+# ---- Updates ----
+
+def _can_update(facts: dict[str, Any], to: str) -> bool:
+    """One that is still being set up starts on the newest version anyway."""
+    return "setup" not in facts and bool(facts["url"]) and facts.get("version") != to and not versions.under_way(facts)
+
+
+def _ask_update(facts: dict[str, Any], to: str, who: Member, what: str, now: datetime) -> None:
+    """Keeps which version a shop is to have, if nobody asked for another meanwhile, and says so to the job that does it."""
+    table, shop = os.environ["STAFF_TABLE"], facts["id"]
+    was = versions.row(table, shop) or {}
+    # Trying again leaves the version from before the first try, which is the one to go back to.
+    before = facts.get("version") or was.get("from", "")
+    row = {"shop": versions.ALL, "id": shop, "to": to, "from": before, "state": versions.ASKED, "at": now.isoformat(), "asked": now.isoformat(), "by": who.name}
+    same = {"ConditionExpression": "#at = :at", "ExpressionAttributeNames": {"#at": "at"}, "ExpressionAttributeValues": {":at": was["at"]}} if was else {"ConditionExpression": "attribute_not_exists(id)"}
+    _write(shop, [{"Put": {"TableName": table, "Item": row} | same}], who, {"what": what, "to": to}, now)
+    if not _say(shop, versions.ASKED_FOR):
+        versions.note(table, shop, versions.FAILED, now, to)
+
+
+def update_shops(who: Member, body: dict[str, Any], every: dict[str, dict[str, Any]], now: datetime) -> list[str]:
+    """Brings shops to the newest version: a single one while none runs on it, so that a mistake is seen in one place."""
+    asked, to = body.get("shops"), versions.newest()
+    if not isinstance(asked, list) or not asked or not all(isinstance(s, str) for s in asked) or len(set(asked)) != len(asked):
+        raise BadRequest("Send the shops to update.")
+    # Someone looked at a page from before the newest version, or at a shop that has changed since.
+    if body.get("to") != to or not all(s in every and _can_update(every[s], to) for s in asked):
+        raise Changed
+    tried = any(f.get("version") == to for f in every.values())
+    if not tried and (len(asked) > 1 or any(versions.under_way(f) and f["update"]["to"] == to for f in every.values())):
+        raise BadRequest("Try it on one shop first.")
+    for shop in asked:
+        _ask_update(every[shop], to, who, "update", now)
+    return asked
+
+
+def update_again(who: Member, body: dict[str, Any], every: dict[str, dict[str, Any]], now: datetime) -> list[str]:
+    facts = every.get(body.get("shop"), {}) if isinstance(body.get("shop"), str) else {}
+    if facts.get("update", {}).get("state") not in ("stuck", versions.HELD) or not versions.known(facts["update"]["to"]):
+        raise Changed
+    _ask_update(facts, facts["update"]["to"], who, "update", now)
+    return [facts["id"]]
+
+
+def update_back(who: Member, body: dict[str, Any], every: dict[str, dict[str, Any]], now: datetime) -> list[str]:
+    """The version a shop had before its last update."""
+    facts = every.get(body.get("shop"), {}) if isinstance(body.get("shop"), str) else {}
+    if not facts.get("before") or versions.under_way(facts):
+        raise Changed
+    _ask_update(facts, facts["before"], who, "updateBack", now)
+    return [facts["id"]]
+
+
+UPDATE_ACTIONS = {"update": update_shops, "again": update_again, "back": update_back}
+
+
 # ---- What is shown ----
 
 def _log(shop: str, **query: Any) -> list[dict[str, Any]]:
@@ -464,11 +525,12 @@ def _site(url: str) -> dict[str, Any] | None:
         "themeSeed": COLOUR.fullmatch,
         "emblem": lambda v: v.startswith("<svg") and len(v) <= EMBLEM_LENGTH,
         "plan": lambda v: v in shared_rules("plans")["plans"],
+        "version": versions.ID.fullmatch,
     }
     return {"products": said["products"], "suspended": said.get("suspended") is True} | {k: said[k] for k, fit in fits.items() if isinstance(said.get(k), str) and fit(said[k])}
 
 
-def _facts(shop: str, site: dict[str, Any] | None, now: datetime) -> dict[str, Any]:
+def _facts(shop: str, site: dict[str, Any] | None, update: dict[str, Any] | None, now: datetime) -> dict[str, Any]:
     """How far a shop is, on which plan, who owns it, and when someone of its team was last here."""
     first, here, kept = shops()[shop], people(shop), terms.read(os.environ["STAFF_TABLE"], shop)
     plan, held = kept.get("plan") or first["plan"], kept.get("suspended")
@@ -485,23 +547,32 @@ def _facts(shop: str, site: dict[str, Any] | None, now: datetime) -> dict[str, A
         "id": shop, "name": staff.called(shop, first["name"]), **{k: first[k] for k in ("url", "country", "currency", "themeSeed")},
         "locales": [x["id"] for x in first["locales"]], "online": site is not None, **said, "team": len(here), "plan": plan, "rev": kept.get("rev", ""),
         **({"setup": {"state": state, "at": made["at"]}} if state else {}), **({"letters": made["letters"]} if made else {}), **({"extras": first["extras"]} if first.get("extras") else {}),
-        **({"suspended": held} if held else {}), **({"behind": True} if behind else {}),
+        **versions.told(update, said.get("version", ""), rules()["platform"]["setup"]["stuckMinutes"], now), **({"suspended": held} if held else {}), **({"behind": True} if behind else {}),
         **({"owner": {k: owner[k] for k in ("name", "email", "status", "since", "known") if k in owner}} if owner else {}),
         **({"seen": seen} if (seen := max((p["seen"] for p in here if p.get("seen")), default="")) else {}),
         **({"support": until} if until > now.isoformat() else {}),
     }
 
 
-def every_shop(now: datetime) -> list[dict[str, Any]]:
+def _sites() -> dict[str, dict[str, Any] | None]:
     with ThreadPoolExecutor(16) as pool:
-        sites = list(pool.map(_site, [s["url"] for s in shops().values()]))
-    return [_facts(shop, site, now) for shop, site in zip(shops(), sites, strict=True)]
+        return dict(zip(shops(), pool.map(_site, [s["url"] for s in shops().values()]), strict=True))
+
+
+def every_shop(now: datetime, sites: dict[str, dict[str, Any] | None] | None = None) -> list[dict[str, Any]]:
+    asked = versions.rows(os.environ["STAFF_TABLE"])
+    return [_facts(shop, site, asked.get(shop), now) for shop, site in (sites or _sites()).items()]
+
+
+def every_version(now: datetime, sites: dict[str, dict[str, Any] | None] | None = None) -> dict[str, Any]:
+    """`byItself`: updating is done by a job; else someone runs the command for it."""
+    return {"releases": versions.releases(), "byItself": new_shop.by_itself(), "shops": every_shop(now, sites)}
 
 
 def one_shop(shop: str, now: datetime) -> dict[str, Any]:
     """A shop, and what passed between it and the platform. The rest of what its team did is the team's."""
-    ours = Attr("what").is_in(["create", "plan", "suspend", "reopen", "support", "supportEnd"]) | Attr("platform").eq(True) | (Attr("what").eq("join") & Attr("role").eq("owner"))
-    return {"shop": _facts(shop, _site(shops()[shop]["url"]), now), "log": _log(shop, FilterExpression=ours)}
+    ours = Attr("what").is_in(["create", "plan", "suspend", "reopen", "update", "updateBack", "support", "supportEnd"]) | Attr("platform").eq(True) | (Attr("what").eq("join") & Attr("role").eq("owner"))
+    return {"shop": _facts(shop, _site(shops()[shop]["url"]), versions.row(os.environ["STAFF_TABLE"], shop), now), "log": _log(shop, FilterExpression=ours)}
 
 
 def _action(actions: dict[str, Any], body: Any) -> Any:
@@ -528,6 +599,20 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if event.get("routeKey") == "GET /shops":
             staff.enter_platform(event).need("shops.view")
             return response(200, {"shops": every_shop(now)})
+        if event.get("routeKey") == "GET /updates":
+            staff.enter_platform(event).need("shops.view")
+            return response(200, every_version(now))
+        if event.get("routeKey") == "POST /updates":
+            ours = staff.enter_platform(event)
+            ours.need("shops.manage")
+            body = parse_json_body(event)
+            action = _action(UPDATE_ACTIONS, body)
+            if not new_shop.by_itself():
+                raise Changed
+            sites = _sites()
+            asked = action(ours, body, {f["id"]: f for f in every_shop(now, sites)}, now)
+            logger.info("Updates: %s for %s by %s", body["do"], ", ".join(asked), who)
+            return response(200, every_version(now, sites))
         if shop is None:
             return response(200, me(who, now))
         if shop not in shops():
