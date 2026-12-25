@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-25.4",
+      "notes": [
+        { "icon": "payments-outline-rounded", "for": "customers", "text": { "en": "Cash on delivery can ask for the delivery fee or a deposit online first, and the courier collects the rest", "fr": "Le paiement à la livraison peut demander les frais de livraison ou un acompte en ligne, et le livreur encaisse le reste" } },
+        { "icon": "tune-rounded", "for": "team", "text": { "en": "Settings say what is asked before a parcel leaves: nothing, the delivery fee, or 10 to 50% of the order", "fr": "Les Réglages disent ce qui se paie avant le départ : rien, la livraison, ou 10 à 50 % de la commande" } }
+      ]
+    },
+    {
       "id": "2026-12-25.3",
       "notes": [
         { "icon": "person-outline-rounded", "for": "customers", "text": { "en": "Customers can order without an account, and find their order again by its number and their phone", "fr": "On peut commander sans compte, et retrouver sa commande avec son numéro et son téléphone" } },
