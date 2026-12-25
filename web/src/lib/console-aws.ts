@@ -17,7 +17,7 @@ import { AccountError, type SignInResult } from '@/lib/account';
 import type { AdminBackend } from '@/lib/admin';
 import { callApi } from '@/lib/api';
 import { backend } from '@/lib/backend';
-import type { ConsoleBackend } from '@/lib/console';
+import type { ConsoleBackend, ShopFile } from '@/lib/console';
 import { shop } from '@/lib/shop';
 import type { Opened } from '@/lib/piece-draft';
 import type { ShopProduct } from '@/lib/products';
@@ -97,6 +97,8 @@ const impl: ConsoleBackend = {
   },
   orders,
   shops: () => platform<{ shops: ShopFacts[] }>('/shops').then((r) => r.shops),
+  shop: (shopId) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`),
+  settle: (shopId, action) => platform<ShopFile>(`/shops/${encodeURIComponent(shopId)}`, action).catch(inWords({ 'checkout.error.rejected': 'shops.error.changed', 'admin.error.changed': 'shops.error.changed' })),
   team: (shopId) => platform<Team>(teamPath(shopId)),
   change: (shopId, action) => platform<Team>(teamPath(shopId), action).catch(inWords({ 'checkout.error.rejected': 'team.error.rejected', 'admin.error.changed': 'team.error.changed' })),
   settings: () => ofShop<Settings>('/admin/settings'),

@@ -213,8 +213,24 @@ On the dev server, a test page stands in for both providers.
 
 `web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
 that has each feature; code asks `hasFeature()` (`web/src/lib/plan.ts`).
-Loyalty tiers and automatic order messages are gated this way. A feature with
-an API must be refused there too, since hiding it on the site is not a lock.
+Loyalty tiers, several places for stock and automatic order messages are gated
+this way. A feature with an API must be refused there too
+(`infra/functions/terms.py`), since hiding it on the site is not a lock.
+
+The `plan` in `shop.json` is only the one a shop starts on. The platform's people
+move it to another, or suspend it, on its page in the console. That is kept as
+the shop's terms, in the platform's Staff table, which the shop can read and
+never write; it needs no deployment.
+
+- **Another plan** counts at once in the shop's APIs. Nothing is deleted: what
+  the plan leaves out stops, and works again if the plan comes back.
+- **A suspended shop** takes no new order and no payment. Orders already paid go
+  on, with their delivery and returns, and its team keeps its access. Customers
+  read that it is closed for now; only the team reads why. The reasons are in
+  `web/src/data/staff.json`.
+- **The site follows.** Its APIs answer at once, and its pages once Amplify has
+  built it again, which the change starts by itself through an event. Until then
+  the shop's page says that the site is behind, and can ask for it again.
 
 ## Languages
 
@@ -461,6 +477,9 @@ both APIs read it.
   its team. The rules are in `web/src/lib/shops.ts`. The platform reads
   `/shop-status.json` on each site for this, which holds only what the site
   shows anyway; no order or customer is in it.
+- **One shop.** Its page there holds its plan and whether it takes orders (see
+  "Plans"), and lists what passed between it and the platform. If two people
+  change the same shop, the second is told and sees how it is now.
 - **What changed.** The Team page shows the latest invitations, changes and
   departures, and who made them.
 

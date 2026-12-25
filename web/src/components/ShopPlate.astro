@@ -39,7 +39,7 @@ const Name = heading ? 'h1' : 'p';
     </span>
     <p class="flex animate-rise-in items-center gap-3 text-label-m tracking-[0.28em] uppercase [animation-delay:120ms]">
       <span aria-hidden="true" class="h-px w-8 bg-current opacity-60"></span>
-      {t('home.opening')}
+      {t(shop.suspended ? 'home.closed' : 'home.opening')}
       <span aria-hidden="true" class="h-px w-8 bg-current opacity-60"></span>
     </p>
     <Name class="animate-rise-in font-display text-display-m leading-[1.02] text-balance wrap-anywhere [animation-delay:180ms] sm:text-display-l">{shop.name}</Name>

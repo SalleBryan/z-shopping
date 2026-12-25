@@ -12,6 +12,7 @@ import { pageCountry } from '@/lib/market';
 import { variantStock, type Availability } from '@/lib/inventory';
 import { countryDelivery } from '@/lib/delivery-areas';
 import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, setQuantity, type CartLine } from '@/stores/cart';
+import { $closed } from '@/stores/offers';
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
@@ -41,7 +42,8 @@ export default function CartView({ locale, availability }: Props) {
   const saved = useStore($favoriteIds);
   const favourites = useStore($favoriteCount);
   const [stock] = useStock(availability, lines.map((x) => x.id));
-  const blocked = lines.some((line) => lineProblem(line, stock));
+  const closed = useStore($closed);
+  const blocked = closed || lines.some((line) => lineProblem(line, stock));
   const [undo, setUndo] = useState<{ line: CartLine; index: number; kind: 'removed' | 'saved'; favAdded: boolean } | null>(null);
   const [barOn, setBarOn] = useState(false);
   const summaryButton = useRef<HTMLElement>(null);
@@ -239,7 +241,7 @@ export default function CartView({ locale, availability }: Props) {
         )}
         <p class="flex items-start gap-2.5 text-body-m text-on-night/75">
           <SvgIcon name={blocked ? 'error-outline-rounded' : 'lock-outline-rounded'} class="mt-0.5 size-4 shrink-0" />
-          {blocked ? t('cart.blocked') : t('cart.note')}
+          {closed ? t('cart.closed') : blocked ? t('cart.blocked') : t('cart.note')}
         </p>
       </aside>
 

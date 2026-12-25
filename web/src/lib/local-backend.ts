@@ -7,7 +7,7 @@ import { AccountError, type Account, type AccountBackend, type Order, type SignI
 import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import { isComplete } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
-import { enter } from '@/lib/local-staff';
+import { enter, termsNow } from '@/lib/local-staff';
 import { placeList } from '@/lib/local-places';
 import { kept, MAIN, partsOf, placeOf, sellable, share, type HeldLine, type Need, type Row } from '@/lib/places';
 import type { StockChange, Transfer } from '@/lib/stockroom';
@@ -17,7 +17,7 @@ import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { deliveryOptions } from '@/lib/delivery-areas';
 import { orderStatuses } from '@/lib/site-data';
 import { OFF_SALE, variantKey, variantStock, type Availability } from '@/lib/inventory';
-import { noteOffers } from '@/stores/offers';
+import { $closed, noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
@@ -124,7 +124,13 @@ export function baseOf(id: string, row: Row): { base: Availability; at?: Record<
 export async function localAvailability(ids: string[]) {
   const all = await stockNow(load());
   const products = offers(ids);
-  return { availability: Object.fromEntries(ids.map((id): [string, Availability] => [id, products[id]?.hidden ? OFF_SALE : (all[id] ?? {})])), products };
+  return { availability: Object.fromEntries(ids.map((id): [string, Availability] => [id, products[id]?.hidden ? OFF_SALE : (all[id] ?? {})])), products, closed: !!termsNow().suspended };
+}
+/** The platform stopped the shop from taking orders and payments (infra/functions/terms.py). */
+function needOpen() {
+  if (!termsNow().suspended) return;
+  $closed.set(true);
+  throw new AccountError('checkout.error.suspended');
 }
 
 /** Follows infra/functions/payments.py: asks the test page's answers, and moves the order on once one is paid. */
@@ -391,6 +397,7 @@ const impl: AccountBackend = {
   },
   async placeOrder(order) {
     await wait();
+    needOpen();
     const s = load();
     const user = me(s);
     const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
@@ -449,6 +456,7 @@ const impl: AccountBackend = {
     const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
     if (!order) throw new AccountError('order.error.not-found');
     settle(order);
+    if (order.status === 'PENDING_PAYMENT') needOpen();
     const attempts = order.payment?.attempts ?? [];
     let url: string | undefined;
     if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing')) {

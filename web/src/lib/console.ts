@@ -10,7 +10,7 @@ import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { ShopFacts } from '@/lib/shops';
-import type { Me, Person, Team, WorkPlace } from '@/lib/staff';
+import type { Me, Person, Team, TeamChange, WorkPlace } from '@/lib/staff';
 import type { PlaceDraft, Places } from '@/lib/places';
 import type { ShopStock, StockAction } from '@/lib/stockroom';
 
@@ -21,6 +21,20 @@ export type TeamAction =
   | { do: 'remove'; person: string }
   /** For how many days the platform's support may see the orders; null stops it. */
   | { do: 'support'; days: number | null };
+
+/** What the platform settles with a shop. `rev`: as whoever asks saw it last. */
+export type TermsAction =
+  | { do: 'plan'; plan: string; rev?: string }
+  | { do: 'suspend'; why: string; rev?: string }
+  | { do: 'reopen'; rev?: string }
+  /** Has its site built again, when it did not follow a change. */
+  | { do: 'tell' };
+/** A shop, what passed between it and the platform, and after a change whether it could be told. */
+export interface ShopFile {
+  shop: ShopFacts;
+  log: TeamChange[];
+  told?: boolean;
+}
 
 export interface StaffAccounts extends Pick<AccountBackend, 'signIn' | 'confirmTotp' | 'requestReset' | 'confirmReset' | 'signOut'> {
   /** Who is signed in and where they work; null when nobody is. */
@@ -36,6 +50,8 @@ export interface ConsoleBackend {
   orders: AdminBackend;
   /** Every shop of the platform, for its own people only. */
   shops(): Promise<ShopFacts[]>;
+  shop(shopId: string): Promise<ShopFile>;
+  settle(shopId: string, action: TermsAction): Promise<ShopFile>;
   team(shopId: string): Promise<Team>;
   change(shopId: string, action: TeamAction): Promise<Team>;
   settings(): Promise<Settings>;

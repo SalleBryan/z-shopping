@@ -6,7 +6,7 @@ import { AccountError } from '@/lib/account';
 import { currentVisit, type Visit } from '@/lib/console';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
-import { pagesFor, roleLabel, type ConsolePage, type WorkPlace } from '@/lib/staff';
+import { pagesFor, roleLabel, suspendedFor, type ConsolePage, type WorkPlace } from '@/lib/staff';
 import { SvgIcon } from './SvgIcon';
 import { Button, EmptyPage, EmptyPageLink, Notice, Spinner } from './ui';
 
@@ -80,7 +80,8 @@ function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
 }
 
 /** The pages of the console on a phone, under the thumb, where the masthead has no room for their names. */
-function ConsoleBar({ page, pages: all, i18n: { t, href } }: { page: ConsolePage; pages: ReturnType<typeof pagesFor>; i18n: I18n }) {
+export function ConsoleBar({ page, can, i18n: { t, href } }: { page: ConsolePage; can: string[]; i18n: I18n }) {
+  const all = pagesFor(can);
   // Five is what a narrow phone has room for; the platform's page is also in the account menu.
   const pages = all.length > 5 ? all.filter((p) => p.id !== 'shops') : all;
   if (pages.length < 2) return null;
@@ -103,6 +104,23 @@ function ConsoleBar({ page, pages: all, i18n: { t, href } }: { page: ConsolePage
         })}
       </ul>
     </nav>
+  );
+}
+
+/** Told to everyone who works in a shop the platform suspended: since when, why, and what still goes on. */
+function SuspendedNotice({ i18n: { t, l, date } }: { i18n: I18n }) {
+  const [held, setHeld] = useState<WorkPlace['suspended']>();
+  useEffect(() => void currentVisit().then((v) => v && v !== 'off' && setHeld(v.here?.suspended), () => undefined), []);
+  if (!held) return null;
+  return (
+    <section role="status" class="flex animate-rise-in items-start gap-3.5 rounded-[1.25rem] bg-inverse-surface p-4 text-inverse-on-surface sm:px-5">
+      <SvgIcon name="door-front-outline-rounded" class="mt-0.5 size-6 shrink-0" />
+      <div class="flex min-w-0 flex-col gap-1">
+        <h2 class="text-title-m font-medium">{t('console.suspended', { date: date(held.since, true) })}</h2>
+        <p class="text-body-m">{l(suspendedFor(held.why)?.text ?? '')}</p>
+        <p class="text-body-m opacity-80">{t('console.suspended.text')}</p>
+      </div>
+    </section>
   );
 }
 
@@ -169,7 +187,8 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
         </nav>
         {children && <div class={`grid pt-5 sm:pt-2 sm:pb-1 ${full ? 'max-sm:col-span-2 sm:max-[76rem]:row-start-3 sm:max-[76rem]:self-center min-[76rem]:col-start-2 min-[76rem]:row-span-2 min-[76rem]:row-start-1 min-[76rem]:items-center min-[76rem]:p-0' : 'col-span-2 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:p-0'}`}>{children}</div>}
       </div>
-      <ConsoleBar page={page} pages={pages} i18n={i18n} />
+      {page !== 'shops' && <SuspendedNotice i18n={i18n} />}
+      <ConsoleBar page={page} can={can} i18n={i18n} />
     </>
   );
 }

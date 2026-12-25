@@ -2,7 +2,7 @@
 // API gives the facts (infra/functions/console.py); what they add up to is
 // decided here, and nowhere else.
 import { drawEmblem } from '@/lib/emblem.mjs';
-import { inviteEnds, quietDays, type Person } from '@/lib/staff';
+import { inviteEnds, quietDays, type Person, type Suspension } from '@/lib/staff';
 
 export interface ShopFacts {
   id: string;
@@ -25,6 +25,14 @@ export interface ShopFacts {
   seen?: string;
   /** Until when the platform may see its orders. */
   support?: string;
+  /** Features it was given on top of its plan. */
+  extras?: string[];
+  /** Of its terms, so that two people do not undo each other's change. */
+  rev?: string;
+  /** The platform stopped it from taking orders. */
+  suspended?: Suspension;
+  /** Its site was last built with another plan or state than it has now. */
+  behind?: boolean;
 }
 
 const DAY = 86_400_000;
@@ -36,7 +44,7 @@ export const stages = [
   { id: 'in', done: (s: ShopFacts) => s.owner?.status === 'active' },
   { id: 'sale', done: (s: ShopFacts) => !!s.products },
 ] as const;
-export const isOpen = (s: ShopFacts) => stages.every((x) => x.done(s));
+export const isOpen = (s: ShopFacts) => !s.suspended && stages.every((x) => x.done(s));
 
 /** For how many whole days nobody of its team has been here; nothing before its owner has come in. */
 export const daysAway = (s: ShopFacts, now: Date) => (s.owner?.status === 'active' ? Math.floor((now.getTime() - Date.parse(s.seen ?? s.owner.since)) / DAY) : undefined);
@@ -45,7 +53,9 @@ export const daysAway = (s: ShopFacts, now: Date) => (s.owner?.status === 'activ
  * The one thing to do next, the most pressing first. `ours`: the platform does
  * it; the others are up to the shop's owner, or there is nothing left to do.
  */
-export function nextFor(s: ShopFacts, now: Date): { id: 'site' | 'owner' | 'again' | 'waiting' | 'quiet' | 'sale' | 'open'; ours: boolean } {
+export function nextFor(s: ShopFacts, now: Date): { id: 'suspended' | 'site' | 'owner' | 'again' | 'waiting' | 'quiet' | 'sale' | 'open'; ours: boolean } {
+  // Whatever it was suspended for has to be settled first, which is the owner's part.
+  if (s.suspended) return { id: 'suspended', ours: false };
   if (!s.online) return { id: 'site', ours: true };
   if (!s.owner) return { id: 'owner', ours: true };
   if (s.owner.status === 'invited') {

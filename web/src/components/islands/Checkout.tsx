@@ -13,6 +13,7 @@ import { pageCountry } from '@/lib/market';
 import { channelById, messageChannels } from '@/lib/messages';
 import { paymentMethod, waysToPay } from '@/lib/payments';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
+import { $closed } from '@/stores/offers';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem } from './CartView';
 import { haptic } from './fields';
@@ -132,7 +133,8 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   // Once the way to pay is on screen, the total is the exact amount it asks for.
   const exact = step === 'review' && way ? i18n.money(way.amount, way.currency) : undefined;
   const totalText = exact && way!.currency === i18n.currency ? exact : price(total);
-  const blocked = lines.some((line) => lineProblem(line, stock));
+  const closed = useStore($closed);
+  const blocked = closed || lines.some((line) => lineProblem(line, stock));
   const at = STEPS.indexOf(step);
 
   const fail = () => {
@@ -182,7 +184,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     if (!checkAddress() || !chosen) return setStep('address');
     if (wanted === false) return setStep('method');
     if (blocked) {
-      setError(t('checkout.error.blocked'));
+      setError(t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked'));
       return fail();
     }
     setBusy(true);
@@ -369,7 +371,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                 </div>
               )}
               {error && <Notice tone="error">{error}</Notice>}
-              {blocked && !error && <Notice tone="error">{t('checkout.error.blocked')}</Notice>}
+              {blocked && !error && <Notice tone="error">{t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked')}</Notice>}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <StepBack label={t('common.back')} onClick={() => go('method')} />
                 <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">

@@ -1,5 +1,5 @@
 ---
-// The front of a shop with nothing on sale yet, until its first product is published.
+// The front of a shop that cannot be bought from: nothing is on sale yet, or the platform suspended it.
 import { Icon } from 'astro-icon/components';
 import ShopPlate from '@/components/ShopPlate.astro';
 import { useI18n } from '@/lib/page';
@@ -14,10 +14,10 @@ const contacts = [
 ---
 
 <ShopPlate heading class="min-h-[max(28rem,calc(100dvh-var(--header-focus-h)-1.5rem))] rounded-[1.75rem] py-12 max-sm:-mx-3 max-sm:rounded-none">
-  <p class="max-w-md animate-rise-in text-body-m text-balance text-on-night/70 [animation-delay:280ms]">{t('home.openingText')}</p>
+  <p class="max-w-md animate-rise-in text-body-m text-balance text-on-night/70 [animation-delay:280ms]">{t(shop.suspended ? 'home.closedText' : 'home.openingText')}</p>
   <div class="flex animate-rise-in flex-wrap justify-center gap-2.5 pt-2 [animation-delay:340ms]">
-    <a href={href('/account/sign-up/')} data-ripple class="state-layer press-morph group inline-flex h-12 items-center gap-2 rounded-full bg-on-night px-6 text-label-l font-medium tracking-[0.16em] text-night uppercase">
-      {t('home.openingAccount')}
+    <a href={href(shop.suspended ? '/account/' : '/account/sign-up/')} data-ripple class="state-layer press-morph group inline-flex h-12 items-center gap-2 rounded-full bg-on-night px-6 text-label-l font-medium tracking-[0.16em] text-night uppercase">
+      {t(shop.suspended ? 'home.closedOrders' : 'home.openingAccount')}
       <Icon name="material-symbols:arrow-forward-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
     </a>
     {

@@ -2,7 +2,8 @@
 // (src/lib/local-backend.ts), as on AWS. Used only by `astro dev`.
 import { AccountError } from '@/lib/account';
 import type { ShopFacts } from '@/lib/shops';
-import { cans, platformRole, roleById, type Person, type TeamChange, type WorkPlace } from '@/lib/staff';
+import { shop } from '@/lib/shop';
+import { cans, platformRole, roleById, type Person, type Suspension, type TeamChange, type WorkPlace } from '@/lib/staff';
 
 export const STAFF_KEY = 'shop:local-staff';
 /** Without a hash of a password they chose, LOCAL_CODE is their password. */
@@ -14,8 +15,11 @@ export interface StaffStore {
   support?: string;
   /** Someone who works for the platform, not for this shop. */
   platform?: { person: string; name: string; email: string };
-  /** The platform's other shops, for its overview. */
+  /** What the platform settled with this shop, once it changed something (infra/functions/terms.py). */
+  terms?: { plan?: string; suspended?: Suspension };
+  /** The platform's other shops, for its overview, and what it did there. */
   shops?: ShopFacts[];
+  logs?: Record<string, TeamChange[]>;
   /** The other shops whoever is signed in works in. */
   elsewhere?: WorkPlace[];
   /** Between the password and what comes after it. */
@@ -24,6 +28,7 @@ export interface StaffStore {
 
 export const loadStaff = (): StaffStore => ({ signedIn: null, people: [], log: [], ...(JSON.parse(localStorage.getItem(STAFF_KEY) ?? '{}') as Partial<StaffStore>) });
 export const saveStaff = (s: StaffStore) => localStorage.setItem(STAFF_KEY, JSON.stringify(s));
+export const termsNow = (s = loadStaff()) => ({ plan: s.terms?.plan ?? shop.plan, ...(s.terms?.suspended ? { suspended: s.terms.suspended } : {}) });
 export const visiting = (s: StaffStore) => (s.support ?? '') > new Date().toISOString();
 
 /** Follows enter() in infra/functions/staff.py. */

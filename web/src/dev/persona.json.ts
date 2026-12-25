@@ -25,6 +25,7 @@ import opening from '@shop/availability.json';
 import productsFile from '@shop/products.json?raw';
 import { drawEmblem, type Emblem } from '@/lib/emblem.mjs';
 import type { ShopFacts } from '@/lib/shops';
+import type { TeamChange } from '@/lib/staff';
 import { shops as neighbours } from './shops.json';
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -54,7 +55,9 @@ interface Colleague {
   seenMinutesAgo?: number;
 }
 /** Another shop, in shops.json. */
-interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem'> {
+interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem' | 'suspended'> {
+  suspended?: { why: string; daysAgo: number };
+  log?: (Omit<TeamChange, 'id' | 'at'> & { daysAgo: number })[];
   owner?: { name: string; daysAgo: number; invited?: boolean };
   seenMinutesAgo?: number;
   emblem?: Emblem;
@@ -180,15 +183,17 @@ export const GET: APIRoute = async () => {
   }
 
   // The other shops of the platform; one without products has a site that does not answer.
-  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, ...s }): ShopFacts => ({
+  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, suspended, log: _, ...s }): ShopFacts => ({
     ...s,
     url: `https://${s.id}.example.test`,
     online: s.products !== undefined,
     ...(emblem ? { emblem: drawEmblem(emblem, s.themeSeed) } : {}),
     ...(owner ? { owner: { name: owner.name, email: `${s.id}@example.test`, status: owner.invited ? 'invited' : 'active', since: ago(owner.daysAgo * DAY) } } : {}),
     ...(seen === undefined ? {} : { seen: ago(seen) }),
+    ...(suspended ? { suspended: { why: suspended.why, since: ago(suspended.daysAgo * DAY) } } : {}),
   }));
+  const logs = Object.fromEntries((neighbours as Neighbour[]).map(({ id, log = [] }) => [id, log.map(({ daysAgo, ...e }, i): TeamChange => ({ ...e, id: `${id}-${i}`, at: ago(daysAgo * DAY) }))]));
 
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops, logs }), { headers: { 'content-type': 'application/json' } });
 };

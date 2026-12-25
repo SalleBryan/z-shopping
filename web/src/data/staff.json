@@ -1,5 +1,5 @@
 {
-  "_comment": "Who runs a shop, and what each of them may do. The site shows it and the APIs check it on every request (infra/functions/staff.py), so a permission is listed here only once something checks it. can: what a role always may. may: what an owner can add for one person. twoStep: the role cannot be used without a second step at sign-in. onePlace: an owner can keep someone with this role to one place of a shop that has several, such as its warehouse. platform: the people who sell the shops; they name a shop's first owner, and see its orders only while an owner lets them. everywhere: what they may do on the pages of any shop, also one they work in themselves. quietDays: after how many days without anyone of its team a shop counts as quiet.",
+  "_comment": "Who runs a shop, and what each of them may do. The site shows it and the APIs check it on every request (infra/functions/staff.py), so a permission is listed here only once something checks it. can: what a role always may. may: what an owner can add for one person. twoStep: the role cannot be used without a second step at sign-in. onePlace: an owner can keep someone with this role to one place of a shop that has several, such as its warehouse. platform: the people who sell the shops; they name a shop's first owner, and see its orders only while an owner lets them. everywhere: what they may do on the pages of any shop, also one they work in themselves. suspendFor: why the platform may stop a shop from taking orders; its team is told the text, its customers only that it takes no orders for now. quietDays: after how many days without anyone of its team a shop counts as quiet.",
   "permissions": [
     { "id": "orders.view", "icon": "visibility-outline-rounded", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
     { "id": "orders.handle", "icon": "package-2-outline-rounded", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
@@ -55,7 +55,33 @@
   ],
   "platform": {
     "can": ["team.first"],
-    "everywhere": ["shops.view"],
+    "everywhere": ["shops.view", "shops.manage"],
+    "suspendFor": [
+      {
+        "id": "unpaid",
+        "icon": "credit-card-off-outline-rounded",
+        "label": { "en": "The plan is not paid", "fr": "La formule n'est pas payée" },
+        "text": { "en": "The plan has not been paid. The shop opens again once it is.", "fr": "La formule n'a pas été payée. La boutique rouvre dès qu'elle l'est." }
+      },
+      {
+        "id": "asked",
+        "icon": "front-hand-outline-rounded",
+        "label": { "en": "The owner asked for it", "fr": "À la demande de sa direction" },
+        "text": { "en": "This was asked for on the shop's side. It opens again whenever you say so.", "fr": "C'est la boutique qui l'a demandé. Elle rouvre dès que vous le dites." }
+      },
+      {
+        "id": "check",
+        "icon": "shield-question-outline-rounded",
+        "label": { "en": "Something has to be checked", "fr": "Un point doit être vérifié" },
+        "text": { "en": "Something about the shop has to be checked first. The platform's team is in touch about it.", "fr": "Un point de la boutique doit d'abord être vérifié. L'équipe de la plateforme vous contacte à ce sujet." }
+      },
+      {
+        "id": "rules",
+        "icon": "gavel-rounded",
+        "label": { "en": "It sells what it may not", "fr": "Elle vend ce qui n'est pas permis" },
+        "text": { "en": "Something on sale is not allowed on the platform. Take it off sale, then tell the platform's team.", "fr": "Un article en vente n'est pas permis sur la plateforme. Retirez-le de la vente, puis prévenez l'équipe de la plateforme." }
+      }
+    ],
     "visiting": ["orders.view"],
     "twoStep": true,
     "label": { "en": "Platform support", "fr": "Assistance de la plateforme" }

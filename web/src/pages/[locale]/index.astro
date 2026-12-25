@@ -1,13 +1,14 @@
 ---
-// The front of the shop. One with nothing on sale yet says that it opens soon.
+// The front of the shop. One with nothing on sale yet says that it opens soon, a suspended one that it is closed for now.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import HomePage from '@/components/HomePage.astro';
 import OpeningSoon from '@/components/OpeningSoon.astro';
 import { getProducts } from '@/lib/catalog';
 import { localeParams } from '@/lib/page';
+import { shop } from '@/lib/shop';
 
 export const getStaticPaths = localeParams;
-const open = (await getProducts()).length > 0;
+const open = !shop.suspended && (await getProducts()).length > 0;
 ---
 
-<BaseLayout>{open ? <HomePage /> : <OpeningSoon />}</BaseLayout>
+<BaseLayout front>{open ? <HomePage /> : <OpeningSoon />}</BaseLayout>

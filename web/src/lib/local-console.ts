@@ -2,16 +2,16 @@
 // infra/functions/console.py, so the pages behave the same against AWS. No
 // email is sent: the code shown on the pages is also everyone's first password.
 import { AccountError } from '@/lib/account';
-import type { ConsoleBackend } from '@/lib/console';
+import type { ConsoleBackend, ShopFile } from '@/lib/console';
 import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
 import { change, edit, open, photo, products } from '@/lib/local-catalogue';
-import { enter, loadStaff, saveStaff, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
-import { act, state } from '@/lib/local-settings';
+import { enter, loadStaff, saveStaff, termsNow, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
+import { act, showTerms, state } from '@/lib/local-settings';
 import { loadPlaces } from '@/lib/local-places';
 import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
-import { cans, logSize, platformRole, roleById, roles, type Team, type TeamChange } from '@/lib/staff';
+import { cans, logSize, platformRole, roleById, roles, type Suspension, type Team, type TeamChange } from '@/lib/staff';
 
 const now = () => new Date().toISOString();
 const note = (s: StaffStore, line: Omit<TeamChange, 'id' | 'at'>) => void (s.log = [{ id: crypto.randomUUID(), at: now(), ...line }, ...s.log].slice(0, logSize));
@@ -34,12 +34,51 @@ const signedIn = (s: StaffStore, person: string) => {
   return { done: true } as const;
 };
 
+/** Only the platform's own people get past here. */
+function platformOnly() {
+  const s = loadStaff();
+  if (!s.signedIn || s.platform?.person !== s.signedIn) throw new AccountError('admin.error.role');
+  return s;
+}
+/** This shop, whose site says the same of itself as it would to the platform. */
+async function hereNow(s: StaffStore): Promise<ShopFacts> {
+  const { plan: built, suspended: shut, ...site } = (await (await fetch('/shop-status.json', { cache: 'no-store' })).json()) as Pick<ShopFacts, 'name' | 'themeSeed' | 'products' | 'emblem' | 'plan'> & { suspended: boolean };
+  const terms = termsNow(s);
+  const owner = s.people.filter((p) => p.role === 'owner').sort((a, b) => a.status.localeCompare(b.status) || b.since.localeCompare(a.since))[0];
+  const seen = s.people.flatMap((p) => p.seen ?? []).sort().at(-1);
+  const { id, country, currency, extras } = shop;
+  return {
+    ...{ id, url: location.origin, locales: shop.locales.map((l) => l.id), country, currency, online: true, ...site, ...terms, team: s.people.length },
+    ...(extras ? { extras } : {}),
+    ...(built !== terms.plan || shut !== !!terms.suspended ? { behind: true } : {}),
+    ...(owner ? { owner } : {}),
+    ...(seen ? { seen } : {}),
+    ...(visiting(s) ? { support: s.support } : {}),
+  };
+}
+const betweenUs = (e: TeamChange) => ['plan', 'suspend', 'reopen', 'support', 'supportEnd'].includes(e.what) || !!e.platform || (e.what === 'join' && e.role === 'owner');
+/** How long another shop's site takes to follow, in the preview. */
+const FOLLOWS_MS = 25_000;
+async function fileOf(s: StaffStore, id: string): Promise<ShopFile> {
+  if (id === shop.id) return { shop: await hereNow(s), log: s.log.filter(betweenUs) };
+  const found = s.shops?.find((x) => x.id === id);
+  if (!found) throw new AccountError('order.error.not-found');
+  const log = s.logs?.[id] ?? [];
+  const last = log.find((e) => ['plan', 'suspend', 'reopen'].includes(e.what));
+  if (found.behind && last && Date.now() - Date.parse(last.at) > FOLLOWS_MS) {
+    delete found.behind;
+    saveStaff(s);
+  }
+  return { shop: found, log };
+}
+
 const impl: ConsoleBackend = {
   accounts: {
     async me() {
       const s = loadStaff();
       if (!s.signedIn) return null;
-      const place = { id: shop.id, name: shop.name, url: location.origin };
+      const { suspended } = termsNow(s);
+      const place = { id: shop.id, name: shop.name, url: location.origin, ...(suspended ? { suspended } : {}) };
       const p = s.people.find((x) => x.person === s.signedIn);
       if (!p) {
         const ours = s.platform?.person === s.signedIn ? s.platform : undefined;
@@ -111,15 +150,37 @@ const impl: ConsoleBackend = {
   orders: admin,
   async shops() {
     await wait();
-    const s = loadStaff();
-    if (!s.signedIn || s.platform?.person !== s.signedIn) throw new AccountError('admin.error.role');
-    // This shop's site says the same of itself as it would to the platform.
-    const site = (await (await fetch('/shop-status.json')).json()) as Pick<ShopFacts, 'name' | 'themeSeed' | 'products' | 'emblem'>;
-    const owner = s.people.filter((p) => p.role === 'owner').sort((a, b) => a.status.localeCompare(b.status) || b.since.localeCompare(a.since))[0];
-    const seen = s.people.flatMap((p) => p.seen ?? []).sort().at(-1);
-    const { id, country, currency, plan } = shop;
-    const here = { id, url: location.origin, locales: shop.locales.map((l) => l.id), country, currency, plan, online: true, ...site, team: s.people.length };
-    return [{ ...here, ...(owner ? { owner } : {}), ...(seen ? { seen } : {}), ...(visiting(s) ? { support: s.support } : {}) }, ...(s.shops ?? [])];
+    const s = platformOnly();
+    return [await hereNow(s), ...(s.shops ?? [])];
+  },
+  async shop(id) {
+    await wait();
+    return fileOf(platformOnly(), id);
+  },
+  async settle(id, action) {
+    await wait();
+    const s = platformOnly();
+    if (action.do === 'tell') return { ...(await fileOf(s, id)), told: true };
+    const other = s.shops?.find((x) => x.id === id);
+    const terms: { plan?: string; suspended?: Suspension } = id === shop.id ? (s.terms ??= {}) : other!;
+    const line: TeamChange = { id: crypto.randomUUID(), at: now(), by: s.platform!.name, platform: true, what: action.do };
+    if (action.do === 'plan') {
+      Object.assign(line, { plan: action.plan, planWas: terms.plan ?? shop.plan });
+      terms.plan = action.plan;
+    } else if (!!terms.suspended === (action.do === 'suspend')) throw new AccountError('shops.error.changed');
+    else if (action.do === 'suspend') {
+      line.why = action.why;
+      terms.suspended = { since: now(), why: action.why };
+    } else delete terms.suspended;
+    if (other) {
+      // One that is not online has no site that could be behind.
+      if (other.online) other.behind = true;
+      s.logs = { ...s.logs, [id]: [line, ...(s.logs?.[id] ?? [])] };
+    } else s.log = [line, ...s.log].slice(0, logSize);
+    saveStaff(s);
+    // This shop's own pages follow at once.
+    if (!other) await showTerms();
+    return { ...(await fileOf(s, id)), told: true };
   },
   async team() {
     await wait();

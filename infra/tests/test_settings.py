@@ -108,10 +108,10 @@ def test_only_owners_and_managers(table, sub, code):
 
 
 def test_anyone_reads_what_is_published_and_only_that(table):
-    assert call("GET", path="/settings") == (200, {"version": 0, "values": {}, "photos": {}})
+    assert call("GET", path="/settings") == (200, {"version": 0, "values": {}, "photos": {}, "plan": "prestige", "suspended": False})
     published(returns__days=30)
     do("save", values={"shop.business": SELLER})
-    assert call("GET", path="/settings") == (200, {"version": 1, "values": {"returns.days": 30}, "photos": {}})
+    assert call("GET", path="/settings") == (200, {"version": 1, "values": {"returns.days": 30}, "photos": {}, "plan": "prestige", "suspended": False})
 
 
 # ---- Drafts ----

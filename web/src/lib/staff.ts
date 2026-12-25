@@ -43,7 +43,7 @@ export interface Person {
 export interface TeamChange {
   id: string;
   at: string;
-  what: 'invite' | 'resend' | 'join' | 'change' | 'remove' | 'support' | 'supportEnd';
+  what: 'invite' | 'resend' | 'join' | 'change' | 'remove' | 'support' | 'supportEnd' | 'plan' | 'suspend' | 'reopen';
   /** Who did it; missing for someone coming in by themselves. */
   by?: string;
   platform?: boolean;
@@ -51,6 +51,15 @@ export interface TeamChange {
   role?: string;
   was?: string;
   days?: number;
+  /** What the platform settled: the plan and the one before it, or why it suspended the shop. */
+  plan?: string;
+  planWas?: string;
+  why?: string;
+}
+/** Since when, and for which of `suspendFor` in staff.json, the shop takes no orders. */
+export interface Suspension {
+  since: string;
+  why: string;
 }
 export interface Team {
   people: Person[];
@@ -68,6 +77,7 @@ export interface WorkPlace {
   role: string;
   can: string[];
   place?: string;
+  suspended?: Suspension;
 }
 export interface Me {
   id: string;
@@ -81,6 +91,8 @@ export interface Me {
 export const roles: Role[] = staffJson.roles;
 export const permissions: Permission[] = staffJson.permissions;
 export const platformRole = staffJson.platform;
+export const { suspendFor } = platformRole;
+export const suspendedFor = (why: string | undefined) => suspendFor.find((r) => r.id === why);
 export const { supportDays, inviteDays, quietDays, logSize, invitation } = staffJson;
 export const roleById = (id: string | undefined) => roles.find((r) => r.id === id);
 export const roleLabel = (id: string | undefined): Localized => (id === 'platform' ? platformRole.label : (roleById(id)?.label ?? ''));

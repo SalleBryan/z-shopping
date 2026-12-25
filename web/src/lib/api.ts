@@ -1,7 +1,7 @@
 // One call to an API, with what it refuses turned into words the pages have.
 import { AccountError } from '@/lib/account';
 import type { Availability } from '@/lib/inventory';
-import { noteOffers, type Offer } from '@/stores/offers';
+import { $closed, noteOffers, type Offer } from '@/stores/offers';
 
 export async function callApi<T>(url: string, token: string | undefined, init: RequestInit = {}): Promise<T> {
   if (!token) throw new AccountError('auth.error.signed-out');
@@ -16,7 +16,8 @@ export async function callApi<T>(url: string, token: string | undefined, init: R
     const { code, availability, products } = (await res.json()) as { code?: string; availability?: Record<string, Availability>; products?: Record<string, Offer> };
     // The bag takes up the prices the order was refused for.
     noteOffers(products);
-    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full' };
+    if (code === 'suspended') $closed.set(true);
+    const why: Record<string, string> = { unpaid: 'checkout.error.unpaid', suspended: 'checkout.error.suspended', return: 'return.error.changed', changed: 'admin.error.changed', price: 'checkout.error.price', delivery: 'checkout.error.delivery', full: 'places.error.full' };
     throw new AccountError(why[code ?? ''] ?? 'checkout.error.stock', availability);
   }
   if (res.status === 502) throw new AccountError('payment.error.provider');

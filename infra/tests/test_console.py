@@ -216,12 +216,12 @@ def test_the_platform_names_the_first_owner_and_no_more(room):
 
 def test_the_platform_sees_every_shop_and_orders_only_when_let_in(room):
     can = lambda: {s["id"]: s["can"] for s in call("GET", sub="bryan", shop=None)[1]["shops"]}  # noqa: E731
-    nobody_in = {shop: ["team.first", "shops.view"] for shop in NAMES}
+    nobody_in = {shop: ["team.first", "shops.view", "shops.manage"] for shop in NAMES}
     assert can() == nobody_in
     status, answer = do("support", days=3)
     assert status == 200 and answer["support"] > (datetime.now(UTC) + timedelta(days=2)).isoformat()
-    assert can() == nobody_in | {SHOP: ["team.first", "orders.view", "shops.view"]}
-    assert "support" not in do("support", days=None)[1] and can()[SHOP] == ["team.first", "shops.view"]
+    assert can() == nobody_in | {SHOP: ["team.first", "orders.view", "shops.view", "shops.manage"]}
+    assert "support" not in do("support", days=None)[1] and can()[SHOP] == ["team.first", "shops.view", "shops.manage"]
     assert do("support", days=30)[0] == 400 and do("support", days=True)[0] == 400
 
 

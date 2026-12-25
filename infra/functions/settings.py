@@ -36,6 +36,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 import photos
 import staff
+import terms
 from common import BadRequest, error, logger, parse_json_body, response, shared_rules, shop_file, shop_name, shop_settings
 from delivery import area_problems, fold
 from payment_rules import countries
@@ -537,11 +538,14 @@ ACTIONS = {"save": save, "discard": discard, "restore": restore, "publish": publ
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
+    if event.get("source") == terms.SOURCE:
+        # The platform changed the shop's plan, or suspended or reopened it: its pages were built with what it was.
+        return {"started": start_update("The shop's terms changed")}
     try:
         if not event["requestContext"]["http"]["path"].endswith("/admin/settings"):
             live = _row("live")
             known = {f: v for f, v in live.get("values", {}).items() if f in rules()["fields"]}
-            return response(200, {"version": live.get("version", 0), "values": known, "photos": photos.urls(sorted(named(known, "photo")))})
+            return response(200, {"version": live.get("version", 0), "values": known, "photos": photos.urls(sorted(named(known, "photo")))} | terms.now())
         now = datetime.now(UTC)
         who = staff.enter(event, os.environ["SHOP"], now)
         who.need(PERMISSION)

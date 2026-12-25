@@ -13,13 +13,15 @@ from typing import Any
 
 import boto3
 
+import terms
 from address import parse_phone
 from common import BadRequest, error, logger, parse_json_body, response, user_id
 
 
 def channels() -> dict[str, str]:
-    """The channels this shop has turned on: {"sms": "<sender>", "whatsapp": "<phone number id>"}."""
-    return json.loads(os.environ.get("MESSAGE_CHANNELS", "{}"))
+    """The channels this shop has turned on: {"sms": "<sender>", "whatsapp": "<phone number id>"}. None on a plan without messages."""
+    on = json.loads(os.environ.get("MESSAGE_CHANNELS", "{}"))
+    return on if on and terms.has("autoMessages") else {}
 
 
 def check_updates(raw: Any, country: str) -> dict[str, str]:

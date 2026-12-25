@@ -12,7 +12,8 @@ Rows of the table, under the shop's id:
   owners                how many owners have signed in, so the last one stays
   support               until when the platform's support may look at orders
   log#<time>#<id>       who changed what about the team
-Under name#<shop>, the row `name` holds what the shop calls itself now.
+Under name#<shop>, the row `name` holds what the shop calls itself now, and
+under terms#<shop> the row `terms` its plan and whether it is suspended (terms.py).
 The shop "*" holds the people of the platform itself.
 """
 

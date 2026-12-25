@@ -39,6 +39,8 @@ SHOPS = Path(__file__).resolve().parents[2] / "web" / "src" / "shops"
 DEFAULT_SHOP = "z-shopping"
 # Where platform_stack.py leaves the names of what every shop shares.
 STAFF_PARAMETERS = "/shops/staff/"
+# As in functions/terms.py.
+TERMS_SOURCE = "platform.shops"
 # Every country's address and phone rules, shared by all shops and with the site.
 SHARED_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
 
@@ -99,16 +101,15 @@ class Messages:
 
     sms: the sender's name shown on the phone. whatsapp: Meta's id for the
     shop's WhatsApp number, whose token is stored by hand in Secrets Manager as
-    <shop>/whatsapp-token.
+    <shop>/whatsapp-token. Nothing is sent while the shop's plan has no
+    automatic messages (functions/terms.py).
     """
 
     sms: str | None = None
     whatsapp: str | None = None
 
-    def channels(self, shop: str) -> dict[str, str]:
+    def channels(self) -> dict[str, str]:
         on = {k: str(v) for k, v in (("whatsapp", self.whatsapp), ("sms", self.sms)) if v}
-        if on and not has_feature(shop, "autoMessages"):
-            raise ValueError(f"{shop}'s plan does not include automatic messages")
         # Letters and digits only: some countries refuse a dash.
         if "sms" in on and not re.fullmatch(r"(?=.*[A-Za-z])[A-Za-z0-9]{3,11}", on["sms"]):
             raise ValueError("sms must be a sender name of 3 to 11 letters and digits, with a letter")
@@ -127,13 +128,6 @@ class Site:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"d[a-z0-9]{1,19}", self.app):
             raise ValueError(f"amplifyApp must be an app id such as d1a2b3c4d5e6f7, not '{self.app}'")
-
-
-def has_feature(shop: str, feature: str) -> bool:
-    """Whether a shop's plan has a feature (the same rule as web/src/lib/plan.ts)."""
-    settings, rules = shop_data(shop, "shop.json"), json.loads((SHARED_DATA / "plans.json").read_text(encoding="utf-8"))
-    plans = rules["plans"]
-    return feature in settings.get("extras", []) or plans.index(settings["plan"]) >= plans.index(rules["features"][feature])
 
 
 def site_locales(shop: str) -> list[str]:
@@ -215,7 +209,7 @@ class BackendStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
         shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
-        channels = (messages or Messages()).channels(shop)
+        channels = (messages or Messages()).channels()
 
         # Data. Encrypted at rest by default; point-in-time recovery for mistakes.
         products = dynamodb.TableV2(
@@ -337,7 +331,7 @@ class BackendStack(Stack):
         rules_layer = partial(data_layer, self)
 
         address_rules = rules_layer("AddressRules", SHARED_DATA / "address", ["formats.json"], "Address and phone rules by country")
-        money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json"], "Mobile money and currency parities by country")
+        money_rules = rules_layer("MoneyRules", SHARED_DATA, ["wallets.json", "markets.json", "plans.json"], "Mobile money and currency parities by country, and what each plan has")
         shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json", "home.json"], f"How {shop} sells, delivers and is paid")
         settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json", "taxonomy.json", "catalogue.json"], "What a shop can change by itself, and what each role may do")
         region_rules = rules_layer("RegionRules", SHARED_DATA / "address", ["subdivisions.json"], "The regions of each country")
@@ -375,7 +369,7 @@ class BackendStack(Stack):
                 targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
             )
         if channels:
-            message_rules = rules_layer("MessageRules", SHARED_DATA, ["messages.json", "weekends.json", "utc-offsets.json"], "What messages say, and the days off and hours of each country")
+            message_rules = rules_layer("MessageRules", SHARED_DATA, ["messages.json", "weekends.json", "utc-offsets.json", "plans.json"], "What messages say, the days off and hours of each country, and what each plan has")
             # Whether, and where, a customer wants messages about an order.
             updates_fn = python_function("UpdatesFunction", "updates.handler", {"ORDERS_TABLE": orders.table_name, "MESSAGE_CHANNELS": channels_on})
             # orders.py, which it shares code with, reads the other rules.
@@ -461,7 +455,7 @@ class BackendStack(Stack):
         settings.grant(orders_fn, "dynamodb:GetItem")
         # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,
         # and the site is built again with them.
-        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json", "taxonomy.json"], "Limits for products, the departments and what each role may do")
+        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json", "taxonomy.json", "plans.json"], "Limits for products, the departments, and what each role and plan may do")
         catalogue_shop = rules_layer("CatalogueShop", SHOPS / shop, ["shop.json", "brands.json"], "The shop's languages, currency and brands")
         catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
             "PRODUCTS_TABLE": products.table_name, "SETTINGS_TABLE": settings.table_name, "PHOTOS_BUCKET": photos.bucket_name,
@@ -480,7 +474,6 @@ class BackendStack(Stack):
         stockroom_fn = python_function("StockroomFunction", "stockroom.handler", {
             "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, "PHOTOS_BUCKET": photos.bucket_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
-            **({"WAREHOUSES": "on"} if has_feature(shop, "warehouses") else {}),
         }, seconds=20)
         stockroom_fn.add_layers(catalogue_rules, catalogue_shop, return_rules)
         stock.grant(stockroom_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
@@ -505,6 +498,21 @@ class BackendStack(Stack):
             actions=["dynamodb:PutItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
             conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [f"name#{shop}"]}},
         ))
+        # What the platform settled with the shop: its plan, and whether it may take orders (functions/terms.py). They read
+        # that at every request, and nothing of the team beside it.
+        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, *([messages_fn, updates_fn] if channels else [])):
+            function.add_environment("TERMS_TABLE", staff_table_name)
+            function.add_environment("SHOP", shop)
+            function.add_to_role_policy(iam.PolicyStatement(
+                actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
+                conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [f"terms#{shop}"]}},
+            ))
+        if site:
+            # The platform says when that changed (functions/console.py), and the shop has its own site built again.
+            events.Rule(
+                self, "TermsChanged", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail={"shop": [shop]}),
+                targets=[targets.LambdaFunction(settings_fn, retry_attempts=2)],
+            )
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
         handover_fn.add_layers(shop_rules)
