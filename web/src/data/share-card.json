@@ -1,0 +1,15 @@
+{
+  "_comment": "The picture of a product with its price that people share. formats: how large it is, and how much of its top and bottom (in its own pixels) the apps cover with their buttons, where nothing is written; side: the photo stands beside the words instead of above them. looks: photo fills the picture with the photo, the others frame it in the shop's colours. photo: how wide its photos are sent, quality: of the picture that is saved, from 0 to 1.",
+  "formats": [
+    { "id": "status", "width": 1080, "height": 1920, "top": 200, "bottom": 290 },
+    { "id": "post", "width": 1080, "height": 1350, "top": 72, "bottom": 72 },
+    { "id": "square", "width": 1080, "height": 1080, "top": 72, "bottom": 72, "side": true }
+  ],
+  "looks": [
+    { "id": "night", "dark": true },
+    { "id": "day", "dark": false },
+    { "id": "photo", "dark": true, "full": true }
+  ],
+  "photo": 1200,
+  "quality": 0.92
+}

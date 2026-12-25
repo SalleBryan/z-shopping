@@ -1,12 +1,15 @@
 ---
 import { createHash } from 'node:crypto';
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import '@/styles/global.css';
 import '@shop/theme.css';
 import themeCss from '@shop/theme.css?raw';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import ClosedNotice from '@/components/ClosedNotice.astro';
-import { LOCALES, switchLocalePath } from '@/lib/i18n';
+import { getHome } from '@/lib/catalog';
+import { LOCALES, switchLocalePath, type Localized } from '@/lib/i18n';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
 import { headInit, zonesScript } from '@/scripts/head-init.mjs';
@@ -20,12 +23,18 @@ interface Props {
   header?: 'store' | 'focus' | 'shop';
   /** The front of the shop, which says itself when it is closed. */
   front?: boolean;
+  /** What a message that has the page's link shows; the cover of the home page by default. */
+  image?: { src: ImageMetadata; alt: Localized };
 }
 
 const i18n = useI18n(Astro);
-const { title, description = i18n.l(shop.description), noindex = false, header = 'store', front = false } = Astro.props;
+const { title, description = i18n.l(shop.description), noindex = false, header = 'store', front = false, image } = Astro.props;
 const fullTitle = title ? `${title} | ${shop.name}` : shop.name;
 const path = Astro.url.pathname;
+// The picture of the page in a message. Not every app reads newer kinds of files.
+const { cover } = await getHome();
+const shown = image ?? { src: cover.image, alt: cover.alt };
+const card = await getImage({ src: shown.src, width: 1200, height: 1200, fit: 'cover', format: 'jpeg', quality: 80 });
 // Named after its contents, so a browser fetches it again only when they change.
 const zonesUrl = `/zones.js?v=${createHash('sha256').update(zonesScript).digest('hex').slice(0, 8)}`;
 // The browser's own bars take the page surface, light and dark, from the shop's theme.
@@ -45,6 +54,17 @@ const [, surfaceLight, surfaceDark] = /--md-surface: light-dark\((#\w+), (#\w+)\
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={new URL(path, Astro.site)} />
     {LOCALES.map((l) => <link rel="alternate" hreflang={l.id} href={new URL(switchLocalePath(path, l.id), Astro.site)} />)}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={shop.name} />
+    <meta property="og:title" content={title ?? shop.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(path, Astro.site)} />
+    <meta property="og:locale" content={LOCALES.find((l) => l.id === i18n.locale)!.intl.replace('-', '_')} />
+    <meta property="og:image" content={new URL(card.src, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="1200" />
+    <meta property="og:image:alt" content={i18n.l(shown.alt)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{fullTitle}</title>
     <!-- Theme and market (country, currency) before first paint; its hash is allowed in astro.config.mjs. -->
     <script is:inline src={zonesUrl}></script>
