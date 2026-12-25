@@ -17,9 +17,8 @@ import { asked, EmptyShelf, PAGE, remember, TAG } from './product-list';
 import { ShopPanel } from './ShopPanel';
 import { Command, SetupSteps } from './setup-ui';
 import { Front } from './shop-visuals';
-import { useSeen } from './stage';
+import { Door, useSeen } from './stage';
 import { SvgIcon } from './SvgIcon';
-import { Door } from './team-visuals';
 import { Button, haptic, Notice, Segments, Spinner, useDone } from './ui';
 
 type Icon = Parameters<typeof SvgIcon>[0]['name'];

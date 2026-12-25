@@ -16,9 +16,9 @@ import { ConsoleHead, Doorstep, Monogram, useDoor, type Inside } from './console
 import { Field, Reveal, Switch, haptic } from './fields';
 import type { StatusIcons } from './orders-ui';
 import { SelectField } from './picker';
-import { Beside } from './stage';
+import { Beside, Door } from './stage';
 import { SvgIcon } from './SvgIcon';
-import { Door, Doors, DoorsInShort, Letter } from './team-visuals';
+import { Doors, DoorsInShort, Letter } from './team-visuals';
 import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, Spinner, ToolButton } from './ui';
 
 const EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]+\.[^\s@<>"]{2,}$/;

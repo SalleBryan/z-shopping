@@ -75,6 +75,10 @@ const tile =
             <Icon name="material-symbols:receipt-long-outline-rounded" class="size-6 shrink-0" />
             <span class="min-w-0 flex-1 truncate">{t('nav.orders')}</span>
           </a>
+          <a href={href('/about/')} data-ripple class:list={[tile, 'col-span-2']}>
+            <Icon name="material-symbols:storefront-outline-rounded" class="size-6 shrink-0" />
+            <span class="min-w-0 flex-1 truncate">{t('nav.about')}</span>
+          </a>
         </div>
 
         <section class="flex flex-col gap-2.5" aria-labelledby="menu-theme-title">

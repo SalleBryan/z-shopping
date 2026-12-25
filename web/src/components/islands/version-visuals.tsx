@@ -7,9 +7,8 @@ import { PLANS } from '@/lib/plan';
 import { emblemOf, type ShopFacts } from '@/lib/shops';
 import { shadesOf } from '@/lib/theme.mjs';
 import { standing, underWay, versionName, type Release } from '@/lib/versions';
-import { useSeen } from './stage';
+import { Door, useSeen } from './stage';
 import { SvgIcon } from './SvgIcon';
-import { Door } from './team-visuals';
 
 export function Street({ shops, to, at, onPick, i18n: { t } }: { shops: ShopFacts[]; to: string; /** The one that is meant, if one is. */ at?: string; onPick: (id: string) => void; i18n: I18n }) {
   const [ref, seen] = useSeen();

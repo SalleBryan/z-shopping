@@ -1,5 +1,5 @@
 {
-  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none. emblem: letters or a picture in one of the frames of src/data/emblem-frames.json, or nothing for the drawing the shop was set up with; letters is the most of them, and a picture under pictureSmall pixels may look blurred. colour: any, with shades the ones that are offered first.",
+  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none. emblem: letters or a picture in one of the frames of src/data/emblem-frames.json, or nothing for the drawing the shop was set up with; letters is the most of them, and a picture under pictureSmall pixels may look blurred. colour: any, with shades the ones that are offered first. place: whether customers can come, and where when that is not the registered address; point is its position on a map. hours: for each day from Monday, when the shop is open, in at most spans pieces; step is how far apart the times that are offered are, and soon how many minutes before closing the shop says so, both in minutes; lunch is the break that is offered first.",
   "historySize": 20,
   "promiseMinutes": 60,
   "updateMinutes": 10,
@@ -13,6 +13,7 @@
   "sections": [
     { "id": "about", "page": "shop", "icon": "storefront-outline-rounded", "fields": ["shop.description"] },
     { "id": "business", "page": "shop", "icon": "receipt-long-outline-rounded", "fields": ["shop.business"] },
+    { "id": "place", "page": "shop", "icon": "door-front-outline-rounded", "fields": ["shop.place", "shop.hours"] },
     { "id": "returns", "page": "shop", "icon": "replay-rounded", "fields": ["returns.days", "returns.refundDays", "returns.sendBack", "returns.outcomes"] },
     { "id": "name", "page": "brand", "icon": "signature-rounded", "fields": ["shop.name", "shop.wordmark"] },
     { "id": "emblem", "page": "brand", "icon": "diamond-outline-rounded", "fields": ["shop.emblem"] },
@@ -32,6 +33,7 @@
         "name": { "type": "line", "max": 120, "required": true },
         "address": { "type": "lines", "max": 120, "most": 5, "required": true },
         "phone": { "type": "line", "max": 30, "pattern": "^[+0-9][0-9 ()./-]{4,}$" },
+        "whatsapp": { "type": "line", "max": 30, "pattern": "^\\+[0-9][0-9 ()./-]{6,}$" },
         "email": { "type": "line", "max": 254, "pattern": "^[^\\s@<>\"]{1,64}@[^\\s@<>\"]+\\.[^\\s@<>\"]{2,}$" },
         "ids": {
           "type": "rows",
@@ -43,6 +45,17 @@
         }
       }
     },
+    "shop.place": {
+      "type": "group",
+      "optional": true,
+      "fields": {
+        "visits": { "type": "choice", "of": ["welcome", "online"], "required": true },
+        "address": { "type": "lines", "max": 120, "most": 5 },
+        "landmark": { "type": "words", "max": 120, "optional": true },
+        "point": { "type": "line", "max": 40, "pattern": "^-?([0-8]?[0-9](\\.[0-9]{1,8})?|90(\\.0{1,8})?), ?-?((1[0-7]|[0-9])?[0-9](\\.[0-9]{1,8})?|180(\\.0{1,8})?)$" }
+      }
+    },
+    "shop.hours": { "type": "hours", "optional": true, "spans": 2, "step": 30, "soon": 30, "lunch": ["12:00", "14:00"] },
     "shop.name": { "type": "line", "max": 40, "required": true },
     "shop.wordmark": { "type": "line", "max": 18, "optional": true },
     "shop.emblem": { "type": "emblem", "optional": true, "letters": 3, "frames": ["octagon", "circle", "scallop", "square", "arch", "shield", "diamond"], "grounds": ["dark", "light"], "metals": ["gold", "silver", "shade"], "pictureSmall": 256 },

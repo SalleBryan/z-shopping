@@ -18,6 +18,7 @@ import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
 import { rates } from '@/data/rates.json';
+import zonesJson from '@/data/timezones.json';
 import { askOffers } from '../../published.mjs';
 
 const localized = z.union([z.string().min(1), z.record(z.string(), z.string().min(1))]);
@@ -54,10 +55,20 @@ const siteDataSchemas = {
         name: z.string().min(1),
         address: z.array(z.string().min(1)).min(1),
         phone: z.string().min(1).optional(),
+        whatsapp: z.string().regex(/^\+/, 'must start with + and the country code').optional(),
         email: z.email().optional(),
         ids: z.array(z.strictObject({ label: localized, value: z.string().min(1) })).min(1).optional(),
       })
       .optional(),
+    place: z
+      .strictObject({
+        visits: z.enum(settingsJson.fields['shop.place'].fields.visits.of),
+        address: z.array(z.string().min(1)).min(1).optional(),
+        landmark: localized.optional(),
+        point: z.string().regex(new RegExp(settingsJson.fields['shop.place'].fields.point.pattern), 'must be a latitude and a longitude').optional(),
+      })
+      .optional(),
+    hours: z.strictObject({ days: z.array(z.array(z.tuple([z.string(), z.string()]))).length(7), zone: z.enum(Object.keys(zonesJson.zones)).optional() }).optional(),
   }),
   shipping: z.strictObject({
     methods: z.array(z.strictObject({ id: slug, icon: z.string(), label: localized })).min(1),
@@ -133,7 +144,7 @@ const siteDataSchemas = {
     pages: z.array(z.strictObject({ id: slug, path: z.string().regex(/^\/admin\/settings\/([a-z]+\/)?$/), icon: z.string() })).min(1),
     sections: z.array(z.strictObject({ id: slug, page: z.enum(settingsJson.pages.map((p) => p.id)), icon: z.string(), fields: z.array(z.enum(Object.keys(settingsJson.fields))).min(1) })).min(1),
     // What each type holds is checked by the examples (settings.cases.json).
-    fields: z.record(z.string().regex(/^(shop|home|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'line', 'colour', 'emblem', 'group', 'rows', 'number', 'choice', 'choices', 'order', 'department', 'piece', 'pieces', 'areas', 'methods', 'payments']) })),
+    fields: z.record(z.string().regex(/^(shop|home|returns|shipping|payments)\.\w+$/), z.looseObject({ type: z.enum(['words', 'line', 'colour', 'emblem', 'group', 'rows', 'number', 'choice', 'choices', 'order', 'department', 'piece', 'pieces', 'areas', 'methods', 'payments', 'hours']) })),
   }),
   returns: z.strictObject({
     _comment: z.string(),

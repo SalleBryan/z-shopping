@@ -72,6 +72,9 @@ export const walletNames = (country: string): string[] => WALLETS[country]?.oper
 /** Whether this build can take payments through a provider: all of them on the local stand-in. */
 const isOn = (provider?: string) => !provider || backendMode === 'local' || backend.paymentProviders.includes(provider);
 
+/** The ways to pay the shop takes, some perhaps only in some places. */
+export const paymentsOffered = (): ShopPayment[] => shopPayments.filter((m) => isOn(m.provider));
+
 function convert(cents: number, from: string, to: string, places: number): string | null {
   let amount = cents / 100;
   if (to !== from) {

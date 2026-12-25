@@ -8,9 +8,8 @@ import { emblemOf, isOpen, setupWaits, type ShopFacts } from '@/lib/shops';
 import { shadesOf } from '@/lib/theme.mjs';
 import { Flag } from './country-picker';
 import type { StatusIcons } from './orders-ui';
-import { useSeen } from './stage';
+import { Door, useSeen } from './stage';
 import { SvgIcon } from './SvgIcon';
-import { Door } from './team-visuals';
 
 /** What a shop looks like from the street, as far as it is known. */
 export type Looks = Pick<ShopFacts, 'name' | 'themeSeed' | 'country' | 'currency' | 'letters' | 'emblem'>;

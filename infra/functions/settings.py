@@ -27,6 +27,7 @@ import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from functools import cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,7 @@ SELLING = {"areas": "shipping.areas", "methods": "shipping.methods", "payments":
 SLUG = re.compile(r"^(?=.{1,40}$)[a-z0-9]+(-[a-z0-9]+)*$")
 POSTCODE = re.compile(r"^[A-Z0-9]{1,10}$")
 COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+TIME = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 PIECE = re.compile(r"^[a-z0-9-]{1,80}$")
 # A photo among the site's own files, as the shop's files name it. The build leaves out one it does not know.
 FILE = re.compile(r"^(\.\./\.\./assets|\./assets)(/[a-z0-9-]+)+\.(jpg|png|webp)$")
@@ -245,6 +247,30 @@ def _emblem(spec: dict[str, Any], value: Any) -> dict[str, Any] | None:
     return {k: value[k] for k in (*look, *(("letters",) if letters else ("photo", "fill")))}
 
 
+def _hours(spec: dict[str, Any], value: Any) -> dict[str, Any] | None:
+    """When the shop is open, for each day from Monday; None when it never is."""
+    _known(value, {"days"}, {"zone"})
+    if not isinstance(value["days"], list) or len(value["days"]) != 7:
+        raise BadRequest("Send the seven days of the week.")
+    week = []
+    for day in value["days"]:
+        if not isinstance(day, list) or len(day) > spec["spans"]:
+            raise BadRequest(f"A day has at most {spec['spans']} times.")
+        for span in day:
+            right = isinstance(span, list) and len(span) == 2 and all(isinstance(t, str) for t in span)
+            if not right or not TIME.match(span[0]) or not (span[1] == "24:00" or TIME.match(span[1])) or span[0] >= span[1]:
+                raise BadRequest("Send times such as 09:00 to 18:00.")
+        day = sorted(day)
+        if any(after[0] <= before[1] for before, after in pairwise(day)):
+            raise BadRequest("Two times of one day touch each other.")
+        week.append(day)
+    zone = value.get("zone")
+    # The site works out with it whether the shop is open, so it has to be a real one.
+    if zone is not None and (not isinstance(zone, str) or shared_rules("timezones")["zones"].get(zone) != shop_settings()["country"]):
+        raise BadRequest("That is not a time zone of the shop's country.")
+    return {"days": week, **({"zone": zone} if zone else {})} if any(week) else None
+
+
 def _piece(value: Any) -> str:
     if not isinstance(value, str) or not PIECE.match(value):
         raise BadRequest("That is not a product.")
@@ -311,6 +337,8 @@ def clean(spec: dict[str, Any], value: Any) -> Any:
             return _emblem(spec, value)
         case "areas":
             return _several(spec, value, lambda v: _area(spec, v))
+        case "hours":
+            return _hours(spec, value)
         case "methods":
             return _several(spec, value, lambda v: _method(spec, v))
         case "payments":

@@ -2,15 +2,13 @@
 // The front of a shop that cannot be bought from: nothing is on sale yet, or the platform suspended it.
 import { Icon } from 'astro-icon/components';
 import ShopPlate from '@/components/ShopPlate.astro';
+import { contactsOf } from '@/lib/about';
+import { icons } from '@/lib/icons';
 import { useI18n } from '@/lib/page';
 import { shop } from '@/lib/shop';
 
 const { t, href } = useI18n(Astro);
-const { phone, email } = shop.business ?? {};
-const contacts = [
-  ...(phone ? [{ href: `tel:${phone.replace(/[^+\d]/g, '')}`, label: phone, icon: 'material-symbols:call-outline-rounded' }] : []),
-  ...(email ? [{ href: `mailto:${email}`, label: email, icon: 'material-symbols:mail-outline-rounded' }] : []),
-];
+const contacts = contactsOf(shop.business);
 ---
 
 <ShopPlate heading class="min-h-[max(28rem,calc(100dvh-var(--header-focus-h)-1.5rem))] rounded-[1.75rem] py-12 max-sm:-mx-3 max-sm:rounded-none">
@@ -23,8 +21,8 @@ const contacts = [
     {
       contacts.map((c) => (
         <a href={c.href} data-ripple class="state-layer press-morph inline-flex h-12 max-w-full items-center gap-2 rounded-full border border-white/45 px-5 text-label-l font-medium backdrop-blur-sm">
-          <Icon name={c.icon} class="size-5 shrink-0" />
-          <span class="truncate">{c.label}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5 shrink-0" set:html={icons[c.icon]} />
+          <span class="truncate">{c.text}</span>
         </a>
       ))
     }

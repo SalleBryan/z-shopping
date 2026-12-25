@@ -1,0 +1,17 @@
+---
+// Who the shop is, for shoppers who want to know before they buy: linked from the foot of every page.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AboutShop from '@/components/islands/AboutShop';
+import { getWindowPhotos } from '@/lib/console-photos';
+import { localeParams, useI18n } from '@/lib/page';
+import { shop } from '@/lib/shop';
+import { zonesIn } from '@/lib/zones';
+
+export const getStaticPaths = localeParams;
+const { t, l, locale } = useI18n(Astro);
+const zone = shop.hours?.zone ?? zonesIn(shop.country)[0]?.id ?? 'UTC';
+---
+
+<BaseLayout title={t('about.title')} description={`${t('about.lead')} ${l(shop.description)}`}>
+  <AboutShop client:load locale={locale} zone={zone} photos={await getWindowPhotos()} />
+</BaseLayout>

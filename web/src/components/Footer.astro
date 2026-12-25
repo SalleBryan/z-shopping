@@ -32,10 +32,14 @@ const columns = [
 
 <!-- Column footer, after Idea/3 -->
 <footer class="mt-6 bg-inverse-surface text-inverse-on-surface">
-  <div class:list={['mx-auto grid max-w-[96rem] gap-10 px-6 py-12', brandsShown ? 'md:grid-cols-[1.4fr_repeat(3,1fr)]' : 'md:grid-cols-[1.4fr_repeat(2,1fr)]']}>
+  <div class:list={['mx-auto grid max-w-[96rem] gap-10 px-6 py-12 md:max-lg:gap-6', brandsShown ? 'md:grid-cols-[1.4fr_repeat(3,1fr)]' : 'md:grid-cols-[1.4fr_repeat(2,1fr)]']}>
     <div class="flex max-w-xs flex-col gap-3">
       <Logo id="logo-footer" wordmarkClass="text-inverse-on-surface" />
       <p class="text-body-m opacity-80">{l(shop.description)}</p>
+      <a href={href('/about/')} class="inline-flex w-fit items-center gap-2 py-1 text-body-m font-medium underline decoration-current/40 underline-offset-4 hover:decoration-current">
+        <Icon name="material-symbols:storefront-outline-rounded" class="size-5 shrink-0" />
+        {t('nav.about')}
+      </a>
       {categories.length > 0 && <a href={href('/search/')} data-ripple class="state-layer press-morph mt-2 inline-flex h-12 w-fit items-center gap-2 bg-inverse-primary pr-5 pl-4 text-label-l font-medium text-on-primary-container">
         <Icon name="material-symbols:search-rounded" class="size-5" />
         {t('footer.findSomething')}

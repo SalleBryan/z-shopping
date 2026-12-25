@@ -1,5 +1,5 @@
-// The shop itself in the settings: its description, who sells, and the return
-// terms. The rest of the page is in settings-page.tsx.
+// The shop itself in the settings: its description, who sells, where to come
+// and when (settings-place.tsx), and the return terms. The rest of the page is in settings-page.tsx.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { createI18n, LOCALES } from '@/lib/i18n';
@@ -11,6 +11,7 @@ import settingsJson from '@/data/settings.json';
 import { Doorstep, useDoor } from './console-ui';
 import { Field, haptic, Reveal, Switch } from './fields';
 import { LINK, SettingsPage, type Editor, type PageProps } from './settings-page';
+import { PlaceSection, type PlaceProps } from './settings-place';
 import { PaperReceipt, ReturnDials, ShopFront } from './settings-visuals';
 import { Beside } from './stage';
 import { SvgIcon } from './SvgIcon';
@@ -113,6 +114,7 @@ function Seller({ values, keep, leave, shake, i18n }: Editor) {
         </div>
         <div class="flex flex-col gap-3">
           <Field label={t('settings.business.phone')} icon="call-outline-rounded" type="tel" inputMode="tel" {...text('phone', businessFields.phone, seller.phone ?? '', '')} onInput={(phone) => change({ phone })} />
+          <Field label={t('settings.business.whatsapp')} icon="whatsapp" type="tel" inputMode="tel" hint={t('settings.business.whatsappText')} {...text('whatsapp', businessFields.whatsapp, seller.whatsapp ?? '', '')} onInput={(whatsapp) => change({ whatsapp })} />
           <Field label={t('settings.business.email')} icon="mail-outline-rounded" type="email" inputMode="email" {...text('email', businessFields.email, seller.email ?? '', '')} onInput={(email) => change({ email })} />
         </div>
       </div>
@@ -251,9 +253,9 @@ function Returns(editor: Editor) {
 
 const BODY = { business: (e: Editor) => <Seller {...e} />, returns: (e: Editor) => <Returns {...e} /> };
 
-export default function AdminSettings({ locale, front, ...rest }: PageProps & { locale: string; front: string }): ComponentChildren {
+export default function AdminSettings({ locale, front, zones, windows, ...rest }: PageProps & PlaceProps & { locale: string; front: string }): ComponentChildren {
   const i18n = createI18n(locale);
   const [door, knock] = useDoor('settings', i18n);
   if (door.state !== 'in') return <Doorstep door={door} i18n={i18n} onRetry={() => knock(true)} />;
-  return <SettingsPage page="shop" visit={door.visit} i18n={i18n} onLost={() => knock(true)} body={{ ...BODY, about: (e) => <About {...e} front={front} /> }} {...rest} />;
+  return <SettingsPage page="shop" visit={door.visit} i18n={i18n} onLost={() => knock(true)} body={{ ...BODY, place: (e) => <PlaceSection {...e} zones={zones} windows={windows} />, about: (e) => <About {...e} front={front} /> }} {...rest} />;
 }
