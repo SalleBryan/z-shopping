@@ -13,9 +13,10 @@ from typing import Any
 
 import boto3
 
+import guest
 import terms
 from address import parse_phone
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+from common import BadRequest, error, logger, parse_json_body, response
 
 
 def channels() -> dict[str, str]:
@@ -35,20 +36,17 @@ def check_updates(raw: Any, country: str) -> dict[str, str]:
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
-    from orders import ORDER_ID  # orders.py uses this module too.
-
-    customer = user_id(event)
-    if customer is None:  # API Gateway should already have rejected this.
+    if guest.asking(event) is None:
         return error(401, "Sign in first.")
     order_id = (event.get("pathParameters") or {}).get("orderId", "")
     table = boto3.resource("dynamodb").Table(os.environ["ORDERS_TABLE"])
-    key = {"userId": customer, "orderId": order_id}
     try:
         body = parse_json_body(event)
         if not isinstance(body, dict) or "updates" not in body:
             raise BadRequest("Send 'updates', or null to stop them.")
-        order = table.get_item(Key=key, ConsistentRead=True).get("Item") if ORDER_ID.match(order_id) else None
-        if order is None:
+        order = guest.read(table, event, order_id)
+        # They could send themselves the link that opens all of it.
+        if order is None or guest.found_only(event, order):
             return error(404, "Order not found.")
         wanted = body["updates"]
         # Stopping always works, whatever is turned on.
@@ -57,7 +55,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             "ExpressionAttributeValues": {":updates": check_updates(wanted, order["shipping"]["address"]["country"])},
         }
         saved = table.update_item(
-            Key=key, **change, ExpressionAttributeNames={"#updates": "updates"},
+            Key={"userId": order["userId"], "orderId": order_id}, **change, ExpressionAttributeNames={"#updates": "updates"},
             ConditionExpression="attribute_exists(orderId)", ReturnValues="ALL_NEW",
         )
         return response(200, {"order": saved["Attributes"]})

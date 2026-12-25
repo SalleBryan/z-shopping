@@ -10,7 +10,7 @@ import { getBrandMap, getAllProducts } from '@/lib/catalog';
 import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
 import { after, type StockChange } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
-import type { Counts, LocalOrder } from '@/lib/local-backend';
+import { guestId, type Counts, type LocalOrder } from '@/lib/local-backend';
 import { MAIN, placeOf, type Place } from '@/lib/places';
 import type { PieceStore } from '@/lib/local-catalogue';
 import type { ProductChange, ShopProduct } from '@/lib/products';
@@ -72,6 +72,8 @@ interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' 
 /** Someone else's orders, for the owner's pages. */
 interface Customer {
   email: string;
+  /** Has no account, and is known by the phone number. */
+  guest?: boolean;
   locale?: string;
   address: Address;
   orders: Pick[];
@@ -147,7 +149,7 @@ export const GET: APIRoute = async () => {
     return order;
   };
   const orders = (picks.orders as Pick[]).map((pick) => orderOf(pick, picks.address));
-  const customers = Object.fromEntries((picks.customers as Customer[]).map((c) => [c.email, c.orders.map((pick) => orderOf(pick, c.address, c.locale)).reverse()]));
+  const customers = Object.fromEntries((picks.customers as Customer[]).map((c) => [c.guest ? guestId(c.address.phone!) : c.email, c.orders.map((pick) => ({ ...orderOf(pick, c.address, c.locale), ...(c.guest ? { guest: { key: pick.code.repeat(3).slice(0, 28) } } : {}) })).reverse()]));
 
   const team = (picks.team as Colleague[]).map(({ daysAgo, seenMinutesAgo: seen, ...p }): LocalPerson => ({ ...p, person: p.email, since: ago(daysAgo * DAY), ...(seen === undefined ? { status: 'invited' } : { status: 'active', seen: ago(seen), twoStep: p.role === 'owner' }) }));
 

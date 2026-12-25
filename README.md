@@ -131,7 +131,8 @@ Prices are whole units of the shop's currency. Only departments with products
 are shown, and a shop that sells just its own label has no brands page.
 
 `persona.json` holds the invented people used to review pages on the dev
-server: `?as=shopper`, `?as=new` or `?as=guest` in the shop, and `?as=owner`,
+server: `?as=shopper`, `?as=visitor` (orders placed without an account),
+`?as=new` or `?as=guest` in the shop, and `?as=owner`,
 `opening`, `manager`, `packer`, `catalogue`, `accounts`, `support`, `unstaffed`
 or `passerby` on the shop's own pages.
 
@@ -311,6 +312,23 @@ production build shows accounts as unavailable.
 
 How orders are paid is described under "Payments"; with no provider switched
 on, an order is saved as awaiting payment.
+
+### Without an account
+
+Checkout asks for no account: a name, an address and a phone number are enough.
+Each order placed that way has a secret key. The browser that placed it keeps
+the key, and the order's link carries it after the `#`, so it is in no log.
+`/<language>/track/` lists the orders placed on the device, and finds one again
+by its number and phone. A courier and the shop's staff know both of those, so an
+order found that way never shows the handover code, nor where its messages go.
+The link does (`infra/functions/guest.py`).
+
+The owner decides who may order like this, on the Settings page (`guests` in
+`payments.json`): `anyone`, `online` for only those who pay before it leaves, or
+`account` for nobody. Orders for one phone number count together towards the
+limit on unpaid ones. Staff see such orders marked, and never the key.
+
+### Receipts
 
 The print button on an order's page prints, or saves as a PDF, a document made
 for paper (`web/src/components/islands/Receipt.tsx`) instead of the page. It is
@@ -765,7 +783,9 @@ Without `-c github=...` nothing runs by itself, and the page gives the command:
 - **Prices:** the order API prices every line from the products table. What the
   browser says it showed can only have the order refused, never priced.
 - **Accounts:** Cognito handles passwords and email verification; the web
-  client has no secret, and order routes need a valid Cognito token.
+  client has no secret, and order routes need a valid Cognito token. The routes
+  under `/guest` need the order's own key instead; placing an order there and
+  finding one again are held to a few requests a second.
 - **Staff:** a shopper's account opens none of the shop's own pages, and a staff
   account cannot shop. The staff table, not the token, says who may do what.
   Owners and the platform's people need a code from an authenticator app.

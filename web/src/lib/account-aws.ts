@@ -24,6 +24,7 @@ import { LOCALES } from '@/lib/i18n';
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { isAddress } from '@/lib/address';
 import { guard } from '@/lib/sign-in-errors';
+import { guestKey, keepGuestOrder } from '@/stores/guest-orders';
 
 // Social sign-in returns to the sign-in page of the language it started in;
 // the stack registers every language's page as a callback URL.
@@ -106,9 +107,17 @@ async function current(): Promise<Account | null> {
 
 const api = async <T>(path: string, init: RequestInit = {}) => callApi<T>(`${backend.apiUrl}${path}`, (await fetchAuthSession()).tokens?.accessToken?.toString(), init);
 
+/** The same for one order: with its own key when it was placed without an account. */
+const ofOrder = <T>(id: string, path = '', init: RequestInit = {}) => {
+  const key = guestKey(id);
+  const at = `/orders/${encodeURIComponent(id)}${path}`;
+  return key ? callApi<T>(`${backend.apiUrl}/guest${at}`, null, { ...init, headers: { 'x-order-key': key } }) : api<T>(at, init);
+};
+const asGuest = <T>(path: string, body: object) => callApi<T>(`${backend.apiUrl}/guest/orders${path}`, null, { method: 'POST', body: JSON.stringify(body) });
+
 /** The order after a change to its returns; what the API refuses has its own words here. */
 const aboutReturn = (id: string, body: object) =>
-  api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/returns`, { method: 'POST', body: JSON.stringify(body) }).then(
+  ofOrder<{ order: Order }>(id, '/returns', { method: 'POST', body: JSON.stringify(body) }).then(
     (r) => r.order,
     (e) => {
       const words: Record<string, string> = { 'checkout.error.rejected': 'return.error.rejected', 'checkout.error.stock': 'return.error.stock' };
@@ -150,14 +159,23 @@ const impl: AccountBackend = {
     }),
   signOut: () => guard(() => signOut()),
   listOrders: () => api<{ orders: Order[] }>('/orders').then((r) => r.orders),
-  getOrder: (id) => api<Order>(`/orders/${encodeURIComponent(id)}`).catch((e) => {
+  getOrder: (id) => ofOrder<Order>(id).catch((e) => {
     if (e instanceof AccountError && e.key === 'order.error.not-found') return null;
     throw e;
   }),
-  placeOrder: (order) => api<Order>('/orders', { method: 'POST', body: JSON.stringify(order) }),
-  startPayment: (id, payment) => api<{ order: Order; url?: string }>(`/orders/${encodeURIComponent(id)}/payment`, { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
-  checkPayment: (id) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/payment`).then((r) => r.order),
-  setUpdates: (id, updates) => api<{ order: Order }>(`/orders/${encodeURIComponent(id)}/updates`, { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
+  placeOrder: async (order, guest) => {
+    const placed = await (guest ? asGuest<Order>('', order) : api<Order>('/orders', { method: 'POST', body: JSON.stringify(order) }));
+    keepGuestOrder(placed);
+    return placed;
+  },
+  findOrder: async (number, phone, country) => {
+    const { order } = await asGuest<{ order: Order }>('/find', { number, phone, country });
+    keepGuestOrder(order);
+    return order;
+  },
+  startPayment: (id, payment) => ofOrder<{ order: Order; url?: string }>(id, '/payment', { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
+  checkPayment: (id) => ofOrder<{ order: Order }>(id, '/payment').then((r) => r.order),
+  setUpdates: (id, updates) => ofOrder<{ order: Order }>(id, '/updates', { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
   askReturn: (id, wanted) => aboutReturn(id, wanted),
   cancelReturn: (id, returnId) => aboutReturn(id, { cancel: returnId }),
 };

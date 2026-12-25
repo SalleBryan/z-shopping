@@ -34,6 +34,7 @@ import { shop } from '@/lib/shop';
     </main>
     <script>
       import { localMakeLate, localMessages, localOrders } from '@/lib/local-backend';
+      import { orderLink } from '@/stores/guest-orders';
       const { name, locale: first } = JSON.parse(document.body.dataset.shop!);
       const { events, stop, channels } = JSON.parse(document.body.dataset.messages!) as typeof import('@/data/messages.json');
       const number = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
@@ -49,7 +50,7 @@ import { shop } from '@/lib/shop';
           const event = Object.entries(events).find(([id, e]) => (m.about === 'late' ? id === 'late' : id !== 'late' && e.when.includes(m.about)));
           if (!event) continue;
           const lang = (m.locale ?? first) as 'en' | 'fr';
-          const link = `${location.origin}/${lang}/account/order/?id=${encodeURIComponent(m.orderId)}`;
+          const link = orderLink({ orderId: m.orderId, ...(m.key ? { guest: { key: m.key } } : {}) }, location.origin, lang);
           const text = `${event[1].text[lang]} ${stop[lang]}`.replace('{shop}', name).replace('{order}', number(m.orderId)).replace('{link}', link);
           row('#sent', `${channels.find((c) => c.id === m.channel)?.label.en} to ${m.phone}, ${new Date(m.at).toLocaleString()}`, text);
         }

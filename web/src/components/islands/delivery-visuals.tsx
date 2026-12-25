@@ -6,7 +6,8 @@ import { addWorkingDays, weekendOf } from '@/lib/delivery';
 import type { DeliveryArea, DeliveryOption, Place } from '@/lib/delivery-areas';
 import { areaName, dayMarks, reach, type Regions } from '@/lib/delivery-draft';
 import type { I18n } from '@/lib/i18n';
-import { paymentMethod, type PaymentWay } from '@/lib/payments';
+import { icons } from '@/lib/icons';
+import { forGuests, paymentMethod, type PaymentWay, type ShopPayment } from '@/lib/payments';
 import { shop } from '@/lib/shop';
 import { Flag } from './country-picker';
 import { Emblem, LABEL, Stage, useSeen } from './stage';
@@ -218,7 +219,7 @@ export const MethodArt = ({ icon }: { icon?: string }) => (
 );
 
 /** What someone pays with: MoMo's badge where MTN's wallet is one of those taken, a telephone where it is not, a bank card, or notes. */
-export function PayArt({ id, on }: { id: string; on: boolean }) {
+export function PayArt({ id, on, small }: { id: string; on: boolean; small?: boolean }) {
   const art: Record<string, ComponentChildren> = {
     momo: (
       <>
@@ -256,9 +257,45 @@ export function PayArt({ id, on }: { id: string; on: boolean }) {
     ),
   };
   return (
-    <svg viewBox="0 0 96 64" aria-hidden="true" data-on={on || undefined} class="lux-pay h-14 w-21 shrink-0">
+    <svg viewBox="0 0 96 64" aria-hidden="true" data-on={on || undefined} class={`lux-pay shrink-0 ${small ? 'h-10 w-15' : 'h-14 w-21'}`}>
       {art[id] ?? art.card}
     </svg>
+  );
+}
+
+/** What somebody new goes through to order, by who the shop sells to without an account. */
+export function OrderPath({ rule, payments, i18n: { t } }: { rule: string; payments: ShopPayment[]; i18n: I18n }) {
+  const taken = forGuests(payments, rule) ?? (rule === 'account' ? payments : []);
+  const steps: { id: string; icon: keyof typeof icons }[] = [
+    { id: 'bag', icon: 'shopping-bag-outline-rounded' },
+    ...(rule === 'account' ? [{ id: 'account', icon: 'person-outline-rounded' } as const] : []),
+    { id: 'address', icon: 'location-on-outline-rounded' },
+    { id: 'pay', icon: 'payments-outline-rounded' },
+    { id: 'done', icon: 'check-rounded' },
+  ];
+  return (
+    <Stage label={t('guests.path')}>
+      <ol key={rule} class="flex flex-col">
+        {steps.map(({ id, icon }, i) => (
+          <li key={id} class="relative flex animate-rise-in gap-3 pb-4 last:pb-0" style={{ animationDelay: `${i * 70}ms` }}>
+            {i < steps.length - 1 && <span aria-hidden="true" class="absolute top-9 bottom-0 left-4.5 w-px bg-brand/50" />}
+            <span class={`grid size-9 shrink-0 animate-pop-in place-items-center rounded-full ${id === 'account' || id === 'done' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-surface text-on-surface'}`} style={{ animationDelay: `${i * 70 + 60}ms` }}>
+              <SvgIcon name={icon} class="size-4.5" />
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-2 pt-1.5 text-body-m">
+              {t(id === 'done' && rule === 'account' ? 'guests.path.doneAccount' : `guests.path.${id}`)}
+              {id === 'pay' && (
+                <span class="-ml-1 flex flex-wrap gap-x-1 gap-y-2">
+                  {payments.map((p) => (
+                    <PayArt key={p.id} id={p.id} on={taken.includes(p)} small />
+                  ))}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Stage>
   );
 }
 

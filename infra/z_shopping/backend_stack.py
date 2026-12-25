@@ -212,7 +212,7 @@ def open_api(scope: Construct, site_origins: list[str]) -> tuple[apigw.HttpApi, 
         cors_preflight=apigw.CorsPreflightOptions(
             allow_origins=site_origins,
             allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
-            allow_headers=["authorization", "content-type"],
+            allow_headers=["authorization", "content-type", "x-order-key"],
             max_age=Duration.days(1),
         ),
     )
@@ -226,6 +226,15 @@ def open_api(scope: Construct, site_origins: list[str]) -> tuple[apigw.HttpApi, 
         access_log_settings=_AccessLogs(access_logs),
     )
     return api, stage
+
+
+def slow_down(stage: apigw.HttpStage, routes: list[apigw.HttpRoute], rate: int = 2, burst: int = 10) -> None:
+    """A lower limit for these routes, shared by everyone, for what somebody could otherwise try over and over."""
+    cfn = stage.node.default_child
+    cfn.add_property_override("RouteSettings", {r.node.default_child.route_key: {"ThrottlingRateLimit": rate, "ThrottlingBurstLimit": burst} for r in routes})
+    for route in routes:
+        # A stage cannot name a route that is not there yet.
+        cfn.add_dependency(route.node.default_child)
 
 
 # What a shop is deployed with from cdk context (see app.py), beside its name.
@@ -673,17 +682,23 @@ class BackendStack(Stack):
             authorizer=signed_in,
         )
 
+        # Open to people without an account: the key in the request opens one order (functions/guest.py).
+        place = api.add_routes(path="/guest/orders", methods=[apigw.HttpMethod.POST], integration=orders_integration)
+        find = api.add_routes(path="/guest/orders/find", methods=[apigw.HttpMethod.POST], integration=orders_integration)
+        api.add_routes(path="/guest/orders/{orderId}", methods=[apigw.HttpMethod.GET], integration=orders_integration)
+        slow_down(stage, [*place, *find])
+
         payments_integration = integrations.HttpLambdaIntegration("PaymentsIntegration", payments_fn)
+        api.add_routes(path="/guest/orders/{orderId}/payment", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=payments_integration)
         api.add_routes(
             path="/orders/{orderId}/payment",
             methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST],
             integration=payments_integration,
             authorizer=signed_in,
         )
-        api.add_routes(
-            path="/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST],
-            integration=integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn), authorizer=signed_in,
-        )
+        returns_integration = integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn)
+        api.add_routes(path="/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST], integration=returns_integration, authorizer=signed_in)
+        api.add_routes(path="/guest/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST], integration=returns_integration)
         admin_integration = integrations.HttpLambdaIntegration("AdminIntegration", admin_fn)
         api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=staff_only)
         api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=admin_integration, authorizer=staff_only)
@@ -703,10 +718,9 @@ class BackendStack(Stack):
             CfnOutput(self, "PaymentProviders", value=",".join(modes))
 
         if channels:
-            api.add_routes(
-                path="/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST],
-                integration=integrations.HttpLambdaIntegration("UpdatesIntegration", updates_fn), authorizer=signed_in,
-            )
+            updates_integration = integrations.HttpLambdaIntegration("UpdatesIntegration", updates_fn)
+            api.add_routes(path="/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST], integration=updates_integration, authorizer=signed_in)
+            api.add_routes(path="/guest/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST], integration=updates_integration)
             CfnOutput(self, "MessageChannels", value=",".join(channels))
 
         # Open, since couriers have no account: the secret in the link is the key (functions/handover.py).

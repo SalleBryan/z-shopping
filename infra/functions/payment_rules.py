@@ -101,6 +101,15 @@ def ways_to_pay(methods: list[dict[str, Any]], *, payer: str, receiver: str, are
     return ways
 
 
+def for_guests(methods: list[dict[str, Any]], guests: str | None) -> list[dict[str, Any]] | None:
+    """The ways to pay for people without an account, by the shop's rule: None when it wants one."""
+    if guests == "account":
+        return None
+    if guests == "online":
+        return [m for m in methods if "provider" in m] or None
+    return methods
+
+
 def choose_from(choice: Any, offers: list[list[dict[str, Any]]], **order: Any) -> dict[str, Any]:
     """The same, from what the shop accepts now or else what it accepted until just before (settings.selling)."""
     refused = None

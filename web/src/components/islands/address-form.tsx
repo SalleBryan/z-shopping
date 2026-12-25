@@ -28,7 +28,7 @@ export function phoneError(country: string, { t }: I18n): string {
 }
 
 /** What is wrong with an address, in words, in the order of the form. */
-export function addressErrors(a: Address, i18n: I18n): AddressErrors {
+export function addressErrors(a: Address, i18n: I18n, reach = false): AddressErrors {
   const { t } = i18n;
   const { postcode } = addressFormat(a.country);
   const words = {
@@ -36,12 +36,12 @@ export function addressErrors(a: Address, i18n: I18n): AddressErrors {
     postcode: postcode?.example ? t('address.postcodeError', { example: whole(postcode.example) }) : t('address.postcodeErrorPlain'),
     phone: phoneError(a.country, i18n),
   };
-  return Object.fromEntries(Object.entries(addressProblems(a)).map(([field, problem]) => [field, words[problem]]));
+  return Object.fromEntries(Object.entries(addressProblems(a, reach)).map(([field, problem]) => [field, words[problem]]));
 }
 
 /** The errors on show that still apply after an edit, so each one clears as soon as its field is right. */
-export function remainingErrors(shown: AddressErrors, a: Address, i18n: I18n): AddressErrors {
-  const now = addressErrors(a, i18n);
+export function remainingErrors(shown: AddressErrors, a: Address, i18n: I18n, reach = false): AddressErrors {
+  const now = addressErrors(a, i18n, reach);
   return Object.fromEntries(Object.entries(shown).filter(([field, message]) => now[field as AddressField] === message));
 }
 
@@ -80,7 +80,7 @@ const HALF: AddressPart[] = ['district', 'city', 'region', 'postalCode'];
 
 /**
  * `onLeave` runs when a field loses focus (to check it then); change `shake`
- * to shake the fields that have errors.
+ * to shake the fields that have errors. `reach`: a phone number is needed.
  */
 export function AddressFields({
   i18n,
@@ -89,6 +89,7 @@ export function AddressFields({
   errors = {},
   onLeave,
   shake = 0,
+  reach = false,
 }: {
   i18n: I18n;
   value: Address;
@@ -96,10 +97,11 @@ export function AddressFields({
   errors?: AddressErrors;
   onLeave?: (field: AddressField) => void;
   shake?: number;
+  reach?: boolean;
 }) {
   const { t, country } = i18n;
   const format = addressFormat(value.country);
-  const fields = addressFields(value.country);
+  const fields = addressFields(value.country, reach);
   const regionList = useRegions(value.country);
   const set = (k: AddressField) => (v: string) => onChange({ ...value, [k]: v });
   // Another country is another address: a street in Paris must not end up on a

@@ -39,6 +39,21 @@ def test_functions_are_python_on_arm(template):
     )
 
 
+def test_guests_have_routes_of_their_own(template):
+    routes = ("POST /guest/orders", "POST /guest/orders/find", "GET /guest/orders/{orderId}", "GET /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/returns")
+    for route in routes:
+        template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "NONE"})
+    # There is no list of someone's orders without an account.
+    template.resource_properties_count_is("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /guest/orders"}, 0)
+    # What could be tried over and over is slower, and the stage waits for the routes it names.
+    slow = {"ThrottlingRateLimit": 2, "ThrottlingBurstLimit": 10}
+    template.has_resource_properties("AWS::ApiGatewayV2::Stage", {"RouteSettings": {"POST /guest/orders": slow, "POST /guest/orders/find": slow}})
+    [stage] = template.find_resources("AWS::ApiGatewayV2::Stage").values()
+    named = template.find_resources("AWS::ApiGatewayV2::Route", {"Properties": {"RouteKey": Match.string_like_regexp("^POST /guest/orders(/find)?$")}})
+    assert len(named) == 2 and set(named) <= set(stage["DependsOn"])
+    template.has_resource_properties("AWS::ApiGatewayV2::Api", {"CorsConfiguration": {"AllowHeaders": Match.array_with(["x-order-key"])}})
+
+
 def test_order_routes_require_a_signed_in_user(template):
     for route in ("GET /orders", "POST /orders", "GET /orders/{orderId}"):
         template.has_resource_properties(

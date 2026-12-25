@@ -11,11 +11,14 @@ import { receiptOf } from '@/lib/receipt';
 import type { ReorderFacts } from '@/lib/reorder';
 import { orderMethod } from '@/lib/delivery-areas';
 import { orderStatuses, orderSteps, statusById } from '@/lib/site-data';
+import { guestRule } from '@/lib/payments';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
+import { guestKey, keepGuestOrder, readLink } from '@/stores/guest-orders';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, statusNote, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
 import { HandoverCode } from './HandoverCode';
+import { KeepLink } from './KeepLink';
 import { PaymentPanel } from './PaymentPanel';
 import { Receipt } from './Receipt';
 import { ReturnsCard } from './ReturnsCard';
@@ -119,6 +122,7 @@ function NotFound({ i18n, message }: { i18n: I18n; message: string }) {
       <EmptyPageLink main href={href('/account/')}>
         {t('order.back')}
       </EmptyPageLink>
+      {guestRule !== 'account' && <EmptyPageLink href={href('/track/')}>{t('track.title')}</EmptyPageLink>}
       <EmptyPageLink href={href('/')}>{t('common.keepShopping')}</EmptyPageLink>
     </EmptyPage>
   );
@@ -138,17 +142,22 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   const returned = query.has('paid');
 
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('id') ?? '';
+    const id = query.get('id') ?? '';
+    readLink();
     accountBackend().then(async (b) => {
       if (!b) return setUnavailable(true);
       setApi(b);
-      if (!(await b.current())) {
+      const key = guestKey(id);
+      // Placed without an account, and opened where its key is not known.
+      if (!key && query.has('guest')) return location.replace(href(`/track/?id=${encodeURIComponent(id)}`));
+      if (!key && !(await b.current())) {
         location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
         return;
       }
       try {
         const found = id ? await b.getOrder(id) : null;
-        if (!found) setError(t('order.error.not-found'));
+        if (!found) setError(t(key ? 'track.error.link' : 'order.error.not-found'));
+        else keepGuestOrder(found);
         setOrder(found);
       } catch (e) {
         setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
@@ -161,7 +170,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   if (order === undefined) return <Spinner label={t('common.loading')} />;
 
   const back = (
-    <a href={href('/account/')} data-ripple class="state-layer press-morph inline-flex h-10 w-fit items-center gap-1 rounded-full pr-4 pl-2 text-label-l font-medium text-on-surface-variant">
+    <a href={href(order?.guest ? '/track/' : '/account/')} data-ripple class="state-layer press-morph inline-flex h-10 w-fit items-center gap-1 rounded-full pr-4 pl-2 text-label-l font-medium text-on-surface-variant">
       <SvgIcon name="arrow-back-rounded" class="size-5" />
       {t('order.back')}
     </a>
@@ -222,7 +231,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
             </span>
             <span class="flex flex-col">
               <span class="text-title-l font-medium">{t('order.thanks')}</span>
-              <span class="text-body-m">{t('order.thanksNote')}</span>
+              <span class="text-body-m">{t(order.guest ? 'order.thanksGuest' : 'order.thanksNote')}</span>
             </span>
           </div>
         )}
@@ -259,6 +268,12 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
             </div>
 
             {api && order.status === 'SHIPPED' && order.handover?.code && <HandoverCode order={order} api={api} i18n={i18n} onOrder={setOrder} />}
+            {order.status === 'SHIPPED' && order.handover && order.guest?.found && (
+              <p class="flex items-start gap-3 rounded-[1.5rem] bg-white/10 p-4 text-body-m text-on-night/85">
+                <SvgIcon name="lock-outline-rounded" class="size-5 shrink-0" />
+                {t('handover.elsewhere')}
+              </p>
+            )}
 
             {!cancelled && (
               <ol class="grid grid-cols-[repeat(var(--steps),minmax(0,1fr))] gap-1.5" style={{ '--steps': steps.length }} aria-label={t('order.progress')}>
@@ -327,6 +342,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
           <div class="flex min-w-0 flex-col gap-4">
             {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
 
+            {order.guest?.key && !order.guest.found && <KeepLink order={order} i18n={i18n} />}
+
             {api && <ReturnsCard order={order} api={api} i18n={i18n} icons={returnIcons} facts={facts} onOrder={setOrder} />}
 
             {/* The pieces */}
@@ -378,7 +395,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               {charged(0) && order.payment?.currency !== i18n.currency && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
             </section>
 
-            {api && a && <UpdatesCard order={order} api={api} i18n={i18n} icons={channelIcons} onOrder={setOrder} />}
+            {api && a && !order.guest?.found && <UpdatesCard order={order} api={api} i18n={i18n} icons={channelIcons} onOrder={setOrder} />}
 
             {/* Delivery */}
             {a && (

@@ -77,6 +77,7 @@ function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: {
                 <span class="truncate">{(order.places ?? [MAIN]).map((id) => nameOf(places, id, t)).join(' + ')}</span>
               </span>
             )}
+            {order.guest && <span class={`${tag} border border-outline-variant`}>{t('admin.guest')}</span>}
             {cash && <span class={`${tag} border border-outline-variant`}>{t('admin.cash')}</span>}
           </span>
         </span>

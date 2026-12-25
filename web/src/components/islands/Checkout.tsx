@@ -11,7 +11,7 @@ import type { Availability } from '@/lib/inventory';
 import { coversCountry, deliveryCountries, deliveryOptions, namedCities } from '@/lib/delivery-areas';
 import { pageCountry } from '@/lib/market';
 import { channelById, messageChannels } from '@/lib/messages';
-import { paymentMethod, waysToPay } from '@/lib/payments';
+import { guestPayments, paymentMethod, shopPayments, waysToPay } from '@/lib/payments';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { $closed } from '@/stores/offers';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
@@ -76,13 +76,13 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
 
   // Each step starts at the top on phones.
   useEffect(() => {
-    if (account) document.getElementById('checkout-steps')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    document.getElementById('checkout-steps')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [step]);
 
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
   if (api === undefined || account === undefined) return <Spinner label={t('common.loading')} />;
 
-  const card = 'mx-auto flex w-full max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center';
+  const card = 'mx-auto mt-4 flex w-full max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center';
   const pill = 'state-layer press-morph inline-flex h-12 items-center gap-2 rounded-full px-6 text-label-l font-medium tracking-[0.16em] uppercase';
 
   if (lines.length === 0 && !done)
@@ -100,8 +100,10 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       </section>
     );
 
-  if (!account) {
-    const next = encodeURIComponent(location.pathname);
+  const guest = !account;
+  const accepted = guest ? guestPayments() : shopPayments;
+  const signIn = href(`/account/sign-in/?next=${encodeURIComponent(location.pathname)}`);
+  if (!accepted)
     return (
       <section class={card}>
         <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
@@ -110,30 +112,33 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         <h1 class="font-display text-headline-m">{t('checkout.signInFirst')}</h1>
         <p class="max-w-md text-body-l text-on-surface-variant">{t('checkout.signInLead')}</p>
         <div class="flex flex-wrap justify-center gap-3 pt-2">
-          <a href={href(`/account/sign-in/?next=${next}`)} data-ripple class={`${pill} bg-inverse-surface text-inverse-on-surface`}>
+          <a href={signIn} data-ripple class={`${pill} bg-inverse-surface text-inverse-on-surface`}>
             {t('auth.signIn')}
           </a>
-          <a href={href(`/account/sign-up/?next=${next}`)} data-ripple class={`${pill} border border-outline-variant`}>
+          <a href={signIn.replace('sign-in', 'sign-up')} data-ripple class={`${pill} border border-outline-variant`}>
             {t('auth.signUp')}
           </a>
         </div>
       </section>
     );
-  }
 
   // What the address can be delivered by; the price is not known before it is complete.
   const options = deliveryOptions(address, subtotal);
   const chosen = options.find((o) => o.method.id === method) ?? options[0];
-  const known = chosen && isComplete(address) ? chosen : undefined;
+  const known = chosen && isComplete(address, guest) ? chosen : undefined;
   const total = subtotal + (known?.cost ?? 0);
   // Ways to pay depend on where the shopper is, where it goes and how much it is.
-  const ways = known ? waysToPay({ payer: pageCountry(), receiver: address.country, area: known.area, cents: Math.round(total * 100) }) : [];
+  const question = { payer: pageCountry(), receiver: address.country, area: known?.area, cents: Math.round(total * 100) };
+  const ways = known ? waysToPay(question, accepted) : [];
+  // What the shop keeps for people it knows, such as paying on delivery.
+  const forAccounts = guest && known ? waysToPay(question).filter((w) => !ways.some((x) => x.method === w.method)) : [];
   const way = ways.find((w) => w.method === payBy) ?? ways[0];
   const online = !!way && !!paymentMethod(way.method)?.online;
   // Once the way to pay is on screen, the total is the exact amount it asks for.
   const exact = step === 'review' && way ? i18n.money(way.amount, way.currency) : undefined;
   const totalText = exact && way!.currency === i18n.currency ? exact : price(total);
   const closed = useStore($closed);
+  const needsAccount = !ways.length && forAccounts.length > 0;
   const blocked = closed || lines.some((line) => lineProblem(line, stock));
   const at = STEPS.indexOf(step);
 
@@ -142,7 +147,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     haptic([30, 40, 30]);
   };
   const checkAddress = () => {
-    const missing = addressErrors(address, i18n);
+    const missing = addressErrors(address, i18n, guest);
     setErrors(missing);
     if (Object.keys(missing).length) {
       setEditing(true);
@@ -183,6 +188,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     if (step !== 'review') return go(STEPS[at + 1]!);
     if (!checkAddress() || !chosen) return setStep('address');
     if (wanted === false) return setStep('method');
+    if (needsAccount) return fail();
     if (blocked) {
       setError(t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked'));
       return fail();
@@ -191,7 +197,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     setError('');
     try {
       const clean = cleanAddress(address);
-      if (saveAddress) await api.updateAccount({ address: clean });
+      if (saveAddress && !guest) await api.updateAccount({ address: clean });
       const order = await api.placeOrder({
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
         shipping: { method: chosen.method.id, address: clean },
@@ -200,7 +206,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         ...(way ? { payment: { method: way.method, country: pageCountry() } } : {}),
         ...(wanted ? { updates: wanted } : {}),
         locale,
-      });
+      }, guest);
       // The order is kept from here on: if the payment page cannot open, the
       // order page offers to pay again.
       const page = online ? await api.startPayment(order.orderId).then((r) => r.url, () => undefined) : undefined;
@@ -221,6 +227,15 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   };
 
   const kept = cleanAddress(address);
+  /** Ways to pay that ask for an account, and where to get one. */
+  const withAccount = (key: string) => (
+    <p class="text-body-m text-on-surface-variant">
+      {t(key, { ways: new Intl.ListFormat(i18n.intl).format(forAccounts.map((w) => l(paymentMethod(w.method)?.label))) })}{' '}
+      <a href={signIn} class="font-medium text-on-surface underline decoration-outline underline-offset-4">
+        {t('auth.signIn')}
+      </a>
+    </p>
+  );
   const deliverTo = [kept.name, ...addressText(kept, i18n), ...(kept.phone ? [kept.phone] : [])];
 
   return (
@@ -244,28 +259,40 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
             <>
               <div class="flex flex-col gap-1">
                 <h2 class="font-display text-headline-s">{t('checkout.delivery')}</h2>
-                <p class="flex items-center gap-2 text-body-m text-on-surface-variant">
-                  <SvgIcon name="mail-outline-rounded" class="size-4 shrink-0" />
-                  <span class="break-all">{t('checkout.signedInAs', { email: account.email || t('account.noEmail') })}</span>
-                </p>
+                {account ? (
+                  <p class="flex items-center gap-2 text-body-m text-on-surface-variant">
+                    <SvgIcon name="mail-outline-rounded" class="size-4 shrink-0" />
+                    <span class="break-all">{t('checkout.signedInAs', { email: account.email || t('account.noEmail') })}</span>
+                  </p>
+                ) : (
+                  <p class="text-body-m text-on-surface-variant">
+                    {t('checkout.noAccount')}{' '}
+                    <a href={signIn} class="font-medium whitespace-nowrap text-on-surface underline decoration-outline underline-offset-4 transition-[text-decoration-color] duration-(--duration-effects) hover:decoration-on-surface">
+                      {t('checkout.haveAccount')}
+                    </a>
+                  </p>
+                )}
               </div>
               {editing ? (
                 <>
                   <AddressFields
                     i18n={i18n}
                     value={address}
-                    onChange={(a) => (setAddress(a), setError(''), setErrors((e) => remainingErrors(e, a, i18n)))}
+                    onChange={(a) => (setAddress(a), setError(''), setErrors((e) => remainingErrors(e, a, i18n, guest)))}
+                    reach={guest}
                     errors={errors}
                     shake={shake}
                     onLeave={(k) => {
-                      const wrong = addressErrors(address, i18n)[k];
+                      const wrong = addressErrors(address, i18n, guest)[k];
                       if (wrong) setErrors((e) => ({ ...e, [k]: wrong }));
                     }}
                   />
-                  <label class="flex cursor-pointer items-center gap-3 text-body-l">
-                    <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress((e.target as HTMLInputElement).checked)} class="size-5 accent-(--md-inverse-surface)" />
-                    {t('checkout.saveAddress')}
-                  </label>
+                  {!guest && (
+                    <label class="flex cursor-pointer items-center gap-3 text-body-l">
+                      <input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress((e.target as HTMLInputElement).checked)} class="size-5 accent-(--md-inverse-surface)" />
+                      {t('checkout.saveAddress')}
+                    </label>
+                  )}
                 </>
               ) : (
                 <div class="flex items-start justify-between gap-4 rounded-2xl bg-surface-container-low p-4">
@@ -360,6 +387,12 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                 <div class="flex flex-col gap-3">
                   <h3 class="text-title-m font-medium">{t('payment.how')}</h3>
                   <PaymentOptions i18n={i18n} ways={ways} value={way?.method} onChange={setPayBy} icons={icons} />
+                  {forAccounts.length > 0 && withAccount('checkout.forAccounts')}
+                </div>
+              ) : needsAccount ? (
+                <div class="flex items-start gap-3 rounded-2xl border border-outline-variant/60 p-4">
+                  <SvgIcon name="person-outline-rounded" class="mt-0.5 size-5 shrink-0 text-on-surface-variant" />
+                  {withAccount('checkout.onlyAccounts')}
                 </div>
               ) : (
                 <div class="flex items-start gap-3 rounded-2xl border border-outline-variant/60 p-4">
@@ -374,7 +407,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               {blocked && !error && <Notice tone="error">{t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked')}</Notice>}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <StepBack label={t('common.back')} onClick={() => go('method')} />
-                <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
+                <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked || needsAccount} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
                   {online ? t('payment.pay', { amount: exact! }) : `${t('checkout.place')} · ${totalText}`}
                 </Button>
               </div>

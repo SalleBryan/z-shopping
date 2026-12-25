@@ -66,6 +66,15 @@ describe('address rules', () => {
     }
   });
 
+  it('asks for a phone number everywhere from someone it cannot reach another way', () => {
+    for (const country of COUNTRIES) {
+      expect(addressFields(country, true).find((f) => f.field === 'phone')?.required, country).toBe(true);
+      const { phone: _, ...without } = sample(country, true);
+      expect(addressProblems(without, true).phone, country).toBe('missing');
+      expect(isComplete(sample(country, true), true), country).toBe(true);
+    }
+  });
+
   it('tells a saved address from anything else', () => {
     expect(isAddress({ name: 'A', country: 'CM' })).toBe(true);
     expect(isAddress({ name: 'A', country: 'Cameroon' })).toBe(false);

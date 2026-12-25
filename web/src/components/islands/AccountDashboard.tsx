@@ -23,6 +23,7 @@ import { haptic, Reveal, Switch } from './fields';
 import { HistorySheet } from './history-sheet';
 import { OrderRow, StatusBadge, StepLine, orderNumber, type StatusIcons } from './orders-ui';
 import { SvgIcon } from './SvgIcon';
+import { $guestOrders } from '@/stores/guest-orders';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner, useCountUp } from './ui';
 
@@ -151,6 +152,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const [api, setApi] = useState<AccountBackend | null>();
   const [account, setAccount] = useState<Account | null>();
   const [orders, setOrders] = useState<Order[] | null>(null);
+  const guestOrders = useStore($guestOrders).length;
   const [ordersFailed, setOrdersFailed] = useState(false);
   const [editing, setEditing] = useState<'name' | 'address' | 'language' | 'country' | null>(null);
   const [countryDraft, setCountryDraft] = useState('');
@@ -741,6 +743,13 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               </li>
             ))}
           </ul>
+        )}
+        {guestOrders > 0 && (
+          <a href={href('/track/')} data-ripple class="state-layer press-morph -mb-1 inline-flex min-h-11 w-fit items-center gap-2 rounded-full pr-4 pl-3 text-label-l font-medium">
+            <SvgIcon name="receipt-long-outline-rounded" class="size-5 shrink-0" />
+            {t('track.others', { count: guestOrders })}
+            <SvgIcon name="arrow-forward-rounded" class="size-4 shrink-0" />
+          </a>
         )}
       </section>
 

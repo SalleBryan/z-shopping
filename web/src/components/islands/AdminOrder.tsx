@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, whatsApp, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { byHand, cancelReasons, canCancel, isPaidOnline, lateBy, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
 import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
@@ -15,6 +15,7 @@ import type { ReorderFacts } from '@/lib/reorder';
 import { NOTE_LENGTH, reasonById, refundBy, returnStep, type OrderReturn } from '@/lib/returns';
 import { orderNumber, statusById } from '@/lib/site-data';
 import { needed } from '@/lib/staff';
+import { whatsApp } from '@/lib/whatsapp';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
 import { SelectField } from './picker';
@@ -508,6 +509,12 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
         {onBack && <StepBack label={t('admin.orders')} onClick={onBack} />}
         <span class="font-display text-headline-s">{t('order.title', { id: orderNumber(order.orderId) })}</span>
         <StatusBadge order={order} i18n={i18n} icons={icons} />
+        {order.guest && (
+          <span data-tooltip={t('admin.guestTip')} class="inline-flex h-8 items-center gap-1.5 rounded-full border border-outline-variant px-3 text-label-l font-medium">
+            <SvgIcon name="person-outline-rounded" class="size-4" />
+            {t('admin.guest')}
+          </span>
+        )}
         <span class="text-body-m text-on-surface-variant">{t('order.placed', { date: date(order.createdAt, true) })}</span>
       </header>
       {error && <Notice tone="error">{error}</Notice>}

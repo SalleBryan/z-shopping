@@ -4,6 +4,7 @@ import BrandMark from '@/components/BrandMark.astro';
 import Logo from '@/components/Logo.astro';
 import { getBrandMap, getCategories, getHome, sellsBrands } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
+import { guestRule } from '@/lib/payments';
 import { shop } from '@/lib/shop';
 
 const { t, l, href } = useI18n(Astro);
@@ -23,6 +24,7 @@ const columns = [
     links: [
       { href: href('/account/'), label: t('nav.account') },
       { href: href('/account/'), label: t('footer.orders') },
+      ...(guestRule === 'account' ? [] : [{ href: href('/track/'), label: t('track.title') }]),
       { href: href('/favorites/'), label: t('nav.favorites') },
       { href: href('/cart/'), label: t('nav.cart') },
     ],

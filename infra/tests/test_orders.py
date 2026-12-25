@@ -121,7 +121,7 @@ class FakeOrdersTable:
     def query(self, **_kwargs):
         return {"Items": list(reversed(self.items))}
 
-    def get_item(self, Key):
+    def get_item(self, Key, **_kwargs):
         match = [i for i in self.items if i["userId"] == Key["userId"] and i["orderId"] == Key["orderId"]]
         return {"Item": match[0]} if match else {}
 

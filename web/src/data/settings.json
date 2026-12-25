@@ -1,5 +1,5 @@
 {
-  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none. emblem: letters or a picture in one of the frames of src/data/emblem-frames.json, or nothing for the drawing the shop was set up with; letters is the most of them, and a picture under pictureSmall pixels may look blurred. colour: any, with shades the ones that are offered first. place: whether customers can come, and where when that is not the registered address; point is its position on a map. hours: for each day from Monday, when the shop is open, in at most spans pieces; step is how far apart the times that are offered are, and soon how many minutes before closing the shop says so, both in minutes; lunch is the break that is offered first.",
+  "_comment": "What a shop can change by itself, without a new version of the code. A field is named after the file in src/shops/<shop>/ it stands for, and the setting in it; that file holds what the shop starts with. The site (src/lib/settings.ts) and the API (infra/functions/settings.py) check values by the same limits; src/lib/settings.cases.json holds the examples both are tested with. promiseMinutes: how long after a change of the return terms an order still gets the kinder of the old and the new ones, since the site needs a few minutes to show them. updateMinutes: after how long the shop should have been updated, so that something is wrong if it was not. earlier: how many ways of delivering and being paid from before a change are remembered for as long. pages: the pages of the settings, each with the sections that name it; parts is the most cities, regions or postcodes of one delivery area, amount the highest price. order: which of them, in the order the shop likes, each with its icon. piece and pieces: products of the shop. words that are optional are written in every language or in none. emblem: letters or a picture in one of the frames of src/data/emblem-frames.json, or nothing for the drawing the shop was set up with; letters is the most of them, and a picture under pictureSmall pixels may look blurred. colour: any, with shades the ones that are offered first. place: whether customers can come, and where when that is not the registered address; point is its position on a map. hours: for each day from Monday, when the shop is open, in at most spans pieces; step is how far apart the times that are offered are, and soon how many minutes before closing the shop says so, both in minutes; lunch is the break that is offered first. guests: who may order without an account: anyone, only those who pay online, or nobody.",
   "historySize": 20,
   "promiseMinutes": 60,
   "updateMinutes": 10,
@@ -22,7 +22,8 @@
     { "id": "parts", "page": "home", "icon": "dashboard-customize-outline-rounded", "fields": ["home.sections", "home.featured", "home.editorial", "home.showcase"] },
     { "id": "areas", "page": "delivery", "icon": "distance-outline-rounded", "fields": ["shipping.areas"] },
     { "id": "methods", "page": "delivery", "icon": "local-shipping-outline-rounded", "fields": ["shipping.methods"] },
-    { "id": "payments", "page": "delivery", "icon": "payments-outline-rounded", "fields": ["payments.methods"] }
+    { "id": "payments", "page": "delivery", "icon": "payments-outline-rounded", "fields": ["payments.methods"] },
+    { "id": "guests", "page": "delivery", "icon": "person-outline-rounded", "fields": ["payments.guests"] }
   ],
   "fields": {
     "shop.description": { "type": "words", "max": 160 },
@@ -133,6 +134,7 @@
         "package-2-outline-rounded"
       ]
     },
-    "payments.methods": { "type": "payments", "most": 5, "areas": 40, "amount": 100000000 }
+    "payments.methods": { "type": "payments", "most": 5, "areas": 40, "amount": 100000000 },
+    "payments.guests": { "type": "choice", "of": ["anyone", "online", "account"] }
   }
 }

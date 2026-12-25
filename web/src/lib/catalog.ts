@@ -5,7 +5,7 @@ import { z } from 'astro/zod';
 import { FEATURES, PLANS } from '@/lib/plan';
 import { shop } from '@/lib/shop';
 import { areaProblems, deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
-import { paymentMethods, shopPayments } from '@/lib/payments';
+import { guestRule, paymentMethods, shopPayments } from '@/lib/payments';
 import { returnSteps, shopReturns } from '@/lib/returns';
 import { orderStatuses } from '@/lib/site-data';
 import locales from '@/data/locales.json';
@@ -215,6 +215,7 @@ function validate(): Promise<void> {
       ['shop.json', siteDataSchemas.shop, shop],
       ['shipping.json', siteDataSchemas.shipping, { methods: deliveryMethods, areas: deliveryAreas }],
       ['payments.json', siteDataSchemas.payments, shopPayments],
+      ['payments.json, guests', z.enum(['anyone', 'online', 'account']), guestRule],
       ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],

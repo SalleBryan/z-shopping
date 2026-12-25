@@ -6,18 +6,21 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { areaFor, deliveryOptions, type DeliveryArea, type DeliveryMethod, type Place } from '@/lib/delivery-areas';
 import { areaKind, areaName, asksFor, cashWorks, exampleIn, few, firstBasket, newId, payersIn, withoutArea, withoutMethod, writes, type Regions } from '@/lib/delivery-draft';
 import { createI18n, LOCALES, type I18n } from '@/lib/i18n';
-import { paymentMethods, walletNames, waysToPay, type ShopPayment } from '@/lib/payments';
+import { icons as builtIn } from '@/lib/icons';
+import { forGuests, paymentMethods, walletNames, waysToPay, type ShopPayment } from '@/lib/payments';
+import settingsJson from '@/data/settings.json';
 import { areaLimits, check, connected, methodLimits, paymentLimits, type Values } from '@/lib/settings';
 import { shop } from '@/lib/shop';
 import { Doorstep, useDoor } from './console-ui';
 import { CountryPicker } from './country-picker';
 import { ADD, AreaCard, AreaEditor } from './delivery-areas-ui';
-import { MethodArt, ParcelLabel, PayArt, ReachMap } from './delivery-visuals';
+import { MethodArt, OrderPath, ParcelLabel, PayArt, ReachMap } from './delivery-visuals';
 import { Field, haptic, Reveal, Switch } from './fields';
 import { SelectField } from './picker';
 import { CARD, SettingsPage, type Editor, type PageProps } from './settings-page';
 import { SvgIcon } from './SvgIcon';
-import { AskFirst, Button, Notice, Segments } from './ui';
+import { Beside } from './stage';
+import { AskFirst, Button, ChoiceCard, Notice, Segments } from './ui';
 
 type Icons = Record<string, string>;
 /** With more countries than this, how many says more than which. */
@@ -434,6 +437,25 @@ function Payments({ values, i18n, keep, leave, regions }: Editor & Trying) {
   );
 }
 
+const GUEST_ICONS = { anyone: 'storefront-outline-rounded', online: 'lock-outline-rounded', account: 'person-outline-rounded' } as const;
+/** Who may order without an account, and what that asks of somebody new. */
+function Guests({ values, i18n, keep }: Editor) {
+  const { t } = i18n;
+  const FIELD = 'payments.guests';
+  const rule = values[FIELD];
+  return (
+    <Beside stage={<OrderPath rule={rule} payments={values['payments.methods']} i18n={i18n} />}>
+      <div role="radiogroup" aria-label={t(`settings.${FIELD}`)} class="flex flex-col gap-2.5">
+        {(settingsJson.fields[FIELD].of as (typeof rule)[]).map((id) => (
+          <ChoiceCard key={id} name="guests" value={id} checked={rule === id} onPick={() => keep(FIELD, id)} icon={builtIn[GUEST_ICONS[id]]} title={t(`settings.${FIELD}.${id}`)} detail={t(`settings.${FIELD}.${id}Text`)} />
+        ))}
+      </div>
+      {rule === 'online' && !forGuests(values['payments.methods'], rule) && <Notice tone="error">{t('guests.noneOnline')}</Notice>}
+      <p class="px-1 text-body-m text-on-surface-variant">{t('guests.limits')}</p>
+    </Beside>
+  );
+}
+
 export default function AdminDelivery({ locale, ...rest }: PageProps & { locale: string }): ComponentChildren {
   const i18n = useMemo(() => createI18n(locale), [locale]);
   const [door, knock] = useDoor('settings', i18n);
@@ -470,7 +492,7 @@ export default function AdminDelivery({ locale, ...rest }: PageProps & { locale:
       i18n={i18n}
       onLost={() => knock(true)}
       top={(e) => <Try {...e} {...trying(e)} />}
-      body={{ areas: (e) => <Areas {...e} {...trying(e)} />, methods: (e) => <Methods {...e} {...trying(e)} />, payments: (e) => <Payments {...e} {...trying(e)} /> }}
+      body={{ areas: (e) => <Areas {...e} {...trying(e)} />, methods: (e) => <Methods {...e} {...trying(e)} />, payments: (e) => <Payments {...e} {...trying(e)} />, guests: (e) => <Guests {...e} /> }}
       {...rest}
     />
   );

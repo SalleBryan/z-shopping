@@ -4,7 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
-import { COUNTS_KEY, type Counts } from '@/lib/local-backend';
+import { COUNTS_KEY, guestId, type Counts } from '@/lib/local-backend';
 import { PLACES_KEY } from '@/lib/local-places';
 import type { Place } from '@/lib/places';
 import { CATALOGUE_KEY, PIECES_KEY, showEdited, type PieceStore } from '@/lib/local-catalogue';
@@ -15,6 +15,7 @@ import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
 import type { Release } from '@/lib/versions';
 import type { TeamChange } from '@/lib/staff';
+import { $guestOrders } from '@/stores/guest-orders';
 
 const KEYS = {
   backend: 'shop:local-backend',
@@ -35,6 +36,7 @@ export const PERSONAS: Record<string, PersonaSeed> = {
   guest: { label: 'Guest', note: 'Signed out, empty cart', signedIn: false },
   shopper: { label: 'Returning shopper', note: 'Signed in, cart, saved address, orders at every stage', signedIn: true },
   new: { label: 'New account', note: 'Signed in, nothing yet', signedIn: true },
+  visitor: { label: 'Customer without an account', note: 'Signed out, with a full bag and orders placed on this device', signedIn: false },
   owner: { label: 'Shop owner', note: 'Runs the shop and its team, with orders at every stage from several customers', signedIn: false },
   opening: { label: 'Owner of a new shop', note: 'Runs the shop alone, no order yet', signedIn: false },
   manager: { label: 'Manager', note: 'Runs the orders, not the team; packs in another shop too', signedIn: false },
@@ -81,7 +83,7 @@ export interface ShopperPast {
 
 /** The people who open the shop's own pages, and which of the team each one is. */
 const STAFF: Record<string, string> = { owner: 'owner', opening: 'owner', manager: 'manager', packer: 'orders', warehouse: 'orders', catalogue: 'catalogue', accounts: 'accounts', support: '', unstaffed: '', passerby: '' };
-export const hasPast = (id: string) => id === 'shopper' || id in STAFF;
+export const hasPast = (id: string) => id === 'shopper' || id === 'visitor' || id in STAFF;
 
 function staffOf(id: string, past: ShopperPast): StaffStore {
   const people = id === 'opening' ? past.team.slice(0, 1) : id === 'unstaffed' ? [] : past.team;
@@ -101,6 +103,7 @@ function staffOf(id: string, past: ShopperPast): StaffStore {
 export async function applyPersona(id: string, past?: ShopperPast) {
   const persona = PERSONAS[id] ?? PERSONAS.guest!;
   const shopper = id === 'shopper' ? past : undefined;
+  const visitor = id === 'visitor';
   const staff = id in STAFF;
   const name = shopper ? 'Amina Ngo' : 'Léa Martin';
   const email = shopper ? EMAIL : 'lea.preview@example.test';
@@ -130,13 +133,16 @@ export async function applyPersona(id: string, past?: ShopperPast) {
     JSON.stringify({
       // No password hash: preview sign-ins happen by state, not by typing one.
       users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(shopper ? { address: shopper.address } : {}) } } : {},
-      orders: shopper ? { [email]: [...shopper.orders].reverse() } : staff && id !== 'opening' && id !== 'unstaffed' ? past?.customers : {},
+      orders: visitor ? Object.fromEntries(Object.entries(past!.customers).filter(([who]) => who.startsWith(guestId('')))) : shopper ? { [email]: [...shopper.orders].reverse() } : staff && id !== 'opening' && id !== 'unstaffed' ? past?.customers : {},
       signedIn: persona.signedIn ? email : null,
     }),
   );
   localStorage.removeItem('shop:local-messages');
   localStorage.setItem(KEYS.session, JSON.stringify(persona.signedIn ? { name, email } : null));
-  localStorage.setItem(KEYS.cart, JSON.stringify(shopper?.cart ?? []));
+  localStorage.setItem(KEYS.cart, JSON.stringify(shopper?.cart ?? (visitor ? past!.cart : [])));
+  // All but the newest, which can be found again by its number and phone.
+  const placed = visitor ? Object.entries(past!.customers).flatMap(([who, all]) => (who.startsWith(guestId('')) ? all : [])) : [];
+  $guestOrders.set(placed.map((o) => ({ id: o.orderId, key: o.guest!.key! })).sort((a, b) => b.id.localeCompare(a.id)).slice(1));
   if (!shopper) localStorage.setItem(KEYS.favorites, '[]');
   // History starts on; the returning shopper has looked at a few pieces lately.
   localStorage.setItem(KEYS.historyOn, '1');

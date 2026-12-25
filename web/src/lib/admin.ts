@@ -12,6 +12,8 @@ import { messageChannels } from '@/lib/messages';
 import type { HeldLine, Place } from '@/lib/places';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
+import { whatsApp } from '@/lib/whatsapp';
+import { orderLink } from '@/stores/guest-orders';
 import { orderNumber, orderStatuses } from '@/lib/site-data';
 
 export interface OrderView {
@@ -119,7 +121,7 @@ export function byHand(order: Order, reader?: Locale, now = new Date()): ByHand 
   const values: Record<string, string> = {
     shop: shop.name,
     order: orderNumber(order.orderId),
-    link: `${shop.url.replace(/\/$/, '')}/${locale}/account/order/?id=${encodeURIComponent(order.orderId)}`,
+    link: orderLink(order, shop.url, locale),
   };
   const say = (language: Locale) => pick(said, language).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
   const text = say(locale);
@@ -127,6 +129,3 @@ export function byHand(order: Order, reader?: Locale, now = new Date()): ByHand 
   const channel = !moved && order.updates && messageChannels().find((c) => c.id === order.updates!.channel);
   return { text, locale, ...(reader && reader !== locale ? { reading: say(reader) } : {}), ...(phone ? { link: whatsApp(text, phone) } : {}), ...(channel ? { automatic: pick(channel.label, reader ?? locale) } : {}) };
 }
-
-/** A link that opens WhatsApp with a text, for this number or for a contact picked there. */
-export const whatsApp = (text: string, phone = '') => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;

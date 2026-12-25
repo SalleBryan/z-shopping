@@ -60,6 +60,9 @@ export interface PaymentChoice {
   country?: string;
 }
 
+/** Who may order without an account: anyone, only who pays online, or nobody. */
+export type GuestRule = 'anyone' | 'online' | 'account';
+
 export const paymentMethods: PaymentMethod[] = methodsJson.methods;
 export const shopPayments = paymentsJson.methods as ShopPayment[];
 export const paymentMethod = (id: string) => paymentMethods.find((m) => m.id === id);
@@ -74,6 +77,16 @@ const isOn = (provider?: string) => !provider || backendMode === 'local' || back
 
 /** The ways to pay the shop takes, some perhaps only in some places. */
 export const paymentsOffered = (): ShopPayment[] => shopPayments.filter((m) => isOn(m.provider));
+
+/** The ways to pay for people without an account, by the shop's rule: null when they need one. */
+export function forGuests(methods: ShopPayment[], rule?: string): ShopPayment[] | null {
+  if (rule === 'account') return null;
+  if (rule !== 'online') return methods;
+  const online = methods.filter((m) => m.provider);
+  return online.length ? online : null;
+}
+export const guestRule = (paymentsJson as { guests?: GuestRule }).guests;
+export const guestPayments = (): ShopPayment[] | null => forGuests(paymentsOffered(), guestRule);
 
 function convert(cents: number, from: string, to: string, places: number): string | null {
   let amount = cents / 100;

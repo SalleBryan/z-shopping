@@ -22,10 +22,11 @@ import boto3
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
+import guest
 import terms
-from common import BadRequest, error, logger, parse_json_body, response, user_id
+from common import BadRequest, error, logger, parse_json_body, response
 from holds import GRACE, longer
-from orders import ORDER_ID, choose_payment
+from orders import choose_payment
 from settings import selling
 from payment_providers import PROVIDERS, ProviderError, configured, provider
 
@@ -104,7 +105,8 @@ def _return_url(event: dict[str, Any], order: dict[str, Any]) -> str:
     sent = (event.get("headers") or {}).get("origin")
     origin = sent if sent in origins else origins[0]
     locale = order.get("locale") or os.environ["DEFAULT_LOCALE"]
-    return f"{origin}/{locale}/account/order/?id={order['orderId']}&paid=1"
+    # A guest's browser has the key; anywhere else the page asks for the phone number.
+    return f"{origin}/{locale}/account/order/?id={order['orderId']}&paid=1{'&guest=1' if 'guest' in order else ''}"
 
 
 def start(table, order: dict[str, Any], choice: Any, event: dict[str, Any]) -> dict[str, Any]:
@@ -174,20 +176,19 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if "provider" in params:
             return notified(table, params["provider"], parse_json_body(event)) if method == "POST" else error(405, "Method not allowed.")
 
-        customer = user_id(event)
-        if customer is None:  # API Gateway should already have rejected this.
+        if guest.asking(event) is None:
             return error(401, "Sign in first.")
-        order_id = params.get("orderId", "")
-        order = table.get_item(Key={"userId": customer, "orderId": order_id}, ConsistentRead=True).get("Item") if ORDER_ID.match(order_id) else None
+        order = guest.read(table, event, params.get("orderId", ""))
         if order is None:
             return error(404, "Order not found.")
         if method == "GET":
-            return response(200, {"order": settle(table, order)})
+            return response(200, {"order": guest.shown(event, settle(table, order))})
         if method == "POST":
             body = parse_json_body(event) if event.get("body") else {}
             if order["status"] == "PENDING_PAYMENT":
                 terms.need_open()
-            return response(200, start(table, order, body.get("payment") if isinstance(body, dict) else None, event))
+            answer = start(table, order, body.get("payment") if isinstance(body, dict) else None, event)
+            return response(200, answer | {"order": guest.shown(event, answer["order"])})
         return error(405, "Method not allowed.")
     except BadRequest as exc:
         return error(400, str(exc))

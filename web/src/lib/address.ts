@@ -56,9 +56,9 @@ const ANYWHERE: AddressFormat = { fields: ['line1', 'line2?', 'city', 'postalCod
 
 export const addressFormat = (country: string): AddressFormat => FORMATS[country] ?? ANYWHERE;
 
-/** The fields a country's address has, in the order to ask for them. */
-export const addressFields = (country: string): { field: AddressPart; required: boolean }[] =>
-  addressFormat(country).fields.map((f) => ({ field: f.replace('?', '') as AddressPart, required: !f.endsWith('?') }));
+/** The fields a country's address has, in the order to ask for them. `reach`: a phone number is needed, wherever it goes. */
+export const addressFields = (country: string, reach = false): { field: AddressPart; required: boolean }[] =>
+  addressFormat(country).fields.map((f) => ({ field: f.replace('?', '') as AddressPart, required: !f.endsWith('?') || (reach && f === 'phone?') }));
 
 const tidy = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
@@ -124,10 +124,10 @@ export function parsePhone(value: string, country: string): string | null {
 }
 
 /** What still has to be put right, field by field; empty when the address can be delivered to. */
-export function addressProblems(a: Address): Partial<Record<AddressField, AddressProblem>> {
+export function addressProblems(a: Address, reach = false): Partial<Record<AddressField, AddressProblem>> {
   const problems: Partial<Record<AddressField, AddressProblem>> = {};
   if (!tidy(a.name)) problems.name = 'missing';
-  for (const { field, required } of addressFields(a.country)) {
+  for (const { field, required } of addressFields(a.country, reach)) {
     const value = tidy(a[field]);
     if (!value) {
       if (required) problems[field] = 'missing';
@@ -137,7 +137,7 @@ export function addressProblems(a: Address): Partial<Record<AddressField, Addres
   return problems;
 }
 
-export const isComplete = (a: Address | undefined): a is Address => !!a && Object.keys(addressProblems(a)).length === 0;
+export const isComplete = (a: Address | undefined, reach = false): a is Address => !!a && Object.keys(addressProblems(a, reach)).length === 0;
 
 /** The address as it is kept: only what its country uses, tidied, with the phone in international form. */
 export function cleanAddress(a: Address): Address {

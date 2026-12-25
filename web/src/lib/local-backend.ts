@@ -5,7 +5,7 @@
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
-import { isComplete } from '@/lib/address';
+import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
 import { placeList } from '@/lib/local-places';
@@ -15,12 +15,13 @@ import { shop } from '@/lib/shop';
 import { needed } from '@/lib/staff';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
 import { deliveryOptions } from '@/lib/delivery-areas';
-import { orderStatuses } from '@/lib/site-data';
+import { orderNumber, orderStatuses } from '@/lib/site-data';
 import { OFF_SALE, variantKey, variantStock, type Availability } from '@/lib/inventory';
+import { guestKey, keepGuestOrder } from '@/stores/guest-orders';
 import { $closed, noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
-import { paymentMethod, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
+import { guestPayments, paymentMethod, shopPayments, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, shopReturns, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
@@ -167,12 +168,14 @@ export interface LocalMessage {
   channel: string;
   phone: string;
   locale?: string;
+  /** What opens it, when it was placed without an account. */
+  key?: string;
 }
 const sent = (): LocalMessage[] => JSON.parse(localStorage.getItem(MESSAGES) ?? '[]');
 /** Follows infra/functions/messages.py: each once, and only to those who asked. */
-function tell({ orderId, updates, locale }: Order, about: string) {
+function tell({ orderId, updates, locale, guest }: Order, about: string) {
   if (!updates || sent().some((m) => m.orderId === orderId && m.about === about)) return;
-  localStorage.setItem(MESSAGES, JSON.stringify([...sent(), { orderId, about, at: new Date().toISOString(), ...updates, locale }]));
+  localStorage.setItem(MESSAGES, JSON.stringify([...sent(), { orderId, about, at: new Date().toISOString(), ...updates, locale, ...(guest?.key ? { key: guest.key } : {}) }]));
 }
 export function localMessages(): LocalMessage[] {
   for (const order of localOrders()) if (isLate(deliveryEstimate(order, orderStatuses, order.shipping?.days, order.shipping?.address.country))) tell(order, 'late');
@@ -190,7 +193,7 @@ export function localMakeLate(orderId: string) {
 }
 function choose(order: Order, choice: PaymentChoice) {
   const { address, area } = order.shipping!;
-  const way = waysToPay({ payer: choice.country ?? address.country, receiver: address.country, area, cents: order.totalCents }).find((w) => w.method === choice.method);
+  const way = waysToPay({ payer: choice.country ?? address.country, receiver: address.country, area, cents: order.totalCents }, order.guest ? (guestPayments() ?? []) : shopPayments).find((w) => w.method === choice.method);
   if (!way) throw new AccountError('checkout.error.rejected');
   return way;
 }
@@ -299,6 +302,23 @@ function me(s: Store): string {
   return s.signedIn;
 }
 
+/** Follows infra/functions/guest.py: who a phone number is, and the key that opens less. */
+export const guestId = (phone: string) => `guest#${phone}`;
+const foundKey = (key: string) => [...key].reverse().join('');
+export const newGuestKey = () => (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '').slice(0, 28);
+/** An order as whoever opened it may see it: its number and phone alone never give the courier's code. */
+function shown(order: Order): Order {
+  if (!order.guest?.key || guestKey(order.orderId) === order.guest.key) return order;
+  const { updates: _, handover, ...rest } = order;
+  return { ...rest, guest: { key: foundKey(order.guest.key), found: true }, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
+}
+function mine(s: Store, orderId: string): LocalOrder | undefined {
+  const key = guestKey(orderId);
+  if (!key) return (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+  const order = Object.values(s.orders).flat().find((o) => o.orderId === orderId);
+  return order?.guest?.key && [order.guest.key, foundKey(order.guest.key)].includes(key) ? order : undefined;
+}
+
 const impl: AccountBackend = {
   async current() {
     const s = load();
@@ -393,13 +413,18 @@ const impl: AccountBackend = {
     await wait();
     const s = load();
     await stockNow(s);
-    return (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId) ?? null;
+    const order = mine(s, orderId);
+    return order ? shown(order) : null;
   },
-  async placeOrder(order) {
+  async placeOrder(order, guest) {
     await wait();
     needOpen();
     const s = load();
-    const user = me(s);
+    const phone = cleanAddress(order.shipping.address).phone;
+    const accepted = guest ? guestPayments() : shopPayments;
+    if (!accepted) throw new AccountError('checkout.error.account');
+    if (guest && !phone) throw new AccountError('checkout.error.rejected');
+    const user = guest ? guestId(phone!) : me(s);
     const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
     if ((s.orders[user] ?? []).filter((o) => o.status === 'CONFIRMED' || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
     // Priced from the catalogue and what staff changed in it, as the real API prices from its table.
@@ -434,6 +459,7 @@ const impl: AccountBackend = {
       locale: order.locale,
       returnTerms: shopReturns,
       ...(order.updates ? { updates: order.updates } : {}),
+      ...(guest ? { guest: { key: newGuestKey() } } : {}),
     };
     if (order.payment) {
       placed.payment = choose(placed, order.payment);
@@ -448,12 +474,23 @@ const impl: AccountBackend = {
     Object.assign(placed, await reserve(s, items));
     (s.orders[user] ??= []).push(placed);
     save(s);
+    keepGuestOrder(placed);
     return placed;
+  },
+  async findOrder(number, phone, country) {
+    await wait();
+    const s = load();
+    const whole = parsePhone(phone, country);
+    const order = s.orders[guestId(whole ?? '')]?.find((o) => orderNumber(o.orderId) === number);
+    if (!order) throw new AccountError('order.error.not-found');
+    const seen = shown(order);
+    keepGuestOrder(seen);
+    return seen;
   },
   async startPayment(orderId, choice) {
     await wait();
     const s = load();
-    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    const order = mine(s, orderId);
     if (!order) throw new AccountError('order.error.not-found');
     settle(order);
     if (order.status === 'PENDING_PAYMENT') needOpen();
@@ -463,7 +500,7 @@ const impl: AccountBackend = {
       const way = choose(order, choice ?? { method: order.payment?.method ?? '', country: order.payment?.country ?? pageCountry() });
       if (way.provider) {
         const id = crypto.randomUUID();
-        const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1`;
+        const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1${order.guest ? '&guest=1' : ''}`;
         url = `/__dev/pay?${new URLSearchParams({ id, method: way.method, amount: way.amount, currency: way.currency, back })}`;
         order.payment = { ...way, attempts: [...attempts, { ...way, id, url, at: new Date().toISOString(), state: 'open' }] };
         if (order.holdUntil && order.holdUntil < inMinutes(18)) order.holdUntil = inMinutes(18);
@@ -473,51 +510,51 @@ const impl: AccountBackend = {
       }
     }
     save(s);
-    return { order, ...(url ? { url } : {}) };
+    return { order: shown(order), ...(url ? { url } : {}) };
   },
   async setUpdates(orderId, updates) {
     await wait();
     const s = load();
-    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    const order = mine(s, orderId);
     if (!order) throw new AccountError('order.error.not-found');
     if (updates) order.updates = updates;
     else delete order.updates;
     save(s);
-    return order;
+    return shown(order);
   },
   async askReturn(orderId, wanted) {
     await wait();
     const s = load();
-    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    const order = mine(s, orderId);
     if (!order) throw new AccountError('order.error.not-found');
     await openReturn(s, order, wanted);
     save(s);
-    return order;
+    return shown(order);
   },
   async cancelReturn(orderId, returnId) {
     await wait();
     const s = load();
-    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    const order = mine(s, orderId);
     if (!order) throw new AccountError('order.error.not-found');
     moveReturn(s, order, returnId, 'CANCELLED');
     save(s);
-    return order;
+    return shown(order);
   },
   async checkPayment(orderId) {
     await wait();
     const s = load();
-    const order = (s.orders[me(s)] ?? []).find((o) => o.orderId === orderId);
+    const order = mine(s, orderId);
     if (!order) throw new AccountError('order.error.not-found');
     settle(order);
     save(s);
-    return order;
+    return shown(order);
   },
 };
 
 /** Follows infra/functions/admin.py. */
 const seen = (order: LocalOrder, userId: string): ShopOrder => {
-  const { handover, ...rest } = order;
-  return { ...rest, userId, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
+  const { handover, guest, ...rest } = order;
+  return { ...rest, userId, ...(guest ? { guest: {} } : {}), ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 };
 const isHere = (order: LocalOrder, place?: string) => !place || (order.places ?? [MAIN]).includes(place);
 async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {

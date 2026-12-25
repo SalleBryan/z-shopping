@@ -44,9 +44,12 @@ def locale_of(order: dict[str, Any]) -> str:
     return order["locale"] if order.get("locale") in offered else offered[0]
 
 
-def values(order: dict[str, Any]) -> dict[str, str]:
+def values(order: dict[str, Any], *, by_hand: bool = False) -> dict[str, str]:
+    """What a text is filled in with. Only a message sent by itself carries the key of an order without an account (guest.py)."""
     shop = shop_settings()
     link = f"{shop['url'].rstrip('/')}/{locale_of(order)}/account/order/?id={quote(order['orderId'])}"
+    if "guest" in order:
+        link += "&guest=1" if by_hand else f"#k={order['guest']['key']}"
     return {"shop": shop_name(), "order": number(order), "link": link}
 
 
@@ -57,7 +60,7 @@ def template(event: str, locale: str) -> str:
 
 def compose(event: str, order: dict[str, Any], *, by_hand: bool = False) -> str:
     locale = locale_of(order)
-    return (events()[event]["text"][locale] if by_hand else template(event, locale)).format(**values(order))
+    return (events()[event]["text"][locale] if by_hand else template(event, locale)).format(**values(order, by_hand=by_hand))
 
 
 def last_day(since: datetime, days: int, country: str) -> datetime:
@@ -72,7 +75,7 @@ def last_day(since: datetime, days: int, country: str) -> datetime:
 
 def compose_return(status: str, order: dict[str, Any]) -> str:
     """What to tell a customer whose return took this step, to send by hand."""
-    return _file("messages.json")["returns"][status][locale_of(order)].format(**values(order))
+    return _file("messages.json")["returns"][status][locale_of(order)].format(**values(order, by_hand=True))
 
 
 def local_clock(country: str) -> timezone:

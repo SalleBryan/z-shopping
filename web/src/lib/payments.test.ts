@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import examples from './payments.cases.json';
 import en from '@/i18n/en.json';
 import { deliveryAreas } from '@/lib/delivery-areas';
-import { paymentMethod, paymentMethods, shopPayments, walletNames, waysToPay } from '@/lib/payments';
+import { forGuests, paymentMethod, paymentMethods, shopPayments, walletNames, waysToPay } from '@/lib/payments';
 import { shop } from '@/lib/shop';
 
 describe('ways to pay', () => {
@@ -10,6 +10,10 @@ describe('ways to pay', () => {
     const found = waysToPay({ payer: from, receiver: to, area, cents: Math.round(total * 100) }, examples.methods, currency);
     // Providers are only off in a deployed build.
     expect(found.map((w) => [w.method, w.amount, w.currency])).toEqual(ways);
+  });
+  it.each(examples.guests)('without an account: $why', ({ rule, from, left }) => {
+    const methods = from.map((id) => examples.methods.find((m) => m.id === id)!);
+    expect(forGuests(methods, rule)?.map((m) => m.id) ?? null).toEqual(left);
   });
   it('names the wallets of a country', () => {
     expect(walletNames('CM')).toEqual(['MTN MoMo', 'Orange Money']);

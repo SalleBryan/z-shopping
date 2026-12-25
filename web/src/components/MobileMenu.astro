@@ -5,6 +5,7 @@
 import { Icon } from 'astro-icon/components';
 import { FavoritesBadge } from '@/components/islands/HeaderCounts';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
+import { guestRule } from '@/lib/payments';
 import { useI18n } from '@/lib/page';
 
 interface Props {
@@ -73,8 +74,14 @@ const tile =
           </a>
           <a href={href('/account/')} data-ripple class={tile}>
             <Icon name="material-symbols:receipt-long-outline-rounded" class="size-6 shrink-0" />
-            <span class="min-w-0 flex-1 truncate">{t('nav.orders')}</span>
+            <span class="min-w-0 flex-1 truncate">{t('footer.orders')}</span>
           </a>
+          {guestRule !== 'account' && (
+            <a href={href('/track/')} data-ripple class:list={[tile, 'col-span-2']}>
+              <Icon name="material-symbols:local-shipping-outline-rounded" class="size-6 shrink-0" />
+              <span class="min-w-0 flex-1 truncate">{t('track.title')}</span>
+            </a>
+          )}
           <a href={href('/about/')} data-ripple class:list={[tile, 'col-span-2']}>
             <Icon name="material-symbols:storefront-outline-rounded" class="size-6 shrink-0" />
             <span class="min-w-0 flex-1 truncate">{t('nav.about')}</span>

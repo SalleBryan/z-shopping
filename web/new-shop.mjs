@@ -145,7 +145,7 @@ export function filesOf({ id, country, delivery, days = starts.defaults.delivery
       methods: [{ ...starts.delivery, label: words(starts.delivery.label) }],
       areas: [{ id: area, countries: [country], methods: { [starts.delivery.id]: { price: Number(delivery), days: days.split('-').map(Number) } } }],
     },
-    'payments.json': { _comment: starts.notes.payments, methods: [onlineWay(country, currency), { id: 'cash', areas: [area] }] },
+    'payments.json': { _comment: starts.notes.payments, guests: 'anyone', methods: [onlineWay(country, currency), { id: 'cash', areas: [area] }] },
     'returns.json': { _comment: starts.notes.returns, ...starts.returns },
     // No product is picked: the page shows what there is (src/lib/home.ts).
     'home.json': {
