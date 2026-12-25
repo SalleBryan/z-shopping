@@ -157,7 +157,12 @@ def _in_money_paid(order: dict[str, Any], cents: int, refunds: list[dict[str, An
         way = cash_for(country_of(order), cents, order["currency"])
     if way is None or way["currency"] != payment["currency"]:
         way = same
-    left = Decimal(payment["amount"]) - sum(Decimal(r["refund"]["amount"]) for r in refunds)
+    paid = Decimal(payment["amount"])
+    if "first" in payment:
+        # Some was paid before; all of it comes back in the money of the place.
+        first, whole = payment["first"], cash_for(country_of(order), int(order["totalCents"]), order["currency"])
+        paid = paid + Decimal(first["amount"]) if first["currency"] == payment["currency"] or whole is None else Decimal(whole["amount"])
+    left = paid - sum(Decimal(r["refund"]["amount"]) for r in refunds)
     last = int(order["totalCents"]) - sum(int(r["refund"]["cents"]) for r in refunds) <= cents
     places = max(-Decimal(a).as_tuple().exponent for a in (payment["amount"], way["amount"]))
     return {"amount": str(left.quantize(Decimal(1).scaleb(-places))) if last or Decimal(way["amount"]) > left else way["amount"], "currency": way["currency"]}

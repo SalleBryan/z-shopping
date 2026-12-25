@@ -4,7 +4,7 @@
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
-import { canCancel, cancelReasons, inView, isPaidOnline, matches, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
 import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
@@ -21,7 +21,7 @@ import { guestKey, keepGuestOrder } from '@/stores/guest-orders';
 import { $closed, noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
-import { guestPayments, paymentMethod, shopPayments, waysToPay, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
+import { choosePayment, depositIn, guestPayments, paymentMethod, shopPayments, waysToPay, type FirstPart, type OrderPayment, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, shopReturns, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
@@ -147,9 +147,17 @@ function settle(order: Order): Order {
   });
   const paid = order.payment.attempts.find((a) => a.state === 'paid');
   if (paid) {
-    const { method, provider, country, currency, amount } = paid;
-    order.payment = { method, provider, ...(country ? { country } : {}), currency, amount, attempts: order.payment.attempts };
-    advance(order, 'PAID');
+    const { method, provider, country, currency, amount, rest } = paid;
+    const way = { method, provider, ...(country ? { country } : {}), currency, amount };
+    const { attempts } = order.payment;
+    if (rest) {
+      const { cents, ...due } = rest;
+      order.payment = { ...due, first: { ...way, cents }, attempts };
+      advance(order, 'CONFIRMED');
+    } else {
+      order.payment = { ...way, attempts };
+      advance(order, 'PAID');
+    }
   }
   return order;
 }
@@ -191,9 +199,10 @@ export function localMakeLate(orderId: string) {
   order.history = order.history?.map((h) => ({ ...h, at: back(h.at) }));
   save(s);
 }
-function choose(order: Order, choice: PaymentChoice) {
+function choose(order: Order, choice: PaymentChoice | OrderPayment) {
   const { address, area } = order.shipping!;
-  const way = waysToPay({ payer: choice.country ?? address.country, receiver: address.country, area, cents: order.totalCents }, order.guest ? (guestPayments() ?? []) : shopPayments).find((w) => w.method === choice.method);
+  const payer = choice.country ?? (choice as OrderPayment).first?.country ?? address.country;
+  const way = choosePayment(choice, waysToPay({ payer, receiver: address.country, area, cents: order.totalCents, delivery: order.shippingCents }, order.guest ? (guestPayments() ?? []) : shopPayments));
   if (!way) throw new AccountError('checkout.error.rejected');
   return way;
 }
@@ -426,7 +435,7 @@ const impl: AccountBackend = {
     if (guest && !phone) throw new AccountError('checkout.error.rejected');
     const user = guest ? guestId(phone!) : me(s);
     const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
-    if ((s.orders[user] ?? []).filter((o) => o.status === 'CONFIRMED' || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
+    if ((s.orders[user] ?? []).filter((o) => (o.status === 'CONFIRMED' && !depositIn(o)) || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
     // Priced from the catalogue and what staff changed in it, as the real API prices from its table.
     const sold = catalogue();
     const items = order.items.map((line) => {
@@ -463,7 +472,7 @@ const impl: AccountBackend = {
     };
     if (order.payment) {
       placed.payment = choose(placed, order.payment);
-      if (!placed.payment.provider) advance(placed, 'CONFIRMED');
+      if (!placed.payment.provider && !placed.payment.first) advance(placed, 'CONFIRMED');
     }
     if (placed.status === 'PENDING_PAYMENT') placed.holdUntil = inMinutes(shop.holds.minutes);
     const short = items.some((i) => {
@@ -497,12 +506,15 @@ const impl: AccountBackend = {
     const attempts = order.payment?.attempts ?? [];
     let url: string | undefined;
     if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing')) {
-      const way = choose(order, choice ?? { method: order.payment?.method ?? '', country: order.payment?.country ?? pageCountry() });
-      if (way.provider) {
+      const way = choose(order, choice ?? order.payment ?? { method: '', country: pageCountry() });
+      const { first, ...rest } = way;
+      // What is paid now: all of it, or the part before the courier collects the rest.
+      const { cents, ...now }: FirstPart = first ?? { ...rest, cents: 0 };
+      if (now.provider) {
         const id = crypto.randomUUID();
         const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1${order.guest ? '&guest=1' : ''}`;
-        url = `/__dev/pay?${new URLSearchParams({ id, method: way.method, amount: way.amount, currency: way.currency, back })}`;
-        order.payment = { ...way, attempts: [...attempts, { ...way, id, url, at: new Date().toISOString(), state: 'open' }] };
+        url = `/__dev/pay?${new URLSearchParams({ id, method: now.method, amount: now.amount, currency: now.currency, back })}`;
+        order.payment = { ...way, attempts: [...attempts, { ...now, ...(first ? { rest: { ...rest, cents } } : {}), id, url, at: new Date().toISOString(), state: 'open' }] };
         if (order.holdUntil && order.holdUntil < inMinutes(18)) order.holdUntil = inMinutes(18);
       } else {
         order.payment = { ...way, attempts };
@@ -636,13 +648,13 @@ export const admin: AdminBackend = {
   async act({ orderId, userId }, action) {
     const { s } = await everyOrder();
     const order = s.orders[userId]?.find((o) => o.orderId === orderId);
-    const { who, place: theirs } = enter(needed(action, !!order && isPaidOnline(order)));
+    const { who, place: theirs } = enter(needed(action, !!order && moneyIn(order)));
     if (order && theirs) inTheirPlace(order, action, theirs);
     /** What it did is at the time the order says it happened. */
     const wrote = (now: Store) => {
       const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
       const part = action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
-      const at = part ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
+      const at = action.do === 'refund' ? o.refundedAt! : part ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
       ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name });
       save(now);
       return seen(o, userId);
@@ -675,13 +687,18 @@ export const admin: AdminBackend = {
     } else if (action.do === 'cancel') {
       const reason = cancelReasons.find((r) => r.id === action.reason);
       if (!order || !canCancel(order) || !reason?.when.includes(order.status)) throw new AccountError('admin.error.changed');
-      const refunded = isPaidOnline(order);
-      if (refunded && !action.refunded) throw new AccountError('admin.error.rejected');
+      const paid = moneyIn(order);
+      if (paid && !action.refunded && !(action.refunded === false && mayKeep(order, reason))) throw new AccountError('admin.error.rejected');
       advance(order, 'CANCELLED');
       order.cancelledBecause = reason.id;
-      if (refunded) order.refundedAt = new Date().toISOString();
+      if (paid && action.refunded) order.refundedAt = new Date().toISOString();
+      else if (paid) order.depositKept = true;
       delete order.handover;
       if (reason.resell !== false) take(s, order.held ?? order.items, -1);
+    } else if (action.do === 'refund') {
+      if (!at('CANCELLED').depositKept) throw new AccountError('admin.error.changed');
+      delete order!.depositKept;
+      order!.refundedAt = new Date().toISOString();
     } else {
       if (['ACCEPTED', 'REFUSED'].includes(action.status) && !action.note?.trim()) throw new AccountError('admin.error.rejected');
       try {

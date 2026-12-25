@@ -106,7 +106,7 @@ def _find(table: Any, token: Any, now: datetime) -> tuple[dict[str, Any], dict[s
 
 
 def _due(order: dict[str, Any]) -> dict[str, Any] | None:
-    """What the courier collects: only an order paid on delivery has a payment and no provider."""
+    """What the courier collects: only an order paid on delivery has a payment and no provider. What was paid first is not in its amount."""
     payment = order.get("payment")
     return {k: payment[k] for k in ("amount", "currency")} if payment and "provider" not in payment else None
 

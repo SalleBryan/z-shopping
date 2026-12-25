@@ -3,7 +3,7 @@
 // parcel was handed over. Until then it is an order summary, so nobody can
 // pass an unpaid order off as proof of payment.
 import type { Order } from '@/lib/account';
-import { paymentMethod } from '@/lib/payments';
+import { paymentMethod, wholeOf, type FirstPart, type OrderPayment } from '@/lib/payments';
 import { statusById } from '@/lib/site-data';
 
 /** A sum in whole units of its currency. */
@@ -22,8 +22,27 @@ export interface Receipt {
   paidAt?: string;
   /** The payment company's own number for it. */
   reference?: string;
+  /** Of an order paid in two parts: what came in before it left. `sum` is what is still due, or both together once both are in. */
+  first?: Sum & { method: string; at?: string };
+  /** And what the courier collected. */
+  rest?: Sum;
   /** What was given back since, for the pieces that were returned. */
   refunds?: (Sum & { at: string })[];
+}
+
+/** The same for an order whose customer paid a part before it left, and the courier the rest. */
+function inTwoParts(order: Order, payment: OrderPayment, part: FirstPart, step: number, known: Pick<Receipt, 'refunds' | 'method' | 'sum'>, at: (status: string) => string | undefined): Receipt {
+  const both = wholeOf(payment);
+  const whole = both ? { amount: Number(both), currency: payment.currency } : { amount: order.totalCents / 100, currency: order.currency };
+  const paid = { amount: Number(part.amount), currency: part.currency };
+  const came = at('CONFIRMED');
+  const reference = payment.attempts?.find((a) => a.state === 'paid')?.id;
+  const first = came ? { first: { ...paid, method: part.method, at: came }, ...(reference ? { reference } : {}) } : {};
+  if (step < 0) return { state: 'cancelled', ...known, sum: came ? paid : whole, ...first, ...(came ? { method: part.method } : {}) };
+  if (step === 0) return { state: 'unpaid', ...known, sum: whole };
+  if (order.status !== 'DELIVERED') return { state: 'due', ...known, ...first };
+  const paidAt = payment.paidAt ?? at('DELIVERED');
+  return { state: 'paid', ...known, sum: whole, ...first, rest: known.sum, ...(paidAt ? { paidAt } : {}) };
 }
 
 export function receiptOf(order: Order): Receipt {
@@ -35,6 +54,7 @@ export function receiptOf(order: Order): Receipt {
   );
   const known = { sum, ...(refunds.length ? { refunds } : {}), ...(payment ? { method: payment.method } : {}) };
   const step = statusById(order.status)?.step ?? 0;
+  if (payment?.first) return inTwoParts(order, payment, payment.first, step, known, at);
 
   if (step < 0) return { state: 'cancelled', ...known };
   if (step === 0) return { state: 'unpaid', ...known };

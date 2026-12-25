@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Order } from '@/lib/account';
-import { byHand, canCancel, inView, matches, orderViews } from '@/lib/admin';
+import { byHand, canCancel, inView, matches, mayKeep, moneyIn, orderViews } from '@/lib/admin';
 import cases from '@/lib/admin.cases.json';
 import { orderStatuses } from '@/lib/site-data';
 
@@ -35,6 +35,27 @@ describe('the lists', () => {
     expect(inView(order('DELIVERED', { returns: [back('REFUNDED', 5)] }), view)).toBe(false);
     expect(inView(order('DELIVERED'), view)).toBe(false);
   });
+});
+
+describe('what was paid first', () => {
+  const first = { method: 'card', currency: 'EUR', amount: '6', cents: 600 };
+  const two = (status: string, more: Partial<Order> = {}) =>
+    order(status, { payment: { method: 'cash', currency: 'EUR', amount: '49', first }, history: [{ status: 'PENDING_PAYMENT', at: T(1) }, { status: 'CONFIRMED', at: T(1) }, { status, at: T(2) }], ...more });
+  it('is money in once the order is confirmed', () => {
+    expect(moneyIn(two('PACKED'))).toBe(true);
+    expect(moneyIn(two('PENDING_PAYMENT', { history: [{ status: 'PENDING_PAYMENT', at: T(1) }] }))).toBe(false);
+    expect(moneyIn(two('PACKED', { payment: { method: 'cash', currency: 'EUR', amount: '55' } }))).toBe(false);
+  });
+  it.each([
+    ['refused', 'SHIPPED', 'always', true, true],
+    ['refused before it left', 'PACKED', 'always', true, false],
+    ['a change of mind, where the law gives delivery back', 'SHIPPED', 'unlessLaw', true, false],
+    ['a change of mind, elsewhere', 'SHIPPED', 'unlessLaw', false, true],
+    ['sold out', 'SHIPPED', undefined, false, false],
+  ] as const)('may be kept: %s', (_, status, keeps, law, kept) => {
+    expect(mayKeep(two(status), { id: 'x', keeps } as never, law)).toBe(kept);
+  });
+  it('never covers a price paid whole', () => expect(mayKeep(order('SHIPPED'), { id: 'refused', keeps: 'always' } as never)).toBe(false));
 });
 
 describe('cancelling', () => {

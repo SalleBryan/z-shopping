@@ -235,6 +235,14 @@ def test_an_order_paid_on_delivery_is_confirmed_at_once(orders_table, ways):
     assert [h["status"] for h in order["history"]] == ["PENDING_PAYMENT", "CONFIRMED"]
 
 
+def test_an_order_with_a_part_paid_first_waits_for_it(orders_table, monkeypatch):
+    monkeypatch.setattr(orders, "selling", lambda _now: [RULES | {"payments": [{"id": "card", "provider": "stripe"}, {"id": "cash", "first": 20}]}])
+    order = json.loads(orders.handler(event("POST", body(payment={"method": "cash", "first": {"method": "card", "cents": 2500}})), None)["body"])
+    assert order["status"] == "PENDING_PAYMENT"
+    assert (order["payment"]["amount"], order["payment"]["first"]["amount"]) == ("100", "25")
+    assert orders.handler(event("POST", body(payment={"method": "cash"})), None)["statusCode"] == 400
+
+
 def test_a_way_to_pay_not_on_offer_saves_nothing(orders_table, ways):
     over = body([line(quantity=3)], payment={"method": "cash"})
     assert orders.handler(event("POST", over), None)["statusCode"] == 400

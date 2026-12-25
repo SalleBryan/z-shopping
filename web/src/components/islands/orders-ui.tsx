@@ -73,10 +73,12 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
 }
 
 /** What an order's status means for this order. */
-export function statusNote(order: Order, { t, l }: I18n): string {
+export function statusNote(order: Order, { t, l, money }: I18n): string {
+  const { first } = order.payment ?? {};
   if (order.status === 'CANCELLED' && order.cancelledBecause === 'unpaid') return t('order.unpaid');
   const why = order.status === 'CANCELLED' && cancelReasons.find((r) => r.id === order.cancelledBecause);
-  if (why) return `${l(why.told)} ${t(order.refundedAt ? 'order.moneyBack' : 'order.notCharged')}`;
+  if (why) return `${l(why.told)} ${order.depositKept && first ? t('order.depositKept', { amount: money(first.amount, first.currency) }) : t(order.refundedAt ? 'order.moneyBack' : 'order.notCharged')}`;
+  if (order.status === 'CONFIRMED' && first) return t('order.firstIn');
   if (order.status === 'SHIPPED' && order.handover) return t('handover.onItsWay');
   if (order.status === 'DELIVERED' && order.handover && !order.handover.by) return t('handover.done');
   const note = statusById(order.status)?.note;

@@ -1,5 +1,5 @@
 {
-  "_comment": "Examples of the ways to pay for an order. The site (payments.test.ts) and the order API (infra/tests/test_payment_rules.py) are both tested with them. from: the shopper's country; total: in the shop's currency; ways: [method, amount, currency] for each one on offer, in order. guests: what is left for someone without an account by the shop's rule for them; null when they need one.",
+  "_comment": "Examples of the ways to pay for an order. The site (payments.test.ts) and the order API (infra/tests/test_payment_rules.py) are both tested with them. from: the shopper's country; total: in the shop's currency; ways: [method, amount, currency] for each one on offer, in order. guests: what is left for someone without an account by the shop's rule for them; null when they need one. firsts: cash with some of it paid first: cents is how much, delivery what delivery costs in it, amount what is left for the courier, ways how the first part can be paid; with: only these ways are on. offered false: cash cannot be had.",
   "methods": [
     { "id": "mobile_money", "provider": "pawapay" },
     { "id": "card", "provider": "stripe" },
@@ -20,6 +20,15 @@
     { "why": "francs of the other zone, one for one", "currency": "XAF", "from": "CI", "to": "CI", "area": "home", "total": 18500, "ways": [["mobile_money", "18500", "XOF"], ["card", "18500", "XAF"]] },
     { "why": "the shopper's wallet before the receiver's", "currency": "EUR", "from": "SN", "to": "CM", "area": "bush", "total": 10, "ways": [["mobile_money", "6560", "XOF"], ["card", "10", "EUR"]] },
     { "why": "cents where the wallet takes them", "currency": "USD", "from": "ZW", "to": "ZW", "area": "home", "total": 45.5, "ways": [["mobile_money", "45.50", "USD"], ["card", "45.50", "USD"]] }
+  ],
+  "firsts": [
+    { "why": "what delivery costs", "first": "delivery", "currency": "EUR", "from": "CM", "to": "CM", "total": 285, "delivery": 5, "cents": 500, "amount": "183675", "ways": [["mobile_money", "3280", "XAF"], ["card", "5", "EUR"]] },
+    { "why": "nothing when delivery is free", "first": "delivery", "currency": "EUR", "from": "CM", "to": "CM", "total": 285, "delivery": 0, "cents": 0, "amount": "186950" },
+    { "why": "a share of it all", "first": 20, "currency": "EUR", "from": "CM", "to": "CM", "total": 285, "delivery": 5, "cents": 5700, "amount": "149550", "ways": [["mobile_money", "37390", "XAF"], ["card", "57", "EUR"]] },
+    { "why": "a share in whole francs", "first": 10, "currency": "XAF", "from": "CM", "to": "CM", "total": 285, "delivery": 0, "cents": 2900, "amount": "250", "ways": [["mobile_money", "29", "XAF"], ["card", "29", "XAF"]] },
+    { "why": "where there is no wallet", "first": "delivery", "currency": "EUR", "from": "FR", "to": "FR", "total": 80.5, "delivery": 6, "cents": 600, "amount": "74.50", "ways": [["card", "6", "EUR"]] },
+    { "why": "no way to pay it", "first": "delivery", "with": ["cash"], "currency": "EUR", "from": "FR", "to": "FR", "total": 80.5, "delivery": 6, "offered": false },
+    { "why": "no way to pay it from there", "first": 20, "with": ["mobile_money", "cash"], "currency": "EUR", "from": "FR", "to": "FR", "total": 80, "delivery": 6, "offered": false }
   ],
   "guests": [
     { "why": "anyone", "rule": "anyone", "from": ["mobile_money", "card", "cash"], "left": ["mobile_money", "card", "cash"] },

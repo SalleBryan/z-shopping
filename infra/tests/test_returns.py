@@ -43,7 +43,7 @@ def test_what_comes_back(case):
     order = {
         "status": "DELIVERED", "items": items, "shippingCents": case["delivery"], "totalCents": total, "currency": "EUR",
         "shipping": {"address": {"country": case["to"]}},
-        "payment": {"method": case.get("method", "card"), "currency": case.get("currency", "EUR"), "amount": case.get("paid", return_rules.plain(total)), "country": case.get("country")},
+        "payment": {"method": case.get("method", "card"), "currency": case.get("currency", "EUR"), "amount": case.get("paid", return_rules.plain(total)), "country": case.get("country"), **({"first": case["first"]} if "first" in case else {})},
     }
     if "before" in case:
         earlier = back(case["before"])

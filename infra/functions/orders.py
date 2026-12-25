@@ -26,7 +26,7 @@ from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response
 from delivery import kindest_quote
 from holds import new_hold, rules as hold_rules
-from payment_rules import choose_from, for_guests
+from payment_rules import choose_from, deposit_in, for_guests
 from settings import return_terms, selling
 from stock import HIDDEN, OutOfStock, take, whole
 from updates import check_updates
@@ -153,14 +153,15 @@ def choose_payment(choice: Any, order: dict[str, Any], terms: list[dict[str, Any
     """The way an order will be paid, checked against the shop's rules for that order."""
     return choose_from(
         choice, _offers(terms) if "guest" in order else [t["payments"] for t in terms], receiver=order["shipping"]["address"]["country"], area=order["shipping"]["area"],
-        cents=int(order["totalCents"]), currency=order["currency"],
+        cents=int(order["totalCents"]), currency=order["currency"], delivery=int(order.get("shippingCents", 0)),
     )
 
 
 def _unpaid(orders: Any, customer: str) -> int:
     """How many of a customer's orders hold pieces that nobody has paid for."""
     page = orders.query(KeyConditionExpression=Key("userId").eq(customer), ScanIndexForward=False, Limit=50)
-    return sum(1 for o in page.get("Items", []) if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o))
+    waits = [o for o in page.get("Items", []) if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o)]
+    return sum(1 for o in waits if not deposit_in(o))
 
 
 def _guest(body: Any) -> str:
@@ -223,13 +224,13 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 # Otherwise one account, or one phone number, could empty the shop without paying.
                 return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
             priced = build_order(body, _lookup_products, terms) | ({"guest": {"key": guest.new_key(customer)}} if unknown else {})
-            # An order can be saved before a way to pay is picked; one paid on
+            # An order can be saved before a way to pay is picked; one paid whole on
             # delivery is confirmed at once, any other waits for its payment.
             payment = choose_payment(body["payment"], priced, terms) if body.get("payment") is not None else None
             # Left out when the plan has just lost messages: an order is worth more than its updates.
             wanted = body.get("updates") if platform_terms.has("autoMessages") else None
             updates = check_updates(wanted, priced["shipping"]["address"]["country"]) if wanted is not None else None
-            steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment else ["PENDING_PAYMENT"]
+            steps = ["PENDING_PAYMENT", "CONFIRMED"] if payment and "provider" not in payment and "first" not in payment else ["PENDING_PAYMENT"]
             order = {
                 "userId": customer,
                 "orderId": f"{now.strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:12]}",

@@ -5,7 +5,8 @@ GET  /orders/{orderId}/payment   ask the provider how it went, and give the orde
 POST /payments/{provider}        the provider says something changed
 
 An order becomes paid in one place, `settle`, and only on the provider's own
-answer to a question this server asks. What a notification says is never
+answer to a question this server asks. When only a part is paid first and the
+courier collects the rest, that answer confirms it instead. What a notification says is never
 believed: it is a reason to ask. To keep anyone from paying twice, a page is
 used again while it lasts and no other opens once a payment is on its way; if
 two pages are paid all the same, the second is logged as money to give back.
@@ -96,6 +97,10 @@ def settle(table, order: dict[str, Any]) -> dict[str, Any]:
         return order
     if paid:
         way = {k: paid[k] for k in ("method", "provider", "country", "currency", "amount") if k in paid}
+        if "rest" in paid:
+            # What a page was opened for counts, whatever was picked since.
+            rest = {k: v for k, v in paid["rest"].items() if k != "cents"}
+            return save(table, order, {"payment": rest | {"first": way | {"cents": paid["rest"]["cents"]}, "attempts": attempts}}, "CONFIRMED")
         return save(table, order, {"payment": way | {"attempts": attempts}}, "PAID")
     return save(table, order, {"payment": payment | {"attempts": attempts}})
 
@@ -120,23 +125,27 @@ def start(table, order: dict[str, Any], choice: Any, event: dict[str, Any]) -> d
         return {"order": order}
 
     way = choose_payment(choice if choice is not None else kept, order, selling(datetime.now(UTC)))
-    if "provider" not in way:
+    # What is paid now: all of it, or the part before the courier collects the rest.
+    now_due = {k: v for k, v in way["first"].items() if k != "cents"} if "first" in way else way
+    if "provider" not in now_due:
         return {"order": save(table, order, {"payment": way | {"attempts": attempts}}, "CONFIRMED")}
+    if "first" in way:
+        now_due["rest"] = {k: v for k, v in way.items() if k != "first"} | {"cents": way["first"]["cents"]}
 
     fresh = [a for a in attempts if a["state"] == "open" and datetime.now(UTC) + TOO_LATE < datetime.fromisoformat(a["until"])]
-    same = next((a for a in reversed(fresh) if all(a.get(k) == way.get(k) for k in ("method", "country", "amount", "currency"))), None)
+    same = next((a for a in reversed(fresh) if all(a.get(k) == now_due.get(k) for k in ("method", "country", "amount", "currency", "rest"))), None)
     if same:
         return {"order": order, "url": same["url"]}
     if len(attempts) >= MAX_ATTEMPTS:
         raise BadRequest("Too many attempts to pay for this order.")
 
-    company, now = provider(way["provider"]), datetime.now(UTC)
-    page = company.start(order, way, _return_url(event, order))
+    company, now = provider(now_due["provider"]), datetime.now(UTC)
+    page = company.start(order, now_due, _return_url(event, order))
     until = now + timedelta(minutes=company.page_minutes)
-    attempt = way | {"id": page.id, "url": page.url, "at": now.isoformat(), "until": until.isoformat(), "state": "open"}
+    attempt = now_due | {"id": page.id, "url": page.url, "at": now.isoformat(), "until": until.isoformat(), "state": "open"}
     # Which order a payment is for, so a notification can find it. Kept in the
     # orders table under a key no customer id can have.
-    table.put_item(Item={"userId": f"payment#{way['provider']}#{page.id}", "orderId": order["orderId"], "customer": order["userId"], "attempt": attempt})
+    table.put_item(Item={"userId": f"payment#{now_due['provider']}#{page.id}", "orderId": order["orderId"], "customer": order["userId"], "attempt": attempt})
     # Its pieces are kept while the page can be paid on.
     order = save(table, order, {"payment": way | {"attempts": [*attempts, attempt]}} | longer(order, until + GRACE))
     return {"order": order, **({"url": page.url} if order["status"] == "PENDING_PAYMENT" else {})}

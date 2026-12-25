@@ -20,7 +20,7 @@ import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
 import { readUpdates, UpdatesFields, type UpdatesDraft } from './Updates';
 import { useStock } from './use-stock';
-import { PaymentOptions } from './PaymentOptions';
+import { firstWay, PaymentOptions, wholePrice } from './PaymentOptions';
 import { Button, ChoiceCard, LocalPreviewNotice, Notice, Spinner, StepBack, StepNext, Steps } from './ui';
 
 interface Props {
@@ -48,6 +48,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const [saveAddress, setSaveAddress] = useState(true);
   const [method, setMethod] = useState('');
   const [payBy, setPayBy] = useState('');
+  const [payFirst, setPayFirst] = useState('');
   const [errors, setErrors] = useState<AddressErrors>({});
   const [shake, setShake] = useState(0);
   // The number starts as the one for the courier; the parcel may go to someone else.
@@ -128,14 +129,17 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const known = chosen && isComplete(address, guest) ? chosen : undefined;
   const total = subtotal + (known?.cost ?? 0);
   // Ways to pay depend on where the shopper is, where it goes and how much it is.
-  const question = { payer: pageCountry(), receiver: address.country, area: known?.area, cents: Math.round(total * 100) };
+  const question = { payer: pageCountry(), receiver: address.country, area: known?.area, cents: Math.round(total * 100), delivery: Math.round((known?.cost ?? 0) * 100) };
   const ways = known ? waysToPay(question, accepted) : [];
   // What the shop keeps for people it knows, such as paying on delivery.
   const forAccounts = guest && known ? waysToPay(question).filter((w) => !ways.some((x) => x.method === w.method)) : [];
   const way = ways.find((w) => w.method === payBy) ?? ways[0];
-  const online = !!way && !!paymentMethod(way.method)?.online;
+  // What is paid before it leaves, when the courier collects the rest.
+  const before = firstWay(way, payFirst);
+  const online = !!before || (!!way && !!paymentMethod(way.method)?.online);
   // Once the way to pay is on screen, the total is the exact amount it asks for.
-  const exact = step === 'review' && way ? i18n.money(way.amount, way.currency) : undefined;
+  const exact = step === 'review' && way ? i18n.money(wholePrice(way, before), way.currency) : undefined;
+  const payNow = before ? i18n.money(before.amount, before.currency) : exact;
   const totalText = exact && way!.currency === i18n.currency ? exact : price(total);
   const closed = useStore($closed);
   const needsAccount = !ways.length && forAccounts.length > 0;
@@ -203,7 +207,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         shipping: { method: chosen.method.id, address: clean },
         itemsCents: Math.round($cartSubtotal.get() * 100),
         shippingCents: Math.round(chosen.cost * 100),
-        ...(way ? { payment: { method: way.method, country: pageCountry() } } : {}),
+        ...(way ? { payment: { method: way.method, country: pageCountry(), ...(before ? { first: { method: before.method, cents: way.first!.cents } } : {}) } } : {}),
         ...(wanted ? { updates: wanted } : {}),
         locale,
       }, guest);
@@ -386,7 +390,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               {ways.length > 0 ? (
                 <div class="flex flex-col gap-3">
                   <h3 class="text-title-m font-medium">{t('payment.how')}</h3>
-                  <PaymentOptions i18n={i18n} ways={ways} value={way?.method} onChange={setPayBy} icons={icons} />
+                  <PaymentOptions i18n={i18n} ways={ways} value={way?.method} onChange={setPayBy} first={payFirst} onFirst={setPayFirst} total={question.cents} icons={icons} />
                   {forAccounts.length > 0 && withAccount('checkout.forAccounts')}
                 </div>
               ) : needsAccount ? (
@@ -408,7 +412,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <StepBack label={t('common.back')} onClick={() => go('method')} />
                 <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked || needsAccount} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
-                  {online ? t('payment.pay', { amount: exact! }) : `${t('checkout.place')} · ${totalText}`}
+                  {online ? t('payment.pay', { amount: payNow! }) : `${t('checkout.place')} · ${totalText}`}
                 </Button>
               </div>
               {blocked && (
@@ -472,7 +476,15 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               {totalText}
             </span>
           </div>
-          {exact && way!.currency === i18n.currency && exact !== price(total) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
+          {exact && before && (
+            <dl key={before.amount} class="grid animate-fade-in grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 rounded-2xl bg-white/10 p-3.5 text-body-m">
+              <dt class="font-medium">{t('payment.first.today')}</dt>
+              <dd class="text-right font-medium whitespace-nowrap tabular-nums">{payNow}</dd>
+              <dt class="text-on-night/80">{t('payment.first.door')}</dt>
+              <dd class="text-right whitespace-nowrap tabular-nums">{i18n.money(way!.amount, way!.currency)}</dd>
+            </dl>
+          )}
+          {exact && way!.currency === i18n.currency && (!before || before.currency === way!.currency) && exact !== price(total) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
           {charged(0) && (!exact || way!.currency !== i18n.currency) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(total)!, currency: i18n.currency })}</p>}
         </div>
       </aside>

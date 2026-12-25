@@ -195,8 +195,8 @@ unknown country, region or method.
 ## Payments
 
 A shop's `payments.json` lists the ways to pay it starts with, in order. Its
-owner turns them on and off, orders them and limits cash from the Settings page,
-but cannot change the company behind one: that decides where the money goes.
+owner turns them on and off, orders them, limits cash and asks for a part of it
+first from the Settings page, but cannot change the company behind one: that decides where the money goes.
 
 | Way | Offered when | Paid |
 | --- | --- | --- |
@@ -213,7 +213,29 @@ reaches. The site and the order API apply the same rules, and are tested with
 the same examples (`web/src/lib/payments.cases.json`).
 
 An order can be paid at checkout or later from its page, and another way can be
-picked after a failure. An order paid in cash is confirmed at once.
+picked after a failure. An order paid in cash is confirmed at once, unless the
+shop asks for a part first.
+
+### A part before a cash order leaves
+
+`first` on the shop's `cash` way asks for something online before the parcel
+leaves: `"delivery"`, what delivery costs, or a share in percent, one of those in
+`payments.methods` of `web/src/data/settings.json`. The courier collects the
+rest. The part is paid with the shop's online ways, so cash is not offered to
+someone who can use none of them. An order with free delivery has nothing to pay
+first under `"delivery"`.
+
+The order waits, holding its pieces as any unpaid one, and is confirmed when the
+part comes in. It is never `PAID`, and does not count towards the limit on unpaid
+orders. The server refuses a choice that shows less than it would ask for.
+
+A part paid first goes back if the order is cancelled before it leaves. Once it
+has left, `keeps` in the `cancelReasons` of `web/src/data/admin.json` says when
+the shop may keep it for the trip: `always`, for a parcel that was refused or
+whose customer cannot be reached, or `unlessLaw`, for one who changed their mind
+where the law does not give delivery back. Whoever cancels says which, the
+customer reads it on their order, and it can still be given back later. Both need
+the right to confirm refunds. Have a lawyer check this for each country.
 
 The providers are pawaPay (mobile money) and Stripe (cards), each behind the
 same small interface in `infra/functions/payment_providers.py`, so another

@@ -78,8 +78,20 @@ def wallet_for(countries: list[str], cents: int, shop_currency: str) -> dict[str
     return None
 
 
-def ways_to_pay(methods: list[dict[str, Any]], *, payer: str, receiver: str, area: str, cents: int, currency: str) -> list[dict[str, Any]]:
-    """Every way to pay for an order, in the shop's order."""
+def asked_first(rule: Any, cents: int, delivery: int) -> int:
+    """What is paid online before an order paid on delivery leaves: what delivery costs, or a share of it all in whole units."""
+    asked = delivery if rule == "delivery" else (cents * int(rule or 0) + 5000) // 10000 * 100
+    return asked if asked < cents else 0
+
+
+def ways_to_pay(
+    methods: list[dict[str, Any]], *, payer: str, receiver: str, area: str, cents: int, currency: str, delivery: int = 0,
+) -> list[dict[str, Any]]:
+    """Every way to pay for an order, in the shop's order.
+
+    One that asks for money first (`first` in payments.json) gives what is left
+    for the courier, and in `first` what is paid before and how it can be.
+    """
     ways = []
     for method in methods:
         if "areas" in method and area not in method["areas"]:
@@ -93,9 +105,12 @@ def ways_to_pay(methods: list[dict[str, Any]], *, payer: str, receiver: str, are
                 continue
             ways.append(way | wallet)
         elif method["id"] == "cash":
-            due = cash_for(receiver, cents, currency)
-            if due is not None:
-                ways.append(way | due)
+            asked = asked_first(method.get("first"), cents, delivery)
+            due = cash_for(receiver, cents - asked, currency)
+            online = [m for m in methods if "provider" in m]
+            before = ways_to_pay(online, payer=payer, receiver=receiver, area=area, cents=asked, currency=currency) if asked else []
+            if due is not None and (before or not asked):
+                ways.append(way | due | ({"first": {"cents": asked, "ways": before}} if asked else {}))
         else:
             ways.append(way | {"currency": currency, "amount": plain(cents)})
     return ways
@@ -121,15 +136,30 @@ def choose_from(choice: Any, offers: list[list[dict[str, Any]]], **order: Any) -
     raise refused or BadRequest("Choose one of the ways to pay for that order.")
 
 
-def choose(choice: Any, methods: list[dict[str, Any]], *, receiver: str, area: str, cents: int, currency: str) -> dict[str, Any]:
-    """The payment to keep on an order for what the shopper picked: {"method", "country"}."""
+def choose(choice: Any, methods: list[dict[str, Any]], *, receiver: str, area: str, cents: int, currency: str, delivery: int = 0) -> dict[str, Any]:
+    """The payment to keep on an order for what the shopper picked: {"method", "country"}, with "first": {"method", "cents"} when some of it is paid first."""
     if not isinstance(choice, dict):
         raise BadRequest("Send a payment with a method.")
-    payer = choice.get("country", receiver)
+    first = choice.get("first")
+    if first is not None and not isinstance(first, dict):
+        raise BadRequest("Send how the first part is paid, and how much it was said to be.")
+    payer = choice.get("country", (first or {}).get("country", receiver))
     if not isinstance(payer, str):
         raise BadRequest("The payment country must be a two-letter code.")
-    ways = ways_to_pay(methods, payer=payer, receiver=receiver, area=area, cents=cents, currency=currency)
+    ways = ways_to_pay(methods, payer=payer, receiver=receiver, area=area, cents=cents, currency=currency, delivery=delivery)
     way = next((w for w in ways if w["method"] == choice.get("method")), None)
     if way is None:
         raise BadRequest("Choose one of the ways to pay for that order.")
-    return way
+    if "first" not in way:
+        return way
+    asked, shown = way["first"]["cents"], (first or {}).get("cents")
+    before = next((w for w in way["first"]["ways"] if w["method"] == (first or {}).get("method")), None)
+    # Nobody is asked for more than the page said.
+    if before is None or isinstance(shown, bool) or not isinstance(shown, int | Decimal) or shown < asked:
+        raise BadRequest("Part of that order is paid first: say how, and how much it was said to be.")
+    return way | {"first": before | {"cents": asked}}
+
+
+def deposit_in(order: dict[str, Any]) -> bool:
+    """Whether the part paid before an order leaves has come in: it is confirmed by nothing else."""
+    return "first" in (order.get("payment") or {}) and any(h["status"] == "CONFIRMED" for h in order.get("history", []))

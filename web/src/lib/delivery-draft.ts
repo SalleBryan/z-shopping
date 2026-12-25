@@ -172,11 +172,13 @@ export function whatChanged(field: string, before: unknown, after: unknown, meth
       (m) => t('areas.change.gone', { area: l(m.label) }),
     );
   if (field === 'payments.methods') {
+    const percent = (first: ShopPayment['first']) => (typeof first === 'number' ? new Intl.NumberFormat(i18n.intl, { style: 'percent' }).format(first / 100) : '');
     const named = (p: ShopPayment) => l(paymentMethod(p.id)?.label);
     const lines = both<ShopPayment>(
       (now, was) => [
         ...(sameList(now.areas, was.areas) ? [] : [now.areas ? t('areas.change.payIn', { way: named(now), list: few(now.areas.flatMap((id) => areas.filter((a) => a.id === id).map(name)), i18n) }) : t('areas.change.payAll', { way: named(now) })]),
         ...(now.upTo === was.upTo ? [] : [now.upTo ? t('areas.change.upTo', { way: named(now), now: cash(now.upTo) }) : t('areas.change.noLimit', { way: named(now) })]),
+        ...(now.first === was.first ? [] : [t(now.first === undefined ? 'areas.change.askNothing' : now.first === 'delivery' ? 'areas.change.askDelivery' : 'areas.change.askShare', { way: named(now), share: percent(now.first) })]),
       ],
       (p) => t('areas.change.payOn', { way: named(p) }),
       (p) => t('areas.change.payOff', { way: named(p) }),

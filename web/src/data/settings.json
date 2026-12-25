@@ -134,7 +134,7 @@
         "package-2-outline-rounded"
       ]
     },
-    "payments.methods": { "type": "payments", "most": 5, "areas": 40, "amount": 100000000 },
+    "payments.methods": { "type": "payments", "most": 5, "areas": 40, "amount": 100000000, "first": [10, 20, 30, 50] },
     "payments.guests": { "type": "choice", "of": ["anyone", "online", "account"] }
   }
 }
