@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '@/lib/i18n';
 import plans from '@/data/plans.json';
 import { daysAway, emblemOf, inOrder, inShopList, isOpen, nextFor, pageOf, shopLists, stages, type ShopFacts } from '@/lib/shops';
+import { filesOf } from '../../new-shop.mjs';
 import { inviteDays, quietDays } from '@/lib/staff';
 
 const now = new Date('2026-12-25T10:00:00Z');
@@ -13,6 +14,9 @@ describe('what a shop needs next', () => {
   it.each([
     ['nothing, once it is open', {}, 'open', false],
     ['whatever it was suspended for, before anything else', { suspended: { since: ago(2), why: 'unpaid' }, online: false }, 'suspended', false],
+    ['nothing while it is being set up', { setup: { state: 'working', at: ago(0) }, online: false, products: undefined, owner: undefined }, 'setup', false],
+    ['someone to run the command, where nothing does that by itself', { setup: { state: 'byHand', at: ago(3) }, online: false, products: undefined, owner: undefined }, 'byHand', true],
+    ['another try, once setting it up stopped', { setup: { state: 'stuck', at: ago(0) }, online: false, products: undefined, owner: undefined }, 'stuck', true],
     ['its site, before what comes after it', { online: false, products: undefined, owner: undefined }, 'site', true],
     ['its site, also when it stops after opening', { online: false, products: undefined }, 'site', true],
     ['an owner', { owner: undefined, products: 0 }, 'owner', true],
@@ -53,12 +57,16 @@ describe('what is shown of it', () => {
     expect(pageOf(facts(), 'en', '/admin/team/')).toBe('https://a.example.test/en/admin/team/');
     expect(pageOf(facts({ locales: ['pt'] }), 'en', '/')).toBe('https://a.example.test/pt/');
   });
+  it('one that was just made has the emblem its site will have, with the letters it was given', () => {
+    const file = filesOf({ id: 'a', name: 'Atelier Teranga', country: 'SN', delivery: '0', colour: '#8A3B2E', letters: 'ék' })['emblem.svg']!;
+    expect(decodeURIComponent(emblemOf(facts({ letters: 'ék' })))).toBe(`data:image/svg+xml,${file.trim()}`);
+  });
   it('its emblem, or its letters until there is one', () => {
     expect(decodeURIComponent(emblemOf(facts()))).toContain('>AT</text>');
     expect(emblemOf(facts({ emblem: '<svg id="own"/>' }))).toBe(`data:image/svg+xml,${encodeURIComponent('<svg id="own"/>')}`);
   });
   it('has words for every step, plan and list', () => {
-    const keys = [...stages.map((s) => `shops.stage.${s.id}`), ...plans.plans.map((p) => `shops.plan.${p}`), ...shopLists.map((l) => `shops.list.${l}`), ...Object.keys(plans.features).flatMap((f) => [`plan.${f}`, `plan.${f}.needs`, `plan.${f}.lost`]), ...['suspended', 'site', 'owner', 'again', 'waiting', 'quiet', 'sale', 'open'].map((n) => `shops.next.${n}`)];
+    const keys = [...stages.map((s) => `shops.stage.${s.id}`), ...plans.plans.map((p) => `shops.plan.${p}`), ...shopLists.map((l) => `shops.list.${l}`), ...Object.keys(plans.features).flatMap((f) => [`plan.${f}`, `plan.${f}.needs`, `plan.${f}.lost`]), ...['suspended', 'setup.text.other', 'byHand', 'byHand.text', 'stuck', 'stuck.text', 'site', 'owner', 'again', 'waiting', 'quiet', 'sale', 'open'].map((n) => `shops.next.${n}`)];
     for (const messages of Object.values(MESSAGES)) for (const key of keys) expect(messages).toHaveProperty([key]);
   });
 });

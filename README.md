@@ -35,6 +35,7 @@ Run everything from the repo root with pnpm:
 | `pnpm dev` | Start the site at http://localhost:4321 |
 | `pnpm shop <shop> <dev\|build\|preview>` | The same for another shop, for example `pnpm shop maison-sanaga dev` |
 | `pnpm shop:new <shop> ...` | Make everything a new shop starts with (see "Setting up a shop") |
+| `pnpm shop:setup <shop>` | Set up a shop made on the Shops page: its backend, then its site (see "Setting up a shop") |
 | `pnpm shop:theme <shop>` | Generate a shop's colours from the `themeSeed` in its `shop.json` |
 | `pnpm address:data` | Refresh the address and phone rules of every country |
 | `pnpm market:data` | Refresh the exchange rates and every country's time zones, hours and days off |
@@ -64,7 +65,29 @@ shop goes up from its settings alone.
 
 ### Setting up a shop
 
-One command makes everything a shop starts with, with no change to the code:
+There are two ways, with the same questions and the same start:
+
+- **On the Shops page**, for the platform's people: *Add a shop* asks for its
+  name, country, look, plan and delivery, and shows it as it takes shape.
+  Nothing is added to the code: its answers stay in the platform's table.
+- **With a command**, which writes a folder in `web/src/shops/`. That suits a
+  shop whose files will be worked on by hand.
+
+**From the Shops page**, the shop is then set up by itself, in about 20 minutes,
+if the platform was deployed with `-c github=...` (see "Deploying"): a build
+job makes its backend and its Amplify app, and the page follows along. If it
+stops, *Try again* starts it once more. Without that option, the page gives the
+command that does the same from a computer with AWS access:
+
+`pnpm shop:setup chez-awa`
+
+Options for the backend can follow, such as `-c pawapay=sandbox`. The shop's
+short name, country, currency and languages stay as they were made; the rest can
+change later. Its site is built from the answers each time: Amplify keeps them
+as `SHOP_ANSWERS`, with its address as `SHOP_URL`, and `web/scripts/shop-made.mjs`
+writes the folder from them. Go on with step 3 below.
+
+**With the command**:
 
 `pnpm shop:new chez-awa --name "Chez Awa" --country CM --delivery 1500`
 
@@ -477,6 +500,11 @@ both APIs read it.
   its team. The rules are in `web/src/lib/shops.ts`. The platform reads
   `/shop-status.json` on each site for this, which holds only what the site
   shows anyway; no order or customer is in it.
+- **Adding a shop.** Only the platform's people can (see "Setting up a shop").
+  The console checks every answer again (`infra/functions/new_shop.py`), with the
+  rules of `web/src/data/new-shop.json`; `web/src/lib/new-shop.cases.json` holds
+  examples that both sides are tested with. A set-up that says nothing for
+  `stuckMinutes` (in `staff.json`) counts as stopped.
 - **One shop.** Its page there holds its plan and whether it takes orders (see
   "Plans"), and lists what passed between it and the platform. If two people
   change the same shop, the second is told and sees how it is now.
@@ -658,6 +686,15 @@ browser.
    all the shops. It holds the accounts of the people who run them. It accepts
    every shop's `url` in `shop.json`, so deploy it again when a shop is added;
    `-c siteOrigins=<address>,<address>` adds other addresses, such as Amplify's.
+
+   For shops to be set up by themselves, add
+   `-c github=https://github.com/<owner>/<repository>`. First run `cdk bootstrap`
+   in the account, and keep a GitHub access token in Secrets Manager as
+   `_platform/github-token`, with the `repo` and `admin:repo_hook` scopes: Amplify
+   and the build job read the code with it. The console then accepts calls from
+   any `https` address, since a new shop's is not known beforehand; every request
+   still needs a staff account. The job may do what `cdk deploy` does, so whoever
+   can change `main` can change every shop: protect that branch.
 2. **Backend:** with AWS credentials set up, run `pnpm infra:deploy` once,
    passing your Amplify domain as `siteOrigins` so the API accepts calls from
    it. Note the outputs (API URL, region, user pool ids, products and stock

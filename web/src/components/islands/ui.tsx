@@ -204,7 +204,7 @@ export function Steps<T extends string>({ steps, at, label, onGo, free = false }
             <button type="button" disabled={state === 'next' && !s.locked} aria-disabled={s.locked || undefined} onClick={() => onGo(s.id)} class="group flex w-full flex-col gap-2 text-left disabled:cursor-default">
               <span class="h-1 overflow-hidden rounded-full bg-outline-variant/60">{(state === 'now' || state === 'done') && <span class="lux-step block h-full rounded-full bg-on-surface" />}</span>
               <span class={`flex items-center gap-1.5 text-label-m uppercase ${free ? 'tracking-[0.14em] max-sm:gap-1 max-sm:tracking-[0.04em]' : 'tracking-[0.14em]'} ${state === 'next' ? 'text-on-surface-variant/60' : state === 'open' ? 'text-on-surface-variant' : 'text-on-surface'}`}>
-                {state === 'done' && <SvgIcon name="check-rounded" class="size-4 shrink-0" />}
+                {state === 'done' && <SvgIcon name="check-rounded" class={`size-4 shrink-0 ${free ? 'max-[22.5rem]:hidden' : ''}`} />}
                 <span class="truncate group-enabled:group-not-aria-disabled:group-hover:underline">{s.label}</span>
               </span>
             </button>

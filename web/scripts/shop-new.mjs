@@ -1,12 +1,11 @@
 // Sets up a new shop, with nothing to sell yet:
 //   pnpm shop:new <id> --name "Maison Sanaga" --country CM --delivery 1500
 // What is left out is asked for, or takes the usual value (src/data/new-shop.json).
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { filesOf, languagesOf, lettersOf, problemsIn, SILKS, silk } from '../new-shop.mjs';
+import { lettersOf, problemsIn } from '../new-shop.mjs';
+import { folderOf, writeShop } from './write-shop.mjs';
 
 const OPTIONS = /** @type {const} */ (['name', 'country', 'delivery', 'languages', 'plan', 'colour', 'letters', 'currency', 'days', 'url']);
 const { values, positionals } = parseArgs({ allowPositionals: true, args: process.argv.slice(2).filter((a) => a !== '--'), options: Object.fromEntries(OPTIONS.map((o) => [o, { type: /** @type {const} */ ('string') }])) });
@@ -33,22 +32,9 @@ const missing = QUESTIONS.filter(([key]) => !answers[key]);
 if (missing.length) fail(['Usage: pnpm shop:new <id> --name <name> --country <country> --delivery <price>', `       [${OPTIONS.slice(3).map((o) => `--${o}`).join('] [')}]`]);
 const problems = problemsIn(answers);
 if (problems.length) fail(problems);
-const dir = `src/shops/${answers.id}`;
+const dir = folderOf(answers.id);
 if (existsSync(dir)) fail([`web/${dir} is there already.`]);
-
-const files = filesOf(answers);
-const { themeSeed, languages } = { languages: answers.languages?.split(',') ?? languagesOf(answers.country), ...JSON.parse(/** @type {string} */ (files['shop.json'])) };
-/** Astro's own. @type {typeof import('sharp')} */
-const sharp = createRequire(createRequire(import.meta.url).resolve('astro/package.json'))('sharp');
-try {
-  mkdirSync(join(dir, 'assets'), { recursive: true });
-  for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
-  await Promise.all(SILKS.map(({ file, ...size }) => sharp(silk(themeSeed, size), { raw: { width: size.width, height: size.height, channels: 3 } }).webp({ quality: 97, smartSubsample: true }).toFile(join(dir, file))));
-} catch (e) {
-  // Half a shop would stop every command that lists them.
-  rmSync(dir, { recursive: true, force: true });
-  throw e;
-}
+const { languages } = await writeShop(answers);
 
 const { id } = answers;
 console.log(`

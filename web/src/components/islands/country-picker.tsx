@@ -26,12 +26,17 @@ export function countryHint(i18n: I18n, country: string, detected = false) {
  * Country choice: the field of every other choice (picker.tsx), with the flag
  * and the currency, and a search over every country.
  */
-export function CountryPicker({ i18n, value, onChange, label, hint, codes = COUNTRIES, currencies = true }: {
+export function CountryPicker({ i18n, value, onChange, label, hint, placeholder, error, shake, onBlur, codes = COUNTRIES, currencies = true }: {
   i18n: I18n;
   value: string;
   onChange: (code: string) => void;
   label: string;
   hint?: string;
+  /** While none is picked yet. */
+  placeholder?: string;
+  error?: string;
+  shake?: number;
+  onBlur?: () => void;
   /** The countries to offer. */
   codes?: string[];
   /** Show each country's currency, where the choice decides it. */
@@ -55,8 +60,12 @@ export function CountryPicker({ i18n, value, onChange, label, hint, codes = COUN
       onChange={onChange}
       i18n={i18n}
       hint={hint}
+      placeholder={placeholder}
+      error={error}
+      shake={shake}
+      onBlur={onBlur}
       required
-      trailing={currencies && <span class="rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-m font-medium tracking-[0.12em] text-on-surface-variant">{currencyFor(value)}</span>}
+      trailing={currencies && value && <span class="rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-m font-medium tracking-[0.12em] text-on-surface-variant">{currencyFor(value)}</span>}
       finder={{
         label: t('picker.country.search'),
         placeholder: t('picker.country.placeholder'),

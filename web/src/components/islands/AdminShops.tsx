@@ -1,28 +1,33 @@
 // The platform's own page: every shop as a shopfront in its colour, how far it
 // is, and the one thing to do next (the rules are in src/lib/shops.ts). It
 // says nothing of a shop's orders, which only its owner can show.
+import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { backendMode } from '@/lib/backend';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { rank } from '@/lib/search';
 import { shop } from '@/lib/shop';
-import { daysAway, emblemOf, inOrder, inShopList, isOpen, nextFor, pageOf, shopLists, stages, type ShopFacts, type ShopList } from '@/lib/shops';
-import { inviteDays, inviteEnds, quietDays, suspendedFor } from '@/lib/staff';
-import { shadesOf } from '@/lib/theme.mjs';
+import { daysAway, emblemOf, inOrder, inShopList, isOpen, nextFor, pageOf, setupWaits, shopLists, stages, type ShopFacts, type ShopList } from '@/lib/shops';
+import { inviteDays, inviteEnds, quietDays, setupMinutes, suspendedFor } from '@/lib/staff';
 import { ConsoleBar, ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
-import { Flag } from './country-picker';
 import { SearchBar } from './fields';
 import type { StatusIcons } from './orders-ui';
 import { asked, EmptyShelf, PAGE, remember, TAG } from './product-list';
 import { ShopPanel } from './ShopPanel';
+import { Command, SetupSteps } from './setup-ui';
+import { Front } from './shop-visuals';
 import { useSeen } from './stage';
 import { SvgIcon } from './SvgIcon';
 import { Door } from './team-visuals';
-import { Button, haptic, Notice, Segments, Spinner, ToolButton, useDone } from './ui';
+import { Button, haptic, Notice, Segments, Spinner, useDone } from './ui';
 
 type Icon = Parameters<typeof SvgIcon>[0]['name'];
 const NEXT_ICONS: Record<ReturnType<typeof nextFor>['id'], Icon> = {
   suspended: 'door-front-outline-rounded',
+  setup: 'construction-rounded',
+  byHand: 'terminal-rounded',
+  stuck: 'error-outline-rounded',
   site: 'cloud-off-outline-rounded',
   owner: 'key-outline-rounded',
   again: 'schedule-send-outline-rounded',
@@ -31,36 +36,11 @@ const NEXT_ICONS: Record<ReturnType<typeof nextFor>['id'], Icon> = {
   sale: 'sell-outline-rounded',
   open: 'storefront-outline-rounded',
 };
-const NEW_SHOP = 'pnpm shop:new';
+const SET_UP = 'pnpm shop:setup';
+/** How often a shop that is being set up is looked at. */
+const LOOK_AGAIN = backendMode === 'local' ? 5_000 : 30_000;
+const NewShop = lazy(() => import('./NewShop'));
 const ACTION = 'state-layer press-morph inline-flex h-10 w-fit items-center gap-1.5 rounded-full px-4 text-label-l font-medium whitespace-nowrap';
-
-/** The front of a shop: its colour, its emblem, and a door that opens once customers can come in. */
-function Front({ facts: s, i18n: { t, country }, seen }: { facts: ShopFacts; i18n: I18n; seen: boolean }) {
-  const shade = shadesOf(s.themeSeed);
-  const open = isOpen(s);
-  const state = t(s.suspended ? 'shops.door.suspended' : open ? 'shops.door.open' : 'shops.door.closed');
-  return (
-    <div class="lux-front relative isolate flex items-end gap-3.5 overflow-clip px-4 pt-5 text-white scheme-dark sm:px-5" style={{ backgroundImage: `radial-gradient(90% 120% at 85% 100%, ${shade(34, 36)}, transparent 70%), linear-gradient(115deg, ${shade(16, 13)}, ${shade(26, 23)})` }}>
-      <span aria-hidden="true" class="lux-sheen" />
-      <img src={emblemOf(s)} alt="" width={64} height={64} decoding="async" class="mb-4 size-16 shrink-0 self-center" />
-      <div class="mb-4 flex min-w-0 flex-1 flex-col gap-1.5 self-center">
-        <h2 class="font-display text-headline-s leading-tight wrap-anywhere">{s.name}</h2>
-        <p class="flex items-center gap-2 text-body-m text-white/80">
-          <span class="grid size-5 shrink-0 overflow-hidden rounded-full ring-1 ring-white/40">
-            <Flag code={s.country} size="size-5" />
-          </span>
-          <span class="min-w-0">
-            {country(s.country)}, {s.currency}
-          </span>
-        </p>
-      </div>
-      <span class="relative shrink-0 self-end" data-tooltip={state}>
-        <span class="sr-only">{state}</span>
-        <Door open={open && seen} class="h-19 w-12 rounded-b-none" />
-      </span>
-    </div>
-  );
-}
 
 /** The steps to its first customer, and which are done. */
 function Path({ facts: s, plan = true, i18n: { t } }: { facts: ShopFacts; plan?: boolean; i18n: I18n }) {
@@ -84,14 +64,14 @@ function Path({ facts: s, plan = true, i18n: { t } }: { facts: ShopFacts; plan?:
 }
 
 /** What it needs now, from whom, and the way there. */
-function Next({ facts: s, now, i18n, onAgain }: { facts: ShopFacts; now: Date; i18n: I18n; onAgain: () => Promise<boolean> }) {
+function Next({ facts: s, now, i18n, onAgain, onSetUp }: { facts: ShopFacts; now: Date; i18n: I18n; onAgain: () => Promise<boolean>; onSetUp: () => Promise<unknown> }) {
   const { t, l, locale, href, ago, date } = i18n;
   const { id, ours } = nextFor(s, now);
   const [busy, setBusy] = useState(false);
   const [looked, flash] = useDone();
   const name = s.owner?.name ?? '';
   const ends = s.owner && inviteEnds(s.owner);
-  const vars = { name, when: s.owner ? ago(s.owner.since) : '', date: ends ? date(ends.toISOString()) : '', count: id === 'quiet' ? daysAway(s, now)! : (s.products ?? 0), ...(s.suspended ? { date: date(s.suspended.since, true), why: l(suspendedFor(s.suspended.why)?.label ?? '') } : {}) };
+  const vars = { name, when: s.owner ? ago(s.owner.since) : '', date: ends ? date(ends.toISOString()) : '', count: id === 'quiet' ? daysAway(s, now)! : id === 'setup' ? setupMinutes : (s.products ?? 0), ...(s.suspended ? { date: date(s.suspended.since, true), why: l(suspendedFor(s.suspended.why)?.label ?? '') } : {}) };
   const text = t(id === 'waiting' && !ends ? 'shops.next.waiting.known' : `shops.next.${id}.text`, vars);
   const team = s.id === shop.id ? href('/admin/team/') : pageOf(s, locale, '/admin/team/');
   return (
@@ -108,6 +88,28 @@ function Next({ facts: s, now, i18n, onAgain }: { facts: ShopFacts; now: Date; i
           <a href={team} data-ripple class={`${ACTION} mt-1.5 bg-inverse-surface text-inverse-on-surface`}>
             {t(`shops.next.${id}.do`)}
           </a>
+        )}
+        {id === 'byHand' && (
+          <span class="mt-1.5 flex min-w-0">
+            <Command text={`${SET_UP} ${s.id}`} i18n={i18n} />
+          </span>
+        )}
+        {id === 'stuck' && (
+          <button
+            type="button"
+            data-ripple
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              haptic(8);
+              await onSetUp();
+              setBusy(false);
+            }}
+            class={`${ACTION} mt-1.5 bg-inverse-surface text-inverse-on-surface disabled:opacity-70`}
+          >
+            <SvgIcon name="refresh-rounded" class={`size-4.5 ${busy ? 'animate-spin' : ''}`} />
+            {t('shops.next.stuck.do')}
+          </button>
         )}
         {id === 'quiet' && (
           <a href={`mailto:${s.owner!.email}`} data-ripple class={`${ACTION} mt-1.5 bg-inverse-surface text-inverse-on-surface`}>
@@ -137,7 +139,7 @@ function Next({ facts: s, now, i18n, onAgain }: { facts: ShopFacts; now: Date; i
   );
 }
 
-function ShopCard({ facts: s, now, index, i18n, onAgain, onOpen }: { facts: ShopFacts; now: Date; index: number; i18n: I18n; onAgain: () => Promise<boolean>; onOpen: () => void }) {
+function ShopCard({ facts: s, now, index, i18n, onAgain, onSetUp, onOpen }: { facts: ShopFacts; now: Date; index: number; i18n: I18n; onAgain: () => Promise<boolean>; onSetUp: () => Promise<unknown>; onOpen: () => void }) {
   const { t, locale, href, ago, date } = i18n;
   const [ref, seen] = useSeen();
   const mine = s.id === shop.id;
@@ -146,10 +148,10 @@ function ShopCard({ facts: s, now, index, i18n, onAgain, onOpen }: { facts: Shop
   return (
     <li class="grid animate-rise-in" style={{ animationDelay: `${Math.min(index % PAGE, 8) * 50}ms` }}>
       <article ref={ref} class="flex min-w-0 flex-col overflow-clip rounded-[1.75rem] border border-outline-variant/60 bg-surface">
-        <Front facts={s} i18n={i18n} seen={seen} />
+        <Front facts={s} open={isOpen(s) && seen} state={t(s.suspended ? 'shops.door.suspended' : s.setup ? (setupWaits(s) ? 'shops.door.waits' : 'shops.door.setup') : isOpen(s) ? 'shops.door.open' : 'shops.door.closed')} i18n={i18n} />
         <div class="flex flex-1 flex-col gap-4 p-4 sm:p-5">
           <Path facts={s} i18n={i18n} />
-          <Next facts={s} now={now} i18n={i18n} onAgain={onAgain} />
+          <Next facts={s} now={now} i18n={i18n} onAgain={onAgain} onSetUp={onSetUp} />
           {(mine || s.support || s.owner) && (
             <div class="mt-auto flex flex-col gap-2.5">
               <p class="flex flex-wrap gap-2 empty:hidden">
@@ -174,18 +176,20 @@ function ShopCard({ facts: s, now, index, i18n, onAgain, onOpen }: { facts: Shop
           <button type="button" data-ripple onClick={onOpen} class={`${link} bg-secondary-container text-on-secondary-container`} aria-label={t('shops.manage.of', { name: s.name })}>
             {t('shops.manage')}
           </button>
-          <a href={mine ? href('/') : pageOf(s, locale, '/')} {...away} data-ripple class={link} aria-label={t('shops.site.of', { name: s.name })}>
-            {t('shops.site')}
-            {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70" />}
-          </a>
+          {s.url && (
+            <a href={mine ? href('/') : pageOf(s, locale, '/')} {...away} data-ripple class={link} aria-label={t('shops.site.of', { name: s.name })}>
+              {t('shops.site')}
+              {!mine && <SvgIcon name="open-in-new-rounded" class="size-4 opacity-70" />}
+            </a>
+          )}
         </div>
       </article>
     </li>
   );
 }
 
-/** The place the next shop will take, and how it comes there. */
-function Plot({ only, index, i18n: { t } }: { only: boolean; index: number; i18n: I18n }) {
+/** The place the next shop will take. */
+function Plot({ only, index, onAdd, i18n: { t } }: { only: boolean; index: number; onAdd: () => void; i18n: I18n }) {
   return (
     <li class={`grid animate-rise-in ${only ? 'xl:col-span-2' : ''}`} style={{ animationDelay: `${Math.min(index % PAGE, 8) * 50}ms` }}>
       <section class="lux-banner relative isolate flex flex-col items-center justify-center gap-3 overflow-clip rounded-[1.75rem] px-5 py-8 text-center">
@@ -193,10 +197,10 @@ function Plot({ only, index, i18n: { t } }: { only: boolean; index: number; i18n
         <Door open={false} class="h-24 w-16" />
         <h2 class="font-display text-headline-s">{t(only ? 'shops.plot.first' : 'shops.plot')}</h2>
         <p class="max-w-sm text-body-m text-on-surface-variant">{t('shops.plot.text')}</p>
-        <p class="flex max-w-full items-center gap-2 rounded-full border border-outline-variant bg-surface py-1 pr-1 pl-4">
-          <code class="min-w-0 truncate text-body-m">{NEW_SHOP}</code>
-          <ToolButton icon="content-copy-outline-rounded" label={t('shops.plot.copy')} doneLabel={t('shops.plot.copied')} onClick={() => navigator.clipboard.writeText(NEW_SHOP)} />
-        </p>
+        <Button type="button" variant="inverse" class="mt-1 rounded-full" onClick={onAdd}>
+          <SvgIcon name="add-business-outline-rounded" class="size-5" />
+          {t('newShop.add')}
+        </Button>
       </section>
     </li>
   );
@@ -212,6 +216,8 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
   const [list, setList] = useState<ShopList>(() => shopLists.find((l) => l === asked().get('list')) ?? 'all');
   /** The shop being looked at, kept in the address; without one, all of them. */
   const [openId, setOpenId] = useState(() => asked().get('id'));
+  /** Making a new one, kept there too. */
+  const [adding, setAdding] = useState(() => asked().has('new'));
   const left = useRef(0);
   const came = useRef(false);
   const open = (id: string) => {
@@ -220,18 +226,26 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
     remember({ id }, 'push');
     setOpenId(id);
   };
+  const add = () => {
+    left.current = scrollY;
+    came.current = true;
+    remember({ new: '1', id: null }, 'push');
+    setAdding(true);
+  };
   useEffect(() => {
-    const back = () => setOpenId(asked().get('id'));
+    const back = () => (setOpenId(asked().get('id')), setAdding(asked().has('new')));
     addEventListener('popstate', back);
     return () => removeEventListener('popstate', back);
   }, []);
   // A shop starts at its top; back in the list it is where it was left.
-  useLayoutEffect(() => scrollTo({ top: openId ? 0 : left.current, behavior: 'instant' }), [openId]);
+  useLayoutEffect(() => scrollTo({ top: openId || adding ? 0 : left.current, behavior: 'instant' }), [openId, adding]);
   const close = () => {
     if (came.current) return history.back();
-    remember({ id: null }, 'replace');
+    remember({ id: null, new: null }, 'replace');
     setOpenId(null);
+    setAdding(false);
   };
+  const put = (facts: ShopFacts) => setShops((all) => all && (all.some((s) => s.id === facts.id) ? all.map((s) => (s.id === facts.id ? facts : s)) : [...all, facts]));
 
   const load = async () => {
     setError('');
@@ -248,6 +262,18 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
     }
   };
   useEffect(() => void load(), []);
+  // The list follows a shop that is being set up; its own page looks for itself.
+  const settling = !openId && !adding && !!shops?.some((s) => s.setup && s.setup.state !== 'stuck');
+  useEffect(() => {
+    if (!settling) return;
+    const timer = window.setInterval(() => void (document.hidden || load()), LOOK_AGAIN);
+    return () => clearInterval(timer);
+  }, [settling]);
+  const setUp = (id: string) =>
+    api.settle(id, { do: 'setUp' }).then(
+      (r) => put(r.shop),
+      (e) => (setError(t(e instanceof AccountError ? e.key : 'auth.error.generic')), void load()),
+    );
 
   const query = words.trim();
   const sorted = useMemo(() => inOrder(shops ?? [], now, intl), [shops, now]);
@@ -267,6 +293,27 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
   const several = sorted.length > 1;
   const plot = !query && list === 'all' && shown.length <= many;
 
+  if (adding && shops)
+    return (
+      <>
+        <Suspense fallback={<Spinner label={t('common.loading')} />}>
+          <NewShop
+            api={api}
+            taken={shops.map((s) => s.id)}
+            icons={icons}
+            i18n={i18n}
+            onBack={close}
+            onMade={(facts) => {
+              put(facts);
+              remember({ new: null, id: facts.id }, 'replace');
+              setAdding(false);
+              setOpenId(facts.id);
+            }}
+          />
+        </Suspense>
+        <ConsoleBar page="shops" can={here.can} i18n={i18n} />
+      </>
+    );
   if (openId && (shops || error))
     return (
       <>
@@ -278,11 +325,12 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
           icons={icons}
           i18n={i18n}
           onBack={close}
-          onFacts={(facts) => setShops((all) => all?.map((s) => (s.id === facts.id ? facts : s)))}
-          next={(facts, again) => (
+          onFacts={put}
+          next={(facts, again, setUp) => (
             <>
-              {!isOpen(facts) && <Path facts={facts} plan={false} i18n={i18n} />}
-              <Next facts={facts} now={now} i18n={i18n} onAgain={again} />
+              {!facts.setup && !isOpen(facts) && <Path facts={facts} plan={false} i18n={i18n} />}
+              <Next facts={facts} now={now} i18n={i18n} onAgain={again} onSetUp={setUp} />
+              {facts.setup && <SetupSteps state={facts.setup.state} class="flex min-w-0 flex-col gap-4 rounded-[1.5rem] border border-outline-variant/60 bg-surface p-4 sm:p-5" i18n={i18n} />}
             </>
           )}
         />
@@ -292,7 +340,16 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
   return (
     <div class="flex flex-col gap-4 pt-4">
       <ConsoleHead page="shops" can={here.can} photos={photos} i18n={i18n}>
-        {several && <SearchBar id="shop-search" size="compact" label={t('shops.search')} placeholder={t('shops.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE))} />}
+        {several && (
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <SearchBar id="shop-search" size="compact" label={t('shops.search')} placeholder={t('shops.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE))} />
+            </div>
+            <button type="button" data-ripple onClick={add} aria-label={t('newShop.add')} data-tooltip={t('newShop.add')} class="state-layer press-morph grid size-12 shrink-0 place-items-center rounded-full bg-inverse-surface text-inverse-on-surface sm:hidden">
+              <SvgIcon name="add-rounded" class="size-6" />
+            </button>
+          </div>
+        )}
       </ConsoleHead>
       {error && <Notice tone="error">{error}</Notice>}
       {!shops && error && (
@@ -301,13 +358,21 @@ function ShopsPage({ visit: { api, here }, photos, icons, i18n, onLost }: { visi
         </Button>
       )}
       {!shops && !error && <Spinner label={t('common.loading')} />}
-      {shops && several && <Segments value={query ? ('' as ShopList) : list} label={t('shops.lists')} options={shopLists.map((id) => ({ id, label: t(`shops.list.${id}`), count: sorted.filter((s) => inShopList(s, id, now)).length }))} onChange={go} />}
+      {shops && several && (
+        <div class="flex items-center justify-between gap-4">
+          <Segments value={query ? ('' as ShopList) : list} label={t('shops.lists')} options={shopLists.map((id) => ({ id, label: t(`shops.list.${id}`), count: sorted.filter((s) => inShopList(s, id, now)).length }))} onChange={go} />
+          <Button type="button" variant="inverse" class="shrink-0 rounded-full max-sm:hidden" onClick={add}>
+            <SvgIcon name="add-business-outline-rounded" class="size-5" />
+            {t('newShop.add')}
+          </Button>
+        </div>
+      )}
       {shops && (shown.length > 0 || plot) && (
         <ul class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={query ? t('shops.found') : t(`shops.list.${list}`)}>
           {shown.slice(0, many).map((s, i) => (
-            <ShopCard key={s.id} facts={s} now={now} index={i} i18n={i18n} onAgain={load} onOpen={() => open(s.id)} />
+            <ShopCard key={s.id} facts={s} now={now} index={i} i18n={i18n} onAgain={load} onSetUp={() => setUp(s.id)} onOpen={() => open(s.id)} />
           ))}
-          {plot && <Plot only={!several} index={shown.length} i18n={i18n} />}
+          {plot && <Plot only={!several} index={shown.length} onAdd={add} i18n={i18n} />}
         </ul>
       )}
       {shops && !shown.length && !plot && (

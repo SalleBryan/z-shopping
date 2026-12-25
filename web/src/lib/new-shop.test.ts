@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filesOf, languagesOf, lettersOf, problemsIn, SILKS, silk } from '../../new-shop.mjs';
+import { COUNTRIES, currencyOf, filesOf, idOf, languagesOf, lettersOf, problemsIn, SILKS, silk, wrongIn } from '../../new-shop.mjs';
+import rates from '@/data/rates.json';
 import starts from '@/data/new-shop.json';
 import staff from '@/data/staff.json';
 import settings from '@/data/settings.json';
 import { areaProblems } from './delivery-areas';
+import { COUNTRIES as ALL } from './market';
+import { cases, right } from './new-shop.cases.json';
 import { shop } from './shop';
 
 const given = { id: 'chez-awa', name: 'Chez Awa', country: 'CM', delivery: '1500' };
@@ -34,6 +37,17 @@ describe('the answers for a new shop', () => {
     const found = problemsIn({ ...given, ...wrong });
     expect(found).toHaveLength(1);
     expect(found[0]).toMatch(new RegExp(`^${what}: `));
+  });
+  it.each(cases)('are looked at as the API does: $why', ({ with: change, wrong }) => expect(wrongIn({ ...right, ...change })).toEqual(wrong));
+  it('may name nearly every country, each with money that has a rate', () => {
+    expect(ALL.filter((c) => !COUNTRIES.has(c)).length).toBeLessThan(5);
+    const without = [...COUNTRIES].filter((c) => !(currencyOf(c)! in rates.rates));
+    for (const country of without) expect(wrongIn({ ...given, country })).toEqual(['currency']);
+    expect(without.length).toBeLessThan(10);
+  });
+  it.each([['Chez Awa', 'chez-awa'], ['  Élégance & Co. ', 'elegance-co'], ['2 Rives', 'rives'], ['L’Œuvre', 'l-oeuvre'], ['東京', ''], ['The very best clothes and shoes', 'the-very-best-clothes-and-shoe']])('makes a short name of "%s"', (name, id) => {
+    expect(idOf(name)).toBe(id);
+    if (id) expect(wrongIn({ ...given, id })).toEqual([]);
   });
   it('gives the letters of its emblem', () => {
     expect(lettersOf('Chez Awa et Filles')).toBe('CA');

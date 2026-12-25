@@ -14,6 +14,7 @@ from typing import Any
 
 import jsii
 from aws_cdk import CfnOutput, Duration, RemovalPolicy, SecretValue, Stack
+from aws_cdk import aws_amplify as amplify
 from aws_cdk import aws_apigateway as apigw_v1
 from aws_cdk import aws_apigatewayv2 as apigw
 from aws_cdk import aws_apigatewayv2_authorizers as authorizers
@@ -40,7 +41,7 @@ DEFAULT_SHOP = "z-shopping"
 # Where platform_stack.py leaves the names of what every shop shares.
 STAFF_PARAMETERS = "/shops/staff/"
 # As in functions/terms.py.
-TERMS_SOURCE = "platform.shops"
+TERMS_SOURCE, TERMS_CHANGED = "platform.shops", "Terms changed"
 # Every country's address and phone rules, shared by all shops and with the site.
 SHARED_DATA = Path(__file__).resolve().parents[2] / "web" / "src" / "data"
 
@@ -120,14 +121,40 @@ class Messages:
 
 @dataclass(frozen=True)
 class Site:
-    """The Amplify app that serves this shop, from cdk context (see app.py), to build it again when its settings change."""
+    """The Amplify app that serves this shop, from cdk context (see app.py), to build it again when its settings change.
 
-    app: str
+    Either `app`, one that was made by hand, or `repo`, the address of the code
+    on GitHub: this stack then makes the app itself, with all its settings.
+    """
+
+    app: str = ""
     branch: str = "main"
+    repo: str = ""
 
     def __post_init__(self) -> None:
-        if not re.fullmatch(r"d[a-z0-9]{1,19}", self.app):
+        if bool(self.app) == bool(self.repo):
+            raise ValueError("Give the site either amplifyApp or github, not both")
+        if self.repo:
+            github_repo(self.repo)
+        elif not re.fullmatch(r"d[a-z0-9]{1,19}", self.app):
             raise ValueError(f"amplifyApp must be an app id such as d1a2b3c4d5e6f7, not '{self.app}'")
+
+
+def stack_name(shop: str) -> str:
+    return "".join(part.capitalize() for part in shop.split("-")) + "Backend"
+
+
+def github_repo(address: str) -> tuple[str, str]:
+    """Whose repository it is, and what it is called."""
+    found = re.fullmatch(r"https://github\.com/([\w-]+)/([\w.-]+?)(?:\.git)?/?", address)
+    if not found:
+        raise ValueError(f"github must be an address such as https://github.com/someone/shops, not '{address}'")
+    return found[1], found[2]
+
+
+def github_token() -> SecretValue:
+    """Lets AWS read the code and hear of its changes. Stored by hand, for all shops; no shop's name starts with a line."""
+    return SecretValue.secrets_manager("_platform/github-token")
 
 
 def site_locales(shop: str) -> list[str]:
@@ -210,6 +237,15 @@ class BackendStack(Stack):
         super().__init__(scope, construct_id, **kwargs)
         shop_data(shop, "shipping.json")  # Stops here, with the list of shops, when there is no such shop.
         channels = (messages or Messages()).channels()
+        made = None
+        if site and site.repo:
+            # Its settings come last (see below), since they name what is made in between, which has to know its address.
+            made = amplify.CfnApp(
+                self, "Site", name=shop, platform="WEB", repository=site.repo, access_token=github_token().unsafe_unwrap(),
+                custom_rules=[amplify.CfnApp.CustomRuleProperty(source="/<*>", target="/404.html", status="404")],
+            )
+            site_origins = [f"https://{site.branch}.{made.attr_default_domain}", *site_origins]
+        site_app = (made.attr_app_id if made else site.app) if site else ""
 
         # Data. Encrypted at rest by default; point-in-time recovery for mistakes.
         products = dynamodb.TableV2(
@@ -445,7 +481,7 @@ class BackendStack(Stack):
         settings_fn = python_function("SettingsFunction", "settings.handler", {
             "SETTINGS_TABLE": settings.table_name, "PRODUCTS_TABLE": products.table_name, "PHOTOS_BUCKET": photos.bucket_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
-            **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
+            **({"AMPLIFY_APP": site_app, "AMPLIFY_BRANCH": site.branch} if site else {}),
         }, seconds=20)
         settings_fn.add_layers(shop_rules, settings_rules, money_rules, region_rules)
         settings.grant(settings_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
@@ -460,7 +496,7 @@ class BackendStack(Stack):
         catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
             "PRODUCTS_TABLE": products.table_name, "SETTINGS_TABLE": settings.table_name, "PHOTOS_BUCKET": photos.bucket_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
-            **({"AMPLIFY_APP": site.app, "AMPLIFY_BRANCH": site.branch} if site else {}),
+            **({"AMPLIFY_APP": site_app, "AMPLIFY_BRANCH": site.branch} if site else {}),
         }, seconds=20)
         catalogue_fn.add_layers(catalogue_rules, catalogue_shop)
         products.grant(catalogue_fn, "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem")
@@ -481,7 +517,7 @@ class BackendStack(Stack):
         orders.grant(stockroom_fn, "dynamodb:Query")
         stockroom_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject"], resources=[photos.arn_for_objects("photos/*")]))
         if site:
-            branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site.app}/branches/{site.branch}")
+            branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site_app}/branches/{site.branch}")
             for function in (settings_fn, catalogue_fn):
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{branch}/jobs/*"]))
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:ListJobs"], resources=[branch, f"{branch}/jobs/*"]))
@@ -510,7 +546,7 @@ class BackendStack(Stack):
         if site:
             # The platform says when that changed (functions/console.py), and the shop has its own site built again.
             events.Rule(
-                self, "TermsChanged", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail={"shop": [shop]}),
+                self, "TermsChanged", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail_type=[TERMS_CHANGED], detail={"shop": [shop]}),
                 targets=[targets.LambdaFunction(settings_fn, retry_attempts=2)],
             )
         # Couriers hand parcels over here, with a link instead of an account.
@@ -670,6 +706,31 @@ class BackendStack(Stack):
         CfnOutput(self, "ProductsTableName", value=products.table_name)
         CfnOutput(self, "StockTableName", value=stock.table_name)
         CfnOutput(self, "OrdersTableName", value=orders.table_name)
+
+        if made:
+            # A shop made from the console has no folder in the code: its site draws it from these answers (web/scripts/shop-made.mjs).
+            answers = SHOPS / shop / "answers.json"
+            settings_of_the_site = {
+                "SHOP": shop,
+                **({"SHOP_ANSWERS": answers.read_text(encoding="utf-8").strip(), "SHOP_URL": site_origins[0]} if answers.exists() else {}),
+                "PUBLIC_API_URL": stage.url,
+                "PUBLIC_PHOTOS_URL": f"https://{photos.bucket_regional_domain_name}",
+                "PUBLIC_AWS_REGION": self.region,
+                "PUBLIC_USER_POOL_ID": user_pool.user_pool_id,
+                "PUBLIC_USER_POOL_CLIENT_ID": web_client.user_pool_client_id,
+                "PUBLIC_STAFF_API_URL": ssm.StringParameter.value_for_string_parameter(self, STAFF_PARAMETERS + "api"),
+                "PUBLIC_STAFF_POOL_ID": staff_pool_id,
+                "PUBLIC_STAFF_CLIENT_ID": staff_client_id,
+                **({"PUBLIC_AUTH_DOMAIN": f"{social.domain_prefix}.auth.{self.region}.amazoncognito.com", "PUBLIC_AUTH_PROVIDERS": ",".join(p[0] for p in providers)} if social and providers else {}),
+                **({"PUBLIC_PAYMENT_PROVIDERS": ",".join(modes)} if modes else {}),
+                **({"PUBLIC_MESSAGE_CHANNELS": ",".join(channels)} if channels else {}),
+            }
+            amplify.CfnBranch(
+                self, "SiteBranch", app_id=site_app, branch_name=site.branch, stage="PRODUCTION", framework="Astro", enable_auto_build=True,
+                environment_variables=[amplify.CfnBranch.EnvironmentVariableProperty(name=k, value=v) for k, v in settings_of_the_site.items()],
+            )
+            CfnOutput(self, "SiteApp", value=site_app)
+            CfnOutput(self, "SiteUrl", value=site_origins[0])
 
     def _instagram_bridge(self, shop: str, social: SocialSignIn, user_pool: cognito.UserPool, api: apigw.HttpApi, python_function) -> Construct:
         """The OIDC bridge for Instagram, and the Cognito provider that uses it."""

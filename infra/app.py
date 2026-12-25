@@ -2,7 +2,7 @@ import os
 
 import aws_cdk as cdk
 
-from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, Site, SocialSignIn
+from z_shopping.backend_stack import DEFAULT_SHOP, BackendStack, Messages, Payments, Site, SocialSignIn, stack_name
 from z_shopping.platform_stack import PlatformStack
 
 app = cdk.App()
@@ -48,7 +48,12 @@ messages = Messages(sms=ctx("sms"), whatsapp=ctx("whatsapp"))
 # The Amplify app that serves this shop (optional), so that publishing its
 # settings updates the site by itself; amplifyBranch is main unless given:
 #   cdk deploy -c amplifyApp=<app id>
-site = Site(app=ctx("amplifyApp"), branch=ctx("amplifyBranch") or "main") if ctx("amplifyApp") else None
+# Or the address of the code on GitHub: the shop's stack then makes that app
+# itself, with its settings. It needs a token in Secrets Manager
+# (_platform/github-token). For the platform's own stack, the same option has
+# shops made from the console set up by themselves.
+#   cdk deploy -c github=https://github.com/<owner>/<repository>
+site = Site(app=ctx("amplifyApp") or "", repo=ctx("github") or "", branch=ctx("amplifyBranch") or "main") if ctx("amplifyApp") or ctx("github") else None
 
 env = cdk.Environment(account=os.environ.get("CDK_DEFAULT_ACCOUNT"), region=os.environ.get("CDK_DEFAULT_REGION"))
 site_origins = [o.strip() for o in origins.split(",") if o.strip()]
@@ -58,14 +63,14 @@ if ctx("platform"):
     # people who run them. siteOrigins then lists the sites of every shop whose
     # address differs from the `url` in its shop.json.
     #   cdk deploy -c platform=true
-    PlatformStack(app, "ShopPlatform", site_origins=site_origins, env=env)
+    PlatformStack(app, "ShopPlatform", site_origins=site_origins, github=ctx("github"), env=env)
     app.synth()
     raise SystemExit
 
 BackendStack(
     app,
     # z-shopping is ZShoppingBackend.
-    "".join(part.capitalize() for part in shop.split("-")) + "Backend",
+    stack_name(shop),
     shop=shop,
     site_origins=site_origins,
     social=social,

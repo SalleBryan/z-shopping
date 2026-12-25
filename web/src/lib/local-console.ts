@@ -56,11 +56,30 @@ async function hereNow(s: StaffStore): Promise<ShopFacts> {
     ...(visiting(s) ? { support: s.support } : {}),
   };
 }
-const betweenUs = (e: TeamChange) => ['plan', 'suspend', 'reopen', 'support', 'supportEnd'].includes(e.what) || !!e.platform || (e.what === 'join' && e.role === 'owner');
+const betweenUs = (e: TeamChange) => ['create', 'plan', 'suspend', 'reopen', 'support', 'supportEnd'].includes(e.what) || !!e.platform || (e.what === 'join' && e.role === 'owner');
+/** How long setting up a new shop takes in the preview: when it is at work, when its site is built, when that answers. */
+const SET_UP_MS = [4_000, 16_000, 28_000] as const;
+/** Moves the shops that are being set up along, as the job on AWS does. */
+function follow(s: StaffStore) {
+  for (const [id, since] of Object.entries(s.made ?? {})) {
+    const found = s.shops?.find((x) => x.id === id);
+    if (!found?.setup) continue;
+    const gone = Date.now() - Date.parse(since);
+    const state = gone < SET_UP_MS[0] ? 'asked' : gone < SET_UP_MS[1] ? 'working' : gone < SET_UP_MS[2] ? 'done' : undefined;
+    if (state === found.setup.state) continue;
+    if (state) found.setup = { state, at: now() };
+    else {
+      delete found.setup;
+      Object.assign(found, { online: true, products: 0, url: `https://${id}.example.test` });
+    }
+  }
+  saveStaff(s);
+}
 /** How long another shop's site takes to follow, in the preview. */
 const FOLLOWS_MS = 25_000;
 async function fileOf(s: StaffStore, id: string): Promise<ShopFile> {
   if (id === shop.id) return { shop: await hereNow(s), log: s.log.filter(betweenUs) };
+  follow(s);
   const found = s.shops?.find((x) => x.id === id);
   if (!found) throw new AccountError('order.error.not-found');
   const log = s.logs?.[id] ?? [];
@@ -151,7 +170,22 @@ const impl: ConsoleBackend = {
   async shops() {
     await wait();
     const s = platformOnly();
+    follow(s);
     return [await hereNow(s), ...(s.shops ?? [])];
+  },
+  async create(a) {
+    await wait();
+    const s = platformOnly();
+    if (a.id === shop.id || s.shops?.some((x) => x.id === a.id)) throw new AccountError('newShop.error.taken');
+    const plan = a.plan!;
+    s.shops = [
+      ...(s.shops ?? []),
+      { id: a.id, name: a.name.trim(), url: '', locales: a.languages!.split(','), country: a.country, currency: a.currency!, plan, themeSeed: a.colour!.toUpperCase(), letters: a.letters!, online: false, team: 0, setup: { state: 'asked', at: now() } },
+    ];
+    s.logs = { ...s.logs, [a.id]: [{ id: crypto.randomUUID(), at: now(), by: s.platform!.name, platform: true, what: 'create', plan }] };
+    s.made = { ...s.made, [a.id]: now() };
+    saveStaff(s);
+    return fileOf(s, a.id);
   },
   async shop(id) {
     await wait();
@@ -162,6 +196,13 @@ const impl: ConsoleBackend = {
     const s = platformOnly();
     if (action.do === 'tell') return { ...(await fileOf(s, id)), told: true };
     const other = s.shops?.find((x) => x.id === id);
+    if (action.do === 'setUp') {
+      if (other?.setup?.state !== 'stuck') throw new AccountError('shops.error.changed');
+      other.setup = { state: 'asked', at: now() };
+      s.made = { ...s.made, [id]: now() };
+      saveStaff(s);
+      return fileOf(s, id);
+    }
     const terms: { plan?: string; suspended?: Suspension } = id === shop.id ? (s.terms ??= {}) : other!;
     const line: TeamChange = { id: crypto.randomUUID(), at: now(), by: s.platform!.name, platform: true, what: action.do };
     if (action.do === 'plan') {

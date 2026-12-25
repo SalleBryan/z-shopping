@@ -17,7 +17,7 @@ import boto3
 from common import shared_rules, shop_settings
 
 # How the platform tells a shop's own stack that its terms changed, so it has its site built again (settings.py).
-SOURCE = "platform.shops"
+SOURCE, CHANGED = "platform.shops", "Terms changed"
 
 
 class Suspended(Exception):

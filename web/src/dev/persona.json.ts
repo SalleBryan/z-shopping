@@ -55,7 +55,8 @@ interface Colleague {
   seenMinutesAgo?: number;
 }
 /** Another shop, in shops.json. */
-interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem' | 'suspended'> {
+interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' | 'emblem' | 'suspended' | 'setup'> {
+  setup?: { state: NonNullable<ShopFacts['setup']>['state']; minutesAgo: number };
   suspended?: { why: string; daysAgo: number };
   log?: (Omit<TeamChange, 'id' | 'at'> & { daysAgo: number })[];
   owner?: { name: string; daysAgo: number; invited?: boolean };
@@ -183,9 +184,10 @@ export const GET: APIRoute = async () => {
   }
 
   // The other shops of the platform; one without products has a site that does not answer.
-  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, suspended, log: _, ...s }): ShopFacts => ({
+  const shops = (neighbours as Neighbour[]).map(({ owner, seenMinutesAgo: seen, emblem, suspended, setup, log: _, ...s }): ShopFacts => ({
     ...s,
-    url: `https://${s.id}.example.test`,
+    url: setup ? '' : `https://${s.id}.example.test`,
+    ...(setup ? { setup: { state: setup.state, at: ago(setup.minutesAgo) } } : {}),
     online: s.products !== undefined,
     ...(emblem ? { emblem: drawEmblem(emblem, s.themeSeed) } : {}),
     ...(owner ? { owner: { name: owner.name, email: `${s.id}@example.test`, status: owner.invited ? 'invited' : 'active', since: ago(owner.daysAgo * DAY) } } : {}),
