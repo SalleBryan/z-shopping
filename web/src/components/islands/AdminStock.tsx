@@ -4,13 +4,14 @@
 // list, and the browser's Back returns to it, as on the Products page.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { alertChannels, peopleIn } from '@/lib/alerts';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { nameOf, type PlaceDraft, type Places } from '@/lib/places';
 import { hasFeature } from '@/lib/plan';
 import { factsOf, type Department, type Photo } from '@/lib/piece-draft';
 import { onItsWay } from '@/lib/products';
 import { rank } from '@/lib/search';
-import { byNeed, everywhere, inStockList, piecesIn, refillFrom, shelfOf, standOf, stockLists, variantsOf, type ShopStock, type StockAction, type StockList } from '@/lib/stockroom';
+import { byDemand, byNeed, everywhere, inStockList, piecesIn, refillFrom, shelfOf, standOf, stockLists, variantsOf, type ShopStock, type StockAction, type StockList } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
@@ -22,11 +23,12 @@ import { SvgIcon } from './SvgIcon';
 import { Button, Notice, Segments, Spinner } from './ui';
 
 const listOf = (id: string | null): StockList => stockLists.find((x) => x === id) ?? stockLists[0];
-const EMPTY_ICONS = { all: 'inventory-2-outline-rounded', low: 'check-circle-rounded', gone: 'inventory-2-outline-rounded', open: 'playlist-add-check-rounded', moving: 'trolley-outline-rounded' } as const;
+const EMPTY_ICONS = { all: 'inventory-2-outline-rounded', low: 'check-circle-rounded', gone: 'inventory-2-outline-rounded', open: 'playlist-add-check-rounded', asked: 'notifications-outline-rounded', moving: 'trolley-outline-rounded' } as const;
 
 function StockCard({ item, elsewhere, kept, open, typed, index, i18n, onOpen }: { item: StockItem; /** Pieces other places have of what runs low here. */ elsewhere: number; /** They only refill the shop. */ kept: boolean; open: boolean; typed: boolean; index: number; i18n: I18n; onOpen: () => void }) {
   const { t } = i18n;
   const { at, left, level } = standOf(item);
+  const people = peopleIn(item.asked);
   const moving = (item.moves ?? []).reduce((n, m) => n + piecesIn(m.pieces), 0);
   const sizes = item.sizes.map((size) => {
     const counted = item.colors.flatMap((c) => item.left[variantKey(c.id, size)] ?? []);
@@ -42,6 +44,12 @@ function StockCard({ item, elsewhere, kept, open, typed, index, i18n, onOpen }: 
           <span class="text-label-l font-medium whitespace-nowrap tabular-nums">{level === 'gone' ? t('stock.level.gone') : t(kept ? 'stock.kept' : 'stock.left', { count: left })}</span>
           {level === 'low' && at.gone > 0 && <span class="text-label-m whitespace-nowrap text-on-surface-variant tabular-nums">{t('stock.tag.gone', { count: at.gone, all: item.colors.length * item.sizes.length })}</span>}
         </>
+      )}
+      {people > 0 && (
+        <span class={`${TAG} bg-inverse-surface text-inverse-on-surface tabular-nums`}>
+          <SvgIcon name="notifications-active-rounded" class="size-4" />
+          {t('stock.asked', { count: people })}
+        </span>
       )}
       {elsewhere > 0 && <span class={`${TAG} border border-outline-variant tabular-nums`}>{t('stock.tag.elsewhere', { count: elsewhere })}</span>}
       {moving > 0 && (
@@ -154,12 +162,12 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
   );
   /** Not everything is kept everywhere: a place has what was once counted in it, or is on its way. */
   const isHere = (x: StockItem) => at === ALL || !!x.moves?.length || variantsOf(x).some((v) => x.left[v] !== undefined);
-  const lists = stockLists.filter((id) => (id === 'moving' ? several : id !== 'open' || at === ALL));
+  const lists = stockLists.filter((id) => (id === 'moving' ? several : id === 'asked' ? alertChannels().length > 0 : id !== 'open' || at === ALL));
   const inView = (x: StockItem) => isHere(x) && inStockList(x, list) && (department === EVERYWHERE || x.category === department);
   const shown = useMemo(() => {
     if (query) return rank(seen, query, locale).map((r) => r.item);
     const some = seen.filter(inView);
-    return list === 'low' ? some.sort(byNeed) : some;
+    return list === 'low' ? some.sort(byNeed) : list === 'asked' ? some.sort(byDemand) : some;
   }, [seen, query, list, department]);
   const count = (id: StockList) => seen.filter((x) => isHere(x) && inStockList(x, id)).length;
   const labelOf = (id: string) => departments.find((d) => d.id === id)?.label ?? '';

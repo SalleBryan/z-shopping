@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from functools import cache
 from pathlib import Path
@@ -18,6 +19,19 @@ from urllib.parse import quote
 from common import shop_name, shop_settings
 
 LATE = "late"
+
+
+@dataclass(frozen=True)
+class Said:
+    """One message, before it is filled in: a phone gets the whole text, WhatsApp the name of its template and the values."""
+
+    name: str
+    locale: str
+    template: str
+    values: dict[str, str]
+
+    def text(self) -> str:
+        return self.template.format(**self.values)
 
 
 @cache
@@ -56,6 +70,20 @@ def values(order: dict[str, Any], *, by_hand: bool = False) -> dict[str, str]:
 def template(event: str, locale: str) -> str:
     """The text before it is filled in, with how to stop: what is sent by itself, and WhatsApp's template."""
     return f"{events()[event]['text'][locale]} {_file('messages.json')['stop'][locale]}"
+
+
+def about_order(event: str, order: dict[str, Any]) -> Said:
+    locale = locale_of(order)
+    return Said(f"order_{event}", locale, template(event, locale), values(order))
+
+
+def alert_kinds() -> list[str]:
+    return list(_file("messages.json")["alerts"])
+
+
+def alert_text(kind: str, locale: str) -> str:
+    """What an alert somebody asked for says (alert_sender.py), before it is filled in."""
+    return _file("messages.json")["alerts"][kind]["text"][locale]
 
 
 def compose(event: str, order: dict[str, Any], *, by_hand: bool = False) -> str:

@@ -16,6 +16,7 @@ import admin from '@/data/admin.json';
 import settingsJson from '@/data/settings.json';
 import staff from '@/data/staff.json';
 import releases from '@/data/releases.json';
+import alerts from '@/data/alerts.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -105,8 +106,21 @@ const siteDataSchemas = {
     lateHour: z.number().int().min(0).max(23),
     stop: localized,
     events: z.record(slug, z.strictObject({ when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), text: localized })),
+    // Asked for on a product (src/lib/alerts.ts).
+    alerts: z.strictObject({ back: z.strictObject({ text: localized }), price: z.strictObject({ text: localized }) }),
     // What the shop did to a return; the customer's own steps are not told to them.
     returns: z.partialRecord(z.enum(returnSteps.map((s) => s.id)), localized),
+  }),
+  alerts: z.strictObject({
+    _comment: z.string(),
+    leastDrop: z.number().int().min(1).max(90),
+    perPiece: z.number().int().positive(),
+    waveHours: z.number().positive(),
+    hours: z.tuple([z.number().int().min(0).max(23), z.number().int().min(1).max(24)]).refine(([from, to]) => from < to, 'must go from the morning to the evening'),
+    keptDays: z.number().int().positive(),
+    mostPerPhone: z.number().int().positive(),
+    perRun: z.number().int().positive(),
+    tries: z.number().int().positive(),
   }),
   admin: z.strictObject({
     _comment: z.string(),
@@ -221,6 +235,7 @@ function validate(): Promise<void> {
       ['payment-methods.json', siteDataSchemas.paymentMethods, paymentMethods],
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],
+      ['alerts.json', siteDataSchemas.alerts, alerts],
       ['admin.json', siteDataSchemas.admin, admin],
       ['staff.json', siteDataSchemas.staff, staff],
       ['releases.json', siteDataSchemas.releases, releases],

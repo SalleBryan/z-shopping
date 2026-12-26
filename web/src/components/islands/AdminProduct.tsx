@@ -3,6 +3,7 @@
 // has it (src/lib/products.ts); texts and photos are edited in AdminPiece.tsx.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { priceNews } from '@/lib/alerts';
 import type { I18n } from '@/lib/i18n';
 import { abroad, moved, onItsWay, readPrice, rules, standing, surprising, toCheck, type ProductAction, type ProductChange, type ProductFacts, type ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
@@ -57,6 +58,7 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
   const draft = price !== undefined && price !== item.price;
   const check = toCheck(item);
   const wrong = price === undefined && (left || shake > 0) ? t('products.price.wrong', { min: 1, max: new Intl.NumberFormat(intl).format(rules.maxPrice) }) : undefined;
+  const news = priceNews(item.asked, price ?? item.price);
   const place = standing(price ?? item.price, others);
 
   const type = (value: string) => {
@@ -198,6 +200,19 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
                 );
               })}
             </div>
+            {news.people > 0 && (
+              <div class={`flex animate-rise-in flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl p-3.5 transition-colors duration-(--duration-effects) ${news.told ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-low'}`}>
+                <SvgIcon key={String(news.told > 0)} name={news.told ? 'notifications-active-rounded' : 'notifications-outline-rounded'} class={`size-6 shrink-0 ${news.told ? 'lux-bell' : 'text-brand'}`} />
+                <p class="min-w-0 flex-1 basis-44 text-body-m" aria-live="polite">
+                  {t('products.asked', { count: news.people })} {news.told ? t('products.asked.told', { count: news.told, price: cost(price ?? item.price) }) : t('products.asked.from', { price: cost(news.from) })}
+                </p>
+                {!news.told && news.from > 0 && (
+                  <button type="button" data-ripple onClick={() => (type(String(news.from)), haptic(6))} class="state-layer press-morph h-10 rounded-full border border-outline-variant px-4 text-label-l font-medium whitespace-nowrap tabular-nums">
+                    {t('products.asked.try', { price: cost(news.from) })}
+                  </button>
+                )}
+              </div>
+            )}
             <div class="-mt-4">
               <Reveal open={(draft || check) && !sure}>
                 <div class="flex pt-4 flex-wrap items-center justify-end gap-2">

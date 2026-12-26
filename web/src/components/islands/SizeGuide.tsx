@@ -28,13 +28,15 @@ export interface SizeGuideProps {
   /** The size already picked. */
   size: string;
   soldOut: (size: string) => boolean;
+  /** A sold-out size can be chosen too, to be told when it is back. */
+  pickable?: boolean;
   i18n: I18n;
   onPick: (size: string) => void;
   onClose: () => void;
 }
 const OPTION = 'state-layer press-morph border border-outline-variant transition-[background-color,border-color,color] duration-(--duration-effects) aria-checked:border-inverse-surface aria-checked:bg-inverse-surface aria-checked:text-inverse-on-surface';
 
-export default function SizeGuide({ name, path, category, subcategory, sizes, sizeLabels, measures, size: picked, soldOut, i18n, onPick, onClose }: SizeGuideProps) {
+export default function SizeGuide({ name, path, category, subcategory, sizes, sizeLabels, measures, size: picked, soldOut, pickable = false, i18n, onPick, onClose }: SizeGuideProps) {
   const { t, intl } = i18n;
   const kind = kindOf(category, subcategory)!;
   const given = kind.measures.filter((id) => sizes.some((s) => measures?.[s]?.[id] !== undefined));
@@ -94,8 +96,8 @@ export default function SizeGuide({ name, path, category, subcategory, sizes, si
       foot={
         given.length && many
           ? (close) => (
-              <Button type="button" variant="inverse" class="w-full rounded-full" disabled={soldOut(size)} onClick={() => close(() => onPick(size))}>
-                {t(soldOut(size) ? 'product.sizeSoldOut' : 'guide.choose', { size: nameOf(size) })}
+              <Button type="button" variant="inverse" class="w-full rounded-full" disabled={soldOut(size) && !pickable} onClick={() => close(() => onPick(size))}>
+                {t(soldOut(size) && !pickable ? 'product.sizeSoldOut' : 'guide.choose', { size: nameOf(size) })}
               </Button>
             )
           : undefined

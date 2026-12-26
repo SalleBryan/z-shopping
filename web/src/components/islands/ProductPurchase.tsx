@@ -1,14 +1,18 @@
 // Choosing and buying a piece: colour (named as you pick it), size with stock
 // shown on each chip, quantity and a full-width "Add to bag". On phones a slim
 // bar with the same button stays at the bottom while the main one is out of
-// view; it lives in a portal so no animated ancestor can trap it.
+// view; it lives in a portal so no animated ancestor can trap it. Where the
+// shop sends alerts, a sold-out size can be picked too, and the button then
+// asks to be told when it is back (AlertSheet.tsx).
 import { useStore } from '@nanostores/preact';
 import { createPortal, lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { alertChannels, type AlertKind } from '@/lib/alerts';
 import { createI18n, type Localized } from '@/lib/i18n';
-import { isSoldOut, variantStock, type Availability } from '@/lib/inventory';
+import { isSoldOut, offSale, variantKey, variantStock, type Availability } from '@/lib/inventory';
 import { kindOf, sayLength, unitFor, type Measures, type Unit } from '@/lib/measures';
 import { pageCountry } from '@/lib/market';
+import { $alerts, alertFor, refreshAlerts } from '@/stores/alerts';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { $closed } from '@/stores/offers';
 import { haptic } from './fields';
@@ -17,6 +21,7 @@ import { Chip, QuantityStepper } from './ui';
 import { useStock } from './use-stock';
 
 const SizeGuide = lazy(() => import('./SizeGuide'));
+const AlertSheet = lazy(() => import('./AlertSheet'));
 
 interface Props {
   id: string;
@@ -42,7 +47,7 @@ interface Props {
 export default function ProductPurchase(props: Props) {
   const i18n = createI18n(props.locale);
   const { t, l, price } = i18n;
-  const [all] = useStock(props.availability ? { [props.id]: props.availability } : {}, [props.id]);
+  const [all, putStock] = useStock(props.availability ? { [props.id]: props.availability } : {}, [props.id]);
   const stock = all[props.id];
   const [color, setColor] = useState(props.colors[0]!.id);
   const [size, setSize] = useState(props.sizes.length === 1 ? props.sizes[0]! : '');
@@ -52,6 +57,19 @@ export default function ProductPurchase(props: Props) {
   const [quantity, setQuantity] = useState(1);
   const [barOn, setBarOn] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [asking, setAsking] = useState<AlertKind>();
+  // The page is built without what this browser asked for.
+  const alerts = useStore($alerts);
+  const [here, setHere] = useState(false);
+  useEffect(() => {
+    setHere(true);
+    void refreshAlerts(props.id);
+    // The link in an alert opens on the colour and size it is about.
+    const link = new URLSearchParams(location.search);
+    const [c, s] = [link.get('color'), link.get('size')];
+    if (c && props.colors.some((x) => x.id === c)) pickColor(c);
+    if (s && props.sizes.includes(s)) setSize(s);
+  }, []);
   const kind = kindOf(props.category, props.subcategory);
   // The page is built in centimetres and follows the shopper's country as it opens.
   const [unit, setUnit] = useState<Unit>('cm');
@@ -86,12 +104,18 @@ export default function ProductPurchase(props: Props) {
   const chosen = size ? variantStock(stock, color, size) : undefined;
   const limit = Math.min(MAX_QUANTITY, chosen?.left ?? MAX_QUANTITY);
   const closed = useStore($closed);
-  const unavailable = closed || soldOut || chosen?.state === 'out_of_stock';
+  /** Whether the shop can tell somebody about this product. */
+  const tells = !closed && !offSale(stock) && alertChannels().length > 0;
+  const gone = soldOut || chosen?.state === 'out_of_stock';
+  const waiting = tells && gone;
+  const unavailable = closed || (gone && !waiting);
+  const listed = here && waiting && !!size && !!alertFor(alerts, props.id, 'back', variantKey(color, size));
+  const cheaper = here && !!alertFor(alerts, props.id, 'price');
   const colour = props.colors.find((c) => c.id === color)!;
 
-  // A sold-out size cannot stay selected when the colour changes.
+  // A sold-out size cannot stay selected when the colour changes, unless they can ask for it.
   useEffect(() => {
-    if (size && variantStock(stock, color, size).state === 'out_of_stock' && props.sizes.length > 1) setSize('');
+    if (!tells && size && variantStock(stock, color, size).state === 'out_of_stock' && props.sizes.length > 1) setSize('');
     setQuantity((q) => Math.max(1, Math.min(q, limit)));
   }, [color, stock]);
 
@@ -111,6 +135,7 @@ export default function ProductPurchase(props: Props) {
       return;
     }
     if (unavailable) return;
+    if (waiting) return setAsking('back');
     addToCart(
       {
         id: props.id,
@@ -130,8 +155,8 @@ export default function ProductPurchase(props: Props) {
     window.setTimeout(() => setAdded(false), 1800);
   }
 
-  const buttonIcon = closed ? 'door-front-outline-rounded' : unavailable ? 'block-rounded' : added ? 'check-rounded' : 'local-mall-outline-rounded';
-  const buttonLabel = closed ? t('product.closed') : unavailable ? t('product.soldOut') : added ? t('product.added') : t('product.addToCart');
+  const buttonIcon = closed ? 'door-front-outline-rounded' : unavailable ? 'block-rounded' : listed ? 'notifications-active-rounded' : waiting ? 'notifications-outline-rounded' : added ? 'check-rounded' : 'local-mall-outline-rounded';
+  const buttonLabel = closed ? t('product.closed') : unavailable ? t('product.soldOut') : listed ? t('alert.listed') : waiting ? t('alert.button') : added ? t('product.added') : t('product.addToCart');
 
   return (
     <div class="flex flex-col gap-6 lg:gap-5">
@@ -175,6 +200,7 @@ export default function ProductPurchase(props: Props) {
                 label={label}
                 checked={size === s}
                 out={out}
+                pickable={tells}
                 outLabel={t('product.sizeSoldOut', { size: label })}
                 onPick={() => {
                   setSize(s);
@@ -212,22 +238,35 @@ export default function ProductPurchase(props: Props) {
       </fieldset>
 
       <div class="flex items-center gap-2">
-        <QuantityStepper value={quantity} max={limit} onChange={setQuantity} label={t('product.quantity')} less={t('product.decrease')} more={t('product.increase')} disabled={unavailable} size="l" />
+        {!waiting && <QuantityStepper value={quantity} max={limit} onChange={setQuantity} label={t('product.quantity')} less={t('product.decrease')} more={t('product.increase')} disabled={unavailable} size="l" />}
         <button
           ref={mainButton}
           type="button"
           data-ripple
           onClick={() => add()}
           disabled={unavailable}
-          class="state-layer press-morph inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-inverse-surface px-6 text-label-l font-medium tracking-[0.16em] text-inverse-on-surface uppercase transition-[background-color] duration-(--duration-effects) disabled:bg-surface-container-highest disabled:text-on-surface-variant data-[done]:bg-tertiary data-[done]:text-on-tertiary"
-          data-done={added || undefined}
+          class="state-layer press-morph inline-flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-inverse-surface px-6 text-label-l font-medium tracking-[0.16em] max-[23rem]:px-3 max-[23rem]:tracking-[0.08em] text-inverse-on-surface uppercase transition-[background-color] duration-(--duration-effects) disabled:bg-surface-container-highest disabled:text-on-surface-variant data-[done]:bg-tertiary data-[done]:text-on-tertiary data-[listed]:bg-secondary-container data-[listed]:text-on-secondary-container"
+          data-done={(added && !waiting) || undefined}
+          data-listed={listed || undefined}
         >
           <SvgIcon key={buttonIcon} name={buttonIcon} class="size-5 shrink-0 animate-pop-in" />
           <span class="truncate">{buttonLabel}</span>
         </button>
       </div>
+      {tells && !gone && (
+        <button type="button" data-ripple aria-haspopup="dialog" onClick={() => setAsking('price')} class="state-layer press-morph -mt-3 inline-flex h-11 max-w-full items-center gap-2 self-center rounded-full px-4 text-label-l font-medium lg:-mt-2.5">
+          <SvgIcon key={String(cheaper)} name={cheaper ? 'notifications-active-rounded' : 'trending-down-rounded'} class="size-5 shrink-0 animate-pop-in text-brand" />
+          <span class="truncate">{t(cheaper ? 'alert.price.listed' : 'alert.price.ask')}</span>
+        </button>
+      )}
       {/* Under the button: the main task stays in view, the note explains it. */}
-      {(closed || soldOut) && (
+      {waiting && (
+        <p key={`${color}${size}`} class="-mt-3 flex animate-fade-in items-start gap-3 px-1 text-body-m lg:-mt-2" aria-live="polite">
+          <SvgIcon name="inventory-2-outline-rounded" class="size-5 shrink-0 text-brand" />
+          {listed ? t('alert.product.listed') : size ? t('alert.product.back', { variant: [l(colour.label), ...(props.sizes.length > 1 ? [props.sizeLabels[size] ?? size] : [])].join(' · ') }) : t('alert.product.pick')}
+        </p>
+      )}
+      {(closed || (soldOut && !waiting)) && (
         <p class="flex items-start gap-3 rounded-2xl border border-outline-variant/70 p-4 text-body-m">
           <SvgIcon name="info-outline-rounded" class="size-5 shrink-0" />
           {t(closed ? 'product.closedNote' : 'product.soldOutNote')}
@@ -249,9 +288,22 @@ export default function ProductPurchase(props: Props) {
             measures={props.measures}
             size={size}
             soldOut={(s) => variantStock(stock, color, s).state === 'out_of_stock'}
+            pickable={tells}
             i18n={i18n}
             onPick={(s) => (setSize(s), setNeedSize(false), haptic(8))}
             onClose={() => setGuide(false)}
+          />
+        </Suspense>
+      )}
+
+      {asking && (
+        <Suspense fallback={null}>
+          <AlertSheet
+            kind={asking}
+            about={{ id: props.id, name: props.name, brand: props.brand, image: props.colorImages?.[color] ?? props.image, path: props.path, price: props.price, ...(asking === 'back' ? { color: colour, size } : {}) }}
+            i18n={i18n}
+            onStock={putStock}
+            onClose={() => setAsking(undefined)}
           />
         </Suspense>
       )}
@@ -277,11 +329,12 @@ export default function ProductPurchase(props: Props) {
                 data-ripple
                 onClick={() => add(true)}
                 disabled={unavailable}
-                class="state-layer press-morph inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-inverse-surface px-5 text-label-l font-medium text-inverse-on-surface disabled:bg-surface-container-highest disabled:text-on-surface-variant data-[done]:bg-tertiary data-[done]:text-on-tertiary"
-                data-done={added || undefined}
+                class="state-layer press-morph inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-inverse-surface px-5 text-label-l font-medium text-inverse-on-surface disabled:bg-surface-container-highest disabled:text-on-surface-variant data-[done]:bg-tertiary data-[done]:text-on-tertiary data-[listed]:bg-secondary-container data-[listed]:text-on-secondary-container"
+                data-done={(added && !waiting) || undefined}
+                data-listed={listed || undefined}
               >
                 <SvgIcon key={buttonIcon} name={buttonIcon} class="size-5 animate-pop-in" />
-                {unavailable ? buttonLabel : added ? t('product.added') : t('product.addShort')}
+                {unavailable || waiting ? buttonLabel : added ? t('product.added') : t('product.addShort')}
               </button>
             </div>
           </div>,

@@ -17,6 +17,7 @@ import return_rules
 import updates
 from conftest import DATA
 from message_channels import GSM, NotSent, Sms, WhatsApp, placeholders, plain
+from message_rules import about_order
 from scripts import message as by_hand
 from scripts.message_templates import templates
 from test_orders import event
@@ -32,11 +33,11 @@ class Phone:
     def __init__(self):
         self.got, self.broken = [], 0
 
-    def send(self, phone, name, order):
+    def send(self, phone, said):
         if self.broken:
             self.broken -= 1
             raise NotSent("no answer")
-        self.got.append((phone, name, order["orderId"]))
+        self.got.append((phone, said.name.removeprefix("order_"), said.values["order"]))
         return f"id-{len(self.got)}"
 
 
@@ -284,11 +285,13 @@ def test_what_is_said_about_a_return_is_too(any_shop):
 
 def test_templates_are_ones_whatsapp_takes(any_shop):
     made = templates()
-    assert len(made) == len(EVENTS) * len(common.shop_settings()["locales"])
+    alerts = {"alert_back": 4, "alert_price": 5}
+    assert len(made) == (len(EVENTS) + len(alerts)) * len(common.shop_settings()["locales"])
     for item in made:
         body = item["components"][0]
         assert not body["text"].startswith("{") and not body["text"].endswith("}")
-        assert body["text"].count("{{") == len(body["example"]["body_text"][0]) == 3
+        assert body["text"].count("{{") == len(body["example"]["body_text"][0]) == alerts.get(item["name"], 3)
+        assert item["category"] == ("marketing" if item["name"] in alerts else "utility")
         assert "{{1}}" in body["text"] and len(body["text"]) <= 1024
 
 
@@ -334,7 +337,7 @@ def test_whatsapp_is_asked_with_the_approved_template():
         asked.append(request)
         return {"messages": [{"id": "wamid.1"}]}
 
-    assert WhatsApp("106", lambda: "a-token", send).send("+237671234567", "sent", ORDER | {"locale": "fr"}) == "wamid.1"
+    assert WhatsApp("106", lambda: "a-token", send).send("+237671234567", about_order("sent", ORDER | {"locale": "fr"})) == "wamid.1"
     request, sent = asked[0], json.loads(asked[0].data)
     assert request.full_url == "https://graph.facebook.com/v27.0/106/messages"
     assert request.get_header("Authorization") == "Bearer a-token"
@@ -350,7 +353,7 @@ def test_whatsapp_is_asked_with_the_approved_template():
 
 def test_whatsapp_without_an_id_was_not_sent():
     with pytest.raises(NotSent):
-        WhatsApp("106", lambda: "t", lambda _r: {"error": {}}).send("+1", "sent", ORDER)
+        WhatsApp("106", lambda: "t", lambda _r: {"error": {}}).send("+1", about_order("sent", ORDER))
 
 
 def test_sms_goes_out_under_the_shops_name():
@@ -360,7 +363,7 @@ def test_sms_goes_out_under_the_shops_name():
             return {"MessageId": "m-1"}
 
     client = Client()
-    assert Sms("ZSHOP", lambda: "", client).send("+237671234567", "late", ORDER) == "m-1"
+    assert Sms("ZSHOP", lambda: "", client).send("+237671234567", about_order("late", ORDER)) == "m-1"
     assert client.asked["PhoneNumber"] == "+237671234567" and "late" in client.asked["Message"]
     kinds = {k: v["StringValue"] for k, v in client.asked["MessageAttributes"].items()}
     assert kinds == {"AWS.SNS.SMS.SMSType": "Transactional", "AWS.SNS.SMS.SenderID": "ZSHOP"}
@@ -372,7 +375,7 @@ def test_a_refusal_never_says_the_number():
             raise ClientError({"Error": {"Code": "InvalidParameter", "Message": f"Bad {asked['PhoneNumber']}"}}, "Publish")
 
     with pytest.raises(NotSent) as refused:
-        Sms("ZSHOP", lambda: "", Client()).send("+237671234567", "late", ORDER)
+        Sms("ZSHOP", lambda: "", Client()).send("+237671234567", about_order("late", ORDER))
     assert "237" not in str(refused.value)
 
 

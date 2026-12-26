@@ -2,6 +2,7 @@
 // `astro dev`. It follows infra/functions/stockroom.py, on top of the opening
 // stock and the orders that src/lib/local-backend.ts keeps.
 import { AccountError } from '@/lib/account';
+import { wanted } from '@/lib/local-alerts';
 import { variantKey, type Availability } from '@/lib/inventory';
 import { baseOf, COUNTS_KEY, counts, localOrders, rows, type LocalOrder } from '@/lib/local-backend';
 import { products, shape } from '@/lib/local-catalogue';
@@ -33,7 +34,7 @@ function waiting() {
 
 export async function stock(): Promise<{ stock: ShopStock[]; places: Places; photos: Record<string, string> }> {
   const all = await rows();
-  const [sold, saved, { products: list, photos }, places] = [waiting(), counts(), products(), loadPlaces()];
+  const [sold, saved, { products: list, photos }, places, asked] = [waiting(), counts(), products(), loadPlaces(), wanted()];
   return {
     places,
     stock: list
@@ -47,6 +48,7 @@ export async function stock(): Promise<{ stock: ShopStock[]; places: Places; pho
           ...(places.list.length > 1 ? { at: Object.fromEntries(places.list.filter((x) => x.id !== MAIN).map((x) => [x.id, shelf(x.id)])) } : {}),
           ...(moves?.length ? { moves } : {}),
           ...(rev ? { rev } : {}),
+          ...(asked[p.id]?.back ? { asked: asked[p.id]!.back } : {}),
           ...(p.hidden ? { hidden: true } : {}),
           ...(p.edition ? { edition: p.edition, card: p.card, ...shape(p.id) } : {}),
           changes,

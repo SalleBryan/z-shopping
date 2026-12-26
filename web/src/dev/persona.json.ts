@@ -7,6 +7,8 @@ import { getImage } from 'astro:assets';
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
 import { getBrandMap, getAllProducts } from '@/lib/catalog';
+import type { AlertStore, LocalAlert } from '@/lib/local-alerts';
+import type { KeptAlert } from '@/stores/alerts';
 import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
 import { after, type StockChange } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
@@ -212,6 +214,25 @@ export const GET: APIRoute = async () => {
   const releases = invented.releases.map(({ daysAgo, notes }) => ({ id: ago(daysAgo * DAY).slice(0, 10), notes })) as Release[];
   const runs = Object.fromEntries([{ id: shop.id, on: invented.here }, ...(neighbours as Neighbour[]).filter((s) => s.id !== shop.id && s.on !== undefined)].map(({ id, on, stops }: { id: string; on?: number; stops?: boolean }): [string, LocalRun] => [id, { version: releases[on!]!.id, ...(stops ? { stops } : {}) }]));
 
+  // Who waits for what; `mine` is the returning shopper's own, kept in their browser too.
+  const alerts: AlertStore = { waiting: [], sent: [] };
+  const kept: KeptAlert[] = [];
+  for (const { id, color, size, price, people, daysAgo, mine } of ('alerts' in picks ? picks.alerts : []) as { id: string; color?: string; size?: string; price?: number; people: number; daysAgo: number; mine?: boolean }[]) {
+    const data = piece(id);
+    const variant = color && size ? variantKey(color, size) : undefined;
+    for (let n = 0; n < people; n++) {
+      const serial = String(alerts.waiting.length).padStart(3, '0');
+      const alert: LocalAlert = {
+        product: id, id: `${variant ? 'back' : 'price'}#${variant ?? ''}#preview${serial}`, key: `preview-${serial}`, kind: variant ? 'back' : 'price', ...(variant ? { variant } : { price: (price ?? data.price) * 100 }),
+        at: ago(daysAgo * DAY - n * 47), channel: 'whatsapp', phone: `+33612345${serial}`, locale: shop.locales[0]!.id,
+      };
+      alerts.waiting.push(alert);
+      if (!mine || n) continue;
+      const photo = data.images.find((i) => i.color === color) ?? data.images[0]!;
+      kept.push({ ...alert, name: data.name, brand: brands.get(data.brand)?.name ?? data.brand, image: (await getImage({ src: photo.src, width: 480, height: 480, fit: 'cover' })).src, path: `/products/${id}/`, ...(variant ? { colorLabel: data.colors.find((c) => c.id === color)!.label, size: size! } : {}) });
+    }
+  }
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), alerts, kept, drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
 };

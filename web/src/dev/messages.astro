@@ -24,19 +24,20 @@ import { shop } from '@/lib/shop';
       button { justify-self: start; min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 999px; background: #1d4ed8; color: #fff; font: inherit; cursor: pointer; }
     </style>
   </head>
-  <body data-shop={JSON.stringify({ name: shop.name, locale: shop.locales[0]!.id })} data-messages={JSON.stringify(messages)}>
+  <body data-shop={JSON.stringify({ name: shop.name, locale: shop.locales[0]!.id, currency: shop.currency })} data-messages={JSON.stringify(messages)}>
     <main>
       <h1>Messages sent</h1>
-      <p>This stands in for the customer's phone. Only orders with updates turned on send anything.</p>
+      <p>This stands in for the customer's phone. Orders send what was asked for with them; an alert is sent once the product is back or cheaper.</p>
       <ul id="sent"></ul>
       <h2>Make an order late</h2>
       <ul id="orders"></ul>
     </main>
     <script>
       import { localMakeLate, localMessages, localOrders } from '@/lib/local-backend';
+      import { look } from '@/lib/local-alerts';
       import { orderLink } from '@/stores/guest-orders';
-      const { name, locale: first } = JSON.parse(document.body.dataset.shop!);
-      const { events, stop, channels } = JSON.parse(document.body.dataset.messages!) as typeof import('@/data/messages.json');
+      const { name, locale: first, currency } = JSON.parse(document.body.dataset.shop!);
+      const { events, stop, channels, alerts } = JSON.parse(document.body.dataset.messages!) as typeof import('@/data/messages.json');
       const number = (id: string) => id.split('-').pop()!.slice(0, 8).toUpperCase();
       const row = (list: string, ...lines: string[]) => {
         const li = document.createElement('li');
@@ -44,6 +45,8 @@ import { shop } from '@/lib/shop';
         document.querySelector(list)!.append(li);
         return li;
       };
+      const told = await look();
+      const money = (n: number) => `${n.toLocaleString('en').replaceAll(',', ' ')} ${currency}`;
       const show = () => {
         document.querySelectorAll('ul').forEach((ul) => ul.replaceChildren());
         for (const m of localMessages().reverse()) {
@@ -53,6 +56,16 @@ import { shop } from '@/lib/shop';
           const link = orderLink({ orderId: m.orderId, ...(m.key ? { guest: { key: m.key } } : {}) }, location.origin, lang);
           const text = `${event[1].text[lang]} ${stop[lang]}`.replace('{shop}', name).replace('{order}', number(m.orderId)).replace('{link}', link);
           row('#sent', `${channels.find((c) => c.id === m.channel)?.label.en} to ${m.phone}, ${new Date(m.at).toLocaleString()}`, text);
+        }
+        for (const a of [...told].reverse()) {
+          const lang = a.locale as 'en' | 'fr';
+          const [color, size] = a.variant?.split('|') ?? [];
+          const label = typeof a.color === 'string' ? a.color : a.color?.[lang];
+          const values: Record<string, string> = {
+            shop: name, product: a.name, variant: [label, size === 'one-size' ? '' : size].filter(Boolean).join(', '), price: money(a.now ?? 0), was: money((a.price ?? 0) / 100),
+            link: `${location.origin}/${lang}/products/${a.product}/${color ? `?color=${color}&size=${size}` : ''}`,
+          };
+          row('#sent', `${channels.find((c) => c.id === a.channel)?.label.en} to ${a.phone}, ${new Date(a.sent).toLocaleString()}`, alerts[a.kind].text[lang].replace(/\{(\w+)\}/g, (_, k: string) => values[k]!));
         }
         if (!document.querySelector('#sent li')) row('#sent', 'Nothing yet.');
         for (const order of localOrders().reverse().filter((o) => ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(o.status))) {

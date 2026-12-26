@@ -7,6 +7,7 @@
 // what is sent is by how many it differs, which stays right when an order
 // comes in meanwhile.
 import rulesJson from '@/data/catalogue.json';
+import { peopleIn } from '@/lib/alerts';
 import { variantKey, type Availability } from '@/lib/inventory';
 import type { Card } from '@/lib/piece-draft';
 import { MAIN, sellable, type Place } from '@/lib/places';
@@ -50,6 +51,8 @@ export interface ShopStock extends Shelf {
   at?: Record<string, Shelf>;
   /** On its way between them. */
   moves?: Transfer[];
+  /** How many people asked to be told when a colour and size is back. */
+  asked?: Record<string, number>;
   /** New each time staff change it. */
   rev?: string;
   hidden?: boolean;
@@ -101,7 +104,7 @@ export const lowFrom: number = shop.lowStockThreshold;
 export type Level = 'open' | 'gone' | 'low' | 'fine';
 export const levelOf = (left: number | undefined): Level => (left === undefined ? 'open' : left <= 0 ? 'gone' : left <= lowFrom ? 'low' : 'fine');
 
-type Kept = Pick<ShopStock, 'left' | 'waiting' | 'hidden' | 'moves'> & { colors: { id: string }[]; sizes: string[] };
+type Kept = Pick<ShopStock, 'left' | 'waiting' | 'hidden' | 'moves' | 'asked'> & { colors: { id: string }[]; sizes: string[] };
 export const variantsOf = ({ colors, sizes }: Pick<Kept, 'colors' | 'sizes'>) => colors.flatMap((c) => sizes.map((s) => variantKey(c.id, s)));
 
 /** How a product stands: how many of its colours and sizes are at each level, and its pieces. */
@@ -121,12 +124,13 @@ export function standOf(p: Kept) {
 }
 
 /** The lists of the page, in order. The first has everything; the others leave out what is off sale, which nobody can order. */
-export const stockLists = ['all', 'low', 'gone', 'open', 'moving'] as const;
+export const stockLists = ['all', 'low', 'gone', 'open', 'asked', 'moving'] as const;
 export type StockList = (typeof stockLists)[number];
 export function inStockList(p: Kept, list: StockList): boolean {
   if (list === 'all') return true;
   if (list === 'moving') return !!p.moves?.length;
   if (p.hidden) return false;
+  if (list === 'asked') return peopleIn(p.asked) > 0;
   const { at, level } = standOf(p);
   return list === 'open' ? at.open > 0 : level === list;
 }
@@ -135,6 +139,9 @@ export const byNeed = (a: Kept, b: Kept) => {
   const [x, y] = [standOf(a).at, standOf(b).at];
   return y.gone - x.gone || y.low - x.low;
 };
+
+/** Those most people wait for first. */
+export const byDemand = (a: Kept, b: Kept) => peopleIn(b.asked) - peopleIn(a.asked);
 
 /** How many lie on the shelf, sold or not; nothing when it is not counted. */
 export const onShelf = (p: Pick<Kept, 'left' | 'waiting'>, variant: string) => (p.left[variant] === undefined ? undefined : p.left[variant] + (p.waiting[variant] ?? 0));

@@ -19,8 +19,8 @@ from typing import Any, Protocol
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
-from message_rules import compose, locale_of, template, values
-from updates import channels
+from message_rules import Said
+from updates import configured
 
 
 class NotSent(Exception):
@@ -28,7 +28,7 @@ class NotSent(Exception):
 
 
 class Channel(Protocol):
-    def send(self, phone: str, event: str, order: dict[str, Any]) -> str: ...
+    def send(self, phone: str, said: Said) -> str: ...
 
 
 # The letters a phone takes at 160 a message; any other cuts it to 70, so it costs twice as much (3GPP TS 23.038).
@@ -46,22 +46,18 @@ class Sms:
     def __init__(self, sender: str, _secret: Callable[[], str], client: Any = None) -> None:
         self.sender, self.client = sender, client or boto3.client("sns")
 
-    def send(self, phone: str, event: str, order: dict[str, Any]) -> str:
+    def send(self, phone: str, said: Said) -> str:
         def text(value: str) -> dict[str, str]:
             return {"DataType": "String", "StringValue": value}
 
         try:
-            return self.client.publish(PhoneNumber=phone, Message=plain(compose(event, order)), MessageAttributes={
+            return self.client.publish(PhoneNumber=phone, Message=plain(said.text()), MessageAttributes={
                 "AWS.SNS.SMS.SMSType": text("Transactional"), "AWS.SNS.SMS.SenderID": text(self.sender),
             })["MessageId"]
         except ClientError as exc:
             raise NotSent(f"SNS: {exc.response['Error']['Code']}") from exc
         except BotoCoreError as exc:
             raise NotSent(f"SNS: {type(exc).__name__}") from exc
-
-
-def template_name(event: str) -> str:
-    return f"order_{event}"
 
 
 def placeholders(text: str) -> tuple[str, list[str]]:
@@ -100,16 +96,15 @@ class WhatsApp:
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             raise NotSent("WhatsApp did not answer properly") from exc
 
-    def send(self, phone: str, event: str, order: dict[str, Any]) -> str:
-        locale, filled = locale_of(order), values(order)
-        _, names = placeholders(template(event, locale))
+    def send(self, phone: str, said: Said) -> str:
+        _, names = placeholders(said.template)
         answer = self.post(urllib.request.Request(
             f"{self.API}/{self.sender}/messages",
             data=json.dumps({
                 "messaging_product": "whatsapp", "recipient_type": "individual", "to": phone, "type": "template",
                 "template": {
-                    "name": template_name(event), "language": {"code": locale},
-                    "components": [{"type": "body", "parameters": [{"type": "text", "text": filled[name]} for name in names]}],
+                    "name": said.name, "language": {"code": said.locale},
+                    "components": [{"type": "body", "parameters": [{"type": "text", "text": said.values[name]} for name in names]}],
                 },
             }).encode(),
             headers={"authorization": f"Bearer {self.secret()}", "content-type": "application/json"},
@@ -125,7 +120,7 @@ CHANNELS: dict[str, Callable[[str, Callable[[], str]], Channel]] = {"sms": Sms, 
 
 @cache
 def channel(name: str) -> Channel:
-    sender = channels().get(name)
+    sender = configured().get(name)
     if sender is None:
         raise NotSent(f"{name} is not set up")
 

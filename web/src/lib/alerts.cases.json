@@ -1,0 +1,21 @@
+{
+  "_comment": "Examples for src/lib/alerts.ts and infra/functions/alert_rules.py. Amounts are in cents.",
+  "cheaper": [
+    { "asked": 10000, "now": 9500, "told": true },
+    { "asked": 10000, "now": 9501, "told": false },
+    { "asked": 10000, "now": 10000, "told": false },
+    { "asked": 10000, "now": 12000, "told": false },
+    { "asked": 4500000, "now": 4275000, "told": true },
+    { "asked": 4500000, "now": 4300000, "told": false },
+    { "asked": 9900, "now": 9400, "told": true },
+    { "asked": 100, "now": 100, "told": false }
+  ],
+  "people": [
+    { "left": 0, "asked": 10, "told": 0, "next": 0 },
+    { "left": 1, "asked": 10, "told": 0, "next": 3 },
+    { "left": 2, "asked": 4, "told": 0, "next": 4 },
+    { "left": 2, "asked": 10, "told": 3, "next": 3 },
+    { "left": 1, "asked": 10, "told": 6, "next": 0 },
+    { "left": null, "asked": 10, "told": 0, "next": 10 }
+  ]
+}

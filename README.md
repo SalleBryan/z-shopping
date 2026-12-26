@@ -260,8 +260,8 @@ On the dev server, a test page stands in for both providers.
 
 `web/src/data/plans.json` lists the plans, cheapest first, and the lowest one
 that has each feature; code asks `hasFeature()` (`web/src/lib/plan.ts`).
-Loyalty tiers, several places for stock and automatic order messages are gated
-this way. A feature with an API must be refused there too
+Loyalty tiers, several places for stock, automatic order messages and alerts on
+products are gated this way. A feature with an API must be refused there too
 (`infra/functions/terms.py`), since hiding it on the site is not a lock.
 
 The `plan` in `shop.json` is only the one a shop starts on. The platform's people
@@ -782,6 +782,40 @@ Both companies charge for each message; texts are kept to two SMS parts.
 With `pnpm dev`, open `/__dev/messages` to read what would have been sent and to
 make an order late.
 
+## Alerts on products
+
+From the Pro plan, a shopper can ask to be told when a sold-out colour and size
+is back, or when a price went down, by WhatsApp or SMS and without an account.
+It works on the channels switched on for order messages; without one, the site
+offers no alerts.
+
+- **One message each.** `infra/functions/alert_sender.py` looks every ten
+  minutes at the products somebody waits for. It erases an alert, with its
+  number, as it sends the message; an alert nobody could be told about goes
+  after `keptDays`.
+- **Back in stock:** those who asked first are told first, `perPiece` people for
+  each piece that is back. When pieces are still left `waveHours` later, the
+  next ones are told. A shopper is never told of a piece they have no chance of
+  getting.
+- **Lower price:** told once it is at least `leastDrop` percent below the price
+  they saw, and only while some of the product can be bought.
+- **When:** between the `hours` of the day where the shopper is. Nothing is sent
+  about a product off sale, or by a suspended shop.
+
+These rules are in `web/src/data/alerts.json`, and the texts in
+`messages.json`. The key that stops an alert stays in the browser that asked,
+which lists its alerts on the Favourites page. A shop sees how many people wait
+for each size, on the Stock page, and how many want a lower price, on the
+Products page, but never who they are.
+
+Unlike order messages, WhatsApp counts alerts as marketing, so
+`pnpm message:templates` prints theirs in that category and they cost more. Some
+countries have rules of their own for such messages, about the hours or the
+words to stop them: check with the operators before switching alerts on there.
+
+With `pnpm dev`, `/__dev/messages` also shows the alerts that are due. It does
+not wait for the morning.
+
 ## Returns
 
 From the day an order is delivered, its page lets the customer send pieces back
@@ -912,6 +946,11 @@ Without `-c github=...` nothing runs by itself, and the page gives the command:
 - **Messages:** a customer's number stays on their order; the record of what was
   sent does not repeat it, and is deleted after 90 days. The function that sends
   messages can read orders but not change them.
+- **Alerts:** `POST /alerts` is open to anyone and slowed down. It takes one
+  alert per number and size, at most `mostPerPhone` per number. Asking again
+  is answered with "already waiting", so whoever types a number can learn that
+  much about that one item, and nothing else. The key that stops an alert is
+  given only once, and staff get counts only.
 
 ## Content
 

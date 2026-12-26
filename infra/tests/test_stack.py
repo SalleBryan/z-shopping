@@ -342,7 +342,7 @@ def test_messages_are_off_unless_configured(template):
 
 
 def test_messages_follow_the_orders_and_change_none(messages_template):
-    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 5)
+    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 6)
     messages_template.has_resource_properties("AWS::Lambda::EventSourceMapping", {
         "FilterCriteria": {"Filters": [{"Pattern": json.dumps({"dynamodb": {"NewImage": {"status": {"S": [{"exists": True}]}}}}, separators=(",", ":"))}]},
     })
@@ -360,10 +360,23 @@ def test_messages_follow_the_orders_and_change_none(messages_template):
     assert '"Effect": "Deny", "Resource": "arn:aws:sns:*:*:*"' in policies
 
 
+def test_alerts_have_a_table_of_their_own_and_staff_never_see_who_asked(messages_template):
+    messages_template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /alerts", "AuthorizationType": "NONE"})
+    messages_template.has_resource_properties("AWS::Events::Rule", {"ScheduleExpression": "rate(10 minutes)"})
+    [stage] = messages_template.find_resources("AWS::ApiGatewayV2::Stage").values()
+    assert {"POST /alerts", "POST /guest/orders", "POST /guest/orders/find"} == set(stage["Properties"]["RouteSettings"])
+    writers, access = _writers(messages_template), _access(messages_template)
+    assert writers["alerts.handler", "Alerts"] == {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
+    assert writers["alert_sender.handler", "Alerts"] == {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
+    assert not {name for name, table in writers if table == "Alerts"} - {"alerts.handler", "alert_sender.handler"}
+    assert access["stockroom.handler", "Alerts"] == access["catalogue.handler", "Alerts"] == {"dynamodb:Scan", "dynamodb:Query"}
+    assert not [name for name, table in writers if name.startswith("alert") and table != "Alerts"]
+
+
 def test_a_shop_follows_its_terms_at_every_request(template, messages_template):
     """Whatever asks for the plan, or whether the shop is suspended, is told where that is kept."""
     asking = {"orders", "payments", "stock", "settings", "stockroom"}
-    for stack, handlers in ((template, asking), (messages_template, asking | {"messages", "updates"})):
+    for stack, handlers in ((template, asking), (messages_template, asking | {"messages", "updates", "alerts", "alert_sender"})):
         found = [f["Properties"] for f in stack.find_resources("AWS::Lambda::Function").values()]
         told = {p["Handler"].split(".")[0] for p in found if "TERMS_TABLE" in p.get("Environment", {}).get("Variables", {})}
         assert told == handlers
