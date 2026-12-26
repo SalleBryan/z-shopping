@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-26.4",
+      "notes": [
+        { "icon": "notifications-active-outline-rounded", "for": "customers", "feature": "alerts", "text": { "en": "A customer can ask for one message, by WhatsApp or SMS, when a sold-out size is back or a price drops", "fr": "On peut demander un message, par WhatsApp ou SMS, quand une taille épuisée revient ou qu'un prix baisse" } },
+        { "icon": "inventory-2-outline-rounded", "for": "team", "feature": "alerts", "text": { "en": "The Stock page shows how many people wait for each size, and the Products page how many want a lower price", "fr": "La page Stock montre combien de personnes attendent chaque taille, et la page Produits combien espèrent un prix plus bas" } }
+      ]
+    },
+    {
       "id": "2026-12-26.3",
       "notes": [
         { "icon": "cloud-off-outline-rounded", "for": "customers", "text": { "en": "Pages already opened and the bag still open without a connection, and an order sent twice counts once", "fr": "Les pages déjà ouvertes et le panier s'ouvrent encore sans connexion, et une commande envoyée deux fois ne compte qu'une fois" } },
