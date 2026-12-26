@@ -256,7 +256,7 @@ export function StaffMenu({ locale }: { locale: string }) {
                 </a>
                 <a href={href('/admin/updates/')} class={item}>
                   <SvgIcon name="deployed-code-update-outline-rounded" class="size-5" />
-                  {t('updates.title')}
+                  {t('console.updates')}
                 </a>
               </li>
             )}

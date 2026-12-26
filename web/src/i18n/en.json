@@ -2122,7 +2122,7 @@
   "shops.people.count.other": "{count} people",
   "shops.people.noOrders": "Its orders and customers are closed to you until an owner lets you see them.",
   "shops.log.none": "Each change of plan, suspension and invitation you make is written here, with who did it.",
-  "updates.title": "Updates",
+  "console.updates": "Updates",
   "updates.street": "The shops, lit once they have the newest version",
   "updates.version": "Version of {version}",
   "updates.have.one": "{count} of {all} shops has it",

@@ -113,7 +113,7 @@ export const needed = (action: OrderAction, paid: boolean) => (action.do === 're
 /** The pages of the console, for whoever has one of `needs`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [
   { id: 'shops', path: '/admin/shops/', label: 'shops.title', icon: 'storefront-outline-rounded', iconOn: 'storefront-rounded', needs: ['shops.view'] },
-  { id: 'updates', path: '/admin/updates/', label: 'updates.title', icon: 'deployed-code-update-outline-rounded', iconOn: 'deployed-code-update-rounded', needs: ['shops.view'] },
+  { id: 'updates', path: '/admin/updates/', label: 'console.updates', icon: 'deployed-code-update-outline-rounded', iconOn: 'deployed-code-update-rounded', needs: ['shops.view'] },
   { id: 'orders', path: '/admin/', label: 'admin.orders', icon: 'package-2-outline-rounded', iconOn: 'package-2-rounded', needs: ['orders.view'] },
   { id: 'products', path: '/admin/products/', label: 'products.title', icon: 'sell-outline-rounded', iconOn: 'sell-rounded', needs: ['products.edit'] },
   { id: 'stock', path: '/admin/stock/', label: 'stock.title', icon: 'inventory-2-outline-rounded', iconOn: 'inventory-2-rounded', needs: ['stock.edit'] },

@@ -2122,7 +2122,7 @@
   "shops.people.count.other": "{count} personnes",
   "shops.people.noOrders": "Ses commandes et sa clientèle vous restent fermées tant que la direction ne les ouvre pas.",
   "shops.log.none": "Chaque changement de formule, suspension et invitation de votre part est noté ici, avec son auteur ou autrice.",
-  "updates.title": "Mises à jour",
+  "console.updates": "Mises à jour",
   "updates.street": "Les boutiques, éclairées une fois à la dernière version",
   "updates.version": "Version du {version}",
   "updates.have.one": "{count} boutique sur {all} l'a",
