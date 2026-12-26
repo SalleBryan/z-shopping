@@ -11,7 +11,7 @@ const { t, l, locale } = useI18n(Astro);
 const departments = (await getCategories()).map((c) => ({ path: `/shop/${c.id}/`, label: l(c.label) }));
 ---
 
-<BaseLayout title={t('connection.off')} noindex header="focus">
+<BaseLayout title={t('connection.pageAway')} noindex header="focus">
   <div data-stand-in class="min-h-dvh">
     <OfflinePage client:only="preact" locale={locale} departments={departments} />
   </div>
