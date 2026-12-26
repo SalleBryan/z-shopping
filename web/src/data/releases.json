@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-26.2",
+      "notes": [
+        { "icon": "straighten-rounded", "for": "customers", "text": { "en": "A product can show what each size measures, in centimetres or inches, and find the size closest to one the customer owns", "fr": "Un produit peut indiquer les mesures de chaque taille, en centimètres ou en pouces, et trouver la plus proche d'un article qu'on possède déjà" } },
+        { "icon": "edit-outline-rounded", "for": "team", "text": { "en": "The product editor has a step to measure each size, with a drawing that shows where", "fr": "La fiche d'un produit a une étape pour mesurer chaque taille, avec un dessin qui montre où" } }
+      ]
+    },
+    {
       "id": "2026-12-26",
       "notes": [
         { "icon": "ios-share-rounded", "for": "customers", "text": { "en": "A product can be shared as a picture with its price, ready for a status, a post or a chat", "fr": "Un produit se partage en image avec son prix, prête pour un statut, une publication ou une discussion" } },
