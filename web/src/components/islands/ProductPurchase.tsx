@@ -3,16 +3,20 @@
 // bar with the same button stays at the bottom while the main one is out of
 // view; it lives in a portal so no animated ancestor can trap it.
 import { useStore } from '@nanostores/preact';
-import { createPortal } from 'preact/compat';
+import { createPortal, lazy, Suspense } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createI18n, type Localized } from '@/lib/i18n';
 import { isSoldOut, variantStock, type Availability } from '@/lib/inventory';
+import { kindOf, sayLength, unitFor, type Measures, type Unit } from '@/lib/measures';
+import { pageCountry } from '@/lib/market';
 import { addToCart, MAX_QUANTITY } from '@/stores/cart';
 import { $closed } from '@/stores/offers';
 import { haptic } from './fields';
 import { SvgIcon } from './SvgIcon';
 import { Chip, QuantityStepper } from './ui';
 import { useStock } from './use-stock';
+
+const SizeGuide = lazy(() => import('./SizeGuide'));
 
 interface Props {
   id: string;
@@ -23,6 +27,10 @@ interface Props {
   colors: { id: string; label: Localized; hex: string }[];
   sizes: string[];
   sizeLabels: Record<string, string>;
+  category: string;
+  subcategory: string;
+  /** What each size measures, once the shop has measured it. */
+  measures?: Measures;
   /** Build-time stock snapshot; refreshed from the API when live stock is on. */
   availability?: Availability;
   image: string;
@@ -32,7 +40,8 @@ interface Props {
 }
 
 export default function ProductPurchase(props: Props) {
-  const { t, l, price } = createI18n(props.locale);
+  const i18n = createI18n(props.locale);
+  const { t, l, price } = i18n;
   const [all] = useStock(props.availability ? { [props.id]: props.availability } : {}, [props.id]);
   const stock = all[props.id];
   const [color, setColor] = useState(props.colors[0]!.id);
@@ -42,6 +51,15 @@ export default function ProductPurchase(props: Props) {
   const [shake, setShake] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [barOn, setBarOn] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const kind = kindOf(props.category, props.subcategory);
+  // The page is built in centimetres and follows the shopper's country as it opens.
+  const [unit, setUnit] = useState<Unit>('cm');
+  useEffect(() => setUnit(unitFor(pageCountry())), []);
+  const facts = kind?.measures.flatMap((m) => {
+    const mm = props.measures?.[size]?.[m];
+    return mm === undefined ? [] : [`${t(`measure.${m}`)} ${sayLength(mm, m, i18n.intl, unit)}`];
+  });
   const mainButton = useRef<HTMLButtonElement>(null);
   const sizes = useRef<HTMLFieldSetElement>(null);
 
@@ -140,8 +158,8 @@ export default function ProductPurchase(props: Props) {
         </div>
       </fieldset>
 
-      <fieldset ref={sizes} class="flex flex-col gap-3">
-        <legend class="mb-3 flex items-baseline gap-2">
+      <fieldset ref={sizes} class="relative flex flex-col gap-3">
+        <legend class="mb-3 flex items-baseline gap-2 pr-36">
           <span class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('product.size')}</span>
           {size && <span key={size} class="animate-fade-in text-title-m">{props.sizeLabels[size] ?? size}</span>}
         </legend>
@@ -166,6 +184,19 @@ export default function ProductPurchase(props: Props) {
             );
           })}
         </div>
+        {kind && (
+          <button type="button" data-ripple aria-haspopup="dialog" onClick={() => setGuide(true)} class="state-layer press-morph absolute -top-9.5 right-0 inline-flex h-11 items-center gap-2 rounded-full px-3 text-label-l font-medium whitespace-nowrap">
+            <SvgIcon name="straighten-rounded" class="size-5 text-brand" />
+            {t(props.measures ? 'product.measures' : 'product.sizeHelp')}
+          </button>
+        )}
+        {facts && facts.length > 0 && (
+          <p key={size} class="flex animate-fade-in flex-wrap gap-x-4 gap-y-0.5 px-1 text-body-m text-on-surface-variant tabular-nums">
+            {facts.map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </p>
+        )}
         {needSize && (
           <p class="flex items-center gap-2 text-body-m text-error" role="alert">
             <SvgIcon name="error-outline-rounded" class="size-5" />
@@ -205,6 +236,25 @@ export default function ProductPurchase(props: Props) {
       <p class="sr-only" aria-live="polite">
         {added ? t('product.addedAnnouncement', { name: l(props.name) }) : ''}
       </p>
+
+      {guide && (
+        <Suspense fallback={null}>
+          <SizeGuide
+            name={l(props.name)}
+            path={i18n.href(props.path)}
+            category={props.category}
+            subcategory={props.subcategory}
+            sizes={props.sizes}
+            sizeLabels={props.sizeLabels}
+            measures={props.measures}
+            size={size}
+            soldOut={(s) => variantStock(stock, color, s).state === 'out_of_stock'}
+            i18n={i18n}
+            onPick={(s) => (setSize(s), setNeedSize(false), haptic(8))}
+            onClose={() => setGuide(false)}
+          />
+        </Suspense>
+      )}
 
       {typeof document !== 'undefined' &&
         createPortal(

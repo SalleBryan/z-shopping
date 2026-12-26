@@ -418,7 +418,7 @@ what the customer reads. The commands below do the same from a computer.
 
 Owners, managers and whoever has the Catalogue role set prices and take products
 off sale from the Products page, add products, and edit their texts, photos,
-colours and sizes. `products.json` holds what the shop starts with; the Products
+colours, sizes and measurements. `products.json` holds what the shop starts with; the Products
 table holds what staff changed since.
 
 A price, and what is on sale:
@@ -445,10 +445,10 @@ A price, and what is on sale:
   share a build. `pnpm seed` can be run again at any time: it leaves alone all
   that staff changed.
 
-Texts, photos, colours and sizes, and new products:
+Texts, photos, colours, sizes and measurements, and new products:
 
-- **A draft first.** The editor goes through photos, texts, choices and publishing,
-  beside the product as customers will see it, and saves by itself. Only staff see
+- **A draft first.** The editor goes through photos, texts, choices, measurements
+  and publishing, beside the product as customers will see it, and saves by itself. Only staff see
   the draft, any of them can go on with it, and it says what is still missing.
 - **One step at a time.** The next step opens once this one has what a product
   cannot do without: a photo; the name and description in every language, the
@@ -474,6 +474,35 @@ Texts, photos, colours and sizes, and new products:
   kinds and the brands still come from the data files.
 - **Not counted yet.** A product added here is always available, until someone says
   on the Stock page how many there are.
+
+### Measurements
+
+Each size of a product can have its measurements, taken on the product itself:
+the inside of a shoe, a shirt laid flat, the case of a watch. Staff type them in
+the editor, one size at a time, beside a drawing that shows where to measure.
+They can be left out, since a product is never shown with a number nobody took.
+
+- **Which ones.** `web/src/data/measures.json` says what each department or kind
+  is measured by, the least and the most that make sense, and what counts as
+  close. The API checks by the same file (`infra/functions/pieces.py`), and both
+  are held to the examples in `web/src/lib/measures.cases.json`. A size that
+  measures less than the one before it is asked about, not refused.
+- **For shoppers.** The size picked shows its measurements on the product page.
+  "Measurements" there opens them for every size, with the drawing and how each
+  is taken, in centimetres or inches (inches first in the countries under
+  `inches`). Watches and rings go by the millimetre.
+- **Compare with yours.** The shopper measures one they own. Each difference is
+  divided by what is close for that measurement (`near`), and the size with the
+  smallest sum is the closest; of two that are equal, the larger. When any
+  difference is more than `near`, the page says that no size is close. What they
+  type stays on their device.
+- **Not measured yet.** The page then says "Size help", which leads to the shop's
+  contacts and says how long there is to return it.
+- **Drawings** are in `web/src/lib/measure-drawings.ts`. A new kind needs one with
+  a line for each of its measurements, and a test checks that.
+
+They are kept in whole millimetres, under `measures` of the product. The ones in
+`persona.json` are invented, and only the dev server shows them.
 
 ### Settings
 

@@ -518,7 +518,7 @@ class BackendStack(Stack):
         settings.grant(orders_fn, "dynamodb:GetItem")
         # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,
         # and the site is built again with them.
-        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "staff.json", "taxonomy.json", "plans.json"], "Limits for products, the departments, and what each role and plan may do")
+        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "measures.json", "staff.json", "taxonomy.json", "plans.json"], "Limits for products, the departments, and what each role and plan may do")
         catalogue_shop = rules_layer("CatalogueShop", SHOPS / shop, ["shop.json", "brands.json"], "The shop's languages, currency and brands")
         catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
             "PRODUCTS_TABLE": products.table_name, "SETTINGS_TABLE": settings.table_name, "PHOTOS_BUCKET": photos.bucket_name,

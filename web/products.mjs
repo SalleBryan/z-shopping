@@ -21,6 +21,8 @@ import { SHOP_DIR } from './shop.mjs';
 const PLACE = 'SHOP_EDITED_PRODUCTS';
 /** The file with the settings the shop published (published.mjs). */
 const PUBLISHED = 'SHOP_PUBLISHED_SETTINGS';
+/** Set on the dev server only. */
+const SAMPLES = 'SHOP_SAMPLE_MEASURES';
 /** @param {string} shop @param {'build' | 'dev'} what */
 const place = (shop, what) => `.astro/edited-${shop}-${what}`;
 const NAME = /^[0-9a-f]{32}$/;
@@ -130,18 +132,25 @@ export function withEdited(files, edited, photosAt) {
     changed.delete(p.id);
     if (!e) return p;
     // Without a photo left that can be shown, the ones it had stay. Its price is asked for apart, with the others (published.mjs).
-    const { tag: _tag, ...kept } = p;
+    const { tag: _tag, measures: _measures, ...kept } = p;
     return { ...kept, ...e, price: p.price, images: e.images.length ? e.images : p.images };
   });
   return [...out, ...[...changed.values()].filter((e) => e.images.length)];
 }
+
+/** On the dev server, the invented measurements of persona.json, to look at the pages with; never in a build. @param {{ id: string }[]} files */
+const sampled = (files) => {
+  if (!process.env[SAMPLES]) return files;
+  const { measures } = JSON.parse(readFileSync(join(SHOP_DIR, 'persona.json'), 'utf8'));
+  return files.map((p) => (measures[p.id] ? { measures: measures[p.id], ...p } : p));
+};
 
 /** Reads products.json for src/content.config.ts. @param {string} text */
 export function parseProducts(text) {
   const files = JSON.parse(text);
   const dir = process.env[PLACE];
   // src/shops/<shop>/products.json is three folders down.
-  return dir ? withEdited(files, read(dir), `../../../${dir}`) : files;
+  return dir ? withEdited(sampled(files), read(dir), `../../../${dir}`) : files;
 }
 
 /** @typedef {{ category: string, image: { src?: string, photo?: string } }} Pictured */
@@ -196,6 +205,7 @@ export function editedInPreview(shop, published) {
       'astro:config:setup': ({ command }) => {
         if (command !== 'dev') return;
         process.env[PLACE] = dir;
+        process.env[SAMPLES] = '1';
         if (published) process.env[PUBLISHED] = published;
       },
       'astro:server:setup': ({ server, refreshContent }) => {

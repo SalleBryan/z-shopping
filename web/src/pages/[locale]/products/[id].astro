@@ -14,6 +14,7 @@ import BrandMark from '@/components/BrandMark.astro';
 import { getAvailability, getBrandMap, getAllProducts, getCategory, getProducts } from '@/lib/catalog';
 import { LOCALES } from '@/lib/i18n';
 import { isSoldOut } from '@/lib/inventory';
+import { tidyMeasures } from '@/lib/measures';
 import { useI18n } from '@/lib/page';
 import DeliveryFacts from '@/components/islands/DeliveryFacts';
 
@@ -107,6 +108,9 @@ const summary = 'flex h-14 cursor-pointer list-none items-center justify-between
         colors={p.colors}
         sizes={p.sizes}
         sizeLabels={sizeLabels}
+        category={p.category}
+        subcategory={p.subcategory}
+        measures={tidyMeasures(p)}
         availability={availability}
         image={thumb.src}
         colorImages={colorImages}

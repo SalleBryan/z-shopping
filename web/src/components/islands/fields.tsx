@@ -60,7 +60,9 @@ export interface FieldProps {
   onKeyUp?: (e: KeyboardEvent) => void;
   type?: 'text' | 'email' | 'password' | 'tel';
   autoComplete?: string;
-  inputMode?: 'numeric' | 'text' | 'email' | 'tel';
+  /** What Enter says it does on a phone's keyboard. */
+  enterKeyHint?: 'next' | 'done';
+  inputMode?: 'numeric' | 'decimal' | 'text' | 'email' | 'tel';
   pattern?: string;
   required?: boolean;
   minLength?: number;

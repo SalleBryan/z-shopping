@@ -1,8 +1,10 @@
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { DEFAULT_LOCALE, LOCALES, MESSAGES } from '@/lib/i18n';
+import { tidyMeasures } from '@/lib/measures';
 import { OFF_SALE, variantKey, type Availability } from '@/lib/inventory';
 import { z } from 'astro/zod';
 import { FEATURES, PLANS } from '@/lib/plan';
+import { same } from '@/lib/same';
 import { shop } from '@/lib/shop';
 import { areaProblems, deliveryAreas, deliveryMethods } from '@/lib/delivery-areas';
 import { guestRule, paymentMethods, shopPayments } from '@/lib/payments';
@@ -251,6 +253,8 @@ function validate(): Promise<void> {
       const colours = new Set(p.colors.map((c) => c.id));
       for (const img of p.images)
         if (img.color && !colours.has(img.color)) problems.push(`${p.id}: photo colour "${img.color}" is not one of its colours`);
+      // What staff publish was checked by the API.
+      if (p.measures && !p.edition && !same(tidyMeasures(p), p.measures)) problems.push(`${p.id}: measures must be of its own sizes and kind, in millimetres, as src/data/measures.json allows`);
       if (p.tag && !MESSAGES[DEFAULT_LOCALE]?.[`tag.${p.tag}`]) problems.push(`${p.id}: tag "${p.tag}" has no tag.${p.tag} message`);
     }
     for (const { data: s } of stock) {

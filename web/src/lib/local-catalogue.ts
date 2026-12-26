@@ -2,9 +2,11 @@
 // It follows infra/functions/catalogue.py and pieces.py. The shop's own pages
 // ask it as they ask the API, so a change shows there as after a real one; what
 // is published goes to the dev server (products.mjs), which builds its pages with it.
+import { measures as samples } from '@shop/persona.json';
 import productsFile from '@shop/products.json?raw';
 import { AccountError } from '@/lib/account';
 import { DEFAULT_LOCALE, pick } from '@/lib/i18n';
+import type { Measures } from '@/lib/measures';
 import { changedIn, limits, missing, pieceOf, tidy, type Editing, type Opened, type Photo, type Piece, type PieceAction } from '@/lib/piece-draft';
 import { rules, type ProductAction, type ShopProduct } from '@/lib/products';
 import { same } from '@/lib/same';
@@ -23,8 +25,9 @@ const load = (): Changed => JSON.parse(localStorage.getItem(CATALOGUE_KEY) ?? '{
 const loadPieces = (): PieceStore => ({ drafts: {}, live: {}, past: {}, ...(JSON.parse(localStorage.getItem(PIECES_KEY) ?? '{}') as Partial<PieceStore>) });
 const keep = (p: ShopProduct) => localStorage.setItem(CATALOGUE_KEY, JSON.stringify({ ...load(), [p.id]: p }));
 
-/** The shop's file, as it is written. */
-const files = new Map((JSON.parse(productsFile) as ({ id: string; price: number } & Parameters<typeof pieceOf>[0])[]).map((p) => [p.id, { price: p.price, content: pieceOf(p) }]));
+/** The shop's file, as it is written, with the invented measurements the dev server shows (products.mjs). */
+const measured = (import.meta.env.DEV ? samples : {}) as Record<string, Measures>;
+const files = new Map((JSON.parse(productsFile) as ({ id: string; price: number } & Parameters<typeof pieceOf>[0])[]).map((p) => [p.id, { price: p.price, content: pieceOf({ measures: measured[p.id], ...p }) }]));
 const contentOf = (id: string, s = loadPieces()) => s.live[id]?.content ?? files.get(id)?.content;
 const every = (s = loadPieces()) => [...new Set([...files.keys(), ...Object.keys(s.live)])];
 const see = (images: Photo[]) => Object.fromEntries(images.flatMap((i) => (i.photo ? [[i.photo, `/__dev/photo/${i.photo}`]] : [])));

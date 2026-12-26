@@ -1,0 +1,15 @@
+{
+  "_comment": "Measurements someone sends for a product, and what is kept of them. The site (measures.test.ts) and the API (infra/tests/test_pieces.py) are both held to these. refused: the API does not take them, and the editor asks for another number.",
+  "cases": [
+    { "name": "one size of two", "category": "clothing", "subcategory": "shirts", "sizes": ["S", "M"], "measures": { "M": { "chest": 540, "length": 720 } }, "kept": { "M": { "chest": 540, "length": 720 } } },
+    { "name": "a size it no longer has", "category": "clothing", "subcategory": "shirts", "sizes": ["S"], "measures": { "S": { "chest": 520 }, "M": { "chest": 540 } }, "kept": { "S": { "chest": 520 } } },
+    { "name": "a measurement of another kind", "category": "clothing", "subcategory": "trousers-shorts", "sizes": ["S"], "measures": { "S": { "chest": 520, "waist": 380 } }, "kept": { "S": { "waist": 380 } } },
+    { "name": "nothing left of it", "category": "shoes", "subcategory": "sneakers", "sizes": ["42"], "measures": { "42": { "chest": 520 }, "43": {} } },
+    { "name": "a kind that is not picked yet goes by its department", "category": "bags", "subcategory": "", "sizes": ["one-size"], "measures": { "one-size": { "width": 310, "strap": 240 } }, "kept": { "one-size": { "width": 310, "strap": 240 } } },
+    { "name": "no department yet", "category": "", "subcategory": "", "sizes": ["S"], "measures": { "S": { "chest": 520 } } },
+    { "name": "the least there is", "category": "watches", "subcategory": "luxury-watches", "sizes": ["one-size"], "measures": { "one-size": { "case": 10 } }, "kept": { "one-size": { "case": 10 } } },
+    { "name": "too small", "category": "watches", "subcategory": "luxury-watches", "sizes": ["one-size"], "measures": { "one-size": { "case": 9, "wrist": 190 } }, "kept": { "one-size": { "wrist": 190 } }, "refused": true },
+    { "name": "centimetres typed as metres", "category": "clothing", "subcategory": "dresses", "sizes": ["S"], "measures": { "S": { "length": 11000 } }, "refused": true },
+    { "name": "part of a millimetre", "category": "clothing", "subcategory": "dresses", "sizes": ["S"], "measures": { "S": { "length": 1100.5 } }, "refused": true }
+  ]
+}

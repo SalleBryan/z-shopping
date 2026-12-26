@@ -57,6 +57,24 @@ describe('what a product cannot be published without', () => {
   });
 });
 
+describe('measurements', () => {
+  const own = { S: { chest: 520, length: 700 } };
+  it('can be left out, but not wrong', () => {
+    expect(missing({ ...full(), measures: own })).toEqual([]);
+    expect(missing({ ...full(), measures: { S: { chest: 5 } } })).toEqual(['measures']);
+    expect(furthest(['measures'])).toBe('measures');
+  });
+  it('are kept only for the sizes and the kind it has, and not at all when there are none', () => {
+    expect(tidy({ ...full(), measures: { ...own, L: { chest: 560 } } }).measures).toEqual(own);
+    expect('measures' in tidy({ ...full(), measures: { L: { chest: 560 } } })).toBe(false);
+    expect('measures' in tidy(full())).toBe(false);
+  });
+  it('are a change of their own', () => {
+    expect(changedIn(full(), { ...full(), measures: own })).toEqual(['measures']);
+    expect(changedIn(full(), tidy({ ...full(), measures: undefined }))).toEqual([]);
+  });
+});
+
 describe('editing', () => {
   it('tidies what was typed, and lets go of a colour that is gone', () => {
     const p = tidy({ ...full(), name: words('  Silk   kaftan '), description: words(' One.\n\n  Two  words. '), images: [{ photo: 'a', color: 'gone' }, { photo: 'b', color: palette[0]!.id }] });
@@ -127,6 +145,9 @@ describe('laid over the files at build time', () => {
     expect(withEdited([file], { products: [edited], photos }, '../p')).toEqual([
       { id: 'a', price: 10, pricePlaceholder: true, edition: 2, name: edited.name, colors: edited.colors, images: [{ src: '../p/p1.webp', alt: { en: 'New, Red', fr: 'Neuf, Rouge' }, color: 'red' }, { src: '../b.webp', alt: { en: 'B', fr: 'B' } }] },
     ]);
+  });
+  it('lets go of measurements that were taken out', () => {
+    expect('measures' in withEdited([{ ...file, measures: { S: { chest: 520 } } }], { products: [edited], photos }, '../p')[0]!).toBe(false);
   });
   it('adds a new product, unless it has no photo to show', () => {
     const added = { ...edited, id: 'n', images: [{ photo: 'p1' }] };

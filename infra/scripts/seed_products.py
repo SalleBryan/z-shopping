@@ -43,6 +43,7 @@ def to_item(product: dict, currency: str) -> dict:
         "sizes": product["sizes"],
         # Where they are in the site's own files.
         "images": product["images"],
+        **({"measures": product["measures"]} if product.get("measures") else {}),
     }
 
 
@@ -57,11 +58,12 @@ def load(table: Any, products: list[dict], currency: str) -> int:
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
             sets = {k: v for k, v in item.items() if k not in ("id", "price_cents")}
+            gone = [k for k in ("tag", "measures") if k not in sets]
             try:
                 table.update_item(
-                    Key={"id": item["id"]}, UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets) + ("" if "tag" in sets else " REMOVE #tag"),
+                    Key={"id": item["id"]}, UpdateExpression="SET " + ", ".join(f"#{k} = :{k}" for k in sets) + (" REMOVE " + ", ".join(f"#{k}" for k in gone) if gone else ""),
                     ConditionExpression="attribute_not_exists(edition)",
-                    ExpressionAttributeNames={f"#{k}": k for k in {*sets, "tag"}}, ExpressionAttributeValues={f":{k}": v for k, v in sets.items()},
+                    ExpressionAttributeNames={f"#{k}": k for k in (*sets, *gone)}, ExpressionAttributeValues={f":{k}": v for k, v in sets.items()},
                 )
             except ClientError as again:  # Its texts and photos were edited too, so all of it stays.
                 if again.response["Error"]["Code"] != "ConditionalCheckFailedException":
