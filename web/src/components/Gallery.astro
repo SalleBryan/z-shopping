@@ -54,6 +54,17 @@ const arrow =
       {tag && <span class="block px-4 py-1.5 group-data-sold-out:hidden">{tag}</span>}
     </span>
 
+    <button
+      type="button"
+      data-sharper
+      data-ripple
+      hidden
+      class="state-layer press-morph absolute right-4 bottom-4 z-10 inline-flex h-10 items-center gap-2 rounded-full bg-surface/85 pr-4 pl-3 text-label-l font-medium text-on-surface backdrop-blur"
+    >
+      <Icon name="material-symbols:hd-outline-rounded" class="size-5" />
+      {t('saver.sharper')}
+    </button>
+
     {
       many && (
         <>
@@ -99,6 +110,7 @@ const arrow =
 </div>
 
 <script>
+  import { haptic } from '@/components/islands/fields';
   // Colour sync with the purchase panel: it dispatches "z:color" when a colour
   // is picked; landing on a colour's photo here dispatches "z:gallery-color".
   document.querySelectorAll<HTMLElement>('[data-gallery]').forEach((root) => {
@@ -111,6 +123,9 @@ const arrow =
     const prev = root.querySelector<HTMLButtonElement>('[data-gallery-prev]');
     const next = root.querySelector<HTMLButtonElement>('[data-gallery-next]');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // With the data saver on, a photo is fetched whole only when asked for.
+    const sharper = root.querySelector<HTMLButtonElement>('[data-sharper]')!;
+    const offerSharper = () => (sharper.hidden = !slides[current]?.querySelector('img[data-sizes]'));
     let current = 0;
     let fromColor = false;
 
@@ -124,6 +139,7 @@ const arrow =
       thumbs.forEach((b, i) => (i === index ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
       thumbs[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       dots.forEach((d, i) => d.toggleAttribute('data-on', i === index));
+      offerSharper();
       if (count) count.textContent = `${index + 1} / ${slides.length}`;
       if (prev) prev.disabled = index === 0;
       if (next) next.disabled = index === slides.length - 1;
@@ -140,6 +156,15 @@ const arrow =
     );
     slides.forEach((s) => seen.observe(s));
     track.addEventListener('scrollend', () => (fromColor = false));
+
+    offerSharper();
+    sharper.addEventListener('click', () => {
+      const img = slides[current]!.querySelector('img')!;
+      img.sizes = img.dataset.sizes!;
+      delete img.dataset.sizes;
+      sharper.hidden = true;
+      haptic(6);
+    });
 
     // The shopper's own moves always lead, even mid-scroll after a colour pick.
     const byHand = (index: number) => {

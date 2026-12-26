@@ -1,0 +1,32 @@
+---
+// Turns the data saver on and off, from the phone menu and the foot of every
+// page. The whole row is the switch; its state comes from src/scripts/connection.ts.
+import { Icon } from 'astro-icon/components';
+import { useI18n } from '@/lib/page';
+
+interface Props {
+  /** On the dark foot of the page. */
+  dark?: boolean;
+  class?: string;
+}
+const { dark = false, class: className } = Astro.props;
+const { t } = useI18n(Astro);
+---
+
+<button
+  type="button"
+  role="switch"
+  aria-checked="false"
+  data-saver-switch
+  data-ripple
+  class:list={['lux-saver state-layer press-morph press-card group flex w-full shrink-0 items-center gap-3 border px-4 py-3 text-left', dark ? 'border-current/25' : 'border-outline-variant/70', className]}
+>
+  <Icon name="material-symbols:data-saver-on-outline-rounded" class="size-6 shrink-0" />
+  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <span class="text-label-l font-medium">{t('saver.title')}</span>
+    <span class:list={['text-body-m', dark ? 'opacity-75' : 'text-on-surface-variant']}>{t('saver.text')}</span>
+  </span>
+  <span class="lux-saver-track" aria-hidden="true">
+    <span class="lux-saver-thumb"><Icon name="material-symbols:check-rounded" class="size-4" /></span>
+  </span>
+</button>

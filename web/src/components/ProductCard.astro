@@ -43,7 +43,7 @@ const widths = editorial ? [480, 800] : [320, 480, 640];
         widths={widths}
         sizes={sizes}
         loading={eager ? 'eager' : 'lazy'}
-        class:list={['absolute inset-0 size-full object-cover transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-[1.04]', 'group-data-sold-out:opacity-60 group-data-sold-out:grayscale', second && 'group-hover:opacity-0']}
+        class:list={['absolute inset-0 size-full object-cover transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-[1.04]', 'group-data-sold-out:opacity-60 group-data-sold-out:grayscale', second && 'whole:group-hover:opacity-0']}
       />
       {
         second && (
@@ -53,7 +53,7 @@ const widths = editorial ? [480, 800] : [320, 480, 640];
             widths={widths}
             sizes={sizes}
             loading="lazy"
-            class="absolute inset-0 size-full scale-[1.04] object-cover opacity-0 transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-100 group-hover:opacity-100 group-data-sold-out:grayscale"
+            class="lux-second-photo absolute inset-0 size-full scale-[1.04] object-cover opacity-0 transition-[scale,opacity] duration-700 ease-(--ease-effects) group-hover:scale-100 group-hover:opacity-100 group-data-sold-out:grayscale"
           />
         )
       }

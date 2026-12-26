@@ -8,11 +8,13 @@ import { accountBackend, AccountError, type Account, type AccountBackend } from 
 import { cleanAddress, isComplete, type Address } from '@/lib/address';
 import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
+import { attemptFor, attemptOver } from '@/lib/connection';
 import { coversCountry, deliveryCountries, deliveryOptions, namedCities } from '@/lib/delivery-areas';
 import { pageCountry } from '@/lib/market';
 import { channelById, messageChannels } from '@/lib/messages';
 import { guestPayments, paymentMethod, shopPayments, waysToPay } from '@/lib/payments';
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
+import { $online } from '@/stores/connection';
 import { $closed } from '@/stores/offers';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem } from './CartView';
@@ -193,6 +195,10 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     if (!checkAddress() || !chosen) return setStep('address');
     if (wanted === false) return setStep('method');
     if (needsAccount) return fail();
+    if (!$online.get()) {
+      setError(t('checkout.error.connection'));
+      return fail();
+    }
     if (blocked) {
       setError(t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked'));
       return fail();
@@ -202,7 +208,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
     try {
       const clean = cleanAddress(address);
       if (saveAddress && !guest) await api.updateAccount({ address: clean });
-      const order = await api.placeOrder({
+      const asked = {
         items: lines.map((line) => ({ productId: line.id, size: line.size, color: line.color, quantity: line.quantity })),
         shipping: { method: chosen.method.id, address: clean },
         itemsCents: Math.round($cartSubtotal.get() * 100),
@@ -210,7 +216,8 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         ...(way ? { payment: { method: way.method, country: pageCountry(), ...(before ? { first: { method: before.method, cents: way.first!.cents } } : {}) } } : {}),
         ...(wanted ? { updates: wanted } : {}),
         locale,
-      }, guest);
+      };
+      const order = await api.placeOrder({ ...asked, attempt: await attemptFor(asked) }, guest);
       // The order is kept from here on: if the payment page cannot open, the
       // order page offers to pay again.
       const page = online ? await api.startPayment(order.orderId).then((r) => r.url, () => undefined) : undefined;
@@ -220,11 +227,12 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       // Let the tick land before the order page opens.
       window.setTimeout(() => {
         clearCart();
+        attemptOver();
         location.assign(page ?? href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
       }, 700);
     } catch (err) {
       if (err instanceof AccountError && err.stock) putStock(err.stock);
-      setError(t(err instanceof AccountError ? err.key : 'auth.error.generic'));
+      setError(t(!(err instanceof AccountError) ? 'auth.error.generic' : err.key === 'connection.error' ? 'checkout.error.connection' : err.key));
       setBusy(false);
       fail();
     }
