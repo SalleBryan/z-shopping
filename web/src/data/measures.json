@@ -1,0 +1,39 @@
+{
+  "_comment": "Which measurements a kind of product has, taken on the product itself. measures: least and most that make sense, in millimetres, checked by the API too (infra/functions/pieces.py); near: a size within this many millimetres of what the shopper owns is close to it, and within a fifth of it is the same; unit: shown in millimetres instead of centimetres. kinds: by subcategory, or by department for the others (taxonomy.json), with the drawing that shows where to measure (src/components/islands/measure-visuals.tsx). inches: countries whose shoppers see inches first. What each one is called and how to take it is in src/i18n (measure.<id>).",
+  "inches": ["US"],
+  "measures": {
+    "insole": { "least": 80, "most": 380, "near": 5 },
+    "heel": { "least": 5, "most": 220, "near": 10 },
+    "chest": { "least": 150, "most": 1100, "near": 25 },
+    "length": { "least": 150, "most": 1900, "near": 40 },
+    "sleeve": { "least": 30, "most": 1000, "near": 30 },
+    "waist": { "least": 120, "most": 1000, "near": 25 },
+    "hips": { "least": 150, "most": 1100, "near": 25 },
+    "inseam": { "least": 20, "most": 1100, "near": 30 },
+    "width": { "least": 40, "most": 1500, "near": 30 },
+    "height": { "least": 40, "most": 1500, "near": 30 },
+    "depth": { "least": 5, "most": 900, "near": 20 },
+    "strap": { "least": 20, "most": 900, "near": 30 },
+    "case": { "least": 10, "most": 80, "near": 3, "unit": "mm" },
+    "wrist": { "least": 90, "most": 300, "near": 10 },
+    "chain": { "least": 80, "most": 1500, "near": 15 },
+    "inside": { "least": 35, "most": 80, "near": 2, "unit": "mm" },
+    "head": { "least": 350, "most": 700, "near": 10 }
+  },
+  "kinds": {
+    "shoes": { "drawing": "shoe", "measures": ["insole"] },
+    "heels": { "drawing": "heel", "measures": ["insole", "heel"] },
+    "clothing": { "drawing": "top", "measures": ["chest", "length", "sleeve"] },
+    "tops": { "drawing": "top", "measures": ["chest", "length"] },
+    "dresses": { "drawing": "dress", "measures": ["chest", "waist", "length"] },
+    "trousers-shorts": { "drawing": "trousers", "measures": ["waist", "hips", "inseam"] },
+    "sets": { "drawing": "set", "measures": ["chest", "length", "waist", "inseam"] },
+    "bags": { "drawing": "bag", "measures": ["width", "height", "depth", "strap"] },
+    "clutches": { "drawing": "pouch", "measures": ["width", "height", "depth"] },
+    "watches": { "drawing": "watch", "measures": ["case", "wrist"] },
+    "jewellery": { "drawing": "necklace", "measures": ["chain"] },
+    "bracelets": { "drawing": "bracelet", "measures": ["chain"] },
+    "rings": { "drawing": "ring", "measures": ["inside"] },
+    "headwear": { "drawing": "cap", "measures": ["head"] }
+  }
+}

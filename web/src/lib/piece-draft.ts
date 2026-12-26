@@ -4,6 +4,7 @@
 // src/data/catalogue.json.
 import rulesJson from '@/data/catalogue.json';
 import { DEFAULT_LOCALE, LOCALES, MESSAGES, pick, type Localized } from '@/lib/i18n';
+import { tidyMeasures, wrongMeasures, type Measures } from '@/lib/measures';
 import type { ProductFacts, ShopProduct } from '@/lib/products';
 import { same } from '@/lib/same';
 
@@ -32,6 +33,8 @@ export interface Piece {
   sizes: string[];
   images: Photo[];
   tag: string;
+  /** What each size measures (src/lib/measures.ts); left out while nobody has measured it. */
+  measures?: Measures;
 }
 /** What a list shows of a product, in place of what the page was built with. */
 export type Card = Pick<Piece, 'name' | 'brand' | 'category' | 'subcategory'> & { image?: Photo };
@@ -73,7 +76,7 @@ export const limits: {
   tags: string[];
 } = rulesJson;
 
-export const FIELDS = ['name', 'description', 'brand', 'category', 'subcategory', 'colors', 'sizes', 'images', 'tag'] as const;
+export const FIELDS = ['name', 'description', 'brand', 'category', 'subcategory', 'colors', 'sizes', 'images', 'tag', 'measures'] as const;
 export type PieceField = (typeof FIELDS)[number];
 
 export const words = (value: Localized | undefined = ''): Words => Object.fromEntries(LOCALES.map(({ id }) => [id, typeof value === 'string' ? value : (value[id] ?? '')]));
@@ -82,7 +85,7 @@ export const emptyPiece = (): Piece => ({ name: words(), description: words(), b
 export const untouched = (p: Piece) => same(p, emptyPiece());
 
 /** One product of the shop's products.json, in this shape. */
-export function pieceOf(p: { name: Localized; description: Localized; brand: string; category: string; subcategory: string; colors: { id: string; label: Localized; hex: string }[]; sizes: string[]; images: { src?: string; photo?: string; alt?: Localized; color?: string }[]; tag?: string }): Piece {
+export function pieceOf(p: { name: Localized; description: Localized; brand: string; category: string; subcategory: string; colors: { id: string; label: Localized; hex: string }[]; sizes: string[]; images: { src?: string; photo?: string; alt?: Localized; color?: string }[]; tag?: string; measures?: Measures }): Piece {
   return {
     name: words(p.name),
     description: words(p.description),
@@ -93,13 +96,15 @@ export function pieceOf(p: { name: Localized; description: Localized; brand: str
     sizes: [...p.sizes],
     images: p.images.map(({ alt, ...i }) => ({ ...i, ...(alt ? { alt: words(alt) } : {}) })),
     tag: p.tag ?? '',
+    ...(p.measures ? { measures: p.measures } : {}),
   };
 }
 
 const line = (text: string) => text.trim().split(/\s+/).filter(Boolean).join(' ');
 const each = (w: Words, clean: (text: string) => string): Words => Object.fromEntries(LOCALES.map(({ id }) => [id, clean(w[id] ?? '')]));
-/** As the API keeps it: no stray spaces, and no photo of a colour that is gone. */
-export function tidy(p: Piece): Piece {
+/** As the API keeps it: no stray spaces, no photo of a colour that is gone, and no measurement that is of another kind or makes no sense. */
+export function tidy({ measures: _, ...p }: Piece): Piece {
+  const measures = tidyMeasures({ ...p, measures: _ });
   const ids = new Set(p.colors.map((c) => c.id));
   return {
     ...p,
@@ -107,6 +112,7 @@ export function tidy(p: Piece): Piece {
     description: each(p.description, (text) => text.trim().split('\n').map(line).join('\n')),
     colors: p.colors.map((c) => ({ id: c.id, label: each(c.label, line), hex: c.hex })),
     images: p.images.map(({ color, ...i }) => ({ ...i, ...(color && ids.has(color) ? { color } : {}) })),
+    ...(measures ? { measures } : {}),
   };
 }
 
@@ -126,13 +132,15 @@ export function missing(p: Piece, price?: number, isNew = false): Lack[] {
     ['colors', !p.colors.length],
     ['sizes', !p.sizes.length],
     ['price', isNew && !price],
+    // Nobody has to give any, but one that is given has to be right.
+    ['measures', wrongMeasures(p)],
   ];
   return lacks.filter(([, lacking]) => lacking).map(([what]) => what);
 }
 /** The steps of the editor, and the one where each part is filled in. */
-export const STEPS = ['photos', 'texts', 'choices', 'publish'] as const;
+export const STEPS = ['photos', 'texts', 'choices', 'measures', 'publish'] as const;
 export type Step = (typeof STEPS)[number];
-export const STEP_OF: Record<Lack, Step> = { images: 'photos', name: 'texts', description: 'texts', brand: 'texts', category: 'texts', subcategory: 'texts', tag: 'texts', colors: 'choices', sizes: 'choices', price: 'choices' };
+export const STEP_OF: Record<Lack, Step> = { images: 'photos', name: 'texts', description: 'texts', brand: 'texts', category: 'texts', subcategory: 'texts', tag: 'texts', colors: 'choices', sizes: 'choices', price: 'choices', measures: 'measures' };
 /** How far someone may go: up to the first step that still lacks something. */
 export const furthest = (lacks: Lack[]): Step => STEPS.find((s) => lacks.some((what) => STEP_OF[what] === s)) ?? 'publish';
 

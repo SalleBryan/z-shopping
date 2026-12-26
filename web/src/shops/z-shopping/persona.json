@@ -821,5 +821,16 @@
     {"id": "textured-knit-polo", "daysAgo": 2, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"burgundy|XS": 6, "burgundy|S": 12, "burgundy|M": 18, "burgundy|L": 12, "burgundy|XL": 6}},
     {"id": "textured-knit-polo", "daysAgo": 1, "by": "Nadia Bello", "what": "move", "from": "saint-denis", "to": "main", "pieces": {"burgundy|S": 3, "burgundy|M": 6, "burgundy|L": 3}},
     {"id": "puma-suede-xl-black-white", "daysAgo": 6, "by": "Sam Diallo", "what": "arrived", "place": "saint-denis", "pieces": {"black-white|40": 6, "black-white|41": 8, "black-white|42": 12, "black-white|43": 10, "black-white|44": 6}}
-  ]
+  ],
+  "measures": {
+    "amiri-ma-1-low": {"39": {"insole": 250}, "40": {"insole": 257}, "41": {"insole": 264}, "42": {"insole": 271}, "43": {"insole": 278}, "44": {"insole": 285}, "45": {"insole": 292}},
+    "timberland-6-inch-grey": {"39": {"insole": 252}, "40": {"insole": 259}, "41": {"insole": 266}, "42": {"insole": 273}, "43": {"insole": 280}, "44": {"insole": 287}, "45": {"insole": 294}},
+    "tipped-johnny-collar-polo": {"XS": {"chest": 490, "length": 670, "sleeve": 215}, "S": {"chest": 510, "length": 685, "sleeve": 220}, "M": {"chest": 530, "length": 700, "sleeve": 225}, "L": {"chest": 550, "length": 715, "sleeve": 230}, "XL": {"chest": 570, "length": 730, "sleeve": 235}},
+    "printed-shirt-set": {"XS": {"chest": 520, "length": 690, "waist": 330, "inseam": 230}, "S": {"chest": 545, "length": 705, "waist": 350, "inseam": 235}, "M": {"chest": 570, "length": 720, "waist": 370, "inseam": 240}, "L": {"chest": 595, "length": 735, "waist": 390, "inseam": 245}, "XL": {"chest": 620, "length": 750, "waist": 410, "inseam": 250}},
+    "side-stripe-track-trousers": {"S": {"waist": 350, "hips": 505, "inseam": 750}, "M": {"waist": 370, "hips": 530, "inseam": 760}, "L": {"waist": 390, "hips": 555, "inseam": 770}},
+    "woven-rope-tote": {"one-size": {"width": 420, "height": 330, "depth": 160, "strap": 240}},
+    "richard-mille-iced-skeleton-blue": {"one-size": {"case": 43, "wrist": 195}},
+    "crystal-cross-pendant": {"one-size": {"chain": 500}},
+    "balenciaga-logo-cap": {"one-size": {"head": 600}}
+  }
 }

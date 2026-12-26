@@ -1,4 +1,4 @@
-// Adds a product, or edits its texts, photos, colours and sizes, in four short
+// Adds a product, or edits its texts, photos, colours, sizes and measurements, in five short
 // steps with a picture of how it will look. Each change is kept in a draft that
 // only the staff see (src/lib/piece-draft.ts); the last step publishes it.
 import type { ComponentChildren } from 'preact';
@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import type { ConsoleBackend } from '@/lib/console';
 import { createI18n, LOCALES, type I18n } from '@/lib/i18n';
+import { tidyMeasures } from '@/lib/measures';
 import { readyPhoto } from '@/lib/photo-file';
 import { changedIn, emptyPiece, furthest, inDepartment, limits, longEnough, missing, movedTo, newShade, palette, photoKey, sizesFor, tidy, untouched, withSize, STEP_OF, STEPS, words, type Department, type Lack, type Opened, type Photo, type Piece, type PieceField, type Shade, type Step } from '@/lib/piece-draft';
 import { readPrice, rules } from '@/lib/products';
@@ -13,6 +14,7 @@ import { same } from '@/lib/same';
 import { shop } from '@/lib/shop';
 import { Field, haptic, LoadingIndicator, Reveal, Switch } from './fields';
 import { SelectField } from './picker';
+import { MeasuresStep } from './piece-measures';
 import { PieceStage } from './product-visuals';
 import { Seal } from './settings-visuals';
 import { ShadePicker } from './shade-picker';
@@ -479,7 +481,7 @@ function PublishStep({ piece, edit, lacks, i18n, live, waiting, busy, onGo, onPu
 }
 /** One part as it is in the shop; the kind goes with its department. */
 function withBack(p: Piece, live: Piece, what: PieceField): Piece {
-  const parts: PieceField[] = what === 'category' ? ['category', 'subcategory', 'sizes'] : [what];
+  const parts: PieceField[] = what === 'category' ? ['category', 'subcategory', 'sizes', 'measures'] : [what];
   return { ...p, ...Object.fromEntries(parts.map((x) => [x, live[x]])) };
 }
 
@@ -761,6 +763,7 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
         }}
       />
     ),
+    measures: () => <MeasuresStep piece={piece} edit={edit} asked={asked} i18n={i18n} panel={PANEL} chip={CHIP} />,
     publish: () => (
       <PublishStep
         {...part}
@@ -800,7 +803,7 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
         >
           <Steps
             free
-            steps={STEPS.map((s) => ({ id: s, label: t(`products.step.${s}`), ...(s === 'publish' ? {} : { ready: !lacks.some((what) => STEP_OF[what] === s) }), locked: STEPS.indexOf(s) > STEPS.indexOf(reach) }))}
+            steps={STEPS.map((s) => ({ id: s, label: t(`products.step.${s}`), ...(s === 'publish' ? {} : { ready: !lacks.some((what) => STEP_OF[what] === s) && (s !== 'measures' || !!tidyMeasures(piece)) }), locked: STEPS.indexOf(s) > STEPS.indexOf(reach) }))}
             at={step}
             label={t('products.steps')}
             onGo={tryStep}
@@ -813,7 +816,7 @@ export function PieceEditor({ id, start = 'photos', api, i18n, brands, departmen
               <Reveal open={here.length > 0}>
                 <p class={`flex items-start gap-2 px-1 pb-1 text-body-m transition-colors duration-(--duration-effects) ${asked ? 'text-error' : 'text-on-surface-variant'}`} aria-live="polite">
                   <SvgIcon name={asked ? 'error-outline-rounded' : 'edit-note-rounded'} class="mt-px size-5 shrink-0" />
-                  {t('products.edit.toGoOn', { what: listed })}
+                  {t(step === 'measures' ? 'products.measures.fix' : 'products.edit.toGoOn', { what: listed })}
                 </p>
               </Reveal>
             </div>

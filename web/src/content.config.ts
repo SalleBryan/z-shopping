@@ -69,6 +69,8 @@ const products = defineCollection({
       // `color` ties a photo to one colour id, so choosing that colour shows it.
       images: z.array(z.object({ src: image(), alt: localized, color: slug.optional() })).min(1),
       tag: slug.optional(),
+      // Whole millimetres, by size and measurement (src/data/measures.json).
+      measures: z.record(z.string(), z.record(z.string(), z.number().int().positive())).optional(),
     }),
 });
 

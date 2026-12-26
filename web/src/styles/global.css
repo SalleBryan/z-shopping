@@ -2012,3 +2012,47 @@ li:has(> [data-off]) {
     inset: auto 18mm 11mm;
   }
 }
+
+/* ---- Measurements: a product drawn flat, and the tape laid along it ---- */
+.lux-pattern { overflow: visible; }
+.lux-pattern-cloth {
+  fill: color-mix(in oklab, var(--md-surface) 88%, var(--brand));
+  stroke: color-mix(in oklab, var(--brand) 55%, var(--md-on-surface));
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.lux-pattern-seam {
+  fill: none;
+  stroke: color-mix(in oklab, var(--brand) 60%, var(--md-on-surface));
+  stroke-opacity: 0.55;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lux-measure-bed {
+  fill: none;
+  stroke: var(--md-surface);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-opacity: 0.8;
+}
+.lux-measure {
+  fill: none;
+  stroke: var(--md-on-surface);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: lux-tie 0.7s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.lux-measure-end {
+  fill: var(--brand);
+  stroke: var(--md-surface);
+  stroke-width: 1.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in var(--duration-spatial) var(--ease-spatial) both;
+}
+.lux-measure-end:last-child { animation-delay: 0.45s; }
+@media (prefers-reduced-motion: reduce) {
+  .lux-measure, .lux-measure-end { animation: none; }
+}

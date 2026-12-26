@@ -1,6 +1,7 @@
 """New products, and new texts and photos, against a simulated DynamoDB and S3."""
 
 import json
+from pathlib import Path
 
 import boto3
 import pytest
@@ -114,6 +115,43 @@ def test_publishing_changes_the_product_and_keeps_how_it_was(shop):
     assert back["draft"]["content"]["name"]["en"] == "Polo" and back["draft"]["content"]["sizes"] == ["M"]
     assert do("publish", id="polo", rev=back["draft"]["rev"])[0] == 200 and built()["products"][0]["edition"] == 2
     assert do("restore", id="polo", edition=7)[0] == 400
+
+
+CASES = json.loads((Path(__file__).resolve().parents[2] / "web/src/lib/measures.cases.json").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
+def test_measurements_are_checked_as_the_site_checks_them(shop, case):
+    given = full(images=[]) | {k: case[k] for k in ("category", "subcategory", "sizes", "measures")}
+    status, answer = do("draft", content=given)
+    if case.get("refused"):
+        assert status == 400 and "millimetres" in answer["error"]
+    else:
+        assert status == 200 and answer["piece"]["draft"]["content"].get("measures") == case.get("kept")
+
+
+def test_measurements_are_published_and_taken_out_again(shop):
+    own = {"M": {"chest": 540, "length": 720}}
+    live = editing()["live"]
+    assert "measures" not in live
+    piece = drafted(live | {"measures": own}, id="polo")
+    assert do("publish", id="polo", rev=piece["draft"]["rev"])[0] == 200
+    assert built()["products"][0]["measures"] == own and listed("polo")["changes"][0]["fields"] == ["measures"]
+    piece = drafted(live, id="polo")
+    assert do("publish", id="polo", rev=piece["draft"]["rev"])[0] == 200
+    assert "measures" not in built()["products"][0] and "measures" not in shop.Table("products").get_item(Key={"id": "polo"})["Item"]
+    for wrong in ([], {"M": 540}, {"M": {"chest": True}}, {"M": {"chest": "540"}}):
+        assert do("draft", id="polo", content=live | {"measures": wrong})[0] == 400
+
+
+def test_the_shops_own_file_can_have_measurements(shop):
+    table, own = shop.Table("products"), {"M": {"chest": 540}}
+    load(table, [POLO | {"measures": own}], "EUR")
+    assert editing()["live"]["measures"] == own
+    # Loaded again without them, once staff set a price.
+    assert do("price", id="polo", price=60, was=55)[0] == 200
+    load(table, [POLO], "EUR")
+    assert "measures" not in editing()["live"] and listed("polo")["price"] == 60
 
 
 def test_a_price_set_meanwhile_stays(shop):

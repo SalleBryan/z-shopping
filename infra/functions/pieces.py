@@ -36,7 +36,7 @@ SIZE = re.compile(r"^[A-Za-z0-9-]{1,16}$")
 DRAFTS = "product"
 # The start of the id of a product nobody has published yet; it gets one from its name then.
 NEW = "new-"
-FIELDS = ("name", "description", "brand", "category", "subcategory", "colors", "sizes", "images", "tag")
+FIELDS = ("name", "description", "brand", "category", "subcategory", "colors", "sizes", "images", "tag", "measures")
 
 
 class Changed(Exception):
@@ -93,6 +93,26 @@ def _one_of(value: Any, ids: list[str]) -> str:
     return value or ""
 
 
+def _measures(given: Any, content: dict[str, Any]) -> dict[str, Any]:
+    """What each size measures, in millimetres: those of the sizes and the kind it has. Left out when there are none."""
+    if given is None:
+        return {}
+    if not isinstance(given, dict) or not all(isinstance(own, dict) for own in given.values()):
+        raise BadRequest("Send measurements by size.")
+    by_kind = shared_rules("measures")
+    kind = by_kind["kinds"].get(content["subcategory"]) or by_kind["kinds"].get(content["category"]) or {"measures": []}
+    kept: dict[str, Any] = {}
+    for size in content["sizes"]:
+        for what in kind["measures"]:
+            if (value := given.get(size, {}).get(what)) is None:
+                continue
+            limits = by_kind["measures"][what]
+            if isinstance(value, bool) or not isinstance(value, int) or not limits["least"] <= value <= limits["most"]:
+                raise BadRequest(f"Send '{what}' as whole millimetres, from {limits['least']} to {limits['most']}.")
+            kept.setdefault(size, {})[what] = value
+    return {"measures": kept} if kept else {}
+
+
 def tidy(given: Any, known: set[str]) -> dict[str, Any]:
     """A product as it is kept in a draft, where parts may still be missing. `known` are the photos in the shop's files it may show."""
     if not isinstance(given, dict) or not set(given) <= set(FIELDS):
@@ -128,7 +148,7 @@ def tidy(given: Any, known: set[str]) -> dict[str, Any]:
         if isinstance(image.get("color"), str) and image["color"] in seen:
             kept["color"] = image["color"]
         images.append(kept)
-    return {
+    content = {
         "name": _words(given.get("name", ""), limits["name"]),
         "description": _words(given.get("description", ""), limits["description"], lines=True),
         "brand": _one_of(given.get("brand"), [b["id"] for b in shop_file("brands")]),
@@ -137,6 +157,7 @@ def tidy(given: Any, known: set[str]) -> dict[str, Any]:
         "colors": colors, "sizes": sizes, "images": images,
         "tag": _one_of(given.get("tag"), limits["tags"]),
     }
+    return content | _measures(given.get("measures"), content)
 
 
 def missing(content: dict[str, Any], price: int | None = None, new: bool = False) -> list[str]:
@@ -155,6 +176,7 @@ def content_of(row: dict[str, Any]) -> dict[str, Any]:
         "colors": [c | {"label": _spread(c.get("label")), "hex": c.get("hex", "").lower()} for c in row.get("colors", [])],
         "sizes": row.get("sizes", []),
         "images": [i | ({"alt": _spread(i["alt"])} if "alt" in i else {}) for i in row.get("images", [])],
+        **({"measures": row["measures"]} if row.get("measures") else {}),
     }
 
 
@@ -342,13 +364,14 @@ def publish(who: staff.Member, body: dict[str, Any], now: datetime) -> str:
         # The home page's own picks and the menu count on each department having something in it.
         if live["category"] != content["category"] and _last_of_its_department(product, live["category"]):
             raise BadRequest("It is the only product of its department.")
-        line = entry | {"what": "edit", "edition": edition + 1, "fields": [f for f in FIELDS if content[f] != live[f]]}
+        line = entry | {"what": "edit", "edition": edition + 1, "fields": [f for f in FIELDS if content.get(f) != live.get(f)]}
+        gone = [f for f in ("tag", "measures") if f not in kept]
         sets = kept | {"edition": edition + 1, "rev": secrets.token_hex(6), "changes": [line, *row.get("changes", [])][: rules()["historySize"]]}
         steps.append({"Update": {
             "TableName": names["products"], "Key": {"id": product},
-            "UpdateExpression": "SET " + ", ".join(f"#{k} = :{k}" for k in sets) + ("" if "tag" in sets else " REMOVE #tag"),
+            "UpdateExpression": "SET " + ", ".join(f"#{k} = :{k}" for k in sets) + (" REMOVE " + ", ".join(f"#{k}" for k in gone) if gone else ""),
             "ConditionExpression": "#rev = :before" if "rev" in row else "attribute_exists(id) AND attribute_not_exists(#rev)",
-            "ExpressionAttributeNames": {f"#{k}": k for k in {*sets, "tag"}},
+            "ExpressionAttributeNames": {f"#{k}": k for k in (*sets, *gone)},
             "ExpressionAttributeValues": {f":{k}": v for k, v in sets.items()} | ({":before": row["rev"]} if "rev" in row else {}),
         }})
         steps.append({"Put": {"TableName": names["drafts"], "Item": {"doc": f"{DRAFTS}#{product}", "id": f"e#{edition:06d}", "content": live, "until": now.isoformat()}}})

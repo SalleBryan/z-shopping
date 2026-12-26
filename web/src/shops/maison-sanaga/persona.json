@@ -456,5 +456,10 @@
   "stock": [
     {"id": "jacquard-band-knit-polo", "daysAgo": 8, "by": "Nadia Bello", "what": "arrived", "pieces": {"cream|S": 4, "cream|M": 6, "cream|L": 3}},
     {"id": "gold-ring-set", "daysAgo": 3, "by": "Lina Haddad", "what": "arrived", "pieces": {"gold|one-size": 5}}
-  ]
+  ],
+  "measures": {
+    "jacquard-band-knit-polo": {"XS": {"chest": 480, "length": 660, "sleeve": 210}, "S": {"chest": 500, "length": 675, "sleeve": 215}, "M": {"chest": 520, "length": 690, "sleeve": 220}, "L": {"chest": 540, "length": 705, "sleeve": 225}, "XL": {"chest": 560, "length": 720, "sleeve": 230}},
+    "check-tailored-trousers": {"XS": {"waist": 340, "hips": 500, "inseam": 760}, "S": {"waist": 360, "hips": 520, "inseam": 770}, "M": {"waist": 380, "hips": 540, "inseam": 780}, "L": {"waist": 400, "hips": 560, "inseam": 790}, "XL": {"waist": 420, "hips": 580, "inseam": 800}},
+    "woven-rope-tote": {"one-size": {"width": 420, "height": 330, "depth": 160, "strap": 240}}
+  }
 }
