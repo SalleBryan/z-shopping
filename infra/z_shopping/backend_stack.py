@@ -340,6 +340,18 @@ class BackendStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
+        # The promo codes a shop made, and how often each was used (functions/promos.py).
+        promos = dynamodb.TableV2(
+            self, "Promos",
+            partition_key=dynamodb.Attribute(name="shelf", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
+            billing=dynamodb.Billing.on_demand(),
+            point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                point_in_time_recovery_enabled=True
+            ),
+            removal_policy=RemovalPolicy.RETAIN,
+        )
+
         # The photos staff send for their products and pages (functions/photos.py). Nobody sees one without an address
         # signed for it; the site's build copies those that are published into the site.
         photos = s3.Bucket(
@@ -385,6 +397,7 @@ class BackendStack(Stack):
             "ORDERS_TABLE": orders.table_name,
             "STOCK_TABLE": stock.table_name,
             "SETTINGS_TABLE": settings.table_name,
+            "PROMOS_TABLE": promos.table_name,
             # Orders only have a time limit when they can be paid.
             "PAYMENT_PROVIDERS": providers_on,
             "MESSAGE_CHANNELS": channels_on,
@@ -398,7 +411,9 @@ class BackendStack(Stack):
         shop_rules = rules_layer("ShopRules", SHOPS / shop, ["shop.json", "shipping.json", "payments.json", "returns.json", "home.json"], f"How {shop} sells, delivers and is paid")
         settings_rules = rules_layer("SettingsRules", SHARED_DATA, ["settings.json", "staff.json", "payment-methods.json", "taxonomy.json", "catalogue.json", "timezones.json"], "What a shop can change by itself, and what each role may do")
         region_rules = rules_layer("RegionRules", SHARED_DATA / "address", ["subdivisions.json"], "The regions of each country")
-        orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules)
+        promo_rules = rules_layer("PromoRules", SHARED_DATA, ["promos.json", "utc-offsets.json"], "What a promo code can give, and the hours of each country")
+        orders_fn.add_layers(address_rules, money_rules, shop_rules, settings_rules, promo_rules)
+        promos.grant(orders_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
 
         payments_fn = python_function("PaymentsFunction", "payments.handler", {
             "ORDERS_TABLE": orders.table_name,
@@ -419,6 +434,7 @@ class BackendStack(Stack):
             holds_fn = python_function("HoldsFunction", "holds.handler", {
                 "ORDERS_TABLE": orders.table_name,
                 "STOCK_TABLE": stock.table_name,
+                "PROMOS_TABLE": promos.table_name,
                 "SHOP": shop,
                 "PAYMENT_PROVIDERS": providers_on,
             }, seconds=120)
@@ -427,6 +443,8 @@ class BackendStack(Stack):
                 key.grant_read(holds_fn)
             orders.grant(holds_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem")
             stock.grant(holds_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+            # A cancelled order gives the use of its code back.
+            promos.grant(holds_fn, "dynamodb:UpdateItem")
             events.Rule(
                 self, "ReleaseHolds", schedule=events.Schedule.rate(Duration.minutes(5)),
                 targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
@@ -536,10 +554,11 @@ class BackendStack(Stack):
         # They see and move every order here, each within their role, and nobody else (functions/admin.py).
         admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json", "staff.json"], "The shop's lists of orders, its reasons to cancel and what each role may do")
         admin_fn = python_function("AdminFunction", "admin.handler", {
-            "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name,
+            "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name, "PROMOS_TABLE": promos.table_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
         }, seconds=20)
         admin_fn.add_layers(address_rules, money_rules, shop_rules, return_rules, admin_rules)
+        promos.grant(admin_fn, "dynamodb:UpdateItem")
         # Sending out writes the courier's link and takes the one before it away.
         orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
@@ -572,6 +591,12 @@ class BackendStack(Stack):
             conditions={"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["product", "product#*"]}},
         ))
         catalogue_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject", "s3:PutObject"], resources=[photos.arn_for_objects("photos/*")]))
+        # Its promo codes: the staff make and stop them, and shoppers ask what one gives.
+        promos_fn = python_function("PromosFunction", "promos.handler", {
+            "PROMOS_TABLE": promos.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+        })
+        promos_fn.add_layers(catalogue_rules, catalogue_shop, promo_rules)
+        promos.grant(promos_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")
         # What is left of them, for whoever counts and unpacks (functions/stockroom.py).
         stockroom_fn = python_function("StockroomFunction", "stockroom.handler", {
             "STOCK_TABLE": stock.table_name, "PRODUCTS_TABLE": products.table_name, "ORDERS_TABLE": orders.table_name, "PHOTOS_BUCKET": photos.bucket_name,
@@ -593,7 +618,7 @@ class BackendStack(Stack):
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{branch}/jobs/*"]))
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:ListJobs"], resources=[branch, f"{branch}/jobs/*"]))
         staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
-        for function in (admin_fn, settings_fn, catalogue_fn, stockroom_fn):
+        for function in (admin_fn, settings_fn, catalogue_fn, stockroom_fn, promos_fn):
             # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
             function.add_to_role_policy(iam.PolicyStatement(
                 actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
@@ -607,7 +632,7 @@ class BackendStack(Stack):
         ))
         # What the platform settled with the shop: its plan, and whether it may take orders (functions/terms.py). They read
         # that at every request, and nothing of the team beside it.
-        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, *([messages_fn, updates_fn, alerts_fn, alert_sender_fn] if channels else [])):
+        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, promos_fn, *([messages_fn, updates_fn, alerts_fn, alert_sender_fn] if channels else [])):
             function.add_environment("TERMS_TABLE", staff_table_name)
             function.add_environment("SHOP", shop)
             function.add_to_role_policy(iam.PolicyStatement(
@@ -756,6 +781,10 @@ class BackendStack(Stack):
         api.add_routes(path="/admin/products", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=catalogue_integration, authorizer=staff_only)
         api.add_routes(path="/admin/products/{id}", methods=[apigw.HttpMethod.GET], integration=catalogue_integration, authorizer=staff_only)
         api.add_routes(path="/admin/stock", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=integrations.HttpLambdaIntegration("StockroomIntegration", stockroom_fn), authorizer=staff_only)
+        promos_integration = integrations.HttpLambdaIntegration("PromosIntegration", promos_fn)
+        api.add_routes(path="/admin/promos", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=promos_integration, authorizer=staff_only)
+        # Open to shoppers without an account, and slowed down so that nobody guesses codes.
+        slow_down(stage, api.add_routes(path="/promo", methods=[apigw.HttpMethod.POST], integration=promos_integration))
         if modes:
             # Open to the providers. What they send is never trusted, only looked into (functions/payments.py).
             api.add_routes(path="/payments/{provider}", methods=[apigw.HttpMethod.POST], integration=payments_integration)

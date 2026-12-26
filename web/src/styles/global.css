@@ -2252,3 +2252,16 @@ html:not([data-saver]) [data-sharper] {
   25% { opacity: 0.55; }
   100% { opacity: 0; scale: 1.42; }
 }
+
+/* A promo code as a ticket: two notches where it tears, `--at` from its left (PromoCode.tsx, promo-ui.tsx). */
+.promo-ticket {
+  --notch: 0.5rem;
+  mask:
+    radial-gradient(circle var(--notch) at var(--at) 0, #0000 97%, #000),
+    radial-gradient(circle var(--notch) at var(--at) 100%, #0000 97%, #000);
+  mask-composite: intersect;
+}
+.promo-cut {
+  border-left-width: 2px;
+  border-left-style: dotted;
+}

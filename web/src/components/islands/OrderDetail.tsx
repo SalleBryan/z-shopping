@@ -1,6 +1,7 @@
 // One order: a dark status panel (number, where it is, when it should arrive,
 // tracking), then the pieces with "Buy again", the money, delivery details
 // and every step with its time.
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type AccountBackend, type Order, type OrderLine } from '@/lib/account';
 import { deliveryEstimate, isLate } from '@/lib/delivery';
@@ -22,6 +23,7 @@ import { KeepLink } from './KeepLink';
 import { PaymentPanel } from './PaymentPanel';
 import { Receipt } from './Receipt';
 import { ReturnsCard } from './ReturnsCard';
+import { promoLine } from './PromoCode';
 import { SvgIcon } from './SvgIcon';
 import { UpdatesCard } from './Updates';
 import { useStock } from './use-stock';
@@ -384,6 +386,12 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-body-l">
                 <dt>{t('order.subtotalItems', { count })}</dt>
                 <dd class="text-right whitespace-nowrap tabular-nums">{cents(itemsCents)}</dd>
+                {promoLine(order, t, cents).map(([label, value]) => (
+                  <Fragment key={label}>
+                    <dt>{label}</dt>
+                    <dd class="text-right whitespace-nowrap tabular-nums">{value}</dd>
+                  </Fragment>
+                ))}
                 {order.shippingCents !== undefined && (
                   <>
                     <dt>{t('checkout.shippingCost')}</dt>

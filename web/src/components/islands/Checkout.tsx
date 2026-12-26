@@ -16,9 +16,12 @@ import { guestPayments, paymentMethod, shopPayments, waysToPay } from '@/lib/pay
 import { $cart, $cartCount, $cartSubtotal, clearCart, lineKey } from '@/stores/cart';
 import { $online } from '@/stores/connection';
 import { $closed } from '@/stores/offers';
+import { $promo, heedRefusal, promoOn } from '@/stores/promo';
+import { promoProblem } from '@/lib/promos';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { lineProblem } from './CartView';
 import { haptic } from './fields';
+import { PromoCode } from './PromoCode';
 import { SvgIcon } from './SvgIcon';
 import { readUpdates, UpdatesFields, type UpdatesDraft } from './Updates';
 import { useStock } from './use-stock';
@@ -42,6 +45,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
+  const promo = useStore($promo);
   const [stock, putStock] = useStock(availability, lines.map((x) => x.id));
   const [api, setApi] = useState<AccountBackend | null>();
   const [account, setAccount] = useState<Account | null>();
@@ -129,9 +133,11 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const options = deliveryOptions(address, subtotal);
   const chosen = options.find((o) => o.method.id === method) ?? options[0];
   const known = chosen && isComplete(address, guest) ? chosen : undefined;
-  const total = subtotal + (known?.cost ?? 0);
+  /** What the promo code takes off: known for delivery only once its price is. */
+  const { off, short, offDelivery } = promoOn(promo, subtotal, known?.cost);
+  const total = subtotal + (known?.cost ?? 0) - off;
   // Ways to pay depend on where the shopper is, where it goes and how much it is.
-  const question = { payer: pageCountry(), receiver: address.country, area: known?.area, cents: Math.round(total * 100), delivery: Math.round((known?.cost ?? 0) * 100) };
+  const question = { payer: pageCountry(), receiver: address.country, area: known?.area, cents: Math.round(total * 100), delivery: offDelivery && !short ? 0 : Math.round((known?.cost ?? 0) * 100) };
   const ways = known ? waysToPay(question, accepted) : [];
   // What the shop keeps for people it knows, such as paying on delivery.
   const forAccounts = guest && known ? waysToPay(question).filter((w) => !ways.some((x) => x.method === w.method)) : [];
@@ -213,6 +219,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         shipping: { method: chosen.method.id, address: clean },
         itemsCents: Math.round($cartSubtotal.get() * 100),
         shippingCents: Math.round(chosen.cost * 100),
+        ...(promo && !short ? { promo: promo.code, offCents: Math.round(off * 100) } : {}),
         ...(way ? { payment: { method: way.method, country: pageCountry(), ...(before ? { first: { method: before.method, cents: way.first!.cents } } : {}) } } : {}),
         ...(wanted ? { updates: wanted } : {}),
         locale,
@@ -227,12 +234,16 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       // Let the tick land before the order page opens.
       window.setTimeout(() => {
         clearCart();
+        $promo.set(undefined);
         attemptOver();
         location.assign(page ?? href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
       }, 700);
     } catch (err) {
       if (err instanceof AccountError && err.stock) putStock(err.stock);
-      setError(t(!(err instanceof AccountError) ? 'auth.error.generic' : err.key === 'connection.error' ? 'checkout.error.connection' : err.key));
+      const aboutCode = err instanceof AccountError && err.key.startsWith('promo.error.');
+      heedRefusal(err);
+      if (aboutCode) setError([promoProblem(err, i18n), t($promo.get() ? 'promo.checkTotal' : 'promo.takenOff')].join(' '));
+      else setError(t(!(err instanceof AccountError) ? 'auth.error.generic' : err.key === 'connection.error' ? 'checkout.error.connection' : err.key));
       setBusy(false);
       fail();
     }
@@ -472,12 +483,19 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
           <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-body-m">
             <dt class="text-on-night/80">{t('cart.subtotal')}</dt>
             <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+            {off > 0 && !offDelivery && (
+              <>
+                <dt class="animate-rise-in text-on-night/80">{t('promo.line', { code: promo!.code })}</dt>
+                <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{price(off)}</dd>
+              </>
+            )}
             <dt class="text-on-night/80">
               {t('checkout.shippingCost')}
               {known && ` · ${l(known.method.label)}`}
             </dt>
-            <dd class="text-right tabular-nums">{!known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : price(known.cost)}</dd>
+            <dd class="text-right tabular-nums">{offDelivery && !short ? t('checkout.free') : !known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : price(known.cost)}</dd>
           </dl>
+          <PromoCode i18n={i18n} subtotal={subtotal} />
           <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
             <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t(known ? 'checkout.total' : 'cart.subtotal')}</span>
             <span key={total} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">

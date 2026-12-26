@@ -93,6 +93,8 @@ const [, surfaceLight, surfaceDark] = /--md-surface: light-dark\((#\w+), (#\w+)\
       try {
         localStorage.setItem(LOCALE_STORAGE_KEY, document.documentElement.lang);
       } catch {}
+      // A link the shop shared, with a promo code in it.
+      if (new URLSearchParams(location.search).has('promo')) void import('@/scripts/promo-link');
     </script>
   </body>
 </html>

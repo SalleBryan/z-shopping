@@ -22,6 +22,7 @@ import { SelectField } from './picker';
 import { PackPlaces } from './pack-places';
 import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
+import { promoLine } from './PromoCode';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, Chip, ChoiceCard, IconCircle, Notice, Segments, StepBack, ToolButton } from './ui';
 
@@ -370,6 +371,12 @@ function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder
         </span>
         <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{money(String(sum.amount), sum.currency)}</span>
       </div>
+      {promoLine(order, t, (n) => money(String(n / 100), order.currency)).map(([label, value]) => (
+        <p key={label} class="flex justify-between gap-3 text-body-m">
+          <span>{label}</span>
+          <span class="whitespace-nowrap tabular-nums">{value}</span>
+        </p>
+      ))}
       {first && state !== 'cancelled' && (
         <p class="flex justify-between gap-3 border-t border-outline-variant/50 pt-3 text-body-m">
           <span class="flex min-w-0 flex-col">

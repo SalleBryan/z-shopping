@@ -816,6 +816,35 @@ words to stop them: check with the operators before switching alerts on there.
 With `pnpm dev`, `/__dev/messages` also shows the alerts that are due. It does
 not wait for the morning.
 
+## Promo codes
+
+From the Pro plan, a shop makes promo codes on the Promo codes page of its
+console: a percentage or an amount off the pieces, or the delivery. A code can
+ask for a smallest bag, be for one order each or for first orders only, stop
+after a number of orders, and have a first and a last day, which count whole on
+the shop's clock.
+
+- **For shoppers:** a code is typed in the bag or at checkout, or arrives with a
+  link such as `/en/?promo=MERCI10`, which works on any page. The bag asks again
+  what the code gives each time it is opened.
+- **The order decides.** `infra/functions/promos.py` works the discount out
+  again when the order is placed, and refuses it if it is not what the page
+  showed. The use is counted in the transaction that saves the order, so the
+  last use cannot be had twice. Cancelling an order, or not paying it in time,
+  gives the use back.
+- **One each, and first orders,** go by the account and by the phone number of
+  the delivery. The number is kept only in a form that cannot be read back.
+- **Returns** give back what was paid: each line of an order keeps its part of
+  the discount (`offCents`), and so does each piece of it.
+- **For the shop:** each code shows its orders, what it took off and the pieces
+  sold. One that was used can be stopped, not deleted, since orders name it.
+
+What codes can do is in `web/src/data/promos.json`. An order always keeps part
+of its price (`mostOff`), whatever the code says. The site and the API are
+tested with the same examples (`web/src/lib/promos.cases.json`). Some countries
+have rules about announcing price reductions: check them before a sale for
+everyone.
+
 ## Returns
 
 From the day an order is delivered, its page lets the customer send pieces back
@@ -946,6 +975,9 @@ Without `-c github=...` nothing runs by itself, and the page gives the command:
 - **Messages:** a customer's number stays on their order; the record of what was
   sent does not repeat it, and is deleted after 90 days. The function that sends
   messages can read orders but not change them.
+- **Promo codes:** `POST /promo` is open to anyone and slowed down, so codes
+  cannot be guessed by the thousand. It never says how often a code was used,
+  nor that the shop stopped it.
 - **Alerts:** `POST /alerts` is open to anyone and slowed down. It takes one
   alert per number and size, at most `mostPerPhone` per number. Asking again
   is answered with "already waiting", so whoever types a number can learn that

@@ -6,7 +6,7 @@ import { AccountError } from '@/lib/account';
 import { currentVisit, type Visit } from '@/lib/console';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
-import { pagesFor, roleLabel, suspendedFor, type ConsolePage, type WorkPlace } from '@/lib/staff';
+import { consolePages, pagesFor, roleLabel, suspendedFor, under, type ConsolePage, type WorkPlace } from '@/lib/staff';
 import { SvgIcon } from './SvgIcon';
 import { Button, EmptyPage, EmptyPageLink, Notice, Spinner } from './ui';
 
@@ -81,7 +81,8 @@ function lean(e: PointerEvent & { currentTarget: HTMLElement }) {
 
 /** The pages of the console on a phone, under the thumb, where the masthead has no room for their names. */
 export function ConsoleBar({ page, can, i18n: { t, href } }: { page: ConsolePage; can: string[]; i18n: I18n }) {
-  const all = pagesFor(can);
+  const all = pagesFor(can).filter((p) => !under(p));
+  const parent = under(consolePages.find((p) => p.id === page)!);
   // Five is what a narrow phone has room for; the platform's pages are also in the account menu.
   const pages = all.length > 5 ? all.filter((p) => !(p.needs as readonly string[]).includes('shops.view')) : all;
   if (pages.length < 2) return null;
@@ -89,10 +90,10 @@ export function ConsoleBar({ page, can, i18n: { t, href } }: { page: ConsolePage
     <nav aria-label={t('console.pages')} class="console-bar fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/60 bg-surface-container/95 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden print:hidden">
       <ul class="mx-auto flex max-w-md">
         {pages.map((p) => {
-          const here = p.id === page;
+          const here = p.id === page || p.id === parent;
           return (
             <li key={p.id} class="min-w-0 flex-auto">
-              <a href={href(p.path)} data-ripple aria-current={here ? 'page' : undefined} class={`state-layer flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl ${here ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+              <a href={href(p.path)} data-ripple aria-current={p.id === page ? 'page' : here ? 'true' : undefined} class={`state-layer flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl ${here ? 'text-on-surface' : 'text-on-surface-variant'}`}>
                 <span class={`relative isolate grid h-8 place-items-center ${pages.length > 4 ? 'w-14' : 'w-16'}`}>
                   {here && <span aria-hidden="true" class="console-here absolute inset-0 -z-1 rounded-full bg-inverse-surface" />}
                   <SvgIcon name={here ? p.iconOn : p.icon} class={`size-6 ${here ? 'text-inverse-on-surface' : ''}`} />
@@ -135,6 +136,8 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
   const pages = pagesFor(can);
   /** On a tablet that many names take the whole width, with the photos under them, beside what can be done. */
   const full = pages.length > 4;
+  /** On a laptop six names leave room for two photos beside what can be done, not for four. */
+  const many = pages.length > 5 && !!children;
   const nav = useRef<HTMLElement>(null);
   // The names may not all fit beside the photos: bring this page's into view,
   // again once their font is there and they have their real width.
@@ -152,7 +155,7 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
       <div
         onPointerMove={lean}
         onPointerLeave={(e) => e.currentTarget.style.setProperty('--px', '0')}
-        class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-5 py-5 text-on-surface scheme-dark sm:px-7 sm:pt-3.5 sm:pb-3 ${!children ? '' : full ? 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_auto]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]'}`}
+        class={`lux-stats lux-masthead relative isolate grid animate-rise-in grid-cols-[minmax(0,1fr)_auto] gap-x-6 overflow-clip rounded-[1.75rem] px-5 py-5 text-on-surface scheme-dark sm:px-7 sm:pt-3.5 sm:pb-3 ${!children ? '' : full ? `${many ? 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,17rem)_auto]' : 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)_auto]'}` : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto] xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]'}`}
       >
         <span aria-hidden="true" class="lux-sheen" />
         <h1 class="col-start-1 row-start-2 pt-1 font-display text-headline-l leading-tight sm:sr-only">{t(pages.find((p) => p.id === page)?.label ?? '')}</h1>
@@ -162,7 +165,7 @@ export function ConsoleHead({ page, can, photos, i18n, children }: { page: Conso
         </p>
         <div aria-hidden="true" class={`row-span-2 flex items-end gap-2.5 self-end ${full ? (children ? 'sm:max-[76rem]:col-start-2 sm:max-[76rem]:row-span-1 sm:max-[76rem]:row-start-3 sm:-mb-3 min-[76rem]:col-start-3' : 'sm:-mb-3 sm:max-lg:hidden') : children ? 'sm:mb-0.5 lg:col-start-3 lg:-mb-3' : 'sm:-mb-3'}`}>
           {photos.map((src, i) => (
-            <span key={src} class="lux-arch max-xl:nth-[n+4]:hidden max-[24rem]:nth-[n+3]:hidden" style={{ '--d': i }}>
+            <span key={src} class={`lux-arch max-xl:nth-[n+4]:hidden max-[24rem]:nth-[n+3]:hidden ${many ? 'min-[76rem]:max-[90rem]:nth-[n+3]:hidden' : ''}`} style={{ '--d': i }}>
               <img src={src} alt="" width={120} height={160} decoding="async" />
             </span>
           ))}
@@ -256,7 +259,7 @@ export function StaffMenu({ locale }: { locale: string }) {
                 </a>
                 <a href={href('/admin/updates/')} class={item}>
                   <SvgIcon name="deployed-code-update-outline-rounded" class="size-5" />
-                  {t('updates.title')}
+                  {t('console.updates')}
                 </a>
               </li>
             )}

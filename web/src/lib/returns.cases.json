@@ -1,5 +1,5 @@
 {
-  "_comment": "Returns, tested on the site (returns.test.ts) and in the API (infra/tests/test_returns.py). home: the shop's country; to: where the order went. last: the last day to ask, for an order delivered on `on`; paid: the last day to give the money back, for pieces received on `on`. Refunds are for a shop in France that pays nothing extra: items are what the order holds, back what comes back, before what came back earlier.",
+  "_comment": "Returns, tested on the site (returns.test.ts) and in the API (infra/tests/test_returns.py). home: the shop's country; to: where the order went. last: the last day to ask, for an order delivered on `on`; paid: the last day to give the money back, for pieces received on `on`. Refunds are for a shop in France that pays nothing extra: items are what the order holds (with what a promo code took off that line, when it did), back what comes back, before what came back earlier.",
   "terms": [
     { "why": "the law is longer than the shop's own", "own": 7, "ownRefund": 20, "home": "CM", "to": "CM", "on": "2026-12-01", "last": "2026-12-16", "paid": "2026-12-16", "sendBack": "customer", "delivery": true },
     { "why": "the shop is kinder than the law", "own": 30, "ownRefund": 5, "home": "FR", "to": "FR", "on": "2026-12-01", "last": "2026-12-31", "paid": "2026-12-06", "sendBack": "customer", "delivery": true },
@@ -18,6 +18,8 @@
     { "why": "cash, in coins there are", "to": "CM", "method": "cash", "currency": "XAF", "area": "cameroon-cities", "paid": "72150", "items": [["polo", 5500, 2]], "delivery": 0, "back": [["polo", 1, "too_big"]], "cents": 5500, "amount": "36075" },
     { "why": "delivery paid first, the rest in cash", "to": "CM", "method": "cash", "currency": "XAF", "area": "cameroon-cities", "paid": "72150", "first": { "method": "mobile_money", "currency": "XAF", "amount": "16399", "cents": 2500 }, "items": [["polo", 5500, 2]], "delivery": 2500, "back": [["polo", 2, "changed_mind"]], "cents": 13500, "amount": "88549" },
     { "why": "delivery paid first in another money", "to": "CM", "method": "cash", "currency": "XAF", "area": "cameroon-cities", "paid": "72150", "first": { "method": "card", "currency": "EUR", "amount": "25", "cents": 2500 }, "items": [["polo", 5500, 2]], "delivery": 2500, "before": [["polo", 1, "too_big"]], "back": [["polo", 1, "too_big"]], "cents": 8000, "amount": "52475" },
+    { "why": "a promo code took a tenth off", "to": "FR", "items": [["polo", 5500, 2, 1100]], "delivery": 600, "back": [["polo", 1, "too_big"]], "cents": 5000, "amount": "50" },
+    { "why": "the last piece has the rest of what the code took off", "to": "FR", "items": [["polo", 5000, 3, 1000]], "delivery": 600, "before": [["polo", 2, "too_big"]], "back": [["polo", 1, "changed_mind"]], "cents": 5200, "amount": "52" },
     { "why": "all that is left of what was paid, whatever the rounding", "to": "CM", "method": "cash", "currency": "XAF", "area": "cameroon-cities", "paid": "108425", "items": [["polo", 5510, 3]], "delivery": 0, "before": [["polo", 2, "too_big"]], "back": [["polo", 1, "too_big"]], "cents": 5510, "amount": "36150" }
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "_comment": "Promo codes a shop makes for its customers (the Promo codes page, from the Pro plan). gives: what a code can take off: a percentage of the pieces, an amount off them, or the delivery. who: anyone, once per person (by account and phone number), or only people who have not ordered before. code: how short and long one can be, letters and digits only. percent: the highest one, and those offered at a tap. mostOff: whatever a code says, the pieces of an order still cost at least what this percentage leaves. days: how long a code runs, offered at a tap. most: the highest limit on how often one can be used. codes: how many a shop keeps. historySize: how many changes each one remembers. suggest: words a suggested code starts with.",
+  "gives": [
+    { "id": "percent", "icon": "percent-rounded" },
+    { "id": "amount", "icon": "sell-outline-rounded" },
+    { "id": "delivery", "icon": "local-shipping-outline-rounded" }
+  ],
+  "who": [
+    { "id": "all", "icon": "groups-outline-rounded" },
+    { "id": "once", "icon": "person-outline-rounded" },
+    { "id": "new", "icon": "waving-hand-outline-rounded" }
+  ],
+  "code": { "min": 4, "max": 16 },
+  "percent": { "max": 90, "steps": [5, 10, 15, 20, 30, 50] },
+  "mostOff": 90,
+  "days": [3, 7, 14, 30],
+  "most": 100000,
+  "codes": 200,
+  "historySize": 20,
+  "suggest": { "percent": "MERCI", "amount": "CADEAU", "delivery": "LIVRE", "new": "BIENVENUE" }
+}

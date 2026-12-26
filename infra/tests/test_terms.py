@@ -159,7 +159,7 @@ def test_without_a_record_a_shop_is_as_it_was_set_up(settled):
     terms.need_open()
 
 
-@pytest.mark.parametrize(("plan", "has"), [("essential", set()), ("pro", {"autoMessages", "alerts", "warehouses"}), ("prestige", {"autoMessages", "alerts", "warehouses", "loyalty"}), ("gone", set())])
+@pytest.mark.parametrize(("plan", "has"), [("essential", set()), ("pro", {"autoMessages", "alerts", "promos", "warehouses"}), ("prestige", {"autoMessages", "alerts", "promos", "warehouses", "loyalty"}), ("gone", set())])
 def test_what_each_plan_has(settled, plan, has):
     settled(plan=plan)
     assert {f for f in common.shared_rules("plans")["features"] if terms.has(f)} == has

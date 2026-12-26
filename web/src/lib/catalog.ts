@@ -17,6 +17,7 @@ import settingsJson from '@/data/settings.json';
 import staff from '@/data/staff.json';
 import releases from '@/data/releases.json';
 import alerts from '@/data/alerts.json';
+import promos from '@/data/promos.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -121,6 +122,19 @@ const siteDataSchemas = {
     mostPerPhone: z.number().int().positive(),
     perRun: z.number().int().positive(),
     tries: z.number().int().positive(),
+  }),
+  promos: z.strictObject({
+    _comment: z.string(),
+    gives: z.array(z.strictObject({ id: z.enum(['percent', 'amount', 'delivery']), icon: z.string() })).min(1),
+    who: z.array(z.strictObject({ id: z.enum(['all', 'once', 'new']), icon: z.string() })).min(1),
+    code: z.strictObject({ min: z.number().int().min(3), max: z.number().int().max(30) }).refine(({ min, max }) => min < max, 'the shortest must be shorter than the longest'),
+    percent: z.strictObject({ max: z.number().int().min(1).max(100), steps: z.array(z.number().int().positive()).min(1) }).refine(({ max, steps }) => steps.every((n) => n <= max), 'offers more than the highest percentage'),
+    mostOff: z.number().int().min(1).max(100),
+    days: z.array(z.number().int().positive()).min(1),
+    most: z.number().int().positive(),
+    codes: z.number().int().positive(),
+    historySize: z.number().int().positive(),
+    suggest: z.record(z.enum(['percent', 'amount', 'delivery', 'new']), z.string().regex(/^[A-Z]{3,10}$/)),
   }),
   admin: z.strictObject({
     _comment: z.string(),
@@ -236,6 +250,7 @@ function validate(): Promise<void> {
       ['order-statuses.json', siteDataSchemas.statuses, orderStatuses],
       ['messages.json', siteDataSchemas.messages, messages],
       ['alerts.json', siteDataSchemas.alerts, alerts],
+      ['promos.json', siteDataSchemas.promos, promos],
       ['admin.json', siteDataSchemas.admin, admin],
       ['staff.json', siteDataSchemas.staff, staff],
       ['releases.json', siteDataSchemas.releases, releases],

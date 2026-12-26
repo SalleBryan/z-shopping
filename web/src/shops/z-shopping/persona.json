@@ -116,7 +116,7 @@
       ]
     },
     {
-      "code": "a7b8c9d0e1f2",
+      "code": "a7b8c9d0e1f2", "promo": "MERCI10",
       "daysAgo": 6,
       "steps": [
         "PENDING_PAYMENT",
@@ -275,7 +275,7 @@
       },
       "orders": [
         {
-          "code": "7f3a9c21d4e5",
+          "code": "7f3a9c21d4e5", "promo": "MERCI10",
           "daysAgo": 9,
           "steps": [
             "PENDING_PAYMENT",
@@ -842,5 +842,12 @@
     "richard-mille-iced-skeleton-blue": {"one-size": {"case": 43, "wrist": 195}},
     "crystal-cross-pendant": {"one-size": {"chain": 500}},
     "balenciaga-logo-cap": {"one-size": {"head": 600}}
-  }
+  },
+  "promos": [
+    { "code": "MERCI10", "gives": "percent", "value": 10, "atLeast": 100, "who": "all", "starts": -12, "ends": 9, "most": 100, "used": 34, "off": 612, "sold": 5508, "changes": [{ "daysAgo": 5, "by": "Lina Haddad", "what": "edit" }, { "daysAgo": 12, "by": "Sam Diallo", "what": "make" }] },
+    { "code": "BIENVENUE", "gives": "percent", "value": 15, "who": "new", "used": 12, "off": 268, "sold": 1519, "changes": [{ "daysAgo": 40, "by": "Sam Diallo", "what": "make" }] },
+    { "code": "LIVRE", "gives": "delivery", "atLeast": 80, "who": "once", "starts": 4, "ends": 18, "used": 0, "changes": [{ "daysAgo": 1, "by": "Lina Haddad", "what": "make" }] },
+    { "code": "CADEAU20", "gives": "amount", "value": 20, "atLeast": 150, "who": "once", "ends": -2, "most": 50, "used": 21, "off": 420, "sold": 4155, "changes": [{ "daysAgo": 25, "by": "Sam Diallo", "what": "make" }] },
+    { "code": "RENTREE", "gives": "percent", "value": 20, "who": "all", "stopped": true, "used": 8, "off": 190, "sold": 760, "changes": [{ "daysAgo": 88, "by": "Sam Diallo", "what": "stop" }, { "daysAgo": 97, "by": "Sam Diallo", "what": "make" }] }
+  ]
 }

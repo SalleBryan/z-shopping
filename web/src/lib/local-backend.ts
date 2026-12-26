@@ -22,6 +22,7 @@ import { $closed, noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { choosePayment, depositIn, guestPayments, paymentMethod, shopPayments, waysToPay, type FirstPart, type OrderPayment, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
+import { count as countPromo, use as usePromo } from '@/lib/local-promos';
 import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, shopReturns, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
@@ -58,6 +59,12 @@ const load = (): Store => {
     return { users: {}, orders: {}, signedIn: null };
   }
 };
+/** Who an order is from: the account, and the phone number it is delivered with. */
+function peopleOf(s: Store, order: Order) {
+  const { phone } = order.shipping!.address;
+  const user = Object.entries(s.orders).find(([, all]) => all.some((o) => o.orderId === order.orderId))?.[0];
+  return [...new Set([...(user ? [user] : []), ...(phone ? [guestId(phone)] : [])])];
+}
 const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
 const inMinutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
 
@@ -74,6 +81,7 @@ async function rowsNow(s: Store): Promise<Record<string, Row>> {
     order.cancelledBecause = 'unpaid';
     advance(order, 'CANCELLED');
     take(s, order.held ?? order.items, -1);
+    countPromo(order, peopleOf(s, order), -1);
   }
   save(s);
   const less = (id: string, place: string, base: Availability) => Object.fromEntries(Object.entries(base).map(([v, n]) => [v, n! - (s.taken?.[takenAt(id, place)]?.[v] ?? 0)]));
@@ -455,6 +463,8 @@ const impl: AccountBackend = {
     if (!delivery || !isComplete(order.shipping.address)) throw new AccountError('checkout.error.rejected');
     const shippingCents = Math.round(delivery.cost * 100);
     if (shippingCents > order.shippingCents) throw new AccountError('checkout.error.delivery');
+    const people = [...new Set([user, ...(phone ? [guestId(phone)] : [])])];
+    const less = order.promo ? usePromo(order.promo, order.offCents, { items, itemsCents, shippingCents }, people, people.some((p) => s.orders[p]?.some((o) => o.status !== 'CANCELLED'))) : undefined;
     const now = new Date().toISOString();
     const placed: Order = {
       orderId: `${now.replace(/[-:]/g, '').slice(0, 15)}-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
@@ -464,6 +474,7 @@ const impl: AccountBackend = {
       itemsCents,
       shippingCents,
       totalCents: itemsCents + shippingCents,
+      ...less,
       currency: shop.currency,
       shipping: { ...order.shipping, area: delivery.area, days: delivery.days, label: delivery.method.label },
       history: [{ status: 'PENDING_PAYMENT', at: now }],
@@ -486,6 +497,7 @@ const impl: AccountBackend = {
     Object.assign(placed, await reserve(s, items));
     (s.orders[user] ??= []).push(placed);
     save(s);
+    countPromo(placed, people, 1);
     keepGuestOrder(placed);
     return placed;
   },
@@ -698,6 +710,7 @@ export const admin: AdminBackend = {
       else if (paid) order.depositKept = true;
       delete order.handover;
       if (reason.resell !== false) take(s, order.held ?? order.items, -1);
+      countPromo(order, peopleOf(s, order), -1);
     } else if (action.do === 'refund') {
       if (!at('CANCELLED').depositKept) throw new AccountError('admin.error.changed');
       delete order!.depositKept;

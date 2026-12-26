@@ -15,7 +15,9 @@ way, and put back what can be sold again.
 from __future__ import annotations
 
 import os
+import random
 import re
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
@@ -29,7 +31,8 @@ from common import error, logger, response
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 MAX_IDS = 100  # What one BatchGetItem can read.
-TRIES = 4
+TRIES = 6
+PAUSE = 0.06  # Seconds, at most, before another try.
 
 Levels = dict[str, dict[str, int]]
 # What is left of a product that is not on sale: nothing, in any colour and size.
@@ -46,6 +49,10 @@ class OutOfStock(Exception):
 
 class Changed(Exception):
     """What was to be saved with the pieces has moved on since it was read."""
+
+
+class Unmet(Exception):
+    """One of the other writes that belong to the order no longer holds, such as the last use of a promo code."""
 
 
 def read_rows(resource: Any, ids: list[str]) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
@@ -132,11 +139,14 @@ def _lost(exc: ClientError) -> bool:
     return (exc.response.get("CancellationReasons") or [{}])[0].get("Code") == "ConditionalCheckFailed"
 
 
-def reserve(resource: Any, lines: list[dict[str, Any]], write: Callable[[list[dict[str, Any]], list[dict[str, Any]]], dict[str, Any]]) -> list[dict[str, Any]]:
+def reserve(
+    resource: Any, lines: list[dict[str, Any]], write: Callable[[list[dict[str, Any]], list[dict[str, Any]]], dict[str, Any]], also: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """Take these pieces together with a write that keeps the list of them: both happen, or neither.
 
-    `write` gets that list, which says where each piece is, and the shop's places.
+    `write` gets that list, which says where each piece is, and the shop's places. `also` are other writes that go with it.
     """
+    also = also or []
     wanted: places.Need = defaultdict(int)
     for line in lines:
         wanted[_variant(line)] += int(line["quantity"])
@@ -150,19 +160,22 @@ def reserve(resource: Any, lines: list[dict[str, Any]], write: Callable[[list[di
         given = places.share(counted, rows, where)
         held = [_line(*g) for g in given]
         try:
-            resource.meta.client.transact_write_items(TransactItems=[write(held, where), *_changes([(*g[:3], -g[3]) for g in given])])
+            resource.meta.client.transact_write_items(TransactItems=[write(held, where), *also, *_changes([(*g[:3], -g[3]) for g in given])])
             return held
         except ClientError as exc:
             if not _refused(exc):
                 raise
             if _lost(exc):
                 raise Changed from exc
-            # Another order moved the same pieces in between: look again.
+            if any(reason.get("Code") == "ConditionalCheckFailed" for reason in (exc.response.get("CancellationReasons") or [])[1:1 + len(also)]):
+                raise Unmet from exc
+            # Another order moved the same pieces in between, or used the same promo code: look again, not all at once.
+            time.sleep(random.uniform(0, PAUSE))  # noqa: S311
     raise OutOfStock(read_levels(resource, ids))
 
 
-def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str, Any]:
-    """Save an order (with the `save` write) and take its pieces: both happen, or neither."""
+def take(resource: Any, order: dict[str, Any], save: dict[str, Any], also: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Save an order (with the `save` write, and `also` these) and take its pieces: all of it happens, or nothing."""
     saved: dict[str, Any] = {}
 
     def write(held: list[dict[str, Any]], where: list[dict[str, Any]]) -> dict[str, Any]:
@@ -170,13 +183,15 @@ def take(resource: Any, order: dict[str, Any], save: dict[str, Any]) -> dict[str
         saved.update(order | {"held": held} | ({"places": places.used(held, where)} if len(where) > 1 else {}))
         return {"Put": save | {"Item": saved}}
 
-    reserve(resource, order["items"], write)
+    reserve(resource, order["items"], write, also)
     return saved
 
 
 def give_back(resource: Any, order: dict[str, Any], change: dict[str, Any]) -> bool:
-    """Change an order (with the `change` write) and put its pieces back on sale, or do neither."""
-    held = order.get("held", [])
+    """Change an order (with the `change` write), put its pieces back on sale and give back the use of its promo code, or do nothing."""
+    import promos  # It uses this module too.
+
+    held, uses = order.get("held", []), promos.back(order)
     for _ in range(TRIES):
         rows, where = read_rows(resource, [line["productId"] for line in held])
         back = []
@@ -188,7 +203,7 @@ def give_back(resource: Any, order: dict[str, Any], change: dict[str, Any]) -> b
             if home:
                 back.append((home, product, variant, int(line["quantity"])))
         try:
-            resource.meta.client.transact_write_items(TransactItems=[{"Update": change}, *_changes(back)])
+            resource.meta.client.transact_write_items(TransactItems=[{"Update": change}, *uses, *_changes(back)])
             return True
         except ClientError as exc:
             if not _refused(exc):

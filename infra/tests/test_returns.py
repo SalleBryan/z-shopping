@@ -38,8 +38,8 @@ def test_what_comes_back(case):
     def back(rows):
         return [{"productId": p, "quantity": q, "reason": r, "size": "M", "color": "black"} for p, q, r in rows]
 
-    items = [{"productId": p, "size": "M", "color": "black", "quantity": q, "unitPriceCents": cents} for p, cents, q in case["items"]]
-    total = sum(i["unitPriceCents"] * i["quantity"] for i in items) + case["delivery"]
+    items = [{"productId": p, "size": "M", "color": "black", "quantity": q, "unitPriceCents": cents, "offCents": sum(off)} for p, cents, q, *off in case["items"]]
+    total = sum(i["unitPriceCents"] * i["quantity"] - i["offCents"] for i in items) + case["delivery"]
     order = {
         "status": "DELIVERED", "items": items, "shippingCents": case["delivery"], "totalCents": total, "currency": "EUR",
         "shipping": {"address": {"country": case["to"]}},

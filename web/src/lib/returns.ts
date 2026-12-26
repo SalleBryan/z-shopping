@@ -12,6 +12,7 @@ import { addWorkingDays, weekendOf } from '@/lib/delivery';
 import type { Localized } from '@/lib/i18n';
 import { variantKey } from '@/lib/inventory';
 import { waysToPay, wholeOf } from '@/lib/payments';
+import { partOff } from '@/lib/promos';
 import { shop } from '@/lib/shop';
 import returnsJson from '@shop/returns.json';
 
@@ -193,8 +194,13 @@ export const oursToPay = (items: { reason: string }[]) => items.some((i) => reas
  */
 export function refundOf(order: Order, items: ReturnItem[]): { cents: number; delivery: number; amount: string; currency: string } {
   const lines = returnable(order);
-  const price = (i: ReturnItem) => (lines.find((x) => keyOf(x.line) === keyOf(i))?.line.unitPriceCents ?? 0) * i.quantity;
   const refunds = standing(order).filter((r) => r.outcome === 'refund');
+  // Each piece comes back for what was paid for it, less its part of what a promo code took off.
+  const price = (i: ReturnItem) => {
+    const line = lines.find((x) => keyOf(x.line) === keyOf(i))?.line;
+    const gone = refunds.flatMap((r) => r.items).filter((x) => keyOf(x) === keyOf(i)).reduce((n, x) => n + x.quantity, 0);
+    return line ? line.unitPriceCents * i.quantity - partOff(line.offCents ?? 0, line.quantity, gone, i.quantity) : 0;
+  };
   const back = [...refunds.flatMap((r) => r.items), ...items];
   const count = (list: { quantity: number }[]) => list.reduce((n, i) => n + i.quantity, 0);
   const country = order.shipping?.address.country ?? shop.country;
