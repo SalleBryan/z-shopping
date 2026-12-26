@@ -240,6 +240,13 @@
     border-radius: var(--radius-md);
     transform: scale(0.97);
   }
+  /* A card of two lines or more keeps its corners: in a pill, the text runs into the curve. */
+  .press-morph.press-card {
+    border-radius: var(--radius-lg);
+  }
+  .press-morph.press-card:active {
+    border-radius: var(--radius-sm);
+  }
 
   /* Touch-point ripple, added by src/scripts/ripple.ts. */
   .ripple {

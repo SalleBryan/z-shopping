@@ -69,9 +69,9 @@ export default function SizeGuide({ name, path, category, subcategory, sizes, si
   const list = ids.length > 1 && (
     <div role="radiogroup" aria-label={t('guide.which')} class={`grid gap-2 ${ids.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
       {ids.map((id) => (
-        <button key={id} type="button" role="radio" aria-checked={id === active} data-ripple onClick={() => (setActive(id), haptic(6))} class={`${OPTION} flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-2xl py-2 text-left ${ids.length === 3 ? 'px-3 sm:px-4' : 'px-4'}`}>
+        <button key={id} type="button" role="radio" aria-checked={id === active} data-ripple onClick={() => (setActive(id), haptic(6))} class={`${OPTION} press-card flex min-h-17 min-w-0 flex-col items-start justify-center gap-1 px-4 py-3 text-left max-[23rem]:px-3`}>
           <span class="text-label-l font-medium">{t(`measure.${id}`)}</span>
-          {given.length > 0 && <span class="text-body-m tabular-nums opacity-75">{value(size, id) ?? t('guide.missing')}</span>}
+          {given.length > 0 && <span class="text-body-m whitespace-nowrap tabular-nums opacity-75">{value(size, id) ?? t('guide.missing')}</span>}
         </button>
       ))}
     </div>
