@@ -30,6 +30,8 @@ export interface ShopProduct {
   edition?: number;
   /** What the list shows of it once it was edited, or before it is published. */
   card?: Card;
+  /** How many people asked to be told of a lower price, by the price they saw, in cents. */
+  asked?: Record<string, number>;
   /** Changes that only the staff see. `new`: it was never published. */
   draft?: { at: string; by: string; new?: boolean };
   /** Newest first. */

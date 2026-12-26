@@ -31,6 +31,7 @@ from botocore.exceptions import ClientError
 import photos
 import pieces
 import staff
+from alerts import wanted
 from common import BadRequest, error, logger, parse_json_body, response
 from pieces import SLUG, Changed, rules
 from rebuild import start_update
@@ -43,11 +44,13 @@ def _table() -> Any:
     return boto3.resource("dynamodb").Table(os.environ["PRODUCTS_TABLE"])
 
 
-def _shown(row: dict[str, Any]) -> dict[str, Any]:
+def _shown(row: dict[str, Any], asked: dict[str, dict[str, Any]]) -> dict[str, Any]:
     return {
         "id": row["id"], "price": whole(row["price_cents"]),
         **({"hidden": True} if row.get("hidden") else {}), **({"priced": True} if row.get("priced") else {}),
         **({"edition": int(row["edition"]), "card": pieces.card(pieces.content_of(row))} if row.get("edition") else {}),
+        # At which prices people asked to be told of a lower one, and how many.
+        **({"asked": prices} if (prices := asked.get(row["id"], {}).get("price")) else {}),
         "changes": [{k: whole(v) if k in ("was", "now") else v for k, v in c.items() if k != "byId"} for c in row.get("changes", [])],
     }
 
@@ -68,7 +71,8 @@ def _rows() -> list[dict[str, Any]]:
 def every() -> dict[str, Any]:
     """Every product as the shop has it now. The page was built with the names and photos of those nobody edited."""
     drafts = {d["id"]: d for d in pieces.drafts()}
-    products = [_shown(r) | ({"draft": pieces.draft_note(drafts.pop(r["id"]))} if r["id"] in drafts else {}) for r in _rows()]
+    asked = wanted()
+    products = [_shown(r, asked) | ({"draft": pieces.draft_note(drafts.pop(r["id"]))} if r["id"] in drafts else {}) for r in _rows()]
     products += [pieces.unpublished(d) for d in sorted(drafts.values(), key=lambda d: d["at"], reverse=True)]
     return {"products": products, "photos": pieces.photo_urls([p["card"]["image"] for p in products if "image" in p.get("card", {})])}
 
@@ -79,7 +83,7 @@ def one(product: str) -> dict[str, Any] | None:
     if found is None:
         return None
     draft = found.get("draft")
-    shown = _shown(row) | ({"draft": pieces.draft_note(draft)} if draft else {}) if row else pieces.unpublished(draft | {"id": product})
+    shown = _shown(row, wanted(product)) | ({"draft": pieces.draft_note(draft)} if draft else {}) if row else pieces.unpublished(draft | {"id": product})
     return {"product": shown, "piece": found}
 
 
@@ -119,7 +123,7 @@ def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict
         raise BadRequest("There is no such product.")
     sets, line = ACTIONS[body["do"]](row, body)
     if all(row.get(k, False) == v for k, v in sets.items()):
-        return _shown(row), False  # Already so.
+        return _shown(row, wanted(product)), False  # Already so.
     entry = {"at": now.isoformat(), "by": who.name, "byId": who.id, **line}
     sets |= {"rev": secrets.token_hex(6), "changes": [entry, *row.get("changes", [])][: rules()["historySize"]]}
     try:
@@ -136,7 +140,7 @@ def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict
         if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
             raise Changed from exc
         raise
-    return _shown(after), line["what"] != "confirm"
+    return _shown(after, wanted(product)), line["what"] != "confirm"
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:

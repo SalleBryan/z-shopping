@@ -28,7 +28,7 @@ export function readUpdates({ channel, phone }: UpdatesDraft, country: string): 
 }
 
 /** `country` is where the order goes: a number written the local way belongs to it. */
-export function UpdatesFields({ i18n, value, onChange, country, shake = 0, children }: {
+export function UpdatesFields({ i18n, value, onChange, country, shake = 0, always = false, consent, children }: {
   i18n: I18n;
   value: UpdatesDraft;
   /** Gets only what changed. */
@@ -36,6 +36,10 @@ export function UpdatesFields({ i18n, value, onChange, country, shake = 0, child
   country: string;
   /** Change this number to show what is missing. */
   shake?: number;
+  /** One of the channels has to be picked: there is no message to do without. */
+  always?: boolean;
+  /** What they agree to; the order's own words otherwise. Gets the channel's name. */
+  consent?: (channel: string) => string;
   /** What it is about, beside the choice where there is room. */
   children?: ComponentChildren;
 }) {
@@ -51,7 +55,7 @@ export function UpdatesFields({ i18n, value, onChange, country, shake = 0, child
         <Segments
           value={value.channel || NONE}
           label={t('updates.title')}
-          options={[{ id: NONE, label: t('updates.none') }, ...messageChannels().map((c) => ({ id: c.id, label: l(c.label) }))]}
+          options={[...(always ? [] : [{ id: NONE, label: t('updates.none') }]), ...messageChannels(always ? 'alerts' : undefined).map((c) => ({ id: c.id, label: l(c.label) }))]}
           onChange={(id) => onChange({ channel: id === NONE ? '' : id })}
         />
       </div>
@@ -71,7 +75,7 @@ export function UpdatesFields({ i18n, value, onChange, country, shake = 0, child
             hint={example && !value.phone ? t('updates.phoneHint', { example }) : undefined}
             shake={shake}
           />
-          <p class="px-1 text-body-s text-on-surface-variant">{channel && t('updates.consent', { shop: shop.name, channel: l(channel.label) })}</p>
+          <p class="px-1 text-body-s text-on-surface-variant">{channel && (consent?.(l(channel.label)) ?? t('updates.consent', { shop: shop.name, channel: l(channel.label) }))}</p>
         </div>
       </Reveal>
     </div>

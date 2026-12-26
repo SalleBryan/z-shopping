@@ -5,7 +5,7 @@
 import { channels } from '@/data/messages.json';
 import { backend, backendMode } from '@/lib/backend';
 import type { Localized } from '@/lib/i18n';
-import { hasFeature } from '@/lib/plan';
+import { hasFeature, type Feature } from '@/lib/plan';
 
 export interface MessageChannel {
   id: string;
@@ -21,6 +21,6 @@ export interface Updates {
 
 export const channelById = (id?: string): MessageChannel | undefined => channels.find((c) => c.id === id);
 
-/** The channels to offer: none when the plan has no messages, or none is switched on. */
-export const messageChannels = (): MessageChannel[] =>
-  hasFeature('autoMessages') ? channels.filter((c) => backendMode === 'local' || backend.messageChannels.includes(c.id)) : [];
+/** The channels to offer for messages of a kind: none when the plan does not have it, or none is switched on. */
+export const messageChannels = (feature: Feature = 'autoMessages'): MessageChannel[] =>
+  hasFeature(feature) ? channels.filter((c) => backendMode === 'local' || backend.messageChannels.includes(c.id)) : [];

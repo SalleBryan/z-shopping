@@ -35,6 +35,7 @@ import pieces
 import staff
 import terms
 from common import BadRequest, error, logger, parse_json_body, response
+from alerts import wanted
 from pieces import SLUG, Changed, rules
 from places import MAIN, ROW, at as in_place, kept, listed
 from return_rules import steps
@@ -93,7 +94,7 @@ def waiting() -> dict[str, Levels]:
     return {place: {product: dict(variants) for product, variants in products.items()} for place, products in found.items()}
 
 
-def _shown(product: dict[str, Any], row: dict[str, Any], sold: dict[str, Levels], where: list[dict[str, Any]]) -> dict[str, Any]:
+def _shown(product: dict[str, Any], row: dict[str, Any], sold: dict[str, Levels], where: list[dict[str, Any]], asked: dict[str, dict[str, Any]]) -> dict[str, Any]:
     edited = pieces.content_of(product) if product.get("edition") else None
     return {
         "id": product["id"],
@@ -102,6 +103,8 @@ def _shown(product: dict[str, Any], row: dict[str, Any], sold: dict[str, Levels]
         **({"at": {p["id"]: {"left": kept(row, p["id"]), "waiting": sold.get(p["id"], {}).get(product["id"], {})} for p in where if p["id"] != MAIN}} if len(where) > 1 else {}),
         **({"moves": [_named(m) for m in row["moves"]]} if row.get("moves") else {}),
         **({"rev": row["rev"]} if "rev" in row else {}),
+        # How many people asked to be told when a colour and size is back.
+        **({"asked": back} if (back := asked.get(product["id"], {}).get("back")) else {}),
         **({"hidden": True} if product.get("hidden") else {}),
         # The page was built with the rest of a product nobody edited.
         **({"edition": int(product["edition"]), "card": pieces.card(edited), "colors": edited["colors"], "sizes": edited["sizes"]} if edited else {}),
@@ -124,8 +127,8 @@ def every() -> dict[str, Any]:
     names = {f"#{k}": k for k in ("id", "hidden", "edition", *(f for f in pieces.FIELDS if f != "description"))}
     products = _all(_table("PRODUCTS_TABLE").scan, ProjectionExpression=", ".join(names), ExpressionAttributeNames=names, ConsistentRead=True)
     rows = {r["id"]: r for r in _all(_table("STOCK_TABLE").scan, ConsistentRead=True)}
-    sold, places = waiting(), _places(rows.get(ROW, {}))
-    stock = [_shown(p, rows.get(p["id"], {}), sold, places["list"]) for p in sorted(products, key=lambda p: p["id"])]
+    sold, places, asked = waiting(), _places(rows.get(ROW, {})), wanted()
+    stock = [_shown(p, rows.get(p["id"], {}), sold, places["list"], asked) for p in sorted(products, key=lambda p: p["id"])]
     return {"stock": stock, "places": places, "photos": pieces.photo_urls([s["card"]["image"] for s in stock if "image" in s.get("card", {})])}
 
 
@@ -256,11 +259,11 @@ def change(who: staff.Member, body: dict[str, Any], at: datetime) -> dict[str, A
         more = _do(shelves, who, body, product, where, at)
         now = shelves.fields()
         if now == before:
-            return _shown(product, row, waiting(), where)
+            return _shown(product, row, waiting(), where, wanted(product_id))
         fields = now | {"rev": secrets.token_hex(6), "changes": [_entry(who, body["do"], at, more), *row.get("changes", [])][: rules()["historySize"]]}
         # Only if no order took a piece, and nobody else changed it, since it was read.
         if after := _save(product_id, row, fields, ("left", "at", "moves", "rev")):
-            return _shown(product, after, waiting(), where)
+            return _shown(product, after, waiting(), where, wanted(product_id))
         # Read it again: an order most likely.
     raise Changed
 

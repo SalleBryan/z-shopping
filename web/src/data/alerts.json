@@ -1,0 +1,11 @@
+{
+  "_comment": "Alerts a shopper asks for on a product: one message when a colour and size is back, or when the price went down. leastDrop: by how many percent a price has to be below the one they saw before they are told. perPiece: how many people are told for each piece that is back, those who asked first, so that nobody comes for nothing. waveHours: when pieces are still left after that many hours, the next ones are told. hours: from when to when messages leave, by the clock where the shopper is. keptDays: how long an alert waits before it is erased. mostPerPhone: how many alerts one number can have. perRun: how many messages leave at once; the rest follows a few minutes later. tries: how often a message is tried. What the messages say is in messages.json. src/lib/alerts.ts and infra/functions/alert_rules.py apply these, and src/lib/alerts.cases.json has the examples both are tested with.",
+  "leastDrop": 5,
+  "perPiece": 3,
+  "waveHours": 3,
+  "hours": [9, 20],
+  "keptDays": 180,
+  "mostPerPhone": 20,
+  "perRun": 100,
+  "tries": 3
+}

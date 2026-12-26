@@ -18,22 +18,33 @@ from typing import Any
 from scripts.message import rules_for
 from scripts.seed_products import DEFAULT_SHOP, SHOPS
 
-from message_channels import placeholders, template_name  # noqa: E402  (scripts.message put functions/ on the path)
-from message_rules import events, template, values  # noqa: E402
+from message_channels import placeholders  # noqa: E402  (scripts.message put functions/ on the path)
+from message_rules import Said, about_order, alert_kinds, alert_text, events  # noqa: E402
 from common import shop_settings  # noqa: E402
 
 
+def _alert(kind: str, locale: str) -> Said:
+    shop = shop_settings()
+    example = {"shop": shop["name"], "product": "Jordan 4", "variant": "Sail, 42", "price": f"180 {shop['currency']}", "was": f"200 {shop['currency']}",
+               "link": f"{shop['url'].rstrip('/')}/{locale}/products/jordan-4-sail/"}
+    return Said(f"alert_{kind}", locale, alert_text(kind, locale), example)
+
+
+def _template(said: Said, category: str) -> dict[str, Any]:
+    text, names = placeholders(said.template)
+    return {
+        "name": said.name, "language": said.locale, "category": category,
+        "components": [{"type": "body", "text": text, "example": {"body_text": [[said.values[name] for name in names]]}}],
+    }
+
+
 def templates() -> list[dict[str, Any]]:
-    out = []
-    for event in events():
-        for locale in shop_settings()["locales"]:
-            text, names = placeholders(template(event, locale["id"]))
-            example = values({"orderId": "20261223T101500-a1b2c3d4e5f6", "locale": locale["id"]})
-            out.append({
-                "name": template_name(event), "language": locale["id"], "category": "utility",
-                "components": [{"type": "body", "text": text, "example": {"body_text": [[example[name] for name in names]]}}],
-            })
-    return out
+    locales = [locale["id"] for locale in shop_settings()["locales"]]
+    return [
+        *(_template(about_order(event, {"orderId": "20261223T101500-a1b2c3d4e5f6", "locale": locale}), "utility") for event in events() for locale in locales),
+        # Meta counts news about products as marketing, also when somebody asked for it.
+        *(_template(_alert(kind, locale), "marketing") for kind in alert_kinds() for locale in locales),
+    ]
 
 
 def main() -> None:

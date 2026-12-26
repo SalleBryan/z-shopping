@@ -5,6 +5,7 @@
 // are for one of them, and pieces can be sent from one to another.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { peopleIn, toldOnceIn } from '@/lib/alerts';
 import type { I18n } from '@/lib/i18n';
 import { variantKey } from '@/lib/inventory';
 import type { ProductFacts } from '@/lib/products';
@@ -131,6 +132,8 @@ export function StockPanel({ item, places, start, mine, department, typed, onTyp
     return { v, size, left, sold, by, now: v in pieces ? after(left, by) : left, shelf: onShelf(here, v) };
   });
   const fullest = Math.max(...shelves.map((s) => s.sold + Math.max(s.left ?? 0, s.now ?? 0)), 1);
+  // Who is told once this is saved: what customers can buy decides, not what lies elsewhere.
+  const told = way === 'move' || !places.find((p) => p.id === place)?.sends ? 0 : toldOnceIn(item.asked, whole.left, { ...whole.left, ...Object.fromEntries(Object.entries(pieces).map(([v, by]) => [v, after(whole.left[v], by)])) });
   const uncounted = variants.filter((v) => here.left[v] === undefined && !(v in numbers));
   const refill = several && way !== 'move' && places.find((p) => p.id === place)?.sends ? refillFrom(item, place, places, variants) : undefined;
   const placeName = (id?: string) => placeNameOf(places, id, t);
@@ -275,6 +278,12 @@ export function StockPanel({ item, places, start, mine, department, typed, onTyp
                     <span aria-hidden="true" class="lux-dot shrink-0" data-level={level} />
                     {level === 'open' ? t('stock.level.open') : level === 'gone' ? t(several ? 'stock.level.none' : 'stock.level.gone') : t(places.find((p) => p.id === place)?.sends === false ? 'stock.kept' : 'stock.left', { count: now! })}
                   </span>
+                  {!!item.asked?.[v] && (
+                    <span class="flex items-center gap-1 text-label-m font-medium tabular-nums">
+                      <SvgIcon name="notifications-active-rounded" class="size-3.5 shrink-0 text-brand" />
+                      {t('stock.asked', { count: item.asked[v] })}
+                    </span>
+                  )}
                   {(sold > 0 || short) && <span class={`text-label-m tabular-nums ${short ? 'font-medium text-error' : 'text-on-surface-variant'}`}>{t(short ? 'stock.short' : 'stock.sold', { count: sold })}</span>}
                 </span>
                 <span class="mt-auto grid">
@@ -315,6 +324,13 @@ export function StockPanel({ item, places, start, mine, department, typed, onTyp
             </button>
           )}
         </div>
+
+        {peopleIn(item.asked) > 0 && (
+          <p key={String(told > 0)} class={`flex animate-rise-in items-start gap-3 rounded-2xl p-3.5 text-body-m ${told ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-low'}`} aria-live="polite">
+            <SvgIcon name={told ? 'notifications-active-rounded' : 'notifications-outline-rounded'} class={`size-5 shrink-0 ${told ? 'lux-bell' : 'text-brand'}`} />
+            {t(told ? 'stock.asked.told' : 'stock.asked.text', { count: told || peopleIn(item.asked) })}
+          </p>
+        )}
 
         {/* It stays within reach while going through the sizes. */}
         {changes > 0 && (

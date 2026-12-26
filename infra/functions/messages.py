@@ -26,7 +26,7 @@ from botocore.exceptions import ClientError
 import terms
 from common import logger
 from message_channels import NotSent, channel
-from message_rules import LATE, event_for, events, late_from
+from message_rules import LATE, about_order, event_for, events, late_from
 
 # The sparse index only holds messages still to be sent.
 INDEX = "queue"
@@ -92,7 +92,7 @@ def deliver(resource: Any, item: dict[str, Any], now: datetime) -> str:
     if not order or not wanted or order["status"] not in events()[item["event"]]["when"] or not terms.has("autoMessages"):
         return _close(messages, item, "skipped")
     try:
-        sent = channel(wanted["channel"]).send(wanted["phone"], item["event"], order)
+        sent = channel(wanted["channel"]).send(wanted["phone"], about_order(item["event"], order))
     except NotSent as exc:
         logger.warning("Message %s for order %s, try %d: %s", item["event"], item["orderId"], tries, exc)
         return _close(messages, item, "failed") if tries >= MAX_TRIES else "waiting"

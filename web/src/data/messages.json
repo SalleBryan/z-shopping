@@ -1,5 +1,5 @@
 {
-  "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. returns: the texts for each step of a return, only sent by hand (pnpm returns). Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
+  "_comment": "Messages about an order, and where they can be sent. when: the order statuses an event belongs to; late is sent when the last promised day has passed and the order is still under way, at lateHour the next day, where the parcel is going. text: {shop}, {order} and {link} are filled in. Keep to the letters every phone can take in a cheap SMS, so no ê, ç or curly quotes, and start and end with a word, not a {variable}, or WhatsApp refuses the template (infra/tests/test_messages.py checks this). stop: added to messages sent by themselves. returns: the texts for each step of a return, only sent by hand (pnpm returns). alerts: what somebody is told who asked to know when a product is back, or cheaper; {product}, {variant}, {price} and {was} are filled in too (infra/functions/alert_sender.py). Changing a text means sending its WhatsApp template for approval again. See \"Order messages\" in the README.",
   "channels": [
     { "id": "whatsapp", "icon": "simple-icons:whatsapp", "label": { "en": "WhatsApp", "fr": "WhatsApp" } },
     { "id": "sms", "icon": "sms-outline-rounded", "label": { "en": "SMS", "fr": "SMS" } }
@@ -43,6 +43,20 @@
       "text": {
         "en": "Your {shop} order {order} was cancelled. The reason is on this page: {link}",
         "fr": "Votre commande {shop} {order} a été annulée. La raison est sur cette page : {link}"
+      }
+    }
+  },
+  "alerts": {
+    "back": {
+      "text": {
+        "en": "Back in stock at {shop}: {product}, {variant}. Whoever orders first gets it: {link} This is the only message about it.",
+        "fr": "De nouveau en stock chez {shop} : {product}, {variant}. La première commande l'emporte : {link} C'est le seul message à ce sujet."
+      }
+    },
+    "price": {
+      "text": {
+        "en": "The price went down at {shop}: {product} is now {price} instead of {was}. See it here: {link} This is the only message about it.",
+        "fr": "Le prix a baissé chez {shop} : {product} est maintenant à {price} au lieu de {was}. Voir l'article : {link} C'est le seul message à ce sujet."
       }
     }
   },

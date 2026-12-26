@@ -5,6 +5,7 @@
 import invented from '@shop/persona.json';
 import productsFile from '@shop/products.json?raw';
 import { AccountError } from '@/lib/account';
+import { wanted } from '@/lib/local-alerts';
 import { DEFAULT_LOCALE, pick } from '@/lib/i18n';
 import type { Measures } from '@/lib/measures';
 import { changedIn, limits, missing, pieceOf, tidy, type Editing, type Opened, type Photo, type Piece, type PieceAction } from '@/lib/piece-draft';
@@ -61,7 +62,8 @@ function shown(id: string, s = loadPieces()): ShopProduct {
   const note = draft && { at: draft.at, by: draft.by };
   const card = ({ name, brand, category, subcategory, images }: Piece) => ({ name, brand, category, subcategory, ...(images[0] ? { image: images[0] } : {}) });
   if (!contentOf(id, s)) return { id, price: draft?.price ?? 0, changes: [], card: card(draft!.content), draft: { ...note!, new: true } };
-  return { ...rowOf(id), ...(live ? { edition: live.edition, card: card(live.content) } : {}), ...(note ? { draft: note } : {}) };
+  const asked = wanted()[id]?.price;
+  return { ...rowOf(id), ...(asked ? { asked } : {}), ...(live ? { edition: live.edition, card: card(live.content) } : {}), ...(note ? { draft: note } : {}) };
 }
 export function products(): { products: ShopProduct[]; photos: Record<string, string> } {
   const s = loadPieces();

@@ -275,12 +275,12 @@ export function QuantityStepper({ value, min = 1, max, onChange, onType, label, 
   );
 }
 
-/** One of a few short options, such as a size; struck through when it is out. */
-export function Chip({ name, value, label, checked, out = false, outLabel, onPick }: { name: string; value: string; label: string; checked: boolean; out?: boolean; outLabel?: string; onPick: () => void }) {
+/** One of a few short options, such as a size; struck through when it is out. `pickable`: also then, to ask for it. */
+export function Chip({ name, value, label, checked, out = false, pickable = false, outLabel, onPick }: { name: string; value: string; label: string; checked: boolean; out?: boolean; pickable?: boolean; outLabel?: string; onPick: () => void }) {
   return (
-    <label class={out ? 'cursor-not-allowed' : 'cursor-pointer'}>
-      <input type="radio" name={name} value={value} checked={checked} disabled={out} aria-label={out ? outLabel : label} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
-      <span class="state-layer press-morph grid h-11 min-w-13 place-items-center rounded-full border border-outline-variant px-4 text-label-l font-medium text-on-surface transition-[background-color,color,border-color] duration-(--duration-effects) ease-(--ease-effects) hover:border-outline peer-checked:border-inverse-surface peer-checked:bg-inverse-surface peer-checked:text-inverse-on-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary peer-disabled:border-dashed peer-disabled:text-on-surface-variant/55 peer-disabled:line-through">
+    <label class={out && !pickable ? 'cursor-not-allowed' : 'cursor-pointer'}>
+      <input type="radio" name={name} value={value} checked={checked} disabled={out && !pickable} aria-label={out ? outLabel : label} onChange={() => (onPick(), haptic(6))} class="peer sr-only" />
+      <span class={`${out && pickable ? 'border-dashed line-through decoration-current/55 not-peer-checked:text-on-surface-variant' : ''} state-layer press-morph grid h-11 min-w-13 place-items-center rounded-full border border-outline-variant px-4 text-label-l font-medium text-on-surface transition-[background-color,color,border-color] duration-(--duration-effects) ease-(--ease-effects) hover:border-outline peer-checked:border-inverse-surface peer-checked:bg-inverse-surface peer-checked:text-inverse-on-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary peer-disabled:border-dashed peer-disabled:text-on-surface-variant/55 peer-disabled:line-through`}>
         {label}
       </span>
     </label>

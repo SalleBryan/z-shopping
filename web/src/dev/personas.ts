@@ -4,6 +4,7 @@
 // Only src/dev/persona-switch.ts imports this, and that runs on the dev server only.
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
+import { ALERTS_KEY, type AlertStore } from '@/lib/local-alerts';
 import { COUNTS_KEY, guestId, type Counts } from '@/lib/local-backend';
 import { PLACES_KEY } from '@/lib/local-places';
 import type { Place } from '@/lib/places';
@@ -15,6 +16,7 @@ import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
 import type { Release } from '@/lib/versions';
 import type { TeamChange } from '@/lib/staff';
+import { $alerts, type KeptAlert } from '@/stores/alerts';
 import { $guestOrders } from '@/stores/guest-orders';
 
 const KEYS = {
@@ -69,6 +71,9 @@ export interface ShopperPast {
   stock: Counts;
   /** The products that have an opening stock. */
   counted: string[];
+  /** Who waits for a product to be back or cheaper, and what of it is the returning shopper's. */
+  alerts: AlertStore;
+  kept: KeptAlert[];
   /** Its products that wait to be published. */
   drafts: PieceStore['drafts'];
   /** Where it keeps its stock, when that is more than one place. */
@@ -138,6 +143,10 @@ export async function applyPersona(id: string, past?: ShopperPast) {
     }),
   );
   localStorage.removeItem('shop:local-messages');
+  // A new shop has nobody waiting yet.
+  if (old || shopper) localStorage.setItem(ALERTS_KEY, JSON.stringify(past!.alerts));
+  else localStorage.removeItem(ALERTS_KEY);
+  $alerts.set(shopper?.kept ?? []);
   localStorage.setItem(KEYS.session, JSON.stringify(persona.signedIn ? { name, email } : null));
   localStorage.setItem(KEYS.cart, JSON.stringify(shopper?.cart ?? (visitor ? past!.cart : [])));
   // All but the newest, which can be found again by its number and phone.

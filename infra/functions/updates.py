@@ -19,15 +19,20 @@ from address import parse_phone
 from common import BadRequest, error, logger, parse_json_body, response
 
 
-def channels() -> dict[str, str]:
-    """The channels this shop has turned on: {"sms": "<sender>", "whatsapp": "<phone number id>"}. None on a plan without messages."""
-    on = json.loads(os.environ.get("MESSAGE_CHANNELS", "{}"))
-    return on if on and terms.has("autoMessages") else {}
+def configured() -> dict[str, str]:
+    """The channels this shop has turned on: {"sms": "<sender>", "whatsapp": "<phone number id>"}."""
+    return json.loads(os.environ.get("MESSAGE_CHANNELS", "{}"))
 
 
-def check_updates(raw: Any, country: str) -> dict[str, str]:
+def channels(feature: str = "autoMessages") -> dict[str, str]:
+    """The same for one kind of message; none on a plan without it."""
+    on = configured()
+    return on if on and terms.has(feature) else {}
+
+
+def check_updates(raw: Any, country: str, feature: str = "autoMessages") -> dict[str, str]:
     """The choice as it is kept. A number written the local way belongs to `country`."""
-    if not isinstance(raw, dict) or raw.get("channel") not in list(channels()):
+    if not isinstance(raw, dict) or raw.get("channel") not in list(channels(feature)):
         raise BadRequest("Choose one of the ways to get updates.")
     phone = parse_phone(raw["phone"], country) if isinstance(raw.get("phone"), str) and len(raw["phone"]) <= 40 else None
     if phone is None:

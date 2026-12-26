@@ -231,8 +231,8 @@ def open_api(scope: Construct, site_origins: list[str]) -> tuple[apigw.HttpApi, 
 def slow_down(stage: apigw.HttpStage, routes: list[apigw.HttpRoute], rate: int = 2, burst: int = 10) -> None:
     """A lower limit for these routes, shared by everyone, for what somebody could otherwise try over and over."""
     cfn = stage.node.default_child
-    cfn.add_property_override("RouteSettings", {r.node.default_child.route_key: {"ThrottlingRateLimit": rate, "ThrottlingBurstLimit": burst} for r in routes})
     for route in routes:
+        cfn.add_property_override(f"RouteSettings.{route.node.default_child.route_key}", {"ThrottlingRateLimit": rate, "ThrottlingBurstLimit": burst})
         # A stage cannot name a route that is not there yet.
         cfn.add_dependency(route.node.default_child)
 
@@ -432,7 +432,7 @@ class BackendStack(Stack):
                 targets=[targets.LambdaFunction(holds_fn, retry_attempts=0)],
             )
         if channels:
-            message_rules = rules_layer("MessageRules", SHARED_DATA, ["messages.json", "weekends.json", "utc-offsets.json", "plans.json"], "What messages say, the days off and hours of each country, and what each plan has")
+            message_rules = rules_layer("MessageRules", SHARED_DATA, ["messages.json", "weekends.json", "utc-offsets.json", "plans.json", "alerts.json"], "What messages say, when alerts leave, the days off and hours of each country, and what each plan has")
             # Whether, and where, a customer wants messages about an order.
             updates_fn = python_function("UpdatesFunction", "updates.handler", {"ORDERS_TABLE": orders.table_name, "MESSAGE_CHANNELS": channels_on})
             # orders.py, which it shares code with, reads the other rules.
@@ -474,12 +474,51 @@ class BackendStack(Stack):
                 self, "SendMessages", schedule=events.Schedule.rate(Duration.minutes(15)),
                 targets=[targets.LambdaFunction(messages_fn, retry_attempts=0)],
             )
-            if "whatsapp" in channels:
-                secretsmanager.Secret.from_secret_name_v2(self, "WhatsAppToken", f"{shop}/whatsapp-token").grant_read(messages_fn)
-            if "sms" in channels:
-                # A phone number has no ARN: allow publishing, then refuse every topic.
-                messages_fn.add_to_role_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=["*"]))
-                messages_fn.add_to_role_policy(iam.PolicyStatement(effect=iam.Effect.DENY, actions=["sns:Publish"], resources=["arn:aws:sns:*:*:*"]))
+            # Who asked to be told when a product is back or cheaper; each row goes as soon as they were told (functions/alerts.py).
+            alerts = dynamodb.TableV2(
+                self, "Alerts",
+                partition_key=dynamodb.Attribute(name="product", type=dynamodb.AttributeType.STRING),
+                sort_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
+                billing=dynamodb.Billing.on_demand(),
+                point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+                    point_in_time_recovery_enabled=True
+                ),
+                time_to_live_attribute="expires",
+                removal_policy=RemovalPolicy.RETAIN,
+                # How many one phone number has.
+                global_secondary_indexes=[dynamodb.GlobalSecondaryIndexPropsV2(
+                    index_name="who",
+                    partition_key=dynamodb.Attribute(name="who", type=dynamodb.AttributeType.STRING),
+                    projection_type=dynamodb.ProjectionType.KEYS_ONLY,
+                )],
+            )
+            alerts_fn = python_function("AlertsFunction", "alerts.handler", {
+                "ALERTS_TABLE": alerts.table_name, "PRODUCTS_TABLE": products.table_name, "STOCK_TABLE": stock.table_name, "MESSAGE_CHANNELS": channels_on,
+            })
+            alerts_fn.add_layers(address_rules, shop_rules, message_rules)
+            alerts.grant(alerts_fn, "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")
+            products.grant(alerts_fn, "dynamodb:GetItem")
+            stock.grant(alerts_fn, "dynamodb:BatchGetItem")
+            alert_sender_fn = python_function("AlertSenderFunction", "alert_sender.handler", {
+                "ALERTS_TABLE": alerts.table_name, "PRODUCTS_TABLE": products.table_name, "STOCK_TABLE": stock.table_name,
+                "SETTINGS_TABLE": settings.table_name, "MESSAGE_CHANNELS": channels_on,
+            }, seconds=300)
+            alert_sender_fn.add_layers(shop_rules, message_rules)
+            alerts.grant(alert_sender_fn, "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")
+            products.grant(alert_sender_fn, "dynamodb:GetItem", "dynamodb:BatchGetItem")
+            stock.grant(alert_sender_fn, "dynamodb:BatchGetItem")
+            settings.grant(alert_sender_fn, "dynamodb:GetItem")
+            events.Rule(
+                self, "SendAlerts", schedule=events.Schedule.rate(Duration.minutes(10)),
+                targets=[targets.LambdaFunction(alert_sender_fn, retry_attempts=0)],
+            )
+            for sender in (messages_fn, alert_sender_fn):
+                if "whatsapp" in channels:
+                    secretsmanager.Secret.from_secret_name_v2(sender, "WhatsAppToken", f"{shop}/whatsapp-token").grant_read(sender)
+                if "sms" in channels:
+                    # A phone number has no ARN: allow publishing, then refuse every topic.
+                    sender.add_to_role_policy(iam.PolicyStatement(actions=["sns:Publish"], resources=["*"]))
+                    sender.add_to_role_policy(iam.PolicyStatement(effect=iam.Effect.DENY, actions=["sns:Publish"], resources=["arn:aws:sns:*:*:*"]))
         # Customers ask for returns here. The shop moves them on below, or with its own access (scripts/returns.py).
         return_rules = rules_layer("ReturnRules", SHARED_DATA, ["return-rights.json", "return-steps.json", "weekends.json", "utc-offsets.json"], "Returns by law, and the days off and hours of each country")
         returns_fn = python_function("ReturnsFunction", "returns.handler", {
@@ -543,6 +582,11 @@ class BackendStack(Stack):
         products.grant(stockroom_fn, "dynamodb:Scan", "dynamodb:GetItem")
         orders.grant(stockroom_fn, "dynamodb:Query")
         stockroom_fn.add_to_role_policy(iam.PolicyStatement(actions=["s3:GetObject"], resources=[photos.arn_for_objects("photos/*")]))
+        if channels:
+            # How many people wait for a colour and size, or for a lower price, beside its stock and its price.
+            for function in (catalogue_fn, stockroom_fn):
+                function.add_environment("ALERTS_TABLE", alerts.table_name)
+                alerts.grant(function, "dynamodb:Scan", "dynamodb:Query")
         if site:
             branch = self.format_arn(service="amplify", resource="apps", resource_name=f"{site_app}/branches/{site.branch}")
             for function in (settings_fn, catalogue_fn):
@@ -563,7 +607,7 @@ class BackendStack(Stack):
         ))
         # What the platform settled with the shop: its plan, and whether it may take orders (functions/terms.py). They read
         # that at every request, and nothing of the team beside it.
-        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, *([messages_fn, updates_fn] if channels else [])):
+        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, *([messages_fn, updates_fn, alerts_fn, alert_sender_fn] if channels else [])):
             function.add_environment("TERMS_TABLE", staff_table_name)
             function.add_environment("SHOP", shop)
             function.add_to_role_policy(iam.PolicyStatement(
@@ -721,6 +765,7 @@ class BackendStack(Stack):
             updates_integration = integrations.HttpLambdaIntegration("UpdatesIntegration", updates_fn)
             api.add_routes(path="/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST], integration=updates_integration, authorizer=signed_in)
             api.add_routes(path="/guest/orders/{orderId}/updates", methods=[apigw.HttpMethod.POST], integration=updates_integration)
+            slow_down(stage, api.add_routes(path="/alerts", methods=[apigw.HttpMethod.POST], integration=integrations.HttpLambdaIntegration("AlertsIntegration", alerts_fn)))
             CfnOutput(self, "MessageChannels", value=",".join(channels))
 
         # Open, since couriers have no account: the secret in the link is the key (functions/handover.py).
