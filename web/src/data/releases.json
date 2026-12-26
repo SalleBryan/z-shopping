@@ -2,6 +2,13 @@
   "_comment": "The versions of the platform that shops can be brought to, newest first. A shop stays on its version until someone updates it from the Updates page. Adding an entry offers what is on the main branch at that moment; what is merged later waits for the next entry. id: the day, with .2, .3 and so on for more in one day. notes: what the people of a shop will notice, in plain words. for: who notices it, customers or the team. feature: only shops whose plan has it (plans.json) get this.",
   "releases": [
     {
+      "id": "2026-12-26.5",
+      "notes": [
+        { "icon": "confirmation-number-outline-rounded", "for": "customers", "feature": "promos", "text": { "en": "A promo code can be typed in the bag or at checkout, or arrive with a link", "fr": "Un code promo se saisit dans le panier ou au paiement, ou arrive avec un lien" } },
+        { "icon": "percent-rounded", "for": "team", "feature": "promos", "text": { "en": "A Promo codes page makes the codes, shares them, and shows the orders and sales each one brings", "fr": "Une page Codes promo crée les codes, les partage et montre les commandes et les ventes que chacun apporte" } }
+      ]
+    },
+    {
       "id": "2026-12-26.4",
       "notes": [
         { "icon": "notifications-active-outline-rounded", "for": "customers", "feature": "alerts", "text": { "en": "A customer can ask for one message, by WhatsApp or SMS, when a sold-out size is back or a price drops", "fr": "On peut demander un message, par WhatsApp ou SMS, quand une taille épuisée revient ou qu'un prix baisse" } },
