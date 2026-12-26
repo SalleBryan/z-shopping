@@ -74,6 +74,7 @@ export default function OfflinePage({ locale, departments }: { locale: string; d
   const [pieces, setPieces] = useState<Entry[]>();
   const [places, setPlaces] = useState<Department[]>([]);
   const [trying, setTrying] = useState(false);
+  const [joined, setJoined] = useState(false);
   const [shake, setShake] = useState(0);
   const timer = useRef<number | undefined>(undefined);
 
@@ -93,6 +94,7 @@ export default function OfflinePage({ locale, departments }: { locale: string; d
     if (await reachable(online)) return location.reload();
     timer.current = window.setTimeout(() => {
       setTrying(false);
+      setJoined(false);
       setShake((n) => n + 1);
       haptic([30, 40, 30]);
     }, 500);
@@ -103,10 +105,11 @@ export default function OfflinePage({ locale, departments }: { locale: string; d
     const look = window.setInterval(() => document.visibilityState === 'visible' && void reachable(true).then((there) => there && location.reload()), LOOK_MS);
     return () => window.clearInterval(look);
   }, []);
-  // The page opens by itself; the thread is given the time to join.
+  // The page opens by itself; the thread is given the time to join. A phone that thought it was connected all along proves nothing.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) return void (first.current = false);
+    setJoined(online);
     if (!online) return;
     haptic([8, 40, 8]);
     timer.current = window.setTimeout(() => void again(), 900);
@@ -116,9 +119,9 @@ export default function OfflinePage({ locale, departments }: { locale: string; d
   return (
     <div class="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-5 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-7 lg:pt-6">
       <section class="lux-stats relative isolate flex animate-rise-in flex-col items-center gap-4 overflow-clip rounded-[1.75rem] px-5 py-6 text-center text-on-night sm:px-8">
-        <Thread joined={online && !first.current} />
-        <h1 class="font-display text-headline-l leading-tight text-balance">{t('connection.pageAway')}</h1>
-        <p class="max-w-md text-body-l text-balance text-on-night/80">{t('connection.pageAwayText')}</p>
+        <Thread joined={joined} />
+        <h1 class="font-display text-headline-l leading-tight text-balance max-sm:min-h-[2lh]">{t(joined ? 'connection.pageBack' : 'connection.pageAway')}</h1>
+        <p class="max-w-md text-body-l text-balance text-on-night/80 max-sm:min-h-[2lh]">{t(joined ? 'connection.pageBackText' : 'connection.pageAwayText')}</p>
         <button key={shake} type="button" data-ripple onClick={() => void again()} aria-busy={trying} class={`state-layer press-morph mt-1 inline-flex h-13 items-center justify-center gap-2 rounded-full bg-on-night px-7 text-label-l font-medium tracking-[0.12em] text-night uppercase ${shake ? 'animate-field-shake' : ''}`}>
           {trying ? <LoadingIndicator class="size-5" /> : <SvgIcon name="refresh-rounded" class="size-5" />}
           {t(trying ? 'connection.trying' : 'connection.again')}

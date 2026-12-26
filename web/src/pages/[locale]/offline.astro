@@ -12,7 +12,7 @@ const departments = (await getCategories()).map((c) => ({ path: `/shop/${c.id}/`
 ---
 
 <BaseLayout title={t('connection.off')} noindex header="focus">
-  <div data-stand-in>
+  <div data-stand-in class="min-h-dvh">
     <OfflinePage client:only="preact" locale={locale} departments={departments} />
   </div>
 </BaseLayout>

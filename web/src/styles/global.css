@@ -2178,6 +2178,8 @@ li:has(> [data-off]) {
 }
 .lux-apart-beads circle {
   fill: var(--panel-chart-1);
+  transform-box: fill-box;
+  transform-origin: center;
   animation: lux-seek 1.8s ease-in-out infinite;
 }
 .lux-apart-halo {

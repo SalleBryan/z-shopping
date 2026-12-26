@@ -2292,6 +2292,8 @@
   "connection.error": "Pas de connexion. Réessayez quand vous aurez du réseau.",
   "connection.pageAway": "Cette page a besoin d'une connexion",
   "connection.pageAwayText": "Elle s'ouvrira toute seule dès que la connexion reviendra.",
+  "connection.pageBack": "La connexion est revenue",
+  "connection.pageBackText": "La page s'ouvre.",
   "connection.again": "Réessayer",
   "connection.trying": "Essai en cours",
   "connection.stillOff": "Toujours pas de connexion.",

@@ -2292,6 +2292,8 @@
   "connection.error": "No connection. Try again when you have signal.",
   "connection.pageAway": "This page needs a connection",
   "connection.pageAwayText": "It opens by itself as soon as you are back online.",
+  "connection.pageBack": "You are back online",
+  "connection.pageBackText": "The page is opening.",
   "connection.again": "Try again",
   "connection.trying": "Trying",
   "connection.stillOff": "Still no connection.",
