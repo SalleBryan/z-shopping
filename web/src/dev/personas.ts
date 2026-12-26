@@ -15,6 +15,7 @@ import { SETTINGS_KEY, showPublished, type SettingsStore } from '@/lib/local-set
 import { STAFF_KEY, type LocalPerson, type LocalRun, type StaffStore } from '@/lib/local-staff';
 import { shop } from '@/lib/shop';
 import type { ShopFacts } from '@/lib/shops';
+import type { CashDue } from '@/lib/summary';
 import type { Release } from '@/lib/versions';
 import type { TeamChange } from '@/lib/staff';
 import { $alerts, type KeptAlert } from '@/stores/alerts';
@@ -77,6 +78,8 @@ export interface ShopperPast {
   alerts: AlertStore;
   kept: KeptAlert[];
   promos: PromoStore;
+  /** What couriers still have of what they collected. */
+  cash: Record<string, CashDue>;
   /** Its products that wait to be published. */
   drafts: PieceStore['drafts'];
   /** Where it keeps its stock, when that is more than one place. */
@@ -143,6 +146,7 @@ export async function applyPersona(id: string, past?: ShopperPast) {
       users: persona.signedIn ? { [email]: { hash: '', name, confirmed: true, country: shop.country, ...(shopper ? { address: shopper.address } : {}) } } : {},
       orders: visitor ? Object.fromEntries(Object.entries(past!.customers).filter(([who]) => who.startsWith(guestId('')))) : shopper ? { [email]: [...shopper.orders].reverse() } : staff && id !== 'opening' && id !== 'unstaffed' ? past?.customers : {},
       signedIn: persona.signedIn ? email : null,
+      ...(old ? { cash: past!.cash } : {}),
     }),
   );
   localStorage.removeItem('shop:local-messages');

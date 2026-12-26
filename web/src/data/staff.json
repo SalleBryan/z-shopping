@@ -3,7 +3,8 @@
   "permissions": [
     { "id": "orders.view", "icon": "visibility-outline-rounded", "label": { "en": "See orders and customers", "fr": "Voir les commandes et la clientèle" } },
     { "id": "orders.handle", "icon": "package-2-outline-rounded", "label": { "en": "Pack, send and answer returns", "fr": "Préparer, envoyer et répondre aux retours" } },
-    { "id": "orders.refund", "icon": "currency-exchange-rounded", "label": { "en": "Confirm refunds", "fr": "Confirmer les remboursements" } },
+    { "id": "orders.refund", "icon": "currency-exchange-rounded", "label": { "en": "Confirm money received and refunds", "fr": "Confirmer l'argent reçu et les remboursements" } },
+    { "id": "money.view", "icon": "finance-rounded", "label": { "en": "See sales, costs and profit", "fr": "Voir les ventes, les coûts et le bénéfice" } },
     { "id": "products.edit", "icon": "sell-outline-rounded", "label": { "en": "Set prices, add and edit products", "fr": "Fixer les prix, ajouter et modifier des produits" } },
     { "id": "stock.edit", "icon": "inventory-2-outline-rounded", "label": { "en": "Count the stock", "fr": "Compter le stock" } },
     { "id": "settings.edit", "icon": "tune-rounded", "label": { "en": "Change the shop's settings", "fr": "Modifier les réglages de la boutique" } },
@@ -13,7 +14,7 @@
     {
       "id": "owner",
       "icon": "key-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit", "team.manage"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "money.view", "products.edit", "stock.edit", "settings.edit", "team.manage"],
       "may": [],
       "twoStep": true,
       "label": { "en": "Owner", "fr": "Propriétaire" },
@@ -22,7 +23,7 @@
     {
       "id": "manager",
       "icon": "storefront-outline-rounded",
-      "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit"],
+      "can": ["orders.view", "orders.handle", "orders.refund", "money.view", "products.edit", "stock.edit", "settings.edit"],
       "may": [],
       "label": { "en": "Manager", "fr": "Responsable" },
       "text": { "en": "Runs the shop day to day, except the team", "fr": "Gère la boutique au quotidien, sauf l'équipe" }
@@ -47,10 +48,10 @@
     {
       "id": "accounts",
       "icon": "receipt-long-outline-rounded",
-      "can": ["orders.view"],
+      "can": ["orders.view", "money.view"],
       "may": [],
       "label": { "en": "Accounts", "fr": "Comptabilité" },
-      "text": { "en": "Sees orders and payments, changes nothing", "fr": "Voit les commandes et les paiements, ne change rien" }
+      "text": { "en": "Sees orders, payments and what the shop earns, changes nothing", "fr": "Voit les commandes, les paiements et ce que la boutique gagne, ne change rien" }
     }
   ],
   "platform": {

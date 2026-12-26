@@ -15,6 +15,7 @@ What staff changed is kept on the product's own row of the Products table:
   rev           new at each change; loading the catalogue again (scripts/seed_products.py)
                 leaves the price of a row that has one alone
   changes       who changed what, newest first
+  costs         what a piece costs the shop, each with the time it began: only for whoever may see what the shop earns
   edition       how many times its texts and photos were published; none while it is as the shop's files say
 """
 
@@ -22,7 +23,7 @@ from __future__ import annotations
 
 import os
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import boto3
@@ -31,34 +32,40 @@ from botocore.exceptions import ClientError
 import photos
 import pieces
 import staff
+import terms
 from alerts import wanted
-from common import BadRequest, error, logger, parse_json_body, response
+from common import BadRequest, error, logger, parse_json_body, response, shared_rules
 from pieces import SLUG, Changed, rules
 from rebuild import start_update
 from stock import whole
 
-PERMISSION = "products.edit"
+PERMISSION, EARNINGS = "products.edit", "money.view"
 
 
 def _table() -> Any:
     return boto3.resource("dynamodb").Table(os.environ["PRODUCTS_TABLE"])
 
 
-def _shown(row: dict[str, Any], asked: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def _earns(who: staff.Member) -> bool:
+    return EARNINGS in who.can and terms.has("summary")
+
+
+def _shown(row: dict[str, Any], asked: dict[str, dict[str, Any]], earns: bool) -> dict[str, Any]:
     return {
         "id": row["id"], "price": whole(row["price_cents"]),
         **({"hidden": True} if row.get("hidden") else {}), **({"priced": True} if row.get("priced") else {}),
         **({"edition": int(row["edition"]), "card": pieces.card(pieces.content_of(row))} if row.get("edition") else {}),
         # At which prices people asked to be told of a lower one, and how many.
         **({"asked": prices} if (prices := asked.get(row["id"], {}).get("price")) else {}),
-        "changes": [{k: whole(v) if k in ("was", "now") else v for k, v in c.items() if k != "byId"} for c in row.get("changes", [])],
+        "changes": [{k: whole(v) if k in ("was", "now") else v for k, v in c.items() if k != "byId"} for c in row.get("changes", []) if earns or c["what"] != "cost"],
+        **({"cost": whole(row["costs"][-1]["cents"])} if earns and row.get("costs") else {}),
     }
 
 
 def _rows() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     # By other names, since "hidden" is a word DynamoDB keeps for itself.
-    names = {f"#{k}": k for k in ("id", "price_cents", "hidden", "priced", "changes", "edition", *pieces.FIELDS)}
+    names = {f"#{k}": k for k in ("id", "price_cents", "hidden", "priced", "changes", "costs", "edition", *pieces.FIELDS)}
     asked: dict[str, Any] = {"ProjectionExpression": ", ".join(names), "ExpressionAttributeNames": names, "ConsistentRead": True}
     while True:
         page = _table().scan(**asked)
@@ -68,22 +75,22 @@ def _rows() -> list[dict[str, Any]]:
         asked["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
 
-def every() -> dict[str, Any]:
+def every(earns: bool) -> dict[str, Any]:
     """Every product as the shop has it now. The page was built with the names and photos of those nobody edited."""
     drafts = {d["id"]: d for d in pieces.drafts()}
     asked = wanted()
-    products = [_shown(r, asked) | ({"draft": pieces.draft_note(drafts.pop(r["id"]))} if r["id"] in drafts else {}) for r in _rows()]
+    products = [_shown(r, asked, earns) | ({"draft": pieces.draft_note(drafts.pop(r["id"]))} if r["id"] in drafts else {}) for r in _rows()]
     products += [pieces.unpublished(d) for d in sorted(drafts.values(), key=lambda d: d["at"], reverse=True)]
     return {"products": products, "photos": pieces.photo_urls([p["card"]["image"] for p in products if "image" in p.get("card", {})])}
 
 
-def one(product: str) -> dict[str, Any] | None:
+def one(product: str, earns: bool) -> dict[str, Any] | None:
     """One product with everything there is to edit; None when there is no such product."""
     found, row = pieces.piece(product), pieces.row_of(product)
     if found is None:
         return None
     draft = found.get("draft")
-    shown = _shown(row, wanted(product)) | ({"draft": pieces.draft_note(draft)} if draft else {}) if row else pieces.unpublished(draft | {"id": product})
+    shown = _shown(row, wanted(product), earns) | ({"draft": pieces.draft_note(draft)} if draft else {}) if row else pieces.unpublished(draft | {"id": product})
     return {"product": shown, "piece": found}
 
 
@@ -110,7 +117,21 @@ def _show(_row: dict[str, Any], _body: dict[str, Any]) -> tuple[dict[str, Any], 
     return {"hidden": False}, {"what": "show"}
 
 
-ACTIONS = {"price": _set_price, "hide": _hide, "show": _show}
+def _set_cost(row: dict[str, Any], body: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """What a piece costs the shop from now on. Set again soon after, it puts the last one right instead."""
+    cents, costs, now = _price(body.get("cost"), "cost"), row.get("costs", []), datetime.now(UTC)
+    last = costs[-1] if costs else None
+    if (body.get("was") is not None and _price(body["was"], "was")) != (int(last["cents"]) if last else False):
+        raise Changed
+    if last and int(last["cents"]) == cents:
+        return {"costs": costs}, {"what": "cost"}  # Already so.
+    limits = shared_rules("summary")
+    slip = last and datetime.fromisoformat(last["from"]) > now - timedelta(hours=limits["costFixHours"])
+    entry = {"from": last["from"] if slip else now.isoformat(), "cents": cents}
+    return {"costs": [*(costs[:-1] if slip else costs), entry][-limits["costsKept"] :]}, {"what": "cost", **({"was": int(last["cents"])} if last else {}), "now": cents}
+
+
+ACTIONS = {"price": _set_price, "hide": _hide, "show": _show, "cost": _set_cost}
 
 
 def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict[str, Any], bool]:
@@ -121,9 +142,12 @@ def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict
     row = _table().get_item(Key={"id": product}, ConsistentRead=True).get("Item")
     if row is None:
         raise BadRequest("There is no such product.")
+    earns = _earns(who)
+    if body["do"] == "cost" and not earns:
+        raise staff.NotYours("Your role does not include this.")
     sets, line = ACTIONS[body["do"]](row, body)
     if all(row.get(k, False) == v for k, v in sets.items()):
-        return _shown(row, wanted(product)), False  # Already so.
+        return _shown(row, wanted(product), earns), False  # Already so.
     entry = {"at": now.isoformat(), "by": who.name, "byId": who.id, **line}
     sets |= {"rev": secrets.token_hex(6), "changes": [entry, *row.get("changes", [])][: rules()["historySize"]]}
     try:
@@ -140,7 +164,7 @@ def change(who: staff.Member, body: dict[str, Any], now: datetime) -> tuple[dict
         if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
             raise Changed from exc
         raise
-    return _shown(after, wanted(product)), line["what"] != "confirm"
+    return _shown(after, wanted(product), earns), line["what"] not in ("confirm", "cost")
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -154,8 +178,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         if http["method"] == "GET":
             product = (event.get("pathParameters") or {}).get("id")
             if product is None:
-                return response(200, every())
-            found = one(product) if SLUG.match(product) else None
+                return response(200, every(_earns(who)))
+            found = one(product, _earns(who)) if SLUG.match(product) else None
             return response(200, found) if found else error(404, "There is no such product.")
         body = parse_json_body(event)
         if not isinstance(body, dict) or not isinstance(body.get("do"), str) or body["do"] not in {*ACTIONS, *pieces.ACTIONS, "photo"}:
@@ -169,7 +193,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             logger.info("Product %s: %s by %s", product, body["do"], who.id)
             started = {"started": start_update("The shop's products changed")} if body["do"] == "publish" else {}
             # A new product that was discarded is gone.
-            return response(200, (one(product) or {}) | started)
+            return response(200, (one(product, _earns(who)) or {}) | started)
         product, seen = change(who, body, now)
         logger.info("Product %s: %s by %s", product["id"], body["do"], who.id)
         if seen:

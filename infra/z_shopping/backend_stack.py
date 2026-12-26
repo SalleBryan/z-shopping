@@ -552,7 +552,7 @@ class BackendStack(Stack):
             ssm.StringParameter.value_for_string_parameter(self, STAFF_PARAMETERS + name) for name in ("table", "pool", "client")
         )
         # They see and move every order here, each within their role, and nobody else (functions/admin.py).
-        admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json", "staff.json"], "The shop's lists of orders, its reasons to cancel and what each role may do")
+        admin_rules = rules_layer("AdminRules", SHARED_DATA, ["admin.json", "staff.json", "summary.json"], "The shop's lists of orders, its reasons to cancel, its summary and what each role may do")
         admin_fn = python_function("AdminFunction", "admin.handler", {
             "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name, "PROMOS_TABLE": promos.table_name,
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
@@ -562,6 +562,13 @@ class BackendStack(Stack):
         # Sending out writes the courier's link and takes the one before it away.
         orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
         stock.grant(admin_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+        # What it sold and earned, read from the orders and the costs of the products; it changes nothing.
+        summary_fn = python_function("SummaryFunction", "summary.handler", {
+            "ORDERS_TABLE": orders.table_name, "PRODUCTS_TABLE": products.table_name, "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
+        }, seconds=20)
+        summary_fn.add_layers(money_rules, shop_rules, return_rules, admin_rules)
+        orders.grant(summary_fn, "dynamodb:Query")
+        products.grant(summary_fn, "dynamodb:Scan")
         # What the shop changes by itself. Publishing it has the site built again, on the Amplify app from cdk context.
         settings_fn = python_function("SettingsFunction", "settings.handler", {
             "SETTINGS_TABLE": settings.table_name, "PRODUCTS_TABLE": products.table_name, "PHOTOS_BUCKET": photos.bucket_name,
@@ -576,7 +583,7 @@ class BackendStack(Stack):
         settings.grant(orders_fn, "dynamodb:GetItem")
         # Its products. Prices, and which ones are on sale, are in force at once; texts and photos go through a draft,
         # and the site is built again with them.
-        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "measures.json", "staff.json", "taxonomy.json", "plans.json"], "Limits for products, the departments, and what each role and plan may do")
+        catalogue_rules = rules_layer("CatalogueRules", SHARED_DATA, ["catalogue.json", "measures.json", "staff.json", "taxonomy.json", "plans.json", "summary.json"], "Limits for products, the departments, and what each role and plan may do")
         catalogue_shop = rules_layer("CatalogueShop", SHOPS / shop, ["shop.json", "brands.json"], "The shop's languages, currency and brands")
         catalogue_fn = python_function("CatalogueFunction", "catalogue.handler", {
             "PRODUCTS_TABLE": products.table_name, "SETTINGS_TABLE": settings.table_name, "PHOTOS_BUCKET": photos.bucket_name,
@@ -618,7 +625,7 @@ class BackendStack(Stack):
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:StartJob"], resources=[f"{branch}/jobs/*"]))
                 function.add_to_role_policy(iam.PolicyStatement(actions=["amplify:ListJobs"], resources=[branch, f"{branch}/jobs/*"]))
         staff_pool = cognito.UserPool.from_user_pool_id(self, "StaffPool", staff_pool_id)
-        for function in (admin_fn, settings_fn, catalogue_fn, stockroom_fn, promos_fn):
+        for function in (admin_fn, settings_fn, catalogue_fn, stockroom_fn, promos_fn, summary_fn):
             # Only who works in this shop, or for the platform; never another shop's team, and nothing to change.
             function.add_to_role_policy(iam.PolicyStatement(
                 actions=["dynamodb:GetItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
@@ -630,9 +637,13 @@ class BackendStack(Stack):
             actions=["dynamodb:PutItem"], resources=[self.format_arn(service="dynamodb", resource="table", resource_name=staff_table_name)],
             conditions={"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": [f"name#{shop}"]}},
         ))
+        # Couriers hand parcels over here, with a link instead of an account.
+        handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
+        handover_fn.add_layers(shop_rules, money_rules)
+        orders.grant(handover_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
         # What the platform settled with the shop: its plan, and whether it may take orders (functions/terms.py). They read
         # that at every request, and nothing of the team beside it.
-        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, promos_fn, *([messages_fn, updates_fn, alerts_fn, alert_sender_fn] if channels else [])):
+        for function in (orders_fn, payments_fn, stock_fn, settings_fn, stockroom_fn, promos_fn, admin_fn, handover_fn, catalogue_fn, summary_fn, *([messages_fn, updates_fn, alerts_fn, alert_sender_fn] if channels else [])):
             function.add_environment("TERMS_TABLE", staff_table_name)
             function.add_environment("SHOP", shop)
             function.add_to_role_policy(iam.PolicyStatement(
@@ -645,10 +656,6 @@ class BackendStack(Stack):
                 self, "TermsChanged", event_pattern=events.EventPattern(source=[TERMS_SOURCE], detail_type=[TERMS_CHANGED], detail={"shop": [shop]}),
                 targets=[targets.LambdaFunction(settings_fn, retry_attempts=2)],
             )
-        # Couriers hand parcels over here, with a link instead of an account.
-        handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
-        handover_fn.add_layers(shop_rules)
-        orders.grant(handover_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
         # With the ones above, the only functions that may change an order.
         orders.grant(payments_fn, "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem")
         products.grant_read_data(products_fn)
@@ -783,6 +790,7 @@ class BackendStack(Stack):
         api.add_routes(path="/admin/stock", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=integrations.HttpLambdaIntegration("StockroomIntegration", stockroom_fn), authorizer=staff_only)
         promos_integration = integrations.HttpLambdaIntegration("PromosIntegration", promos_fn)
         api.add_routes(path="/admin/promos", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=promos_integration, authorizer=staff_only)
+        api.add_routes(path="/admin/summary", methods=[apigw.HttpMethod.GET], integration=integrations.HttpLambdaIntegration("SummaryIntegration", summary_fn), authorizer=staff_only)
         # Open to shoppers without an account, and slowed down so that nobody guesses codes.
         slow_down(stage, api.add_routes(path="/promo", methods=[apigw.HttpMethod.POST], integration=promos_integration))
         if modes:

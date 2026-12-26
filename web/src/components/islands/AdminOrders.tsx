@@ -11,6 +11,7 @@ import { MAIN, nameOf, type Place } from '@/lib/places';
 import type { ReorderFacts } from '@/lib/reorder';
 import { returnStep } from '@/lib/returns';
 import { shop } from '@/lib/shop';
+import { summaryOn } from '@/lib/summary';
 import { orderNumber, statusById } from '@/lib/site-data';
 import { AdminOrder } from './AdminOrder';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
@@ -288,6 +289,16 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
       <ConsoleHead page="orders" can={can} photos={photos} i18n={i18n}>
         <SearchBar id="order-search" size="compact" label={t('admin.search')} placeholder={t('admin.searchHint')} clearLabel={t('search.clear')} value={words} onInput={setWords} />
       </ConsoleHead>
+      {summaryOn && can.includes('money.view') && (
+        <a href={i18n.href('/admin/summary/')} data-ripple class="state-layer press-morph press-card flex animate-rise-in items-center gap-3.5 bg-surface-container-low px-4 py-3 sm:hidden">
+          <SvgIcon name="finance-rounded" class="size-6 shrink-0 text-brand" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="text-title-s font-medium">{t('summary.title')}</span>
+            <span class="text-body-m text-on-surface-variant">{t('summary.from')}</span>
+          </span>
+          <SvgIcon name="chevron-right-rounded" class="size-5 shrink-0" />
+        </a>
+      )}
       <Segments
         value={query ? '' : view}
         label={t('admin.lists')}

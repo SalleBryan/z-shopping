@@ -1,0 +1,693 @@
+{
+  "_comment": "What a shop sold and earned, checked against both src/lib/summary.ts and infra/functions/summary_rules.py. today is the day at the shop, whose country gives the clock.",
+  "costs": [
+    {
+      "why": "nothing was ever said",
+      "costs": [],
+      "at": "2026-12-10T10:00:00+00:00",
+      "cents": null
+    },
+    {
+      "why": "the one in force then",
+      "costs": [
+        {
+          "from": "2026-12-01T00:00:00+00:00",
+          "cents": 2000
+        },
+        {
+          "from": "2026-12-09T00:00:00+00:00",
+          "cents": 2500
+        }
+      ],
+      "at": "2026-12-10T10:00:00+00:00",
+      "cents": 2500
+    },
+    {
+      "why": "a later one leaves earlier orders alone",
+      "costs": [
+        {
+          "from": "2026-12-01T00:00:00+00:00",
+          "cents": 2000
+        },
+        {
+          "from": "2026-12-12T00:00:00+00:00",
+          "cents": 2500
+        }
+      ],
+      "at": "2026-12-10T10:00:00+00:00",
+      "cents": 2000
+    },
+    {
+      "why": "the first one also counts for the orders before it",
+      "costs": [
+        {
+          "from": "2026-12-12T00:00:00+00:00",
+          "cents": 2500
+        },
+        {
+          "from": "2026-12-14T00:00:00+00:00",
+          "cents": 2600
+        }
+      ],
+      "at": "2026-12-10T10:00:00+00:00",
+      "cents": 2500
+    }
+  ],
+  "days": [
+    {
+      "why": "a shop without an order has no days",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {},
+      "orders": [],
+      "days": [],
+      "uncosted": [],
+      "sold": {}
+    },
+    {
+      "why": "an order that was never confirmed or paid is no sale, and no day begins with it",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {},
+      "orders": [
+        {
+          "createdAt": "2026-12-10T10:00:00+00:00",
+          "status": "PENDING_PAYMENT",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T10:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            }
+          ]
+        },
+        {
+          "createdAt": "2026-12-09T10:00:00+00:00",
+          "status": "CANCELLED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-09T10:00:00+00:00"
+            },
+            {
+              "status": "CANCELLED",
+              "at": "2026-12-09T10:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            }
+          ]
+        }
+      ],
+      "days": [],
+      "uncosted": [],
+      "sold": {}
+    },
+    {
+      "why": "days without a sale are between those with one, and the clock is the shop's",
+      "country": "CM",
+      "today": "2026-12-10",
+      "costs": {
+        "polo": [
+          {
+            "from": "2026-12-01T00:00:00+00:00",
+            "cents": 2000
+          }
+        ]
+      },
+      "orders": [
+        {
+          "createdAt": "2026-12-07T23:30:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-07T23:30:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-07T23:30:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 2,
+              "unitPriceCents": 5500
+            }
+          ]
+        },
+        {
+          "createdAt": "2026-12-10T08:00:00+00:00",
+          "status": "PAID",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "PAID",
+              "at": "2026-12-10T08:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            },
+            {
+              "productId": "bag",
+              "name": "Bag",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 9000
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-08",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 2,
+          "sales": 11000,
+          "costed": 11000,
+          "cost": 4000,
+          "best": [
+            {
+              "id": "polo",
+              "name": "Polo",
+              "pieces": 2,
+              "sales": 11000
+            }
+          ]
+        },
+        {
+          "day": "2026-12-09",
+          "orders": 0,
+          "cancelled": 0,
+          "pieces": 0,
+          "sales": 0,
+          "costed": 0,
+          "cost": 0,
+          "best": []
+        },
+        {
+          "day": "2026-12-10",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 2,
+          "sales": 14500,
+          "costed": 5500,
+          "cost": 2000,
+          "best": [
+            {
+              "id": "bag",
+              "name": "Bag",
+              "pieces": 1,
+              "sales": 9000
+            },
+            {
+              "id": "polo",
+              "name": "Polo",
+              "pieces": 1,
+              "sales": 5500
+            }
+          ]
+        }
+      ],
+      "uncosted": [
+        {
+          "id": "bag",
+          "name": "Bag",
+          "sales": 9000
+        }
+      ],
+      "sold": {
+        "polo": 3,
+        "bag": 1
+      }
+    },
+    {
+      "why": "a cancelled order is only counted as such",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {
+        "polo": [
+          {
+            "from": "2026-12-01T00:00:00+00:00",
+            "cents": 2000
+          }
+        ]
+      },
+      "orders": [
+        {
+          "createdAt": "2026-12-10T08:00:00+00:00",
+          "status": "CANCELLED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "CANCELLED",
+              "at": "2026-12-10T08:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-10",
+          "orders": 0,
+          "cancelled": 1,
+          "pieces": 0,
+          "sales": 0,
+          "costed": 0,
+          "cost": 0,
+          "best": []
+        }
+      ],
+      "uncosted": [],
+      "sold": {}
+    },
+    {
+      "why": "what a promo code took off was not earned",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {
+        "polo": [
+          {
+            "from": "2026-12-01T00:00:00+00:00",
+            "cents": 2000
+          }
+        ]
+      },
+      "orders": [
+        {
+          "createdAt": "2026-12-10T08:00:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-10T08:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 2,
+              "unitPriceCents": 5500,
+              "offCents": 1100
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-10",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 2,
+          "sales": 9900,
+          "costed": 9900,
+          "cost": 4000,
+          "best": [
+            {
+              "id": "polo",
+              "name": "Polo",
+              "pieces": 2,
+              "sales": 9900
+            }
+          ]
+        }
+      ],
+      "uncosted": [],
+      "sold": {
+        "polo": 2
+      }
+    },
+    {
+      "why": "a piece that came back for its money counts for neither, with its part of the discount; one still on its way back does",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {
+        "polo": [
+          {
+            "from": "2026-12-01T00:00:00+00:00",
+            "cents": 2000
+          }
+        ]
+      },
+      "orders": [
+        {
+          "createdAt": "2026-12-10T08:00:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-10T08:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 3,
+              "unitPriceCents": 5500,
+              "offCents": 1000
+            }
+          ],
+          "returns": [
+            {
+              "status": "REFUNDED",
+              "items": [
+                {
+                  "productId": "polo",
+                  "color": "black",
+                  "size": "M",
+                  "quantity": 1
+                }
+              ]
+            },
+            {
+              "status": "ACCEPTED",
+              "items": [
+                {
+                  "productId": "polo",
+                  "color": "black",
+                  "size": "M",
+                  "quantity": 1
+                }
+              ]
+            },
+            {
+              "status": "EXCHANGED",
+              "items": [
+                {
+                  "productId": "polo",
+                  "color": "black",
+                  "size": "M",
+                  "quantity": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-10",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 2,
+          "sales": 10300,
+          "costed": 10300,
+          "cost": 4000,
+          "best": [
+            {
+              "id": "polo",
+              "name": "Polo",
+              "pieces": 2,
+              "sales": 10300
+            }
+          ]
+        }
+      ],
+      "uncosted": [],
+      "sold": {
+        "polo": 2
+      }
+    },
+    {
+      "why": "days longer ago than the page looks are left out",
+      "country": "FR",
+      "today": "2026-12-30",
+      "costs": {},
+      "orders": [
+        {
+          "createdAt": "2026-12-01T10:00:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-01T10:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-01T10:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            }
+          ]
+        },
+        {
+          "createdAt": "2026-12-29T10:00:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-29T10:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-29T10:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "polo",
+              "name": "Polo",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 5500
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-29",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 1,
+          "sales": 5500,
+          "costed": 0,
+          "cost": 0,
+          "best": [
+            {
+              "id": "polo",
+              "name": "Polo",
+              "pieces": 1,
+              "sales": 5500
+            }
+          ]
+        },
+        {
+          "day": "2026-12-30",
+          "orders": 0,
+          "cancelled": 0,
+          "pieces": 0,
+          "sales": 0,
+          "costed": 0,
+          "cost": 0,
+          "best": []
+        }
+      ],
+      "uncosted": [
+        {
+          "id": "polo",
+          "name": "Polo",
+          "sales": 11000
+        }
+      ],
+      "sold": {
+        "polo": 2
+      }
+    },
+    {
+      "why": "the best sellers are by pieces, then by what they brought",
+      "country": "FR",
+      "today": "2026-12-10",
+      "costs": {},
+      "orders": [
+        {
+          "createdAt": "2026-12-10T08:00:00+00:00",
+          "status": "DELIVERED",
+          "history": [
+            {
+              "status": "PENDING_PAYMENT",
+              "at": "2026-12-10T08:00:00+00:00"
+            },
+            {
+              "status": "CONFIRMED",
+              "at": "2026-12-10T08:00:00+00:00"
+            }
+          ],
+          "items": [
+            {
+              "productId": "a",
+              "name": "A",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 900
+            },
+            {
+              "productId": "b",
+              "name": "B",
+              "color": "black",
+              "size": "M",
+              "quantity": 2,
+              "unitPriceCents": 100
+            },
+            {
+              "productId": "c",
+              "name": "C",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 1000
+            },
+            {
+              "productId": "d",
+              "name": "D",
+              "color": "black",
+              "size": "M",
+              "quantity": 1,
+              "unitPriceCents": 100
+            },
+            {
+              "productId": "b",
+              "name": "B",
+              "color": "black",
+              "size": "L",
+              "quantity": 1,
+              "unitPriceCents": 100
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "day": "2026-12-10",
+          "orders": 1,
+          "cancelled": 0,
+          "pieces": 6,
+          "sales": 2300,
+          "costed": 0,
+          "cost": 0,
+          "best": [
+            {
+              "id": "b",
+              "name": "B",
+              "pieces": 3,
+              "sales": 300
+            },
+            {
+              "id": "c",
+              "name": "C",
+              "pieces": 1,
+              "sales": 1000
+            },
+            {
+              "id": "a",
+              "name": "A",
+              "pieces": 1,
+              "sales": 900
+            }
+          ]
+        }
+      ],
+      "uncosted": [
+        {
+          "id": "c",
+          "name": "C",
+          "sales": 1000
+        },
+        {
+          "id": "a",
+          "name": "A",
+          "sales": 900
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "sales": 300
+        },
+        {
+          "id": "d",
+          "name": "D",
+          "sales": 100
+        }
+      ],
+      "sold": {
+        "a": 1,
+        "b": 3,
+        "c": 1,
+        "d": 1
+      }
+    }
+  ]
+}

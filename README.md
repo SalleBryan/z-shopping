@@ -618,10 +618,10 @@ both APIs read it.
 | Role | What it may do |
 |---|---|
 | Owner | Everything, including who works in the shop. Needs a second step to sign in |
-| Manager | The orders, refunds, products, stock and settings, not the team |
-| Orders | Pack, send and answer returns, and count the stock; confirms refunds only if the owner says so, and can be kept to one place of the shop (see "Stock") |
+| Manager | The orders, refunds, earnings, products, stock and settings, not the team |
+| Orders | Pack, send and answer returns, and count the stock; confirms cash received and refunds only if the owner says so, and can be kept to one place of the shop (see "Stock") |
 | Catalogue | Set prices, take products off sale, add and edit them, and count the stock; sees no order |
-| Accounts | Look at orders and payments, and change nothing |
+| Accounts | Look at orders, payments and what the shop earns (see "Daily summary"), and change nothing |
 
 - **Seen at a glance.** The Team page draws each permission as a door, open or
   closed, in the order of `staff.json`, and an invitation as the email will read.
@@ -815,6 +815,34 @@ words to stop them: check with the operators before switching alerts on there.
 
 With `pnpm dev`, `/__dev/messages` also shows the alerts that are due. It does
 not wait for the morning.
+
+## Daily summary
+
+From the Pro plan, whoever may see what the shop earns (`money.view`: owners,
+managers and accounts) has a Summary page beside the orders. It shows one day
+at a time, chosen from the last 14, and the rules are data
+(`web/src/data/summary.json`). `infra/functions/summary_rules.py` works the
+days out and `web/src/lib/summary.ts` does the same in development; both are
+tested with `web/src/lib/summary.cases.json`.
+
+- **Sales** are the pieces of the orders placed on that day, where the shop is,
+  that were paid or confirmed and not cancelled since. Promo codes are taken
+  off. Delivery is not in them, nor are pieces that came back for their money.
+- **A usual day** is the middle one of up to 14 finished days before. It takes
+  seven days, five of them with sales, before anything is said, and a quarter
+  more or less to say it. Today is never compared: it is not over.
+- **Profit** is sales less what the pieces cost when they were ordered. It
+  leaves out delivery, payment fees, rent and wages, and says so. It appears
+  once the cost behind 80% of the sales is known, and is then on that part only.
+- **Costs** are typed on the page of a product, or in the summary for what sold
+  without one. A new cost counts from then on; corrected within 24 hours, it
+  replaces the last. The first one also covers the orders before it. They never
+  leave the private side: only people with `money.view` are sent them.
+- **Cash to hand in** starts when an order paid at the door is delivered, and
+  ends when someone who may confirm money (`orders.refund`) says it arrived.
+  It is kept beside the order, in rows of its own, so that the customer's copy
+  never shows it. Sending a parcel with a courier can say their name, which is
+  how the cash is grouped. After two days it is marked.
 
 ## Promo codes
 

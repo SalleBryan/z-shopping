@@ -119,9 +119,9 @@ def test_sent_again_while_the_first_courier_types_the_code(sent, monkeypatch):
     shop, order, token = sent
     deliver = handover._deliver
 
-    def too_late(table, seen, now):
+    def too_late(table, link, seen, now):
         send_out(shop.orders, order)
-        deliver(table, seen, now)
+        deliver(table, link, seen, now)
 
     monkeypatch.setattr(handover, "_deliver", too_late)
     assert ask(token, code=order["handover"]["code"])[0] == 404
@@ -132,9 +132,9 @@ def test_the_same_tap_sent_twice_delivers_once(sent, monkeypatch):
     shop, order, token = sent
     deliver = handover._deliver
 
-    def twice(table, seen, now):
-        deliver(table, seen, now)
-        deliver(table, seen, now)
+    def twice(table, link, seen, now):
+        deliver(table, link, seen, now)
+        deliver(table, link, seen, now)
 
     monkeypatch.setattr(handover, "_deliver", twice)
     assert ask(token, code=order["handover"]["code"])[1]["status"] == "DELIVERED"

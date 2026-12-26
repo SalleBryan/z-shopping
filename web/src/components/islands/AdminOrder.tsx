@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
 import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
@@ -15,6 +15,7 @@ import type { ReorderFacts } from '@/lib/reorder';
 import { NOTE_LENGTH, reasonById, refundBy, returnStep, type OrderReturn } from '@/lib/returns';
 import { orderNumber, statusById } from '@/lib/site-data';
 import { needed } from '@/lib/staff';
+import { summaryOn } from '@/lib/summary';
 import { whatsApp } from '@/lib/whatsapp';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
@@ -46,7 +47,7 @@ interface Props {
 type Act = (action: OrderAction) => Promise<boolean>;
 
 /** Steps that leave the order where it is. */
-const PARTLY = ['pack', 'bring', 'brought'];
+const PARTLY = ['pack', 'bring', 'brought', 'cash'];
 /** Whether this person may take a step. */
 type May = (action: OrderAction) => boolean;
 
@@ -86,7 +87,12 @@ function Work({ scene, photos, order, i18n, fresh, children }: { scene: Scene; p
 }
 
 /** Who carries it: the shop's courier, who gets a link, or a carrier with a number of its own. */
-function SendForm({ order, places, i18n: { t }, busy, act }: { order: ShopOrder; places: Place[]; i18n: I18n; busy: boolean; act: Act }) {
+/** Who carries it, when that was typed. */
+const named = (name: string) => (name.trim() ? { name: name.trim() } : {});
+const CourierName = ({ value, onInput, i18n: { t } }: { value: string; onInput: (value: string) => void; i18n: I18n }) => <Field label={t('admin.courierName')} hint={t('admin.courierName.hint')} value={value} onInput={onInput} maxLength={40} autoComplete="off" />;
+
+function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places: Place[]; i18n: I18n; busy: boolean; act: Act }) {
+  const { t } = i18n;
   const fixing = order.status === 'SHIPPED';
   const [by, setBy] = useState<'courier' | 'carrier'>(fixing ? 'carrier' : 'courier');
   /** One parcel from each place it was packed in. */
@@ -95,6 +101,7 @@ function SendForm({ order, places, i18n: { t }, busy, act }: { order: ShopOrder;
     const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
     return from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '' }));
   });
+  const [courier, setCourier] = useState('');
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(0);
   const wrong = parcels.map(({ carrier, number, url }) => ({
@@ -112,7 +119,7 @@ function SendForm({ order, places, i18n: { t }, busy, act }: { order: ShopOrder;
   });
   const submit = (e: Event) => {
     e.preventDefault();
-    if (by === 'courier') return void act({ do: 'send', by });
+    if (by === 'courier') return void act({ do: 'send', by, ...named(courier) });
     if (wrong.some((w) => Object.values(w).some(Boolean))) {
       setLeft(Object.fromEntries(parcels.flatMap((_, i) => ['carrier', 'number', 'url'].map((id) => [`${id}${i}`, true]))));
       setShake((n) => n + 1);
@@ -128,6 +135,13 @@ function SendForm({ order, places, i18n: { t }, busy, act }: { order: ShopOrder;
           <ChoiceCard name="by" value="courier" checked={by === 'courier'} onPick={() => setBy('courier')} icon={builtIn['two-wheeler-outline-rounded']} title={t('admin.send.courier')} detail={t(from.length > 1 ? 'admin.send.courierBoth' : 'admin.send.courierText')} />
           <ChoiceCard name="by" value="carrier" checked={by === 'carrier'} onPick={() => setBy('carrier')} icon={builtIn['local-shipping-outline-rounded']} title={t('admin.send.carrier')} detail={t('admin.send.carrierText')} />
         </div>
+      )}
+      {summaryOn && !fixing && (
+        <Reveal open={by === 'courier'} class={by === 'courier' ? '' : '-mb-3'}>
+          <div class="pt-2">
+            <CourierName value={courier} onInput={setCourier} i18n={i18n} />
+          </div>
+        </Reveal>
       )}
       <Reveal open={by === 'carrier'} class={by === 'carrier' ? '' : '-mb-3'}>
         <div class="flex flex-col gap-4 pt-2">
@@ -184,6 +198,8 @@ function Reading({ children }: { children: ComponentChildren }) {
 
 function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act, may }: { order: ShopOrder; places: Place[]; mine?: string; i18n: I18n; facts: Record<string, ReorderFacts>; fresh: boolean; courier?: string; busy: boolean; act: Act; may: May }) {
   const { t, l, date, money, intl } = i18n;
+  /** The name of another courier it is given to. */
+  const [another, setAnother] = useState('');
   const [early, setEarly] = useState(false);
   const parts = places.length > 1 ? partsOf(order) : [];
   /** Packed place by place, or still partly somewhere else for this person. */
@@ -259,7 +275,9 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
           <div class="flex flex-col gap-1">
             <AskFirst label={t('admin.arrived')} question={t(order.handover ? 'admin.arrivedCode' : due.state === 'due' ? 'admin.arrivedCash' : 'admin.arrivedSure')} keep={t('admin.notYet')} yes={t('admin.arrivedYes')} busy={busy} onYes={() => void act({ do: 'deliver' })} />
             {order.handover ? (
-              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => void act({ do: 'send', by: 'courier' })} />
+              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => void act({ do: 'send', by: 'courier', ...named(another) })}>
+                {summaryOn && <CourierName value={another} onInput={setAnother} i18n={i18n} />}
+              </AskFirst>
             ) : (
               <>
                 <Reveal open={!early}>
@@ -357,7 +375,7 @@ function ReturnWork({ ret, order, places, mine, i18n, icons, facts, busy, act, m
   );
 }
 
-function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder; icons: StatusIcons; i18n: I18n }) {
+function Money({ order, cash, icons, i18n: { t, l, money, date, ago }, busy, act, may }: { order: ShopOrder; /** What was collected for it, until it reached the shop. */ cash?: Kept['cash']; icons: StatusIcons; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const { state, sum, method, paidAt, first, reference, refunds } = receiptOf(order);
   const when = order.refundedAt ?? paidAt ?? (order.depositKept ? order.history?.at(-1)?.at : undefined);
   const way = method ? paymentMethod(method) : undefined;
@@ -371,6 +389,22 @@ function Money({ order, icons, i18n: { t, l, money, date } }: { order: ShopOrder
         </span>
         <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{money(String(sum.amount), sum.currency)}</span>
       </div>
+      {cash && (
+        <div class="flex animate-rise-in flex-col gap-2 rounded-2xl bg-secondary-container p-3.5 text-on-secondary-container">
+          <p class="flex items-start gap-3 text-body-m">
+            <SvgIcon name={cash.carrier ? 'local-shipping-outline-rounded' : 'two-wheeler-outline-rounded'} class="size-6 shrink-0" />
+            <span class="flex min-w-0 flex-col">
+              <span class="font-medium">{t('admin.cashWith', { name: cash.who ?? t('summary.cash.someone') })}</span>
+              <span>{t('admin.cashSince', { amount: money(String(cash.amount), cash.currency), ago: ago(cash.since) })}</span>
+            </span>
+          </p>
+          {may({ do: 'cash' }) && (
+            <Button type="button" variant="inverse" class="rounded-full" busy={busy} onClick={() => void act({ do: 'cash' })}>
+              {t('admin.cashIn')}
+            </Button>
+          )}
+        </div>
+      )}
       {promoLine(order, t, (n) => money(String(n / 100), order.currency)).map(([label, value]) => (
         <p key={label} class="flex justify-between gap-3 text-body-m">
           <span>{label}</span>
@@ -499,7 +533,10 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const top = useRef<HTMLElement>(null);
   /** A step was just taken here, which its picture celebrates. */
   const [fresh, setFresh] = useState(false);
-  const [did, setDid] = useState<Record<string, string>>({});
+  const [did, setDid] = useState<Record<string, Kept['done'][number]>>({});
+  const [cash, setCash] = useState<Kept['cash']>();
+  /** Moves on when the cash is in, which the order itself does not show. */
+  const [asked, askAgain] = useState(0);
   /** Its pieces are shown place by place while it is packed. */
   const parted = places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && !order.returns?.length && partsOf(order).length > 1;
   /** What was done between its steps: a part packed, or pieces brought over. */
@@ -507,13 +544,14 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const may: May = (action) => can.includes(needed(action, moneyIn(order)));
   // Who did what is beside the order, never on it: the customer gets the order as it is.
   const moves = (order.history?.length ?? 0) + (order.returns ?? []).reduce((n, r) => n + r.history.length, 0);
-  useEffect(() => void api.done(order.orderId).then((all) => (setDid(Object.fromEntries(all.map((d) => [d.at, d.by]))), setBetween(all.flatMap((d) => (d.do && PARTLY.includes(d.do) ? [{ at: d.at, do: d.do }] : [])))), () => undefined), [order.orderId, moves, JSON.stringify(order.held)]);
+  useEffect(() => void api.done(order.orderId).then(({ done, cash }) => (setCash(cash), setDid(Object.fromEntries(done.map((d) => [d.at, d]))), setBetween(done.flatMap((d) => (d.do && PARTLY.includes(d.do) ? [{ at: d.at, do: d.do }] : [])))), () => undefined), [order.orderId, moves, asked, JSON.stringify(order.held)]);
   const act: Act = async (action) => {
     setBusy(true);
     setError('');
     try {
       const done = await api.act(order, action);
-      setFresh(true);
+      if (action.do === 'cash') askAgain((n) => n + 1);
+      else setFresh(true);
       onChange(done.order, done.courier);
       haptic([10, 40, 10]);
       return true;
@@ -538,7 +576,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const steps = [
     ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label), icon: statusById(h.status)?.icon })),
     ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }), icon: returnStep(h.status)?.icon }))),
-    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: t(`admin.did.${b.do}`), icon: statusById('PACKED')?.icon })),
+    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: t(`admin.did.${b.do}`), icon: b.do === 'cash' ? undefined : statusById('PACKED')?.icon })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>
@@ -592,17 +630,17 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
               )}
             </AddressPanel>
           )}
-          <Money order={order} icons={icons} i18n={i18n} />
+          <Money order={order} cash={cash} icons={icons} i18n={i18n} busy={busy} act={act} may={may} />
           <Card title={t('order.history')} delay={200}>
             <ol class="flex flex-col gap-3.5">
               {steps.map((s, i) => (
                 <li key={s.at} class="lux-thread" style={{ '--d': i }}>
                   <span class={`relative grid size-9 animate-pop-in place-items-center rounded-full ${i ? 'border border-brand/60 bg-surface text-brand' : 'bg-inverse-surface text-inverse-on-surface ring-2 ring-brand ring-offset-2 ring-offset-surface'}`}>
-                    <SvgIcon body={icons[s.icon ?? '']} class="size-5" />
+                    <SvgIcon body={s.icon ? icons[s.icon] : builtIn['payments-outline-rounded']} class="size-5" />
                   </span>
                   <span class="flex min-w-0 flex-col text-body-m">
                     <span class={i ? '' : 'font-medium'}>{s.text}</span>
-                    <span class="text-label-m text-on-surface-variant">{[date(s.at, true), did[s.at] && t('admin.by', { name: did[s.at]! })].filter(Boolean).join(' · ')}</span>
+                    <span class="text-label-m text-on-surface-variant">{[date(s.at, true), did[s.at] && t('admin.by', { name: did[s.at]!.by }), did[s.at]?.with && t('admin.with', { name: did[s.at]!.with! })].filter(Boolean).join(' · ')}</span>
                   </span>
                 </li>
               ))}

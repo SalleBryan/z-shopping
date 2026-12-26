@@ -11,11 +11,13 @@ import type { Measures } from '@/lib/measures';
 import { changedIn, limits, missing, pieceOf, tidy, type Editing, type Opened, type Photo, type Piece, type PieceAction } from '@/lib/piece-draft';
 import { rules, type ProductAction, type ShopProduct } from '@/lib/products';
 import { same } from '@/lib/same';
+import { rules as summaryRules, type Cost } from '@/lib/summary';
 import type { Offer } from '@/stores/offers';
 
 export const CATALOGUE_KEY = 'shop:local-catalogue';
 export const PIECES_KEY = 'shop:local-pieces';
-type Changed = Record<string, ShopProduct>;
+type Row = ShopProduct & { costs?: Cost[] };
+type Changed = Record<string, Row>;
 export interface PieceStore {
   drafts: Record<string, NonNullable<Editing['draft']>>;
   live: Record<string, { content: Piece; edition: number }>;
@@ -24,7 +26,9 @@ export interface PieceStore {
 }
 const load = (): Changed => JSON.parse(localStorage.getItem(CATALOGUE_KEY) ?? '{}') as Changed;
 const loadPieces = (): PieceStore => ({ drafts: {}, live: {}, past: {}, ...(JSON.parse(localStorage.getItem(PIECES_KEY) ?? '{}') as Partial<PieceStore>) });
-const keep = (p: ShopProduct) => localStorage.setItem(CATALOGUE_KEY, JSON.stringify({ ...load(), [p.id]: p }));
+/** What each product cost the shop, and since when. */
+export const costs = () => Object.fromEntries(Object.values(load()).flatMap((p) => (p.costs ? [[p.id, p.costs]] : [])));
+const keep = (p: Row) => localStorage.setItem(CATALOGUE_KEY, JSON.stringify({ ...load(), [p.id]: p }));
 
 /** The shop's file, as it is written, with the invented measurements the dev server shows (products.mjs). */
 const measured: Record<string, Measures> = (import.meta.env.DEV && (invented as { measures?: Record<string, Measures> }).measures) || {};
@@ -54,7 +58,7 @@ export function offers(ids: string[]): Record<string, Offer> {
 }
 
 /** Its price and its place in the shop. */
-const rowOf = (id: string): ShopProduct => load()[id] ?? { id, price: files.get(id)!.price, changes: [] };
+const rowOf = (id: string): Row => load()[id] ?? { id, price: files.get(id)!.price, changes: [] };
 
 function shown(id: string, s = loadPieces()): ShopProduct {
   const draft = s.drafts[id];
@@ -63,7 +67,8 @@ function shown(id: string, s = loadPieces()): ShopProduct {
   const card = ({ name, brand, category, subcategory, images }: Piece) => ({ name, brand, category, subcategory, ...(images[0] ? { image: images[0] } : {}) });
   if (!contentOf(id, s)) return { id, price: draft?.price ?? 0, changes: [], card: card(draft!.content), draft: { ...note!, new: true } };
   const asked = wanted()[id]?.price;
-  return { ...rowOf(id), ...(asked ? { asked } : {}), ...(live ? { edition: live.edition, card: card(live.content) } : {}), ...(note ? { draft: note } : {}) };
+  const { costs: paid, ...row } = rowOf(id);
+  return { ...row, ...(paid?.length ? { cost: paid.at(-1)!.cents / 100 } : {}), ...(asked ? { asked } : {}), ...(live ? { edition: live.edition, card: card(live.content) } : {}), ...(note ? { draft: note } : {}) };
 }
 export function products(): { products: ShopProduct[]; photos: Record<string, string> } {
   const s = loadPieces();
@@ -90,6 +95,15 @@ export function change(action: ProductAction, by: string): ShopProduct {
     if (price === was && p.priced) return shown(p.id, s);
     line = price === was ? { what: 'confirm', now: price } : { what: 'price', was, now: price };
     Object.assign(p, { price, priced: true });
+  } else if (action.do === 'cost') {
+    const { cost, was } = action;
+    if (!Number.isInteger(cost) || cost < 1 || cost > rules.maxPrice) throw new AccountError('products.error.rejected');
+    const last = p.costs?.at(-1);
+    if (was !== (last && last.cents / 100)) throw new AccountError('products.error.changed');
+    if (cost === was) return shown(p.id, s);
+    line = { what: 'cost', ...(was ? { was } : {}), now: cost };
+    const slip = last && Date.parse(last.from) > Date.now() - summaryRules.costFixHours * 3_600_000;
+    p.costs = [...(slip ? p.costs!.slice(0, -1) : (p.costs ?? [])), { from: slip ? last.from : new Date().toISOString(), cents: cost * 100 }].slice(-summaryRules.costsKept);
   } else {
     if (!!p.hidden === (action.do === 'hide')) return shown(p.id, s);
     line = { what: action.do };

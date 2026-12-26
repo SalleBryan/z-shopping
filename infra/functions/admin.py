@@ -29,9 +29,10 @@ import boto3
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 
+import cash
 import staff
 from common import ORDER_ID, BadRequest, error, logger, parse_json_body, response, user_id
-from handover import CAN_LEAVE, CannotLeave, send_out
+from handover import CAN_LEAVE, CannotLeave, courier_of, send_out
 from payment_rules import deposit_in
 from places import MAIN, read
 from return_rules import country_of, terms
@@ -162,7 +163,13 @@ def search(table: Any, asked: str, place: str | None = None) -> dict[str, Any]:
 def done(table: Any, order_id: str) -> list[dict[str, Any]]:
     """Who took which step of an order, each at the very time its history has."""
     rows, _ = _pages(table, KeyConditionExpression=Key("userId").eq(f"done#{order_id}"))
-    return [{"at": r["orderId"], "do": r["do"], "by": r["by"]} for r in rows]
+    return [{"at": r["orderId"], "do": r["do"], "by": r["by"], **({"with": r["with"]} if "with" in r else {})} for r in rows]
+
+
+def cash_due(table: Any, order_id: str) -> dict[str, Any]:
+    """The cash of an order that has not reached the shop yet, if any."""
+    row = table.get_item(Key=cash.key(order_id), ConsistentRead=True).get("Item")
+    return {"cash": cash.told(row)} if row else {}
 
 
 # ---- What the shop does ----
@@ -270,12 +277,20 @@ def _parcel(given: dict[str, Any]) -> dict[str, str]:
     return {"carrier": carrier, **({"number": number} if number else {}), **({"url": url} if url else {})}
 
 
+def _courier(body: dict[str, Any]) -> str:
+    """The name of the shop's own courier, if it was given."""
+    name = " ".join(body["name"].split()) if isinstance(body.get("name"), str) else ""
+    if name and not CARRIER.fullmatch(name):
+        raise BadRequest("Send the courier's name in 2 to 40 letters.")
+    return name
+
+
 def send(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> dict[str, Any] | None:
     """With the shop's courier, who gets a link; or with a carrier, who has a number of its own."""
     if body.get("by") == "courier":
         if order.get("tracking"):
             raise NotAllowed("A carrier already has this order.")
-        return {"courier": send_out(resource.Table(os.environ["ORDERS_TABLE"]), order, now)}
+        return {"courier": send_out(resource.Table(os.environ["ORDERS_TABLE"]), order, now, _courier(body))}
     if body.get("by") != "carrier":
         raise BadRequest("Say who takes it: 'courier' or 'carrier'.")
     if order["status"] not in CAN_LEAVE or order.get("handover"):
@@ -299,7 +314,25 @@ def deliver(resource: Any, order: dict[str, Any], _body: dict[str, Any], now: da
         sets["handover"] = {"link": order["handover"]["link"], "at": now.isoformat(), "by": "shop"}
     if order.get("payment") and "provider" not in order["payment"]:
         sets["payment"] = order["payment"] | {"paidAt": now.isoformat()}
-    _save(resource, _step(order, "DELIVERED", now, sets=sets))
+    table, carrier = resource.Table(os.environ["ORDERS_TABLE"]), order.get("tracking")
+    who = carrier["carrier"] if carrier else courier_of(table, order) if "handover" in order else None
+    step = _step(order, "DELIVERED", now, sets=sets)
+    try:
+        table.meta.client.transact_write_items(TransactItems=[{"Update": step}, *cash.collected(table.name, order, who, bool(carrier), now.isoformat())])
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "TransactionCanceledException":
+            raise Changed from exc
+        raise
+
+
+def cash_in(resource: Any, order: dict[str, Any], _body: dict[str, Any], _now: datetime) -> None:
+    """The money of this order has reached the shop."""
+    try:
+        resource.Table(os.environ["ORDERS_TABLE"]).delete_item(Key=cash.key(order["orderId"]), ConditionExpression="attribute_exists(orderId)")
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            raise NotAllowed("Nobody owes the shop the cash of this order.") from exc
+        raise
 
 
 def cancel(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> None:
@@ -364,7 +397,7 @@ def in_their_place(who: staff.Member, order: dict[str, Any], body: dict[str, Any
         raise staff.NotYours("Part of this order is in another place.", "place")
 
 
-ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cancel": cancel, "refund": refund, "return": turn}
+ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cash": cash_in, "cancel": cancel, "refund": refund, "return": turn}
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -378,7 +411,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         member.need("orders.view")
         if event["requestContext"]["http"]["method"] == "GET":
             if order_id:
-                return response(200, {"done": done(table, order_id)})
+                return response(200, {"done": done(table, order_id)} | (cash_due(table, order_id) if ORDER_ID.match(order_id) else {}))
             asked = event.get("queryStringParameters") or {}
             if "q" in asked:
                 words = asked["q"].strip()
@@ -406,7 +439,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         member.need(staff.needed(body, money_in(order)))
         in_their_place(member, order, body)
         extra = action(resource, order, body, now)
-        table.put_item(Item={"userId": f"done#{order_id}", "orderId": now.isoformat(), "do": body["do"], "by": member.name, "byId": member.id})
+        table.put_item(Item={"userId": f"done#{order_id}", "orderId": now.isoformat(), "do": body["do"], "by": member.name, "byId": member.id, **({"with": name} if body["do"] == "send" and (name := _courier(body)) else {})})
         # The log has the account id only.
         logger.info("Order %s: %s by %s", order_id, body["do"], who)
         return response(200, {"order": seen(table.get_item(Key=key, ConsistentRead=True)["Item"])} | (extra or {}))

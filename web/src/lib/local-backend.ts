@@ -4,7 +4,7 @@
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
-import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type Beside, type OrderAction, type ShopOrder } from '@/lib/admin';
 import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
@@ -23,6 +23,8 @@ import { pageCountry } from '@/lib/market';
 import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { choosePayment, depositIn, guestPayments, paymentMethod, shopPayments, waysToPay, type FirstPart, type OrderPayment, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 import { count as countPromo, use as usePromo } from '@/lib/local-promos';
+import { planIncludes } from '@/lib/plan';
+import type { CashDue } from '@/lib/summary';
 import { oursToPay, reasonById, refundOf, returnable, returnStep, returnWindow, shopReturns, type NewReturn } from '@/lib/returns';
 
 /** Every confirmation code in local preview. Shown on screen by the auth forms. */
@@ -49,7 +51,11 @@ interface Store {
   /** Codes tried on each courier's link. */
   tries?: Record<string, number>;
   /** Who took which step of an order. */
-  done?: Record<string, { at: string; do?: string; by: string }[]>;
+  done?: Record<string, Beside['done']>;
+  /** What couriers collected and still have, by order. */
+  cash?: Record<string, CashDue>;
+  /** Who carries what, by their link. */
+  couriers?: Record<string, string>;
 }
 
 const load = (): Store => {
@@ -215,7 +221,7 @@ function choose(order: Order, choice: PaymentChoice | OrderPayment) {
   return way;
 }
 /** What `pnpm dispatch` does on AWS: the order leaves, with a link for the courier and a code for the shopper. */
-export function localSendOut(orderId: string): string {
+export function localSendOut(orderId: string, name?: string): string {
   const s = load();
   const order = Object.values(s.orders).flat().find((o) => o.orderId === orderId);
   if (!order || !['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'].includes(order.status)) throw new Error('This order cannot be sent out.');
@@ -223,11 +229,24 @@ export function localSendOut(orderId: string): string {
   if (order.status !== 'SHIPPED') advance(order, 'SHIPPED');
   const code = crypto.getRandomValues(new Uint32Array(1))[0]! % 10 ** shop.handover.digits;
   order.handover = { link, code: String(code).padStart(shop.handover.digits, '0') };
+  if (name) (s.couriers ??= {})[link] = name;
   save(s);
   return link;
 }
 /** Every order in this browser, for the dev server's send-out page. */
 export const localOrders = (): Order[] => Object.values(load().orders).flat();
+/** Follows infra/functions/cash.py: who has the cash of an order that was just delivered. */
+function collected(s: Store, order: Order, since: string) {
+  const { payment, tracking, handover } = order;
+  if (!payment || payment.provider || !planIncludes(termsNow().plan, 'summary', shop.extras)) return;
+  const who = tracking?.carrier ?? (handover && s.couriers?.[handover.link]);
+  (s.cash ??= {})[order.orderId] = { orderId: order.orderId, customer: Object.keys(s.orders).find((id) => s.orders[id]!.includes(order))!, amount: payment.amount, currency: payment.currency, since, carrier: !!tracking, ...(who ? { who } : {}) };
+}
+/** Every order and what is owed, for the shop's summary. */
+export const books = () => {
+  const s = load();
+  return { orders: Object.values(s.orders).flat(), cash: Object.values(s.cash ?? {}).sort((a, b) => a.since.localeCompare(b.since)) };
+};
 /** Follows infra/functions/handover.py. */
 export async function localHandover({ token, code }: HandoverRequest): Promise<Parcel> {
   await wait();
@@ -248,6 +267,7 @@ export async function localHandover({ token, code }: HandoverRequest): Promise<P
     advance(order, 'DELIVERED');
     order.handover = { link: token, at: new Date().toISOString() };
     if (due) due.paidAt = order.handover.at;
+    collected(s, order, order.handover.at!);
     save(s);
   }
   if (order.status === 'DELIVERED') return { orderId: order.orderId, status: order.status, deliveredAt: order.handover!.at! };
@@ -658,7 +678,9 @@ export const admin: AdminBackend = {
   },
   async done(orderId) {
     enter('orders.view');
-    return load().done?.[orderId] ?? [];
+    const s = load();
+    const cash = s.cash?.[orderId];
+    return { done: s.done?.[orderId] ?? [], ...(cash ? { cash } : {}) };
   },
   async act({ orderId, userId }, action) {
     const { s } = await everyOrder();
@@ -669,8 +691,8 @@ export const admin: AdminBackend = {
     const wrote = (now: Store) => {
       const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
       const part = action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
-      const at = action.do === 'refund' ? o.refundedAt! : part ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
-      ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name });
+      const at = action.do === 'refund' ? o.refundedAt! : part || action.do === 'cash' ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
+      ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name, ...(action.do === 'send' && action.by === 'courier' && action.name ? { with: action.name } : {}) });
       save(now);
       return seen(o, userId);
     };
@@ -687,7 +709,7 @@ export const admin: AdminBackend = {
       keep(order!, order!.held!.map(({ from: _, ...h }) => h));
     } else if (action.do === 'send' && action.by === 'courier') {
       if (at(...LEAVES).tracking) throw new AccountError('admin.error.changed');
-      courier = localSendOut(orderId);
+      courier = localSendOut(orderId, action.name);
       return { order: wrote(load()), courier };
     } else if (action.do === 'send') {
       const { carrier, number, url, more } = action;
@@ -699,6 +721,10 @@ export const admin: AdminBackend = {
       const now = new Date().toISOString();
       if (order!.handover) order!.handover = { link: order!.handover.link, at: now, by: 'shop' };
       if (order!.payment && !order!.payment.provider) order!.payment.paidAt = now;
+      collected(s, order!, now);
+    } else if (action.do === 'cash') {
+      if (!order || !s.cash?.[orderId]) throw new AccountError('admin.error.changed');
+      delete s.cash[orderId];
     } else if (action.do === 'cancel') {
       const reason = cancelReasons.find((r) => r.id === action.reason);
       if (!order || !canCancel(order) || !reason?.when.includes(order.status)) throw new AccountError('admin.error.changed');

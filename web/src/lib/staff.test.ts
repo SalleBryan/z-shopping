@@ -27,7 +27,7 @@ describe('pages', () => {
     expect(pagesFor(platformRole.can).map((p) => p.id)).toEqual(['team']);
     // The bar of a phone has room for five; the others are opened from one of them.
     for (const r of roles) expect(pagesFor(r.can).filter((p) => !under(p)).length).toBeLessThanOrEqual(5);
-    for (const p of consolePages) if (under(p)) expect(consolePages.find((x) => x.id === under(p))!.needs).toEqual(p.needs);
+    for (const p of consolePages) if (under(p)) for (const r of roles) if (pagesFor([...r.can, ...r.may]).includes(p)) expect(pagesFor(r.can).map((x) => x.id)).toContain(under(p));
     expect(roles.some((r) => pagesFor(r.can).some((p) => p.id === 'shops'))).toBe(false);
     expect(pagesFor(platformRole.everywhere).map((p) => p.id)).toEqual(['shops', 'updates']);
     // Let in to help, it can look, and still not change the shop.

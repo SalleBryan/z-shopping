@@ -13,6 +13,7 @@ import type { HeldLine, Place } from '@/lib/places';
 import { depositIn } from '@/lib/payments';
 import { returnStep, returnTerms } from '@/lib/returns';
 import { shop } from '@/lib/shop';
+import type { CashDue } from '@/lib/summary';
 import { whatsApp } from '@/lib/whatsapp';
 import { orderLink } from '@/stores/guest-orders';
 import { orderNumber, orderStatuses } from '@/lib/site-data';
@@ -45,9 +46,12 @@ export type OrderAction =
   /** Pack all of it in one place, and: what was on its way there has arrived. */
   | { do: 'bring'; to: string }
   | { do: 'brought' }
-  | { do: 'send'; by: 'courier' }
+  /** `name`: who carries it, for the shop only. */
+  | { do: 'send'; by: 'courier'; name?: string }
   | ({ do: 'send'; by: 'carrier'; more?: Parcel[] } & Parcel)
   | { do: 'deliver' }
+  /** What was collected at the door has reached the shop. */
+  | { do: 'cash' }
   /** `refunded`: whether what was already paid was given back; false keeps it, where that may be. */
   | { do: 'cancel'; reason: string; refunded?: boolean }
   /** What was kept went back after all. */
@@ -65,13 +69,19 @@ export interface OrderPage {
   /** A search that did not look at every order, or found more than it shows. */
   cut?: boolean;
 }
+export interface Beside {
+  /** Who took which of its steps, each at the very time the order's history has. `with`: the courier it was given to. */
+  done: { at: string; do?: string; by: string; with?: string }[];
+  /** Its cash, until that reached the shop. */
+  cash?: CashDue;
+}
 export interface AdminBackend {
   list(view: string, after?: string): Promise<OrderPage>;
   search(asked: string): Promise<OrderPage>;
   /** `courier`: the secret of a new courier's link, given this once. */
-  act(order: ShopOrder, action: OrderAction): Promise<{ order: ShopOrder; courier?: string }>;
-  /** Who took which of its steps, each at the very time the order's history has. */
-  done(orderId: string): Promise<{ at: string; do?: string; by: string }[]>;
+  act(order: Pick<ShopOrder, 'orderId' | 'userId'>, action: OrderAction): Promise<{ order: ShopOrder; courier?: string }>;
+  /** What is kept beside an order, where its customer does not see it. */
+  done(orderId: string): Promise<Beside>;
 }
 
 export const PAGE_SIZE = adminJson.pageSize;

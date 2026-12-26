@@ -87,8 +87,8 @@ def place_of(person: dict[str, Any]) -> str | None:
 
 
 def needed(action: dict[str, Any], paid: bool) -> str:
-    """The permission a step of an order takes. Saying that money was given back is one of its own."""
-    refund = action["do"] == "refund" or (action["do"] == "cancel" and paid) or (action["do"] == "return" and action.get("status") == "REFUNDED")
+    """The permission a step of an order takes. Saying that money came in or was given back is one of its own."""
+    refund = action["do"] in ("cash", "refund") or (action["do"] == "cancel" and paid) or (action["do"] == "return" and action.get("status") == "REFUNDED")
     return "orders.refund" if refund else "orders.handle"
 
 

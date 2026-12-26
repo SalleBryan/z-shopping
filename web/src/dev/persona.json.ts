@@ -24,6 +24,7 @@ import { oursToPay, refundOf, shopReturns, type OrderReturn, type ReturnItem } f
 import { choosePayment, paymentMethod, waysToPay } from '@/lib/payments';
 import type { SettingsStore } from '@/lib/local-settings';
 import type { LocalPerson } from '@/lib/local-staff';
+import type { CashDue } from '@/lib/summary';
 import picks from '@shop/persona.json';
 import opening from '@shop/availability.json';
 import productsFile from '@shop/products.json?raw';
@@ -85,6 +86,15 @@ interface Neighbour extends Omit<ShopFacts, 'url' | 'online' | 'owner' | 'seen' 
   owner?: { name: string; daysAgo: number; invited?: boolean };
   seenMinutesAgo?: number;
   emblem?: Emblem;
+}
+/** An order of one product that went well, for the days of the summary; those with `cash` were paid at the door to whoever is named. */
+interface Sale {
+  daysAgo: number;
+  id: string;
+  quantity?: number;
+  steps?: string[];
+  cash?: string;
+  carrier?: boolean;
 }
 /** Someone else's orders, for the owner's pages. */
 interface Customer {
@@ -175,6 +185,21 @@ export const GET: APIRoute = async () => {
   const orders = (picks.orders as Pick[]).map((pick) => orderOf(pick, picks.address));
   const customers = Object.fromEntries((picks.customers as Customer[]).map((c) => [c.guest ? guestId(c.address.phone!) : c.email, c.orders.map((pick) => ({ ...orderOf(pick, c.address, c.locale), ...(c.guest ? { guest: { key: pick.code.repeat(3).slice(0, 28) } } : {}) })).reverse()]));
 
+  // The shop's other sales, handed out to its customers in turn: those paid at the door to the ones where that is possible.
+  const sales = ('sales' in picks ? picks.sales : []) as Sale[];
+  const cash: Record<string, CashDue> = {};
+  const buyers = (picks.customers as Customer[]).filter((c) => !c.guest);
+  for (const [i, { daysAgo, id, quantity = 1, steps, cash: who, carrier = false }] of sales.entries()) {
+    const able = buyers.filter((c) => (c.address.country === 'CM') === (who !== undefined || shop.country === 'CM'));
+    const buyer = able[i % able.length]!;
+    const { colors, sizes } = piece(id);
+    const on = steps ?? ['PENDING_PAYMENT', who === undefined ? 'PAID' : 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
+    const code = (0x5a1e00000000 + i * 0x1f3d5b7901).toString(16).slice(-12).padStart(12, '0');
+    const order = orderOf({ code, daysAgo, steps: on, items: [{ id, quantity, color: colors[i % colors.length]!.id, size: sizes[Math.floor(sizes.length / 2)]! }], ...(who && carrier ? { tracking: { carrier: who } } : {}) }, buyer.address, buyer.locale);
+    customers[buyer.email] = [...customers[buyer.email]!, order].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (who !== undefined && order.payment) cash[order.orderId] = { orderId: order.orderId, customer: buyer.email, amount: order.payment.amount, currency: order.payment.currency, since: order.history!.at(-1)!.at, carrier, ...(who ? { who } : {}) };
+  }
+
   const team = (picks.team as Colleague[]).map(({ daysAgo, seenMinutesAgo: seen, ...p }): LocalPerson => ({ ...p, person: p.email, since: ago(daysAgo * DAY), ...(seen === undefined ? { status: 'invited' } : { status: 'active', seen: ago(seen), twoStep: p.role === 'owner' }) }));
 
   // Each version has what the ones before it changed.
@@ -191,6 +216,10 @@ export const GET: APIRoute = async () => {
     if (line.what === 'show') delete p.hidden;
     p.changes.unshift({ at: ago(daysAgo * DAY), ...line });
   }
+
+  // What they cost the shop, since it opened its cash book.
+  for (const [id, cost] of Object.entries(('costs' in picks ? picks.costs : {}) as Record<string, number>))
+    Object.assign((products[id] ??= { id, price: piece(id).price, changes: [] }), { costs: [{ from: ago(40 * DAY), cents: cost * 100 }] });
 
   // Deliveries and counts, oldest first, over the opening stock; numbers are by how much each colour and size changed.
   const stock: Counts = {};
@@ -262,5 +291,5 @@ export const GET: APIRoute = async () => {
   };
 
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), alerts, kept, promos, drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, cash, counted: Object.keys(first), alerts, kept, promos, drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
 };

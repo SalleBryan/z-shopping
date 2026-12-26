@@ -8,6 +8,7 @@ import type { I18n } from '@/lib/i18n';
 import { abroad, moved, onItsWay, readPrice, rules, standing, surprising, toCheck, type ProductAction, type ProductChange, type ProductFacts, type ShopProduct } from '@/lib/products';
 import { shop } from '@/lib/shop';
 import { Field, haptic, Reveal, Switch } from './fields';
+import { CostForm } from './CostForm';
 import { PriceLadder, ShopWindow } from './product-visuals';
 import ShareButton from './ShareButton';
 import { LABEL } from './stage';
@@ -17,7 +18,7 @@ import { Button, Notice } from './ui';
 export type Item = ProductFacts & ShopProduct;
 
 const PANEL = 'flex flex-col gap-4 rounded-[1.25rem] border border-outline-variant/60 p-4 sm:p-5';
-const LOG_ICONS = { price: 'sell-outline-rounded', confirm: 'price-check-rounded', hide: 'visibility-off-outline-rounded', show: 'visibility-outline-rounded', add: 'add-rounded', edit: 'edit-note-rounded' } as const;
+const LOG_ICONS = { cost: 'savings-outline-rounded', price: 'sell-outline-rounded', confirm: 'price-check-rounded', hide: 'visibility-off-outline-rounded', show: 'visibility-outline-rounded', add: 'add-rounded', edit: 'edit-note-rounded' } as const;
 
 interface Props {
   item: Item;
@@ -26,6 +27,8 @@ interface Props {
   others: number[];
   i18n: I18n;
   act: (action: ProductAction) => Promise<ShopProduct>;
+  /** They may see what the shop earns, and say what a piece costs it. */
+  earns: boolean;
   onBack?: () => void;
   onEdit: () => void;
   /** Makes a draft of how it was in an earlier edition. */
@@ -34,7 +37,7 @@ interface Props {
   next?: { name: string; go: () => void };
 }
 
-export function AdminProduct({ item, department, others, i18n, act, onBack, onEdit, onRestore, next }: Props) {
+export function AdminProduct({ item, department, others, i18n, act, earns, onBack, onEdit, onRestore, next }: Props) {
   const { t, intl, href, money, date } = i18n;
   const [restoring, setRestoring] = useState<number>();
   const cost = (price: number) => money(String(price), shop.currency);
@@ -243,6 +246,16 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
             {(done === 'price' || done === 'confirm') && status}
           </form>
 
+          {earns && (
+            <section class={PANEL}>
+              <div class="flex flex-col gap-1">
+                <h3 class="text-title-m font-medium">{t('cost.title')}</h3>
+                <p class="text-body-m text-on-surface-variant">{t('cost.text')}</p>
+              </div>
+              <CostForm id={item.id} price={price ?? item.price} cost={item.cost} i18n={i18n} act={act} />
+            </section>
+          )}
+
           <section class={PANEL}>
             <div class="flex items-center justify-between gap-5">
               <div class="flex min-w-0 flex-col gap-1">
@@ -266,7 +279,7 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
                     <SvgIcon name={LOG_ICONS[c.what]} class="size-5" />
                   </span>
                   <span class="flex min-w-0 flex-1 basis-40 flex-col">
-                    <span class="text-body-l tabular-nums">{t(`products.log.${c.what}`, { was: c.was ? cost(c.was) : '', now: c.now ? cost(c.now) : '', what: new Intl.ListFormat(intl).format((c.fields ?? []).map((f) => t(`products.log.field.${f}`))) })}</span>
+                    <span class="text-body-l tabular-nums">{t(c.what === 'cost' && !c.was ? 'products.log.cost.first' : `products.log.${c.what}`, { was: c.was ? cost(c.was) : '', now: c.now ? cost(c.now) : '', what: new Intl.ListFormat(intl).format((c.fields ?? []).map((f) => t(`products.log.field.${f}`))) })}</span>
                     <span class="text-label-m text-on-surface-variant">
                       {t('admin.by', { name: c.by })} · {date(c.at, true)}
                     </span>
@@ -287,7 +300,7 @@ export function AdminProduct({ item, department, others, i18n, act, onBack, onEd
                       {t('products.log.restore')}
                     </button>
                   )}
-                  {c.was !== undefined && c.was !== item.price && (
+                  {c.what !== 'cost' && c.was !== undefined && c.was !== item.price && (
                     <button
                       type="button"
                       data-ripple

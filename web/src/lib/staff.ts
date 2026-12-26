@@ -108,14 +108,15 @@ export function cans(role: string, extra: string[] = []): string[] {
   return found ? [...found.can, ...extra.filter((e) => found.may.includes(e))] : [];
 }
 
-/** The permission a step of an order takes. Saying that money was given back is one of its own. */
-export const needed = (action: OrderAction, paid: boolean) => (action.do === 'refund' || (action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
+/** The permission a step of an order takes. Saying that money came in or was given back is one of its own. */
+export const needed = (action: OrderAction, paid: boolean) => (action.do === 'refund' || action.do === 'cash' || (action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
 
 /** The pages of the console, for whoever has one of `needs`, in a shop whose plan has `feature`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [
   { id: 'shops', path: '/admin/shops/', label: 'shops.title', icon: 'storefront-outline-rounded', iconOn: 'storefront-rounded', needs: ['shops.view'] },
   { id: 'updates', path: '/admin/updates/', label: 'console.updates', icon: 'deployed-code-update-outline-rounded', iconOn: 'deployed-code-update-rounded', needs: ['shops.view'] },
   { id: 'orders', path: '/admin/', label: 'admin.orders', icon: 'package-2-outline-rounded', iconOn: 'package-2-rounded', needs: ['orders.view'] },
+  { id: 'summary', path: '/admin/summary/', label: 'summary.title', icon: 'finance-rounded', iconOn: 'finance-rounded', needs: ['money.view'], feature: 'summary', under: 'orders' },
   { id: 'products', path: '/admin/products/', label: 'products.title', icon: 'sell-outline-rounded', iconOn: 'sell-rounded', needs: ['products.edit'] },
   { id: 'promos', path: '/admin/promos/', label: 'promos.title', icon: 'confirmation-number-outline-rounded', iconOn: 'confirmation-number-rounded', needs: ['products.edit'], feature: 'promos', under: 'products' },
   { id: 'stock', path: '/admin/stock/', label: 'stock.title', icon: 'inventory-2-outline-rounded', iconOn: 'inventory-2-rounded', needs: ['stock.edit'] },
