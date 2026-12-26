@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderAction } from '@/lib/admin';
 import { MESSAGES } from '@/lib/i18n';
-import { cans, inviteDays, inviteEnds, needed, onlyOwner, pagesFor, permissions, platformRole, roles, type Person } from '@/lib/staff';
+import { cans, consolePages, inviteDays, inviteEnds, needed, onlyOwner, pagesFor, permissions, platformRole, roles, under, type Person } from '@/lib/staff';
 import cases from './staff.cases.json';
 
 const person = (more: Partial<Person> = {}): Person => ({ person: 'p', name: 'Grace', email: 'g@example.test', role: 'orders', status: 'active', since: '2026-12-01T10:00:00Z', ...more });
@@ -25,6 +25,9 @@ describe('pages', () => {
   it('only an owner, or the platform, sees the team', () => {
     expect(roles.filter((r) => pagesFor(r.can).some((p) => p.id === 'team')).map((r) => r.id)).toEqual(['owner']);
     expect(pagesFor(platformRole.can).map((p) => p.id)).toEqual(['team']);
+    // The bar of a phone has room for five; the others are opened from one of them.
+    for (const r of roles) expect(pagesFor(r.can).filter((p) => !under(p)).length).toBeLessThanOrEqual(5);
+    for (const p of consolePages) if (under(p)) expect(consolePages.find((x) => x.id === under(p))!.needs).toEqual(p.needs);
     expect(roles.some((r) => pagesFor(r.can).some((p) => p.id === 'shops'))).toBe(false);
     expect(pagesFor(platformRole.everywhere).map((p) => p.id)).toEqual(['shops', 'updates']);
     // Let in to help, it can look, and still not change the shop.

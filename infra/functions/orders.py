@@ -6,7 +6,7 @@ have no list but can find an order again: POST /guest/orders/find.
 Prices always come from the products table and delivery prices from the
 shop's delivery areas (see delivery.py and settings.py).
 Whatever price the browser shows or sends is ignored, so a customer cannot
-change what they pay.
+change what they pay. What a promo code takes off is worked out here too (promos.py).
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 import guest
+import promos
 import terms as platform_terms
 from address import check_address
 from common import BadRequest, error, logger, parse_json_body, response
@@ -29,7 +30,7 @@ from delivery import kindest_quote
 from holds import new_hold, rules as hold_rules
 from payment_rules import choose_from, deposit_in, for_guests
 from settings import return_terms, selling
-from stock import HIDDEN, OutOfStock, take, whole
+from stock import HIDDEN, OutOfStock, Unmet, take, whole
 from updates import check_updates
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
@@ -243,6 +244,9 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 # Otherwise one account, or one phone number, could empty the shop without paying.
                 return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
             priced = build_order(body, _lookup_products, terms) | ({"guest": {"key": guest.new_key(customer)}} if unknown else {})
+            uses: list[dict[str, Any]] = []
+            if body.get("promo") is not None:
+                priced, uses = promos.use(_resource(), priced | {"userId": customer}, body["promo"], body.get("offCents"), now)
             # An order can be saved before a way to pay is picked; one paid whole on
             # delivery is confirmed at once, any other waits for its payment.
             payment = choose_payment(body["payment"], priced, terms) if body.get("payment") is not None else None
@@ -265,7 +269,12 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 **(new_hold(now) if steps[-1] == "PENDING_PAYMENT" else {}),
             }
             save = {"TableName": os.environ["ORDERS_TABLE"], "ConditionExpression": "attribute_not_exists(orderId)"}
-            return response(201, take(_resource(), order, save))
+            try:
+                return response(201, take(_resource(), order, save, uses))
+            except Unmet as exc:
+                # Someone changed the code, or had its last use, a moment ago: say which.
+                promos.use(_resource(), build_order(body, _lookup_products, terms) | {"userId": customer}, body["promo"], body.get("offCents"), datetime.now(UTC))
+                raise promos.Refused("again") from exc
 
         return error(405, "Method not allowed.")
     except BadRequest as exc:
@@ -278,6 +287,8 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
         return response(409, {"error": str(exc), "code": "price", "products": exc.products})
     except DeliveryChanged:
         return response(409, {"error": "The shop changed its delivery meanwhile.", "code": "delivery"})
+    except promos.Refused as exc:
+        return promos.refusal(exc)
     except OutOfStock as exc:
         return response(409, {"error": str(exc), "code": "stock", "availability": exc.levels})
     except Exception:

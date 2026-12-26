@@ -14,6 +14,7 @@ import type { ReorderFacts } from '@/lib/reorder';
 import { shop } from '@/lib/shop';
 import { addressText } from './address-form';
 import { orderNumber } from './orders-ui';
+import { promoLine } from './PromoCode';
 
 const LABEL = 'text-[7.5pt] leading-[11pt] tracking-[0.16em] text-on-surface-variant uppercase';
 /** Seller, customer and order; the totals further down keep to the last one. */
@@ -59,6 +60,7 @@ export function Receipt({ order, i18n, facts, emblem }: { order: Order; i18n: I1
   ];
   const totals: [string, string][] = [
     [t('order.subtotalItems', { count }), cents(itemsCents)],
+    ...promoLine(order, t, cents),
     ...(order.shippingCents === undefined
       ? []
       : [[delivery ? l(delivery) : t('checkout.shippingCost'), order.shippingCents === 0 ? t('checkout.free') : cents(order.shippingCents)] as [string, string]]),

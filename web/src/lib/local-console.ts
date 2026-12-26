@@ -8,6 +8,7 @@ import { change, edit, open, photo, products } from '@/lib/local-catalogue';
 import { enter, loadStaff, saveStaff, termsNow, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { act, showTerms, state } from '@/lib/local-settings';
 import { loadPlaces } from '@/lib/local-places';
+import { change as changePromo, every as everyPromo } from '@/lib/local-promos';
 import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
 import { canUpdate, rollout, type Release, type Versions } from '@/lib/versions';
@@ -378,6 +379,15 @@ const impl: ConsoleBackend = {
     await wait();
     enter(of === 'products' ? 'products.edit' : 'settings.edit');
     return photo(file);
+  },
+  async promos() {
+    await wait();
+    enter('products.edit');
+    return everyPromo();
+  },
+  async setPromo(action) {
+    await wait();
+    return changePromo(action, enter('products.edit').who.name);
   },
   async stock() {
     await wait();

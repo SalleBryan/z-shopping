@@ -23,7 +23,7 @@ def template():
 
 
 def test_tables_are_on_demand_with_point_in_time_recovery(template):
-    template.resource_count_is("AWS::DynamoDB::GlobalTable", 4)
+    template.resource_count_is("AWS::DynamoDB::GlobalTable", 5)
     template.all_resources_properties(
         "AWS::DynamoDB::GlobalTable",
         {
@@ -47,7 +47,7 @@ def test_guests_have_routes_of_their_own(template):
     template.resource_properties_count_is("AWS::ApiGatewayV2::Route", {"RouteKey": "GET /guest/orders"}, 0)
     # What could be tried over and over is slower, and the stage waits for the routes it names.
     slow = {"ThrottlingRateLimit": 2, "ThrottlingBurstLimit": 10}
-    template.has_resource_properties("AWS::ApiGatewayV2::Stage", {"RouteSettings": {"POST /guest/orders": slow, "POST /guest/orders/find": slow}})
+    template.has_resource_properties("AWS::ApiGatewayV2::Stage", {"RouteSettings": {"POST /guest/orders": slow, "POST /guest/orders/find": slow, "POST /promo": slow}})
     [stage] = template.find_resources("AWS::ApiGatewayV2::Stage").values()
     named = template.find_resources("AWS::ApiGatewayV2::Route", {"Properties": {"RouteKey": Match.string_like_regexp("^POST /guest/orders(/find)?$")}})
     assert len(named) == 2 and set(named) <= set(stage["DependsOn"])
@@ -123,6 +123,9 @@ def test_who_can_change_what(template):
     assert _writers(template) == {
         ("orders.handler", "Orders"): {"dynamodb:PutItem"},
         ("orders.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("orders.handler", "Promos"): {"dynamodb:UpdateItem"},
+        ("admin.handler", "Promos"): {"dynamodb:UpdateItem"},
+        ("promos.handler", "Promos"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
         ("payments.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem"},
         ("handover.handler", "Orders"): {"dynamodb:UpdateItem"},
         ("returns.handler", "Orders"): {"dynamodb:UpdateItem"},
@@ -152,22 +155,22 @@ def test_couriers_need_no_account_and_change_nothing_but_orders(template):
 
 
 def test_functions_carry_the_sites_rules(template):
-    template.resource_count_is("AWS::Lambda::LayerVersion", 9)
-    for handler, layers in (("orders.handler", 4), ("payments.handler", 4), ("settings.handler", 4)):
+    template.resource_count_is("AWS::Lambda::LayerVersion", 10)
+    for handler, layers in (("orders.handler", 5), ("payments.handler", 4), ("settings.handler", 4)):
         template.has_resource_properties("AWS::Lambda::Function", {"Handler": handler, "Layers": [Match.any_value()] * layers})
 
 
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}", "GET /admin/stock", "POST /admin/stock"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}", "GET /admin/stock", "POST /admin/stock", "GET /admin/promos", "POST /admin/promos"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
     only = lambda *keys: {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": list(keys)}}  # noqa: E731
-    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("terms#z-shopping"))] * 5 + [("dynamodb:GetItem", only("z-shopping", "*"))] * 4 + [("dynamodb:PutItem", only("name#z-shopping"))]
+    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("terms#z-shopping"))] * 6 + [("dynamodb:GetItem", only("z-shopping", "*"))] * 5 + [("dynamodb:PutItem", only("name#z-shopping"))]
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -342,7 +345,7 @@ def test_messages_are_off_unless_configured(template):
 
 
 def test_messages_follow_the_orders_and_change_none(messages_template):
-    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 6)
+    messages_template.resource_count_is("AWS::DynamoDB::GlobalTable", 7)
     messages_template.has_resource_properties("AWS::Lambda::EventSourceMapping", {
         "FilterCriteria": {"Filters": [{"Pattern": json.dumps({"dynamodb": {"NewImage": {"status": {"S": [{"exists": True}]}}}}, separators=(",", ":"))}]},
     })
@@ -364,7 +367,7 @@ def test_alerts_have_a_table_of_their_own_and_staff_never_see_who_asked(messages
     messages_template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /alerts", "AuthorizationType": "NONE"})
     messages_template.has_resource_properties("AWS::Events::Rule", {"ScheduleExpression": "rate(10 minutes)"})
     [stage] = messages_template.find_resources("AWS::ApiGatewayV2::Stage").values()
-    assert {"POST /alerts", "POST /guest/orders", "POST /guest/orders/find"} == set(stage["Properties"]["RouteSettings"])
+    assert {"POST /alerts", "POST /promo", "POST /guest/orders", "POST /guest/orders/find"} == set(stage["Properties"]["RouteSettings"])
     writers, access = _writers(messages_template), _access(messages_template)
     assert writers["alerts.handler", "Alerts"] == {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
     assert writers["alert_sender.handler", "Alerts"] == {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"}
@@ -375,7 +378,7 @@ def test_alerts_have_a_table_of_their_own_and_staff_never_see_who_asked(messages
 
 def test_a_shop_follows_its_terms_at_every_request(template, messages_template):
     """Whatever asks for the plan, or whether the shop is suspended, is told where that is kept."""
-    asking = {"orders", "payments", "stock", "settings", "stockroom"}
+    asking = {"orders", "payments", "stock", "settings", "stockroom", "promos"}
     for stack, handlers in ((template, asking), (messages_template, asking | {"messages", "updates", "alerts", "alert_sender"})):
         found = [f["Properties"] for f in stack.find_resources("AWS::Lambda::Function").values()]
         told = {p["Handler"].split(".")[0] for p in found if "TERMS_TABLE" in p.get("Environment", {}).get("Variables", {})}

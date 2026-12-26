@@ -9,6 +9,7 @@ import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
+import type { Promo, UsedPromo } from '@/lib/promos';
 import type { NewReturn, OrderReturn, ShopReturns } from '@/lib/returns';
 import { setSession } from '@/stores/session';
 
@@ -31,6 +32,8 @@ export interface OrderLine {
   color: string;
   quantity: number;
   unitPriceCents: number;
+  /** Its part of what a promo code took off the pieces. */
+  offCents?: number;
 }
 
 /** With a carrier: what finds it there. */
@@ -48,7 +51,9 @@ export interface Order {
   createdAt: string;
   items: OrderLine[];
   itemsCents?: number;
+  /** What was asked for it: nothing when a promo code paid for it. */
   shippingCents?: number;
+  promo?: UsedPromo;
   totalCents: number;
   currency: string;
   /** `days`: the working days promised when it was placed. */
@@ -90,6 +95,9 @@ export interface NewOrder {
   itemsCents: number;
   /** And for its delivery: it is refused if that costs more by now. */
   shippingCents: number;
+  /** A code, and what the customer was shown that it takes off. */
+  promo?: string;
+  offCents?: number;
   locale: string;
   /** Known only to this browser: the same when it sends the order again (lib/connection.ts). */
   attempt?: string;
@@ -144,6 +152,8 @@ export class AccountError extends Error {
     public readonly key: string,
     /** What is left of the pieces asked for, when that is why. */
     public readonly stock?: Record<string, Availability>,
+    /** What a refused promo code gives by now, or when it starts. */
+    public readonly promo?: { promo?: Promo; starts?: string },
   ) {
     super(key);
   }

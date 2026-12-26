@@ -21,6 +21,7 @@ import type { ConsoleBackend, ShopFile } from '@/lib/console';
 import { shop } from '@/lib/shop';
 import type { Opened } from '@/lib/piece-draft';
 import type { ShopProduct } from '@/lib/products';
+import type { ShopPromos } from '@/lib/promos';
 import type { Settings } from '@/lib/settings';
 import { guard } from '@/lib/sign-in-errors';
 import type { ShopFacts } from '@/lib/shops';
@@ -114,6 +115,8 @@ const impl: ConsoleBackend = {
       .catch(ofProducts),
   piece: (id) => ofShop<Opened>(`/admin/products/${encodeURIComponent(id)}`).catch(ofProducts),
   setPiece: (action) => ofShop<Partial<Opened>>('/admin/products', action).catch(ofProducts),
+  promos: () => ofShop('/admin/promos'),
+  setPromo: (action) => ofShop<ShopPromos>('/admin/promos', action).catch(inWords({ 'checkout.error.rejected': 'promos.error.rejected', 'admin.error.changed': 'promos.error.changed' })),
   stock: () => ofShop('/admin/stock'),
   places: () => ofShop<{ places: Places }>('/admin/stock?places').then((r) => r.places),
   setPlaces: (list, rev) =>

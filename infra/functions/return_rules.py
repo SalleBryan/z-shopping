@@ -20,6 +20,7 @@ from typing import Any
 from common import shop_settings
 from message_rules import last_day, local_clock
 from payment_rules import cash_for, plain, wallet_for
+from promo_rules import part
 
 
 @cache
@@ -129,18 +130,36 @@ def is_ours(item: dict[str, Any]) -> bool:
     return bool(reasons()[item["reason"]].get("ours"))
 
 
+def _paid_for(order: dict[str, Any], refunds: list[dict[str, Any]], items: list[dict[str, Any]]) -> int:
+    """What was paid for these pieces: their price, less their part of what a promo code took off."""
+    bought: dict[tuple[str, str, str], list[int]] = {}
+    for line in order["items"]:
+        kept = bought.setdefault(key_of(line), [0, 0, 0])
+        kept[0], kept[1], kept[2] = int(line["unitPriceCents"]), kept[1] + int(line["quantity"]), kept[2] + int(line.get("offCents", 0))
+    gone: dict[tuple[str, str, str], int] = {}
+    for item in (i for r in refunds for i in r["items"]):
+        gone[key_of(item)] = gone.get(key_of(item), 0) + int(item["quantity"])
+    cents = 0
+    for item in items:
+        key, n = key_of(item), int(item["quantity"])
+        price, count, off = bought[key]
+        cents += price * n - part(off, count, gone.get(key, 0), n)
+        gone[key] = gone.get(key, 0) + n
+    return cents
+
+
 def refund_of(order: dict[str, Any], items: list[dict[str, Any]], now: datetime | None = None) -> dict[str, Any]:
     """What comes back for these pieces: in the shop's currency, and in the money the order was paid in.
 
+    What a promo code took off is not given back: each piece comes back for what was paid for it.
     What delivery cost comes back too, once everything in the order has come
     back for its money, where the law says so or the shop is at fault for all of it.
     """
-    prices = {key_of(line): int(line["unitPriceCents"]) for line in order["items"]}
     refunds = [r for r in standing(order) if r["outcome"] == "refund"]
     back = [*(i for r in refunds for i in r["items"]), *items]
     everything = sum(int(i["quantity"]) for i in back) == sum(int(line["quantity"]) for line in order["items"])
     whole = everything and (terms(country_of(order), now or datetime.now(UTC))["delivery"] or all(map(is_ours, back)))
-    cents = sum(prices[key_of(i)] * int(i["quantity"]) for i in items) + (int(order.get("shippingCents", 0)) if whole else 0)
+    cents = _paid_for(order, refunds, items) + (int(order.get("shippingCents", 0)) if whole else 0)
     return {"cents": cents} | _in_money_paid(order, cents, refunds)
 
 

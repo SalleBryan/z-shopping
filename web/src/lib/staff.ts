@@ -5,6 +5,7 @@
 import staffJson from '@/data/staff.json';
 import type { OrderAction } from '@/lib/admin';
 import type { Localized } from '@/lib/i18n';
+import { hasFeature } from '@/lib/plan';
 
 export interface Permission {
   id: string;
@@ -110,18 +111,22 @@ export function cans(role: string, extra: string[] = []): string[] {
 /** The permission a step of an order takes. Saying that money was given back is one of its own. */
 export const needed = (action: OrderAction, paid: boolean) => (action.do === 'refund' || (action.do === 'cancel' && paid) || (action.do === 'return' && action.status === 'REFUNDED') ? 'orders.refund' : 'orders.handle');
 
-/** The pages of the console, for whoever has one of `needs`. `icon` and `iconOn` (this page) are for the bar on phones. */
+/** The pages of the console, for whoever has one of `needs`, in a shop whose plan has `feature`. `icon` and `iconOn` (this page) are for the bar on phones. */
 export const consolePages = [
   { id: 'shops', path: '/admin/shops/', label: 'shops.title', icon: 'storefront-outline-rounded', iconOn: 'storefront-rounded', needs: ['shops.view'] },
   { id: 'updates', path: '/admin/updates/', label: 'console.updates', icon: 'deployed-code-update-outline-rounded', iconOn: 'deployed-code-update-rounded', needs: ['shops.view'] },
   { id: 'orders', path: '/admin/', label: 'admin.orders', icon: 'package-2-outline-rounded', iconOn: 'package-2-rounded', needs: ['orders.view'] },
   { id: 'products', path: '/admin/products/', label: 'products.title', icon: 'sell-outline-rounded', iconOn: 'sell-rounded', needs: ['products.edit'] },
+  { id: 'promos', path: '/admin/promos/', label: 'promos.title', icon: 'confirmation-number-outline-rounded', iconOn: 'confirmation-number-rounded', needs: ['products.edit'], feature: 'promos', under: 'products' },
   { id: 'stock', path: '/admin/stock/', label: 'stock.title', icon: 'inventory-2-outline-rounded', iconOn: 'inventory-2-rounded', needs: ['stock.edit'] },
   { id: 'settings', path: '/admin/settings/', label: 'settings.title', icon: 'tune-rounded', iconOn: 'tune-rounded', needs: ['settings.edit'] },
   { id: 'team', path: '/admin/team/', label: 'team.title', icon: 'group-outline-rounded', iconOn: 'group-rounded', needs: ['team.manage', 'team.first'] },
 ] as const;
-export type ConsolePage = (typeof consolePages)[number]['id'];
-export const pagesFor = (can: string[]) => consolePages.filter((p) => p.needs.some((n) => can.includes(n)));
+type Page = (typeof consolePages)[number];
+export type ConsolePage = Page['id'];
+/** The page it is opened from on a phone, whose bar has no room for it. */
+export const under = (p: Page): ConsolePage | undefined => ('under' in p ? p.under : undefined);
+export const pagesFor = (can: string[]) => consolePages.filter((p) => p.needs.some((n) => can.includes(n)) && (!('feature' in p) || hasFeature(p.feature)));
 
 /** When a first password stops working; nothing to run out for someone who kept theirs. */
 export const inviteEnds = (person: Pick<Person, 'status' | 'since' | 'known'>) =>

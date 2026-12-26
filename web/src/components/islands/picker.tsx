@@ -37,6 +37,46 @@ const EDGE = 8;
 /** How long letters typed one after the other are one word. */
 const WORD = 700;
 
+/**
+ * Keeps what opens from a field beside it while the page scrolls, resizes or
+ * the keyboard opens: under it, or over it when there is more room there.
+ * `room`: how much it needs under the field; `least`: its least width.
+ */
+export function useBeside(open: boolean, anchor: RefObject<HTMLElement | null>, room: number, least = 0) {
+  const [pos, setPos] = useState({ left: 0, top: 0, width: 0, maxHeight: 400, up: false });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const field = anchor.current?.getBoundingClientRect();
+      if (!field) return;
+      const vh = window.visualViewport?.height ?? innerHeight;
+      const gap = 6;
+      const below = vh - field.bottom - gap - 12;
+      const above = field.top - gap - 12;
+      const up = below < room && above > below;
+      const maxHeight = Math.max(200, Math.min(400, up ? above : below));
+      // Opening upwards, `top` holds the distance from the viewport's bottom edge.
+      const width = Math.min(innerWidth - 2 * EDGE, Math.max(field.width, least));
+      setPos({ left: Math.max(EDGE, Math.min(field.left, innerWidth - width - EDGE)), width, top: up ? innerHeight - field.top + gap : field.bottom + gap, maxHeight, up });
+    };
+    place();
+    addEventListener('scroll', place, { passive: true, capture: true });
+    addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
+    return () => {
+      removeEventListener('scroll', place, { capture: true });
+      removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('resize', place);
+    };
+  }, [open, room, least]);
+  return pos;
+}
+/** How that opens and closes, growing from the field. */
+export const besideClass = (open: boolean, up: boolean) =>
+  `fixed z-[60] rounded-[1.75rem] border border-outline-variant/70 bg-surface-container-low text-on-surface shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${up ? 'origin-bottom' : 'origin-top'} ${
+    open ? 'visible translate-y-0 scale-100 opacity-100 transition-[opacity,scale,translate]' : `invisible transition-[opacity,scale,translate,visibility] ${up ? 'translate-y-1' : '-translate-y-1'} scale-[0.97] opacity-0`
+  }`;
+
 /** Lower case without accents, so "cote" finds "Côte d'Ivoire". */
 const fold = (s: string, locale: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale);
 
@@ -58,7 +98,7 @@ export function OptionMenu({ id, label, open, anchor, value, options, i18n, find
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(value);
   const [mounted, setMounted] = useState(false);
-  const [pos, setPos] = useState({ left: 0, top: 0, width: 0, maxHeight: 400, up: false });
+  const pos = useBeside(open, anchor, Math.min(280, options.length * 48 + 16), options.some((o) => o.detail) ? WIDE : 0);
   const menu = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -75,33 +115,6 @@ export function OptionMenu({ id, label, open, anchor, value, options, i18n, find
   }, [options, query]);
 
   useEffect(() => setMounted(true), []);
-
-  // Keep the menu beside what opened it while the page scrolls, resizes or the keyboard opens.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const field = anchor.current?.getBoundingClientRect();
-      if (!field) return;
-      const vh = window.visualViewport?.height ?? innerHeight;
-      const gap = 6;
-      const below = vh - field.bottom - gap - 12;
-      const above = field.top - gap - 12;
-      const up = below < Math.min(280, options.length * 48 + 16) && above > below;
-      const maxHeight = Math.max(200, Math.min(400, up ? above : below));
-      // Opening upwards, `top` holds the distance from the viewport's bottom edge.
-      const width = Math.min(innerWidth - 2 * EDGE, Math.max(field.width, options.some((o) => o.detail) ? WIDE : 0));
-      setPos({ left: Math.max(EDGE, Math.min(field.left, innerWidth - width - EDGE)), width, top: up ? innerHeight - field.top + gap : field.bottom + gap, maxHeight, up });
-    };
-    place();
-    addEventListener('scroll', place, { passive: true, capture: true });
-    addEventListener('resize', place);
-    window.visualViewport?.addEventListener('resize', place);
-    return () => {
-      removeEventListener('scroll', place, { capture: true });
-      removeEventListener('resize', place);
-      window.visualViewport?.removeEventListener('resize', place);
-    };
-  }, [open, options.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -162,9 +175,7 @@ export function OptionMenu({ id, label, open, anchor, value, options, i18n, find
       ref={menu}
       id={`${id}-menu`}
       style={{ left: `${pos.left}px`, width: `${pos.width}px`, maxHeight: `${pos.maxHeight}px`, ...(pos.up ? { bottom: `${pos.top}px` } : { top: `${pos.top}px` }) }}
-      class={`fixed z-[60] flex flex-col overflow-hidden rounded-[1.75rem] border border-outline-variant/70 bg-surface-container-low text-on-surface shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) ${
-        pos.up ? 'origin-bottom' : 'origin-top'
-      } ${open ? 'visible translate-y-0 scale-100 opacity-100 transition-[opacity,scale,translate]' : `invisible transition-[opacity,scale,translate,visibility] ${pos.up ? 'translate-y-1' : '-translate-y-1'} scale-[0.97] opacity-0`}`}
+      class={`flex flex-col overflow-hidden ${besideClass(open, pos.up)}`}
     >
       {searching && (
         <div class="shrink-0 p-2 pb-1">

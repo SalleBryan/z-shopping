@@ -62,8 +62,8 @@ describe('return terms', () => {
 
 describe('what comes back', () => {
   it.each(refunds)('$why', ({ to, items, delivery, back: now, before, cents, amount, ...rest }) => {
-    const lines = (items as [string, number, number][]).map(([productId, unitPriceCents, quantity]) => ({ productId, name: productId, size: 'M', color: 'black', quantity, unitPriceCents }));
-    const totalCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, delivery);
+    const lines = (items as [string, number, number, number?][]).map(([productId, unitPriceCents, quantity, offCents = 0]) => ({ productId, name: productId, size: 'M', color: 'black', quantity, unitPriceCents, offCents }));
+    const totalCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity - l.offCents, delivery);
     const { method, country, currency, area, paid, first } = rest as { method?: string; country?: string; currency?: string; area?: string; paid?: string; first?: FirstPart };
     const order = orderTo(to, { items: lines, shippingCents: delivery, totalCents });
     order.shipping!.area = area;

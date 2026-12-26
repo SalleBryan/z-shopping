@@ -148,7 +148,7 @@ def orders_table(monkeypatch):
     monkeypatch.setattr(orders, "return_terms", lambda _now: TERMS)
 
     # Taking stock has its own tests, against a simulated database (test_stock.py).
-    def take(_resource, order, save):
+    def take(_resource, order, save, _also=None):
         table.put_item(Item=order, ConditionExpression=save["ConditionExpression"])
         return order
     monkeypatch.setattr(orders, "take", take)

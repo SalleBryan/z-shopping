@@ -1,0 +1,42 @@
+{
+  "codes": [
+    { "typed": " noel10 ", "code": "NOEL10" },
+    { "typed": "No\u00ebl 10", "code": "NOEL10" },
+    { "typed": "summer-sale", "code": "SUMMERSALE" },
+    { "typed": "abc", "code": null },
+    { "typed": "ABCDEFGHIJKLMNOPQ", "code": null },
+    { "typed": "", "code": null },
+    { "typed": "\u0417\u0418\u041c\u0410", "code": null }
+  ],
+  "worth": [
+    { "why": "a tenth", "gives": "percent", "value": 10, "items": 11000, "delivery": 600, "cents": 1100 },
+    { "why": "in whole units", "gives": "percent", "value": 15, "items": 11100, "delivery": 600, "cents": 1700 },
+    { "why": "half a unit goes to the customer", "gives": "percent", "value": 5, "items": 11000, "delivery": 0, "cents": 600 },
+    { "why": "an amount", "gives": "amount", "value": 2000, "items": 11000, "delivery": 600, "cents": 2000 },
+    { "why": "an amount never pays for everything", "gives": "amount", "value": 5000, "items": 4000, "delivery": 600, "cents": 3600 },
+    { "why": "a tenth is always left, in whole units", "gives": "amount", "value": 5000, "items": 4550, "delivery": 600, "cents": 4000 },
+    { "why": "delivery", "gives": "delivery", "items": 11000, "delivery": 600, "cents": 600 },
+    { "why": "delivery that is free already", "gives": "delivery", "items": 11000, "delivery": 0, "cents": 0 }
+  ],
+  "shares": [
+    { "totals": [11000, 4500], "off": 1600, "shares": [1100, 500] },
+    { "totals": [5000, 5000, 5000], "off": 1000, "shares": [300, 300, 400] },
+    { "totals": [5000], "off": 0, "shares": [0] }
+  ],
+  "parts": [
+    { "why": "one of three", "off": 1000, "of": 3, "gone": 0, "back": 1, "cents": 300 },
+    { "why": "another", "off": 1000, "of": 3, "gone": 1, "back": 1, "cents": 300 },
+    { "why": "the last has what is left", "off": 1000, "of": 3, "gone": 2, "back": 1, "cents": 400 },
+    { "why": "all at once", "off": 1000, "of": 3, "gone": 0, "back": 3, "cents": 1000 }
+  ],
+  "states": [
+    { "why": "no dates", "promo": {}, "today": "2026-12-26", "state": "on" },
+    { "why": "its first day", "promo": { "starts": "2026-12-26" }, "today": "2026-12-26", "state": "on" },
+    { "why": "tomorrow", "promo": { "starts": "2026-12-27" }, "today": "2026-12-26", "state": "soon" },
+    { "why": "its last day counts whole", "promo": { "ends": "2026-12-26" }, "today": "2026-12-26", "state": "on" },
+    { "why": "the day after", "promo": { "ends": "2026-12-25" }, "today": "2026-12-26", "state": "over", "because": "ended" },
+    { "why": "used as often as it can be", "promo": { "most": 50, "used": 50 }, "today": "2026-12-26", "state": "over", "because": "used" },
+    { "why": "one is left", "promo": { "most": 50, "used": 49 }, "today": "2026-12-26", "state": "on" },
+    { "why": "stopped before it began", "promo": { "stopped": true, "starts": "2026-12-27" }, "today": "2026-12-26", "state": "over", "because": "stopped" }
+  ]
+}

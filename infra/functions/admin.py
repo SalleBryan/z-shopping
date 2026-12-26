@@ -319,7 +319,8 @@ def cancel(resource: Any, order: dict[str, Any], body: dict[str, Any], now: date
         order, "CANCELLED", now, removes=("handover",) if "handover" in order else (),
         sets={"cancelledBecause": reason["id"]} | ({} if not paid else {"refundedAt": now.isoformat()} if refunded else {"depositKept": True}),
     )
-    if not give_back(resource, order if reason.get("resell", True) else {}, change):
+    # Pieces that cannot be sold again stay out of the stock; its promo code can be used again all the same.
+    if not give_back(resource, order if reason.get("resell", True) else {k: v for k, v in order.items() if k != "held"}, change):
         raise Changed
 
 

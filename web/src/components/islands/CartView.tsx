@@ -15,7 +15,9 @@ import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, se
 import { $online } from '@/stores/connection';
 import { $closed } from '@/stores/offers';
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
+import { $promo, promoOn } from '@/stores/promo';
 import { haptic } from './fields';
+import { PromoCode } from './PromoCode';
 import { SvgIcon } from './SvgIcon';
 import { QuantityStepper } from './ui';
 import { useStock } from './use-stock';
@@ -36,10 +38,12 @@ interface Props {
 }
 
 export default function CartView({ locale, availability }: Props) {
-  const { t, l, price, href, sizeLabel, country } = createI18n(locale);
+  const i18n = createI18n(locale);
+  const { t, l, price, href, sizeLabel, country } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
+  const promo = useStore($promo);
   const saved = useStore($favoriteIds);
   const favourites = useStore($favoriteCount);
   const [stock] = useStock(availability, lines.map((x) => x.id));
@@ -124,10 +128,13 @@ export default function CartView({ locale, availability }: Props) {
   const delivery = countryDelivery(pageCountry());
   const freeOver = delivery?.freeOver;
   const left = freeOver === undefined ? Infinity : Math.max(0, freeOver - subtotal);
+  const { off, short, offDelivery } = promoOn(promo, subtotal);
+  const total = subtotal - off;
+  const paidDelivery = left === 0 || (offDelivery && !short);
   const progress = freeOver === undefined ? 0 : Math.min(1, subtotal / freeOver);
 
   return (
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
+    <div data-bag class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
       <section aria-labelledby="bag-title" class="flex min-w-0 flex-col gap-4">
         <header class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
           <h1 id="bag-title" class="animate-rise-in font-display text-display-s leading-none">
@@ -221,13 +228,21 @@ export default function CartView({ locale, availability }: Props) {
         <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-body-l">
           <dt class="text-on-night/80">{t('order.subtotalItems', { count })}</dt>
           <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+          {off > 0 && (
+            <>
+              <dt class="animate-rise-in text-on-night/80">{t('promo.line', { code: promo!.code })}</dt>
+              <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{price(off)}</dd>
+            </>
+          )}
           <dt class="text-on-night/80">{t('checkout.shippingCost')}</dt>
-          <dd class="text-right">{!delivery ? t('cart.deliveryNone', { country: country(pageCountry()) }) : left === 0 ? t('checkout.free') : t('cart.deliveryFrom', { amount: price(delivery.from) })}</dd>
+          <dd class="text-right">{!delivery ? t('cart.deliveryNone', { country: country(pageCountry()) }) : paidDelivery ? t('checkout.free') : t('cart.deliveryFrom', { amount: price(delivery.from) })}</dd>
         </dl>
 
+        <PromoCode i18n={i18n} subtotal={subtotal} />
+
         <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
-          <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('cart.subtotal')}</span>
-          <span class="font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{price(subtotal)}</span>
+          <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t(off > 0 ? 'promo.after' : 'cart.subtotal')}</span>
+          <span key={total} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{price(total)}</span>
         </div>
 
         {blocked ? (
@@ -252,7 +267,7 @@ export default function CartView({ locale, availability }: Props) {
           <div class="mx-auto flex max-w-xl items-center gap-3">
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-label-m text-on-surface-variant">{t('cart.pieces', { count })}</span>
-              <span class="font-display text-title-l tabular-nums">{price(subtotal)}</span>
+              <span class="font-display text-title-l tabular-nums">{price(total)}</span>
             </span>
             {blocked ? (
               <span class="inline-flex h-12 items-center rounded-full bg-surface-container-highest px-5 text-label-l text-on-surface-variant">{t('cart.checkout')}</span>

@@ -9,6 +9,8 @@ import type { Address } from '@/lib/address';
 import { getBrandMap, getAllProducts } from '@/lib/catalog';
 import type { AlertStore, LocalAlert } from '@/lib/local-alerts';
 import type { KeptAlert } from '@/stores/alerts';
+import type { PromoStore } from '@/lib/local-promos';
+import { dayAfter, shares, takenOff, type PromoChange, type PromoTerms } from '@/lib/promos';
 import { emptyPiece, palette, pieceOf, type Piece } from '@/lib/piece-draft';
 import { after, type StockChange } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
@@ -47,9 +49,21 @@ interface Pick {
   tracking?: Order['tracking'];
   handover?: Order['handover'];
   updates?: Order['updates'];
+  /** The promo code it was placed with, from those of the shop. */
+  promo?: string;
   cancelledBecause?: string;
   depositKept?: boolean;
 }
+interface PromoPick extends Omit<PromoTerms, 'starts' | 'ends'> {
+  starts?: number;
+  ends?: number;
+  stopped?: boolean;
+  used?: number;
+  off?: number;
+  sold?: number;
+  changes: { daysAgo: number; by: string; what: PromoChange['what'] }[];
+}
+const promoPicks = ('promos' in picks ? picks.promos : []) as PromoPick[];
 /** Someone who works in the shop; without `seenMinutesAgo` they have not come in yet. */
 interface Colleague {
   name: string;
@@ -111,13 +125,16 @@ export const GET: APIRoute = async () => {
     }),
   );
 
-  const orderOf = ({ code, daysAgo, steps, items, returns, ...rest }: Pick, address: Address, locale?: string): LocalOrder => {
+  const orderOf = ({ code, daysAgo, steps, items, returns, promo: used, ...rest }: Pick, address: Address, locale?: string): LocalOrder => {
     const lines = items.map(({ id, place: _, ...line }) => ({ productId: id, name: piece(id).name, ...line, unitPriceCents: piece(id).price * 100 }));
     const itemsCents = lines.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
     const delivery = deliveryOptions(address, itemsCents / 100)[0]!;
-    const shippingCents = delivery.cost * 100;
+    const promo = promoPicks.find((p) => p.code === used);
+    const off = promo ? takenOff(promo, itemsCents, delivery.cost * 100) : 0;
+    const shippingCents = promo?.gives === 'delivery' ? 0 : delivery.cost * 100;
+    if (promo && promo.gives !== 'delivery') shares(lines.map((x) => x.unitPriceCents * x.quantity), off).forEach((part, i) => part && Object.assign(lines[i]!, { offCents: part }));
     const createdAt = ago(daysAgo * DAY);
-    const cents = itemsCents + shippingCents;
+    const cents = itemsCents + delivery.cost * 100 - off;
     // Paid online or on delivery, as the steps say; not picked yet while it waits.
     const online = steps.includes('PAID') || (steps.includes('CONFIRMED') ? false : undefined);
     const offer = waysToPay({ payer: address.country, receiver: address.country, area: delivery.area, cents, delivery: shippingCents }).find((w) => paymentMethod(w.method)?.online === online);
@@ -131,6 +148,7 @@ export const GET: APIRoute = async () => {
       items: lines,
       itemsCents,
       shippingCents,
+      ...(promo ? { promo: { code: promo.code, gives: promo.gives, cents: off } } : {}),
       totalCents: cents,
       currency: shop.currency,
       shipping: { method: delivery.method.id, area: delivery.area, days: delivery.days, address },
@@ -233,6 +251,16 @@ export const GET: APIRoute = async () => {
     }
   }
 
+  // The shop's promo codes; days are counted from today, those gone by being negative.
+  const day = (n: number) => dayAfter(new Date().toISOString().slice(0, 10), n);
+  const promos: PromoStore = {
+    used: {},
+    codes: promoPicks.map(({ starts, ends, used = 0, off = 0, sold = 0, changes, ...p }) => ({
+      ...p, ...(starts === undefined ? {} : { starts: day(starts) }), ...(ends === undefined ? {} : { ends: day(ends) }), rev: 'preview', used, off, sold,
+      changes: changes.map(({ daysAgo, ...c }) => ({ at: ago(daysAgo * DAY), ...c })),
+    })),
+  };
+
   const viewed = picks.viewed.map(({ id, minutesAgo, firstMinutesAgo, count }) => ({ id: piece(id).id, at: ago(minutesAgo), first: ago(firstMinutesAgo), count }));
-  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), alerts, kept, drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ address: picks.address, cart, orders, viewed, customers, team, versions, products, stock, counted: Object.keys(first), alerts, kept, promos, drafts, places, shops, logs, releases, runs }), { headers: { 'content-type': 'application/json' } });
 };

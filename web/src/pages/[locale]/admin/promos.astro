@@ -1,0 +1,18 @@
+---
+// The shop's promo codes. One static page: the shop's API decides who may see them, and has each one as it is now.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdminPromos from '@/components/islands/AdminPromos';
+import { getAllProducts } from '@/lib/catalog';
+import { getConsolePhotos } from '@/lib/console-photos';
+import { localeParams, useI18n } from '@/lib/page';
+
+export const getStaticPaths = localeParams;
+const i18n = useI18n(Astro);
+const [products, photos] = await Promise.all([getAllProducts(), getConsolePhotos()]);
+const prices = products.map((p) => p.data.price).sort((a, b) => a - b);
+const typical = prices[Math.floor(prices.length / 2)] ?? 0;
+---
+
+<BaseLayout title={i18n.t('promos.title')} noindex header="shop">
+  <AdminPromos client:only="preact" locale={i18n.locale} photos={photos} typical={typical} />
+</BaseLayout>

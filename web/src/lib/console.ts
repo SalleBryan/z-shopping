@@ -9,6 +9,7 @@ import { backend, backendMode } from '@/lib/backend';
 import { shop } from '@/lib/shop';
 import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
+import type { PromoAction, ShopPromos } from '@/lib/promos';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { ShopFacts } from '@/lib/shops';
 import type { Versions, VersionsAction } from '@/lib/versions';
@@ -79,6 +80,9 @@ export interface ConsoleBackend {
   /** Where the shop keeps its stock, and changing that. */
   places(): Promise<Places>;
   setPlaces(list: PlaceDraft[], rev?: string): Promise<Places>;
+  /** The shop's promo codes, newest first, and the same after a change. */
+  promos(): Promise<ShopPromos>;
+  setPromo(action: PromoAction): Promise<ShopPromos>;
   /** The stock of the product after the change. */
   setStock(action: StockAction): Promise<ShopStock>;
 }

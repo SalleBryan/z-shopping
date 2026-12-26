@@ -8,6 +8,7 @@ import { AccountError } from '@/lib/account';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { factsOf, type Department, type Opened, type Photo } from '@/lib/piece-draft';
 import { inList, onItsWay, productLists, toCheck, type ProductAction, type ProductFacts, type ProductList, type ShopProduct } from '@/lib/products';
+import { promosOn } from '@/lib/promos';
 import { rank } from '@/lib/search';
 import { shop } from '@/lib/shop';
 import { PieceEditor, type Step } from './AdminPiece';
@@ -300,6 +301,16 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
       <ConsoleHead page="products" can={here.can} photos={photos} i18n={i18n}>
         <SearchBar id="product-search" size="compact" label={t('products.search')} placeholder={t('products.searchHint')} clearLabel={t('search.clear')} value={words} onInput={(x) => (setWords(x), setMany(PAGE), setOpenId(undefined))} />
       </ConsoleHead>
+      {promosOn && (
+        <a href={i18n.href('/admin/promos/')} data-ripple class="state-layer press-morph press-card flex animate-rise-in items-center gap-3.5 bg-surface-container-low px-4 py-3 sm:hidden">
+          <SvgIcon name="confirmation-number-outline-rounded" class="size-6 shrink-0 text-brand" />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="text-title-s font-medium">{t('promos.title')}</span>
+            <span class="text-body-m text-on-surface-variant">{t('promos.from')}</span>
+          </span>
+          <SvgIcon name="chevron-right-rounded" class="size-5 shrink-0" />
+        </a>
+      )}
       <div class="flex min-w-0 flex-col gap-3 min-[76rem]:flex-row min-[76rem]:items-center min-[76rem]:justify-between">
         <Segments value={query ? ('' as ProductList) : list} label={t('products.lists')} options={productLists.map((id) => ({ id, label: t(`products.list.${id}`), count: count(id) }))} onChange={(id) => go({ list: id })} />
         <Departments departments={filled} at={query ? undefined : department} onGo={(id) => go({ in: id })} i18n={i18n} />

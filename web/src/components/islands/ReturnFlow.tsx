@@ -317,7 +317,7 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
                     icon={icons['payments-outline-rounded']}
                     title={t('return.refund')}
                     detail={way && t(`return.refundTo.${way}`)}
-                    note={refund.delivery > 0 ? t('return.deliveryBack', { amount: cents(refund.delivery) }) : undefined}
+                    note={[refund.delivery > 0 && t('return.deliveryBack', { amount: cents(refund.delivery) }), chosen.some((x) => x.line.offCents) && t('return.lessPromo', { code: order.promo!.code })].filter(Boolean).join(' ') || undefined}
                     amount={cents(refund.cents)}
                   />
                 )}

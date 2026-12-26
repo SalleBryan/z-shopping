@@ -5,6 +5,7 @@
 import type { Order } from '@/lib/account';
 import type { Address } from '@/lib/address';
 import { ALERTS_KEY, type AlertStore } from '@/lib/local-alerts';
+import { PROMOS_KEY, type PromoStore } from '@/lib/local-promos';
 import { COUNTS_KEY, guestId, type Counts } from '@/lib/local-backend';
 import { PLACES_KEY } from '@/lib/local-places';
 import type { Place } from '@/lib/places';
@@ -18,6 +19,7 @@ import type { Release } from '@/lib/versions';
 import type { TeamChange } from '@/lib/staff';
 import { $alerts, type KeptAlert } from '@/stores/alerts';
 import { $guestOrders } from '@/stores/guest-orders';
+import { $promo } from '@/stores/promo';
 
 const KEYS = {
   backend: 'shop:local-backend',
@@ -74,6 +76,7 @@ export interface ShopperPast {
   /** Who waits for a product to be back or cheaper, and what of it is the returning shopper's. */
   alerts: AlertStore;
   kept: KeptAlert[];
+  promos: PromoStore;
   /** Its products that wait to be published. */
   drafts: PieceStore['drafts'];
   /** Where it keeps its stock, when that is more than one place. */
@@ -147,6 +150,9 @@ export async function applyPersona(id: string, past?: ShopperPast) {
   if (old || shopper) localStorage.setItem(ALERTS_KEY, JSON.stringify(past!.alerts));
   else localStorage.removeItem(ALERTS_KEY);
   $alerts.set(shopper?.kept ?? []);
+  if (old || shopper || visitor) localStorage.setItem(PROMOS_KEY, JSON.stringify(past!.promos));
+  else localStorage.removeItem(PROMOS_KEY);
+  $promo.set(undefined);
   localStorage.setItem(KEYS.session, JSON.stringify(persona.signedIn ? { name, email } : null));
   localStorage.setItem(KEYS.cart, JSON.stringify(shopper?.cart ?? (visitor ? past!.cart : [])));
   // All but the newest, which can be found again by its number and phone.
