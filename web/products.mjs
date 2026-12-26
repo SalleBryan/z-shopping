@@ -141,7 +141,8 @@ export function withEdited(files, edited, photosAt) {
 /** On the dev server, the invented measurements of persona.json, to look at the pages with; never in a build. @param {{ id: string }[]} files */
 const sampled = (files) => {
   if (!process.env[SAMPLES]) return files;
-  const { measures } = JSON.parse(readFileSync(join(SHOP_DIR, 'persona.json'), 'utf8'));
+  // A new shop has none.
+  const { measures = {} } = JSON.parse(readFileSync(join(SHOP_DIR, 'persona.json'), 'utf8'));
   return files.map((p) => (measures[p.id] ? { measures: measures[p.id], ...p } : p));
 };
 
