@@ -35,7 +35,7 @@ export function Ticket({ promo, today, i18n, fresh = false, draft = false, child
   const { gives, value, atLeast, who, ends, code } = promo;
   const worth = gives === 'delivery' ? '' : !value ? '–' : gives === 'amount' ? cost(value) : new Intl.NumberFormat(intl, { style: 'percent' }).format(value / 100);
   return (
-    <span class={`promo-ticket relative isolate grid min-h-34 grid-cols-[7rem_minmax(0,1fr)] overflow-clip rounded-[1.5rem] text-left [--at:7rem] ${face}`}>
+    <span class={`promo-ticket relative isolate grid min-h-34 shrink-0 grid-cols-[7rem_minmax(0,1fr)] overflow-clip rounded-[1.5rem] text-left [--at:7rem] ${face}`}>
       {fresh && state === 'on' && <span aria-hidden="true" class="lux-sheen" />}
       <span class="flex flex-col items-center justify-center gap-1.5 px-3 text-center">
         {gives === 'delivery' ? (
