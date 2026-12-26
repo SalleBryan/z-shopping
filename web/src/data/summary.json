@@ -1,0 +1,13 @@
+{
+  "_comment": "The daily summary (the Summary page, from the Pro plan). chart: how many days it shows, today included. days: how many it reads, so that a day can be compared with those before it. usual: a finished day is compared with the middle one of the finished days before it, looking back over that many (over), once there are enough of them (from), enough with a sale (sold); it is above or below when it differs by at least that share (by). costKnown: the share of a day's sales whose cost must be known before its profit is shown. best: how many of the best sellers of a day are named. uncosted: how many products without a cost are listed. costsKept: how many costs a product keeps, with the day each one began; one set again within costFixHours puts the last one right. cashOld: after how many days the cash of an order should have come back. low: how many products that run out are listed.",
+  "chart": 14,
+  "days": 28,
+  "usual": { "over": 14, "from": 7, "sold": 5, "by": 0.25 },
+  "costKnown": 0.8,
+  "best": 3,
+  "uncosted": 6,
+  "costsKept": 20,
+  "costFixHours": 24,
+  "cashOld": 2,
+  "low": 4
+}

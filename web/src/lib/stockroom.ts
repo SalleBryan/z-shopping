@@ -9,8 +9,9 @@
 import rulesJson from '@/data/catalogue.json';
 import { peopleIn } from '@/lib/alerts';
 import { variantKey, type Availability } from '@/lib/inventory';
-import type { Card } from '@/lib/piece-draft';
+import { factsOf, type Card, type Department, type Photo } from '@/lib/piece-draft';
 import { MAIN, sellable, type Place } from '@/lib/places';
+import { onItsWay, type ProductFacts } from '@/lib/products';
 import { shop } from '@/lib/shop';
 
 export type Way = 'arrived' | 'counted';
@@ -105,6 +106,23 @@ export type Level = 'open' | 'gone' | 'low' | 'fine';
 export const levelOf = (left: number | undefined): Level => (left === undefined ? 'open' : left <= 0 ? 'gone' : left <= lowFrom ? 'low' : 'fine');
 
 type Kept = Pick<ShopStock, 'left' | 'waiting' | 'hidden' | 'moves' | 'asked'> & { colors: { id: string }[]; sizes: string[] };
+export interface Shade {
+  id: string;
+  label: string;
+  hex: string;
+}
+export type StockFacts = Omit<ProductFacts, 'placeholder'> & { colors: Shade[]; sizes: string[] };
+export type StockItem = StockFacts & Omit<ShopStock, 'colors' | 'card'>;
+/** What the shop has, by the API; what they look like, as the page was built, or as edited since. */
+export function stockItems(rows: ShopStock[], facts: StockFacts[], { departments, brands, locale, l, see }: { departments: Department[]; brands: { id: string; label: string }[]; locale: string; l: (value: Card['name']) => string; see: (p: Photo) => string | undefined }): StockItem[] {
+  const built = new Map(facts.map((f) => [f.id, f]));
+  return rows.flatMap(({ card, colors, ...p }): StockItem[] => {
+    const f = built.get(p.id);
+    if (!card || !colors || !p.sizes || (f && !onItsWay({ ...f, ...p }))) return f ? [{ ...f, ...p, sizes: f.sizes }] : [];
+    return [{ ...f, ...factsOf(p.id, card, locale, departments, brands, see), ...p, sizes: p.sizes, colors: colors.map((c) => ({ id: c.id, hex: c.hex, label: l(c.label) })) }];
+  });
+}
+
 export const variantsOf = ({ colors, sizes }: Pick<Kept, 'colors' | 'sizes'>) => colors.flatMap((c) => sizes.map((s) => variantKey(c.id, s)));
 
 /** How a product stands: how many of its colours and sizes are at each level, and its pieces. */

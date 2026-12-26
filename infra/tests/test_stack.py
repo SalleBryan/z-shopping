@@ -147,11 +147,16 @@ def test_stock_can_be_read_by_anyone(template):
 
 def test_couriers_need_no_account_and_change_nothing_but_orders(template):
     template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": "POST /handover", "AuthorizationType": "NONE"})
-    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "handover.handler", "Layers": [Match.any_value()]})
+    template.has_resource_properties("AWS::Lambda::Function", {"Handler": "handover.handler", "Layers": [Match.any_value()] * 2})
     template.has_output("OrdersTableName", {})
     can = _access(template)
     assert can["handover.handler", "Orders"] == {"dynamodb:GetItem", "dynamodb:UpdateItem"}
     assert ("handover.handler", "Stock") not in can
+
+
+def test_the_summary_only_reads(template):
+    can = _access(template)
+    assert (can["summary.handler", "Orders"], can["summary.handler", "Products"]) == ({"dynamodb:Query"}, {"dynamodb:Scan"})
 
 
 def test_functions_carry_the_sites_rules(template):
@@ -163,14 +168,14 @@ def test_functions_carry_the_sites_rules(template):
 def test_the_shops_pages_need_a_staff_account(template):
     # Being signed in is not enough; the function looks up their role (test_admin.py).
     names = {a["Properties"]["Name"]: i for i, a in template.find_resources("AWS::ApiGatewayV2::Authorizer").items()}
-    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}", "GET /admin/stock", "POST /admin/stock", "GET /admin/promos", "POST /admin/promos"):
+    for route in ("GET /admin/orders", "GET /admin/orders/{orderId}", "POST /admin/orders/{orderId}", "GET /admin/settings", "POST /admin/settings", "GET /admin/products", "POST /admin/products", "GET /admin/products/{id}", "GET /admin/stock", "POST /admin/stock", "GET /admin/promos", "POST /admin/promos", "GET /admin/summary"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "JWT", "AuthorizerId": {"Ref": names["StaffAuthorizer"]}})
     for route in ("GET /orders", "POST /orders"):
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizerId": {"Ref": names["CustomerAuthorizer"]}})
     # A shop can only look up its own people, and change none.
     lookups = [s for p in template.find_resources("AWS::IAM::Policy").values() for s in p["Properties"]["PolicyDocument"]["Statement"] if "ForAllValues:StringEquals" in s.get("Condition", {})]
     only = lambda *keys: {"ForAllValues:StringEquals": {"dynamodb:LeadingKeys": list(keys)}}  # noqa: E731
-    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("terms#z-shopping"))] * 6 + [("dynamodb:GetItem", only("z-shopping", "*"))] * 5 + [("dynamodb:PutItem", only("name#z-shopping"))]
+    assert sorted(((s["Action"], s["Condition"]) for s in lookups), key=str) == [("dynamodb:GetItem", only("terms#z-shopping"))] * 10 + [("dynamodb:GetItem", only("z-shopping", "*"))] * 6 + [("dynamodb:PutItem", only("name#z-shopping"))]
     template.has_resource_properties("AWS::Lambda::Function", {"Handler": "admin.handler", "Layers": [Match.any_value()] * 5})
     template.has_resource_properties("AWS::DynamoDB::GlobalTable", {"GlobalSecondaryIndexes": Match.array_with([
         Match.object_like({"IndexName": "status", "Projection": {"ProjectionType": "ALL"}}),
@@ -378,7 +383,7 @@ def test_alerts_have_a_table_of_their_own_and_staff_never_see_who_asked(messages
 
 def test_a_shop_follows_its_terms_at_every_request(template, messages_template):
     """Whatever asks for the plan, or whether the shop is suspended, is told where that is kept."""
-    asking = {"orders", "payments", "stock", "settings", "stockroom", "promos"}
+    asking = {"orders", "payments", "stock", "settings", "stockroom", "promos", "admin", "handover", "catalogue", "summary"}
     for stack, handlers in ((template, asking), (messages_template, asking | {"messages", "updates", "alerts", "alert_sender"})):
         found = [f["Properties"] for f in stack.find_resources("AWS::Lambda::Function").values()]
         told = {p["Handler"].split(".")[0] for p in found if "TERMS_TABLE" in p.get("Environment", {}).get("Variables", {})}

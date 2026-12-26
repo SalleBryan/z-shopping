@@ -1,19 +1,20 @@
 {
   "_comment": "What each person may do, checked against both src/lib/staff.ts and infra/functions/staff.py.",
   "can": [
-    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit", "team.manage"] },
-    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "products.edit", "stock.edit", "settings.edit"] },
+    { "role": "owner", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "money.view", "products.edit", "stock.edit", "settings.edit", "team.manage"] },
+    { "role": "manager", "extra": [], "can": ["orders.view", "orders.handle", "orders.refund", "money.view", "products.edit", "stock.edit", "settings.edit"] },
     { "role": "orders", "extra": [], "can": ["orders.view", "orders.handle", "stock.edit"] },
     { "role": "catalogue", "extra": ["orders.view"], "can": ["products.edit", "stock.edit"] },
     { "role": "orders", "extra": ["orders.refund"], "can": ["orders.view", "orders.handle", "orders.refund", "stock.edit"] },
     { "role": "orders", "extra": ["team.manage"], "can": ["orders.view", "orders.handle", "stock.edit"] },
-    { "role": "accounts", "extra": ["orders.refund"], "can": ["orders.view"] },
+    { "role": "accounts", "extra": ["orders.refund"], "can": ["orders.view", "money.view"] },
     { "role": "nobody", "extra": ["orders.view"], "can": [] }
   ],
   "needs": [
     { "action": { "do": "pack" }, "paid": true, "needs": "orders.handle" },
     { "action": { "do": "send", "by": "courier" }, "paid": true, "needs": "orders.handle" },
     { "action": { "do": "deliver" }, "paid": false, "needs": "orders.handle" },
+    { "action": { "do": "cash" }, "paid": false, "needs": "orders.refund" },
     { "action": { "do": "cancel", "reason": "customer" }, "paid": false, "needs": "orders.handle" },
     { "action": { "do": "cancel", "reason": "customer", "refunded": true }, "paid": true, "needs": "orders.refund" },
     { "action": { "do": "cancel", "reason": "customer" }, "paid": true, "needs": "orders.refund" },

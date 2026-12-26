@@ -607,8 +607,61 @@
           "cancelledBecause": "unpaid"
         }
       ]
+    },
+    {
+      "email": "aline.preview@example.test",
+      "locale": "fr",
+      "address": { "name": "Aline Mbarga", "country": "CM", "region": "CE", "city": "Yaoundé", "line1": "Rue 1.750, Bastos", "phone": "+237677123456" },
+      "orders": []
+    },
+    {
+      "email": "serge.preview@example.test",
+      "locale": "fr",
+      "address": { "name": "Serge Tchoumi", "country": "CM", "region": "LT", "city": "Douala", "line1": "Rue Joffre, Akwa", "phone": "+237699876543" },
+      "orders": []
     }
   ],
+  "sales": [
+    {"daysAgo": 0.02, "id": "heart-chain-bracelet-stack", "quantity": 2, "steps": ["PENDING_PAYMENT", "PAID"]},
+    {"daysAgo": 0.06, "id": "striped-knit-sweater", "steps": ["PENDING_PAYMENT", "PAID"]},
+    {"daysAgo": 1.1, "id": "tipped-johnny-collar-polo", "quantity": 2},
+    {"daysAgo": 1.3, "id": "woven-rope-tote"},
+    {"daysAgo": 1.5, "id": "nike-dunk-low-wheat"},
+    {"daysAgo": 1.6, "id": "check-tailored-trousers"},
+    {"daysAgo": 2.2, "id": "heart-chain-bracelet-stack"},
+    {"daysAgo": 3.1, "id": "contrast-collar-cardigan"},
+    {"daysAgo": 3.4, "id": "gold-ring-set", "quantity": 2},
+    {"daysAgo": 4.2, "id": "jordan-1-mid-canyon-rust"},
+    {"daysAgo": 5.2, "id": "tipped-johnny-collar-polo"},
+    {"daysAgo": 5.5, "id": "plaid-overshirt"},
+    {"daysAgo": 6.3, "id": "puffy-heart-pendant"},
+    {"daysAgo": 6.5, "id": "smartwatch-strap-set", "quantity": 3},
+    {"daysAgo": 8.2, "id": "adidas-campus-00s"},
+    {"daysAgo": 8.4, "id": "woven-crossbody"},
+    {"daysAgo": 9.3, "id": "tipped-johnny-collar-polo"},
+    {"daysAgo": 10.2, "id": "textured-knit-polo", "quantity": 2},
+    {"daysAgo": 10.6, "id": "m-logo-cap"},
+    {"daysAgo": 12.3, "id": "striped-knit-sweater"},
+    {"daysAgo": 12.5, "id": "heart-chain-bracelet-stack", "quantity": 2},
+    {"daysAgo": 13.4, "id": "casio-gold-gift-set"},
+    {"daysAgo": 14.3, "id": "woven-rope-tote", "quantity": 2},
+    {"daysAgo": 15.2, "id": "plaid-overshirt"},
+    {"daysAgo": 16.5, "id": "puma-suede-xl-black-white"},
+    {"daysAgo": 17.3, "id": "gold-ring-set"},
+    {"daysAgo": 18.4, "id": "tipped-johnny-collar-polo", "quantity": 2},
+    {"daysAgo": 20.4, "id": "contrast-collar-cardigan"},
+    {"daysAgo": 21.3, "id": "jordan-1-mid-black-white"},
+    {"daysAgo": 22.2, "id": "check-tailored-trousers"},
+    {"daysAgo": 23.4, "id": "heart-chain-bracelet-stack"},
+    {"daysAgo": 24.5, "id": "textured-knit-polo"},
+    {"daysAgo": 26.3, "id": "striped-knit-sweater", "quantity": 2},
+    {"daysAgo": 6.4, "id": "woven-crossbody", "cash": "Paul Etame"},
+    {"daysAgo": 5.4, "id": "heavyweight-oversized-tee", "quantity": 2, "cash": "Paul Etame"},
+    {"daysAgo": 2.4, "id": "tipped-johnny-collar-polo", "cash": "Awa Njoya"},
+    {"daysAgo": 2.6, "id": "gold-ring-set", "cash": "Awa Njoya"},
+    {"daysAgo": 4.4, "id": "woven-rope-tote", "cash": "General Express", "carrier": true}
+  ],
+  "costs": {"heart-chain-bracelet-stack": 10, "striped-knit-sweater": 31, "tipped-johnny-collar-polo": 29, "woven-rope-tote": 26, "nike-dunk-low-wheat": 50, "check-tailored-trousers": 31, "contrast-collar-cardigan": 36, "gold-ring-set": 11, "jordan-1-mid-canyon-rust": 59, "plaid-overshirt": 35, "puffy-heart-pendant": 13, "adidas-campus-00s": 46, "woven-crossbody": 18, "textured-knit-polo": 31, "puma-suede-xl-black-white": 42, "jordan-1-mid-black-white": 68, "heavyweight-oversized-tee": 20, "jordan-4-sail": 88, "air-force-1-07-white": 54, "signature-horseshoe-chain-bag": 36},
   "team": [
     {
       "name": "Sam Diallo",

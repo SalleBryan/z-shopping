@@ -8,16 +8,15 @@ import { alertChannels, peopleIn } from '@/lib/alerts';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { nameOf, type PlaceDraft, type Places } from '@/lib/places';
 import { hasFeature } from '@/lib/plan';
-import { factsOf, type Department, type Photo } from '@/lib/piece-draft';
-import { onItsWay } from '@/lib/products';
+import type { Department } from '@/lib/piece-draft';
 import { rank } from '@/lib/search';
-import { byDemand, byNeed, everywhere, inStockList, piecesIn, refillFrom, shelfOf, standOf, stockLists, variantsOf, type ShopStock, type StockAction, type StockList } from '@/lib/stockroom';
+import { byDemand, byNeed, everywhere, inStockList, piecesIn, refillFrom, shelfOf, standOf, stockItems, stockLists, variantsOf, type ShopStock, type StockFacts, type StockItem, type StockAction, type StockList } from '@/lib/stockroom';
 import { variantKey } from '@/lib/inventory';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
 import { ALL, PlaceRail, PlacesEditor, type Standing } from './places-ui';
 import { asked, Departments, EmptyShelf, EVERYWHERE, HiddenTag, PAGE, PieceCard, remember, TAG, useWide } from './product-list';
-import { StockPanel, type StockFacts, type StockItem, type Typed } from './StockPanel';
+import { StockPanel, type Typed } from './StockPanel';
 import { MiniShelves, StockRoom } from './stock-visuals';
 import { SvgIcon } from './SvgIcon';
 import { Button, Notice, Segments, Spinner } from './ui';
@@ -134,19 +133,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
     return () => removeEventListener('beforeunload', ask);
   }, [unsaved]);
 
-  // What the shop has, by the API; what they look like, as the page was built, or as edited since.
-  const items = useMemo(() => {
-    const built = new Map(facts.map((f) => [f.id, f]));
-    const see = (p: Photo) => (p.photo ? sent[p.photo] : files[p.src ?? '']);
-    return (
-      now &&
-      Object.values(now).flatMap(({ card, colors, ...p }): StockItem[] => {
-        const f = built.get(p.id);
-        if (!card || !colors || !p.sizes || (f && !onItsWay({ ...f, ...p }))) return f ? [{ ...f, ...p, sizes: f.sizes }] : [];
-        return [{ ...f, ...factsOf(p.id, card, locale, departments, brands, see), ...p, sizes: p.sizes, colors: colors.map((c) => ({ id: c.id, hex: c.hex, label: l(c.label) })) }];
-      })
-    );
-  }, [now, facts, sent, files]);
+  const items = useMemo(() => now && stockItems(Object.values(now), facts, { departments, brands, locale, l, see: (p) => (p.photo ? sent[p.photo] : files[p.src ?? '']) }), [now, facts, sent, files]);
   const several = places.list.length > 1;
   /** The place that is looked into; without one, the whole shop. */
   const at = several && places.list.some((p) => p.id === look) ? look : ALL;

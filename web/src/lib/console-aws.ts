@@ -14,7 +14,7 @@ import {
   verifyTOTPSetup,
 } from 'aws-amplify/auth';
 import { AccountError, type SignInResult } from '@/lib/account';
-import type { AdminBackend } from '@/lib/admin';
+import type { AdminBackend, Beside } from '@/lib/admin';
 import { callApi } from '@/lib/api';
 import { backend } from '@/lib/backend';
 import type { ConsoleBackend, ShopFile } from '@/lib/console';
@@ -56,7 +56,7 @@ const inWords = (words: Record<string, string>) => (e: unknown) => {
 const orders: AdminBackend = {
   list: (view, after) => ofShop(`/admin/orders?${new URLSearchParams({ view, ...(after ? { after } : {}) })}`),
   search: (asked) => ofShop(`/admin/orders?${new URLSearchParams({ q: asked })}`),
-  done: (id) => ofShop<{ done: Awaited<ReturnType<AdminBackend['done']>> }>(`/admin/orders/${encodeURIComponent(id)}`).then((r) => r.done),
+  done: (id) => ofShop<Beside>(`/admin/orders/${encodeURIComponent(id)}`),
   act: ({ orderId, userId }, action) =>
     ofShop<Awaited<ReturnType<AdminBackend['act']>>>(`/admin/orders/${encodeURIComponent(orderId)}`, { customer: userId, ...action }).catch(
       inWords({ 'checkout.error.rejected': 'admin.error.rejected', 'order.error.not-found': 'admin.error.changed' }),
@@ -117,6 +117,7 @@ const impl: ConsoleBackend = {
   setPiece: (action) => ofShop<Partial<Opened>>('/admin/products', action).catch(ofProducts),
   promos: () => ofShop('/admin/promos'),
   setPromo: (action) => ofShop<ShopPromos>('/admin/promos', action).catch(inWords({ 'checkout.error.rejected': 'promos.error.rejected', 'admin.error.changed': 'promos.error.changed' })),
+  summary: () => ofShop('/admin/summary'),
   stock: () => ofShop('/admin/stock'),
   places: () => ofShop<{ places: Places }>('/admin/stock?places').then((r) => r.places),
   setPlaces: (list, rev) =>

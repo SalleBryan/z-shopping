@@ -18,6 +18,7 @@ import staff from '@/data/staff.json';
 import releases from '@/data/releases.json';
 import alerts from '@/data/alerts.json';
 import promos from '@/data/promos.json';
+import summary from '@/data/summary.json';
 import messages from '@/data/messages.json';
 import returnRights from '@/data/return-rights.json';
 import returnRules from '@/data/return-steps.json';
@@ -136,6 +137,19 @@ const siteDataSchemas = {
     historySize: z.number().int().positive(),
     suggest: z.record(z.enum(['percent', 'amount', 'delivery', 'new']), z.string().regex(/^[A-Z]{3,10}$/)),
   }),
+  summary: z.strictObject({
+    _comment: z.string(),
+    chart: z.literal(14),
+    days: z.number().int().positive(),
+    usual: z.strictObject({ over: z.number().int().positive(), from: z.number().int().positive(), sold: z.number().int().positive(), by: z.number().positive().max(1) }),
+    costKnown: z.number().positive().max(1),
+    best: z.number().int().positive(),
+    uncosted: z.number().int().positive(),
+    costsKept: z.number().int().positive(),
+    costFixHours: z.number().int().positive(),
+    cashOld: z.number().int().positive(),
+    low: z.number().int().positive(),
+  }),
   admin: z.strictObject({
     _comment: z.string(),
     pageSize: z.number().int().min(1).max(100),
@@ -251,6 +265,7 @@ function validate(): Promise<void> {
       ['messages.json', siteDataSchemas.messages, messages],
       ['alerts.json', siteDataSchemas.alerts, alerts],
       ['promos.json', siteDataSchemas.promos, promos],
+  ['summary.json', siteDataSchemas.summary, summary],
       ['admin.json', siteDataSchemas.admin, admin],
       ['staff.json', siteDataSchemas.staff, staff],
       ['releases.json', siteDataSchemas.releases, releases],

@@ -12,6 +12,7 @@ import type { ProductAction, ShopProduct } from '@/lib/products';
 import type { PromoAction, ShopPromos } from '@/lib/promos';
 import type { Settings, SettingsAction } from '@/lib/settings';
 import type { ShopFacts } from '@/lib/shops';
+import type { ShopSummary } from '@/lib/summary';
 import type { Versions, VersionsAction } from '@/lib/versions';
 import type { Me, Person, Team, TeamChange, WorkPlace } from '@/lib/staff';
 import type { PlaceDraft, Places } from '@/lib/places';
@@ -83,6 +84,8 @@ export interface ConsoleBackend {
   /** The shop's promo codes, newest first, and the same after a change. */
   promos(): Promise<ShopPromos>;
   setPromo(action: PromoAction): Promise<ShopPromos>;
+  /** What the shop sold and earned on the last days, and the cash it is owed. */
+  summary(): Promise<ShopSummary>;
   /** The stock of the product after the change. */
   setStock(action: StockAction): Promise<ShopStock>;
 }

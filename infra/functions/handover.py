@@ -24,6 +24,7 @@ from typing import Any
 import boto3
 from botocore.exceptions import ClientError
 
+import cash
 from common import BadRequest, error, logger, parse_json_body, response, shop_settings
 
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{32}$")
@@ -53,8 +54,8 @@ def _refused(exc: ClientError) -> bool:
     return exc.response["Error"]["Code"] in ("ConditionalCheckFailedException", "TransactionCanceledException")
 
 
-def send_out(table: Any, order: dict[str, Any], now: datetime | None = None) -> str:
-    """Mark an order as on its way and give the secret for the courier's link."""
+def send_out(table: Any, order: dict[str, Any], now: datetime | None = None, name: str = "") -> str:
+    """Mark an order as on its way and give the secret for the courier's link. `name`: who carries it, for the shop only."""
     now = now or datetime.now(UTC)
     if order["status"] not in CAN_LEAVE:
         raise CannotLeave(order["status"])
@@ -64,10 +65,10 @@ def send_out(table: Any, order: dict[str, Any], now: datetime | None = None) -> 
     history = order.get("history", [])
     if order["status"] != "SHIPPED":
         history = [*history, {"status": "SHIPPED", "at": now.isoformat()}]
-    name = table.name
+    orders = table.name
     changes: list[dict[str, Any]] = [
         {"Update": {
-            "TableName": name, "Key": {"userId": order["userId"], "orderId": order["orderId"]},
+            "TableName": orders, "Key": {"userId": order["userId"], "orderId": order["orderId"]},
             "UpdateExpression": "SET #status = :sent, #history = :history, #handover = :handover",
             # Not if it was cancelled, delivered or sent by someone else since it was read.
             "ConditionExpression": "#status = :seen AND " + ("#handover.#link = :before" if before else "attribute_not_exists(#handover)"),
@@ -76,13 +77,13 @@ def send_out(table: Any, order: dict[str, Any], now: datetime | None = None) -> 
                 ":sent": "SHIPPED", ":seen": order["status"], ":history": history, ":handover": {"code": code, "link": link},
             } | ({":before": before} if before else {}),
         }},
-        {"Put": {"TableName": name, "Item": _link_key(link) | {
+        {"Put": {"TableName": orders, "Item": _link_key(link) | {
             "customer": order["userId"], "order": order["orderId"], "tries": 0,
-            "until": (now + timedelta(days=rules()["days"])).isoformat(),
+            "until": (now + timedelta(days=rules()["days"])).isoformat(), **({"name": name} if name else {}),
         }}},
     ]
     if before:
-        changes.append({"Delete": {"TableName": name, "Key": _link_key(before)}})
+        changes.append({"Delete": {"TableName": orders, "Key": _link_key(before)}})
     try:
         table.meta.client.transact_write_items(TransactItems=changes)
     except ClientError as exc:
@@ -90,6 +91,11 @@ def send_out(table: Any, order: dict[str, Any], now: datetime | None = None) -> 
             raise CannotLeave("changed") from exc
         raise
     return token
+
+
+def courier_of(table: Any, order: dict[str, Any]) -> str | None:
+    """Who the shop said carries it."""
+    return table.get_item(Key=_link_key(order["handover"]["link"])).get("Item", {}).get("name")
 
 
 def _find(table: Any, token: Any, now: datetime) -> tuple[dict[str, Any], dict[str, Any]] | None:
@@ -126,10 +132,10 @@ def parcel(link: dict[str, Any], order: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _deliver(table: Any, order: dict[str, Any], now: str) -> None:
+def _deliver(table: Any, link: dict[str, Any], order: dict[str, Any], now: str) -> None:
     due = _due(order)
-    table.update_item(
-        Key={"userId": order["userId"], "orderId": order["orderId"]},
+    delivered = dict(
+        TableName=table.name, Key={"userId": order["userId"], "orderId": order["orderId"]},
         UpdateExpression="SET #status = :done, #history = :history, #handover = :handover" + (", #payment.#paid = :now" if due else ""),
         ConditionExpression="#status = :sent AND #handover = :before",
         ExpressionAttributeNames={"#status": "status", "#history": "history", "#handover": "handover"} | ({"#payment": "payment", "#paid": "paidAt"} if due else {}),
@@ -141,6 +147,8 @@ def _deliver(table: Any, order: dict[str, Any], now: str) -> None:
             ":handover": {"link": order["handover"]["link"], "at": now},
         } | ({":now": now} if due else {}),
     )
+    # What they collected is the shop's until someone there says it arrived.
+    table.meta.client.transact_write_items(TransactItems=[{"Update": delivered}, *cash.collected(table.name, order, link.get("name"), False, now)])
 
 
 def confirm(table: Any, link: dict[str, Any], order: dict[str, Any], code: Any, now: datetime) -> dict[str, Any]:
@@ -166,7 +174,7 @@ def confirm(table: Any, link: dict[str, Any], order: dict[str, Any], code: Any, 
         logger.warning("Order %s: wrong handover code, %d tries left", order["orderId"], left)
         return response(409, {"error": "That is not the code.", "code": "wrong" if left else "locked", "triesLeft": left})
     try:
-        _deliver(table, order, now.isoformat())
+        _deliver(table, link, order, now.isoformat())
     except ClientError as exc:
         if not _refused(exc):
             raise

@@ -3,17 +3,20 @@
 // email is sent: the code shown on the pages is also everyone's first password.
 import { AccountError } from '@/lib/account';
 import type { ConsoleBackend, ShopFile } from '@/lib/console';
-import { admin, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
-import { change, edit, open, photo, products } from '@/lib/local-catalogue';
+import { admin, books, hash, LOCAL_CODE, strong, wait } from '@/lib/local-backend';
+import { change, costs, edit, open, photo, products } from '@/lib/local-catalogue';
 import { enter, loadStaff, saveStaff, termsNow, visiting, type LocalPerson, type StaffStore } from '@/lib/local-staff';
 import { act, showTerms, state } from '@/lib/local-settings';
 import { loadPlaces } from '@/lib/local-places';
-import { change as changePromo, every as everyPromo } from '@/lib/local-promos';
+import { change as changePromo, dayHere, every as everyPromo } from '@/lib/local-promos';
 import { changePlaces, changeStock, stock } from '@/lib/local-stock';
 import { shop } from '@/lib/shop';
 import { canUpdate, rollout, type Release, type Versions } from '@/lib/versions';
 import { releases as published } from '@/data/releases.json';
+import { planIncludes } from '@/lib/plan';
+import type { ShopProduct } from '@/lib/products';
 import type { ShopFacts } from '@/lib/shops';
+import { dayAt, daysAfter, daysOf, rules, soldIn, uncostedIn } from '@/lib/summary';
 import { cans, logSize, platformRole, roleById, roles, type Suspension, type Team, type TeamChange } from '@/lib/staff';
 
 const now = () => new Date().toISOString();
@@ -36,6 +39,15 @@ const signedIn = (s: StaffStore, person: string) => {
   saveStaff(s);
   return { done: true } as const;
 };
+
+/** Whether this person may see what the shop earns. */
+const earns = (can: string[]) => can.includes('money.view') && planIncludes(termsNow().plan, 'summary', shop.extras);
+/** A product without what it costs, for those who may not. */
+function mine<T extends ShopProduct | undefined>(p: T, can: string[]): T {
+  if (!p || earns(can)) return p;
+  const { cost: _, ...rest } = p;
+  return { ...rest, changes: p.changes.filter((c) => c.what !== 'cost') } as T;
+}
 
 /** Only the platform's own people get past here. */
 function platformOnly() {
@@ -359,21 +371,27 @@ const impl: ConsoleBackend = {
   },
   async products() {
     await wait();
-    enter('products.edit');
-    return products();
+    const { can } = enter('products.edit');
+    const all = products();
+    return { ...all, products: all.products.map((p) => mine(p, can)) };
   },
   async setProduct(action) {
     await wait();
-    return change(action, enter('products.edit').who.name);
+    const { who, can } = enter('products.edit');
+    if (action.do === 'cost' && !earns(can)) throw new AccountError('admin.error.role');
+    return mine(change(action, who.name), can);
   },
   async piece(id) {
     await wait();
-    enter('products.edit');
-    return open(id);
+    const { can } = enter('products.edit');
+    const found = open(id);
+    return { ...found, product: mine(found.product, can) };
   },
   async setPiece(action) {
     await wait();
-    return edit(action, enter('products.edit').who.name);
+    const { who, can } = enter('products.edit');
+    const found = await edit(action, who.name);
+    return { ...found, ...(found.product ? { product: mine(found.product, can) } : {}) };
   },
   async photo(file, of = 'products') {
     await wait();
@@ -388,6 +406,14 @@ const impl: ConsoleBackend = {
   async setPromo(action) {
     await wait();
     return changePromo(action, enter('products.edit').who.name);
+  },
+  async summary() {
+    await wait();
+    if (!earns(enter('money.view').can)) throw new AccountError('admin.error.role');
+    const { orders: every, cash } = books();
+    const [today, known] = [dayHere(), costs()];
+    const orders = every.filter((o) => dayAt(o.createdAt, shop.country) > daysAfter(today, -rules.days));
+    return { today, days: daysOf(orders, known, today, shop.country), uncosted: uncostedIn(orders, known), sold: soldIn(orders), cash };
   },
   async stock() {
     await wait();

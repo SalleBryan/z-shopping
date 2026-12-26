@@ -11,6 +11,7 @@ import { inList, onItsWay, productLists, toCheck, type ProductAction, type Produ
 import { promosOn } from '@/lib/promos';
 import { rank } from '@/lib/search';
 import { shop } from '@/lib/shop';
+import { summaryOn } from '@/lib/summary';
 import { PieceEditor, type Step } from './AdminPiece';
 import { AdminProduct, type Item } from './AdminProduct';
 import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
@@ -271,7 +272,7 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
 
   const after = list === 'check' && !query && open ? (shown.find((x) => facts.findIndex((f) => f.id === x.id) > facts.findIndex((f) => f.id === open.id)) ?? shown.find((x) => x.id !== open.id)) : undefined;
   const detail = open && (
-    <AdminProduct
+    <AdminProduct earns={summaryOn && here.can.includes('money.view')}
       key={open.id}
       item={open}
       department={labelOf(open.category)}

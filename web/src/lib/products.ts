@@ -12,7 +12,7 @@ export interface ProductChange {
   at: string;
   by: string;
   /** "confirm": they said the price is right as it is. */
-  what: 'price' | 'confirm' | 'hide' | 'show' | 'add' | 'edit';
+  what: 'price' | 'cost' | 'confirm' | 'hide' | 'show' | 'add' | 'edit';
   was?: number;
   now?: number;
   /** What an edit changed, and the edition it made. */
@@ -23,6 +23,8 @@ export interface ProductChange {
 export interface ShopProduct {
   id: string;
   price: number;
+  /** What a piece costs the shop now; only for whoever may see what the shop earns. */
+  cost?: number;
   hidden?: boolean;
   /** Someone set or confirmed its price. */
   priced?: boolean;
@@ -38,7 +40,7 @@ export interface ShopProduct {
   changes: ProductChange[];
 }
 /** `was` is the price they were looking at: it is refused when that is no longer the price. */
-export type ProductAction = { do: 'price'; id: string; price: number; was: number } | { do: 'hide' | 'show'; id: string };
+export type ProductAction = { do: 'price'; id: string; price: number; was: number } | { do: 'cost'; id: string; cost: number; was?: number } | { do: 'hide' | 'show'; id: string };
 
 /** What the page was built with about a product: the rest of it, which does not change here. */
 export interface ProductFacts extends Searchable {

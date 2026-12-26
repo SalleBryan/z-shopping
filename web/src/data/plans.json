@@ -5,6 +5,7 @@
     "autoMessages": "pro",
     "alerts": "pro",
     "promos": "pro",
+    "summary": "pro",
     "warehouses": "pro",
     "loyalty": "prestige"
   },
@@ -12,6 +13,7 @@
     "autoMessages": "sms-outline-rounded",
     "alerts": "notifications-active-outline-rounded",
     "promos": "confirmation-number-outline-rounded",
+    "summary": "finance-rounded",
     "warehouses": "warehouse-outline-rounded",
     "loyalty": "workspace-premium-outline-rounded"
   }

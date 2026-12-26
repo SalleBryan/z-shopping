@@ -8,9 +8,8 @@ import { AccountError } from '@/lib/account';
 import { peopleIn, toldOnceIn } from '@/lib/alerts';
 import type { I18n } from '@/lib/i18n';
 import { variantKey } from '@/lib/inventory';
-import type { ProductFacts } from '@/lib/products';
 import { MAIN, nameOf as placeNameOf, type Place } from '@/lib/places';
-import { after, everywhere, levelOf, most, netOf, onShelf, piecesIn, piecesOf, refillFrom, shelfOf, standOf, variantsOf, type ShopStock, type StockAction, type StockChange, type Way } from '@/lib/stockroom';
+import { after, everywhere, levelOf, most, netOf, onShelf, piecesIn, piecesOf, refillFrom, shelfOf, standOf, variantsOf, type ShopStock, type StockAction, type StockChange, type StockItem, type Way } from '@/lib/stockroom';
 import { haptic } from './fields';
 import { SelectField } from './picker';
 import { PlacePick, Route, TransferCard } from './places-ui';
@@ -19,13 +18,6 @@ import { Shelf } from './stock-visuals';
 import { SvgIcon } from './SvgIcon';
 import { AskFirst, Button, Notice, QuantityStepper, Segments } from './ui';
 
-export interface Shade {
-  id: string;
-  label: string;
-  hex: string;
-}
-export type StockFacts = Omit<ProductFacts, 'placeholder'> & { colors: Shade[]; sizes: string[] };
-export type StockItem = StockFacts & Omit<ShopStock, 'colors' | 'card'>;
 /** Numbers that are not saved yet. `rev`: the stock they were typed over. */
 export type Mode = Way | 'move';
 export interface Typed {
