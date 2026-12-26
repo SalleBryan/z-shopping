@@ -7,6 +7,7 @@ import { Icon } from 'astro-icon/components';
 import { AccountAvatar, CartBadge, FavoritesBadge } from '@/components/islands/HeaderCounts';
 import HeaderSearch, { type SearchScope } from '@/components/islands/HeaderSearch';
 import { StaffMenu } from '@/components/islands/console-ui';
+import ConnectionBar from '@/components/ConnectionBar.astro';
 import LanguageMenu from '@/components/LanguageMenu.astro';
 import Logo from '@/components/Logo.astro';
 import MobileMenu from '@/components/MobileMenu.astro';
@@ -137,6 +138,7 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
       )
     }
   </div>
+  {variant !== 'shop' && <ConnectionBar />}
 </header>
 
 <script>

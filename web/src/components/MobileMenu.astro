@@ -4,6 +4,7 @@
 // the shared .lux-sheet dialog styles; [data-closing] plays the exit first.
 import { Icon } from 'astro-icon/components';
 import { FavoritesBadge } from '@/components/islands/HeaderCounts';
+import SaverSwitch from '@/components/SaverSwitch.astro';
 import { LOCALES, switchLocalePath } from '@/lib/i18n';
 import { guestRule } from '@/lib/payments';
 import { useI18n } from '@/lib/page';
@@ -87,6 +88,8 @@ const tile =
             <span class="min-w-0 flex-1 truncate">{t('nav.about')}</span>
           </a>
         </div>
+
+        <SaverSwitch />
 
         <section class="flex flex-col gap-2.5" aria-labelledby="menu-theme-title">
           <h3 id="menu-theme-title" class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">{t('nav.appearance')}</h3>

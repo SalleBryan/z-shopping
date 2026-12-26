@@ -435,6 +435,8 @@ const impl: AccountBackend = {
     if (guest && !phone) throw new AccountError('checkout.error.rejected');
     const user = guest ? guestId(phone!) : me(s);
     const { availability: stock, products } = await localAvailability(order.items.map((i) => i.productId));
+    const again = order.attempt && (s.orders[user] ?? []).find((o) => o.attempt === order.attempt && o.status !== 'CANCELLED');
+    if (again) return again;
     if ((s.orders[user] ?? []).filter((o) => (o.status === 'CONFIRMED' && !depositIn(o)) || o.holdUntil).length >= shop.holds.unpaidOrders) throw new AccountError('checkout.error.unpaid');
     // Priced from the catalogue and what staff changed in it, as the real API prices from its table.
     const sold = catalogue();
@@ -468,6 +470,7 @@ const impl: AccountBackend = {
       locale: order.locale,
       returnTerms: shopReturns,
       ...(order.updates ? { updates: order.updates } : {}),
+      ...(order.attempt ? { attempt: order.attempt } : {}),
       ...(guest ? { guest: { key: newGuestKey() } } : {}),
     };
     if (order.payment) {

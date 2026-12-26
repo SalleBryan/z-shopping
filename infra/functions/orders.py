@@ -11,6 +11,7 @@ change what they pay.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import uuid
@@ -33,6 +34,7 @@ from updates import check_updates
 
 SLUG = re.compile(r"^[a-z0-9-]{1,80}$")
 SIZE = re.compile(r"^[A-Za-z0-9-]{1,20}$")
+ATTEMPT = re.compile(r"[0-9a-f]{32}")
 MAX_LINES = 20
 MAX_QUANTITY = 10
 
@@ -157,10 +159,24 @@ def choose_payment(choice: Any, order: dict[str, Any], terms: list[dict[str, Any
     )
 
 
-def _unpaid(orders: Any, customer: str) -> int:
+def _latest(orders: Any, customer: str) -> list[dict[str, Any]]:
+    """A customer's last orders, with the one saved a second ago."""
+    return orders.query(KeyConditionExpression=Key("userId").eq(customer), ScanIndexForward=False, Limit=50, ConsistentRead=True).get("Items", [])
+
+
+def _attempt(body: Any) -> str | None:
+    """What an order is known by when the browser sends it again, not having heard that it was taken. Only a hash is kept."""
+    attempt = body.get("attempt") if isinstance(body, dict) else None
+    if attempt is None:
+        return None
+    if not isinstance(attempt, str) or not ATTEMPT.fullmatch(attempt):
+        raise BadRequest("Send 'attempt' as 32 characters, 0 to 9 and a to f.")
+    return hashlib.sha256(attempt.encode()).hexdigest()
+
+
+def _unpaid(latest: list[dict[str, Any]]) -> int:
     """How many of a customer's orders hold pieces that nobody has paid for."""
-    page = orders.query(KeyConditionExpression=Key("userId").eq(customer), ScanIndexForward=False, Limit=50)
-    waits = [o for o in page.get("Items", []) if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o)]
+    waits = [o for o in latest if o["status"] == "CONFIRMED" or (o["status"] == "PENDING_PAYMENT" and "holdUntil" in o)]
     return sum(1 for o in waits if not deposit_in(o))
 
 
@@ -220,7 +236,10 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 if not _offers(terms):
                     raise NeedsAccount
                 customer = _guest(body)
-            if _unpaid(orders, customer) >= hold_rules()["unpaidOrders"]:
+            latest, attempt = _latest(orders, customer), _attempt(body)
+            if attempt and (taken := next((o for o in latest if o.get("attempt") == attempt and o["status"] != "CANCELLED"), None)):
+                return response(200, taken)
+            if _unpaid(latest) >= hold_rules()["unpaidOrders"]:
                 # Otherwise one account, or one phone number, could empty the shop without paying.
                 return response(409, {"error": "Pay for your other orders first.", "code": "unpaid"})
             priced = build_order(body, _lookup_products, terms) | ({"guest": {"key": guest.new_key(customer)}} if unknown else {})
@@ -242,6 +261,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
                 "returnTerms": return_terms(now),
                 **({"payment": payment} if payment else {}),
                 **({"updates": updates} if updates else {}),
+                **({"attempt": attempt} if attempt else {}),
                 **(new_hold(now) if steps[-1] == "PENDING_PAYMENT" else {}),
             }
             save = {"TableName": os.environ["ORDERS_TABLE"], "ConditionExpression": "attribute_not_exists(orderId)"}

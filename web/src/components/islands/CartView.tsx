@@ -12,6 +12,7 @@ import { pageCountry } from '@/lib/market';
 import { variantStock, type Availability } from '@/lib/inventory';
 import { countryDelivery } from '@/lib/delivery-areas';
 import { $cart, $cartCount, $cartSubtotal, lineKey, MAX_QUANTITY, removeLine, setQuantity, type CartLine } from '@/stores/cart';
+import { $online } from '@/stores/connection';
 import { $closed } from '@/stores/offers';
 import { $favoriteCount, $favoriteIds, toggleFavorite } from '@/stores/favorites';
 import { haptic } from './fields';
@@ -43,7 +44,8 @@ export default function CartView({ locale, availability }: Props) {
   const favourites = useStore($favoriteCount);
   const [stock] = useStock(availability, lines.map((x) => x.id));
   const closed = useStore($closed);
-  const blocked = closed || lines.some((line) => lineProblem(line, stock));
+  const online = useStore($online);
+  const blocked = !online || closed || lines.some((line) => lineProblem(line, stock));
   const [undo, setUndo] = useState<{ line: CartLine; index: number; kind: 'removed' | 'saved'; favAdded: boolean } | null>(null);
   const [barOn, setBarOn] = useState(false);
   const summaryButton = useRef<HTMLElement>(null);
@@ -125,7 +127,7 @@ export default function CartView({ locale, availability }: Props) {
   const progress = freeOver === undefined ? 0 : Math.min(1, subtotal / freeOver);
 
   return (
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
       <section aria-labelledby="bag-title" class="flex min-w-0 flex-col gap-4">
         <header class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
           <h1 id="bag-title" class="animate-rise-in font-display text-display-s leading-none">
@@ -230,7 +232,7 @@ export default function CartView({ locale, availability }: Props) {
 
         {blocked ? (
           <span ref={summaryButton} class="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white/10 px-6 text-label-l font-medium tracking-[0.16em] text-on-night/60 uppercase" aria-disabled="true">
-            <SvgIcon name="block-rounded" class="size-5" />
+            <SvgIcon name={online ? 'block-rounded' : 'wifi-off-rounded'} class="size-5" />
             {t('cart.checkout')}
           </span>
         ) : (
@@ -240,8 +242,8 @@ export default function CartView({ locale, availability }: Props) {
           </a>
         )}
         <p class="flex items-start gap-2.5 text-body-m text-on-night/75">
-          <SvgIcon name={blocked ? 'error-outline-rounded' : 'lock-outline-rounded'} class="mt-0.5 size-4 shrink-0" />
-          {closed ? t('cart.closed') : blocked ? t('cart.blocked') : t('cart.note')}
+          <SvgIcon name={!online ? 'shopping-bag-outline-rounded' : blocked ? 'error-outline-rounded' : 'lock-outline-rounded'} class="mt-0.5 size-4 shrink-0" />
+          {!online ? t('cart.offline') : closed ? t('cart.closed') : blocked ? t('cart.blocked') : t('cart.note')}
         </p>
       </aside>
 

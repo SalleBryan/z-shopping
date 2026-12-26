@@ -1,0 +1,51 @@
+---
+// A slim line under the masthead for what the connection does to the page:
+// there is none, it is back, the page is a copy kept on the device, or pages
+// went light by themselves. src/scripts/connection.ts says which, and when.
+import { Icon } from 'astro-icon/components';
+import { useI18n } from '@/lib/page';
+
+const { t } = useI18n(Astro);
+const states = [
+  { id: 'off', icon: 'material-symbols:wifi-off-rounded', title: t('connection.off'), text: t('connection.offText') },
+  { id: 'back', icon: 'material-symbols:wifi-rounded', title: t('connection.back'), text: t('connection.backText') },
+  { id: 'kept', icon: 'material-symbols:history-rounded', title: t('connection.kept', { time: '{time}' }), text: t('connection.keptText'), action: { id: 'reload', label: t('connection.refresh') } },
+  { id: 'light', icon: 'material-symbols:data-saver-on-outline-rounded', title: t('saver.auto'), text: t('saver.autoText'), action: { id: 'whole', label: t('saver.whole') } },
+];
+---
+
+<div data-connection class="lux-connection" role="status">
+  <div class="min-h-0 overflow-hidden">
+    <div class="lux-connection-line">
+      {
+        states.map((s) => (
+          <div data-is={s.id} hidden class="mx-auto flex min-h-11 max-w-[96rem] items-center gap-3 px-3 py-1.5 sm:px-6">
+            <span class="lux-connection-mark" aria-hidden="true">
+              <Icon name={s.icon} class="size-5" />
+            </span>
+            <p class="min-w-0 flex-1 text-body-m leading-snug">
+              <strong class="font-medium" data-title>
+                {s.title}
+              </strong>{' '}
+              <span class:list={['opacity-80', s.id === 'light' && 'max-[23rem]:hidden']}>{s.text}</span>
+            </p>
+            {s.action && (
+              <button type="button" data-does={s.action.id} data-ripple class="state-layer press-morph -mr-1 h-10 shrink-0 rounded-full px-4 text-label-l font-medium">
+                {s.action.label}
+              </button>
+            )}
+            {s.id === 'light' && (
+              <button type="button" data-does="close" data-ripple aria-label={t('common.close')} class="state-layer press-morph -mr-2 grid size-10 shrink-0 place-items-center rounded-full">
+                <Icon name="material-symbols:close-rounded" class="size-5" />
+              </button>
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  import '@/scripts/connection';
+</script>

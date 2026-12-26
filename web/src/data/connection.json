@@ -1,0 +1,10 @@
+{
+  "_comment": "Pages on a slow, costly or lost connection. worker: whether browsers keep pages for later; false takes it back from every browser that comes by, if it ever misbehaves. waitSeconds: how long a page is waited for before the copy kept on the device is shown instead. keep: how many pages, photos and other files a device keeps, the oldest leaving first. always: the pages of a language kept from the first visit. never: what is not kept, since it is useless or wrong without a connection. saver.photoPixels: how wide photos are on the screen with the data saver on. saver.connections: the kinds of connection, as browsers name them, that turn it on by themselves; a phone set to save data always does. attemptMinutes: for how long sending the same order again is taken as the same order.",
+  "worker": true,
+  "waitSeconds": 5,
+  "keep": { "pages": 40, "photos": 150, "files": 150 },
+  "always": ["/offline/", "/cart/", "/search-index.json"],
+  "never": ["/admin/", "/courier/", "/checkout/", "/account/", "/track/"],
+  "saver": { "photoPixels": 320, "connections": ["slow-2g", "2g"] },
+  "attemptMinutes": 120
+}

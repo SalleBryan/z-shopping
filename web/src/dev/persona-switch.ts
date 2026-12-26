@@ -5,6 +5,14 @@
 import { PERSONAS, applyPersona, hasPast, type ShopperPast } from '@/dev/personas';
 
 const url = new URL(location.href);
+const net = url.searchParams.get('net');
+if (net) {
+  // ?net=off shows the pages without a connection, ?net=on as they were (src/stores/connection.ts).
+  sessionStorage.setItem('dev:net', net);
+  url.searchParams.delete('net');
+  history.replaceState(null, '', url);
+  dispatchEvent(new Event(net === 'off' ? 'offline' : 'online'));
+}
 const as = url.searchParams.get('as');
 if (as && as in PERSONAS) {
   const past = hasPast(as) ? await fetch('/__dev/persona.json').then((r) => r.json() as Promise<ShopperPast>) : undefined;

@@ -42,6 +42,8 @@ export interface Parcel {
 
 export interface Order {
   orderId: string;
+  /** Which attempt it came from (NewOrder.attempt); the API keeps a hash of it. */
+  attempt?: string;
   status: string;
   createdAt: string;
   items: OrderLine[];
@@ -89,6 +91,8 @@ export interface NewOrder {
   /** And for its delivery: it is refused if that costs more by now. */
   shippingCents: number;
   locale: string;
+  /** Known only to this browser: the same when it sends the order again (lib/connection.ts). */
+  attempt?: string;
 }
 
 export interface AccountBackend {

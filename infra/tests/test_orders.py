@@ -218,6 +218,44 @@ def test_malformed_order_ids_are_404(orders_table, order_id):
     assert orders.handler(event("GET", order_id=order_id), None)["statusCode"] == 404
 
 
+# ---- Sent again after the connection dropped ----
+
+ATTEMPT = "0f" * 16
+
+
+def test_an_order_sent_again_is_the_same_order(orders_table):
+    first = orders.handler(event("POST", body(attempt=ATTEMPT)), None)
+    again = orders.handler(event("POST", body(attempt=ATTEMPT)), None)
+    assert (first["statusCode"], again["statusCode"]) == (201, 200)
+    assert json.loads(first["body"])["orderId"] == json.loads(again["body"])["orderId"]
+    assert len(orders_table.items) == 1
+    assert ATTEMPT not in json.dumps(orders_table.items, default=str)
+
+
+def test_another_attempt_or_none_is_another_order(orders_table):
+    for payload in (body(attempt=ATTEMPT), body(attempt="1a" * 16), body(), body()):
+        assert orders.handler(event("POST", payload), None)["statusCode"] == 201
+    assert len(orders_table.items) == 4
+
+
+def test_the_same_attempt_of_somebody_else_shows_them_nothing(orders_table):
+    orders.handler(event("POST", body(attempt=ATTEMPT)), None)
+    orders_table.query = lambda **_: {"Items": []}  # The table is asked for their own orders only.
+    assert orders.handler(event("POST", body(attempt=ATTEMPT), sub="user-2"), None)["statusCode"] == 201
+
+
+def test_an_order_that_was_cancelled_since_is_placed_anew(orders_table):
+    orders.handler(event("POST", body(attempt=ATTEMPT)), None)
+    orders_table.items[0]["status"] = "CANCELLED"
+    assert orders.handler(event("POST", body(attempt=ATTEMPT)), None)["statusCode"] == 201
+
+
+@pytest.mark.parametrize("attempt", ["", "short", 5, ATTEMPT + "\n", ATTEMPT.upper(), {"$ne": 1}])
+def test_an_attempt_that_is_not_one_is_refused(orders_table, attempt):
+    assert orders.handler(event("POST", body(attempt=attempt)), None)["statusCode"] == 400
+    assert orders_table.items == []
+
+
 @pytest.fixture
 def ways(monkeypatch):
     monkeypatch.setattr(orders, "selling", lambda _now: [RULES | {"payments": [{"id": "card", "provider": "stripe"}, {"id": "cash", "areas": ["near"], "upTo": 130}]}])

@@ -391,6 +391,38 @@ The digits as tall as capitals on the picture come from
 Cormorant Garamond (SIL Open Font License, beside it), because a canvas cannot
 ask a face for them.
 
+### Slow, costly or lost connections
+
+`web/src/data/connection.json` has the rules of all of this.
+
+- **Data saver.** A switch in the phone menu and at the foot of every page. Photos
+  come about `photoPixels` wide on the screen, a card has one photo instead of
+  two, and a product's photo is fetched whole only with "Sharper photo". It turns
+  itself on, and says so once, when a phone asks to save data or the connection is
+  one of `connections`; what the shopper chose always wins. Photos keep their
+  files: only the `sizes` they claim change, before the browser picks one
+  (`web/src/scripts/head-init.mjs`, and `worker.js` from the second page on).
+- **Pages kept on the device.** A service worker (`web/src/scripts/worker.js`,
+  served as `/sw.js`) keeps the pages and photos a shopper opened, up to `keep`,
+  and from the first visit the bag, the search index and the page that stands in
+  for one that is not there. A page always comes from the network first; after
+  `waitSeconds` its copy is shown, with the time it was kept. Files named after
+  their contents (`/_astro/`) are fetched once.
+- **Never kept:** the pages of staff, couriers, accounts and checkout (`never`),
+  and anything from the shop's API. Copies hold no personal data: the bag and the
+  account are filled in by the page from what the browser already has.
+- **An order sent again** after the connection dropped is the same order. The
+  browser sends a random `attempt` with it, the same for the same order during
+  `attemptMinutes`; `POST /orders` and `/guest/orders` give back the order that
+  attempt already made, unless it was cancelled. Only a hash of it is saved.
+- **Taking the worker back.** With `"worker": false`, the next build tells every
+  browser that comes by to drop it and all it kept.
+
+The dev server has no worker, so pages there are always the newest. Add `?net=off`
+to any page to see it without a connection, and `?net=on` to go back; the page
+that stands in is `/<language>/offline/`. To try the worker itself, use
+`pnpm build` and `pnpm preview`.
+
 ## The shop's own pages
 
 The people who run the shop work from `/<language>/admin/`, made for a phone

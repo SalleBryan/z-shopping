@@ -2,6 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import BrandMark from '@/components/BrandMark.astro';
 import Logo from '@/components/Logo.astro';
+import SaverSwitch from '@/components/SaverSwitch.astro';
 import { getBrandMap, getCategories, getHome, sellsBrands } from '@/lib/catalog';
 import { useI18n } from '@/lib/page';
 import { guestRule } from '@/lib/payments';
@@ -83,5 +84,10 @@ const columns = [
       )
     }
   </div>
-  <p class="border-t border-white/10 py-4 text-center text-label-m opacity-70">&copy; {year} {shop.name}</p>
+  <div class="border-t border-current/15">
+    <div class="mx-auto flex max-w-[96rem] flex-col-reverse items-center justify-between gap-4 px-6 py-5 sm:flex-row">
+      <p class="text-label-m opacity-70">&copy; {year} {shop.name}</p>
+      <SaverSwitch dark class="sm:w-96" />
+    </div>
+  </div>
 </footer>

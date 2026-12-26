@@ -6,7 +6,9 @@ import { $closed, noteOffers, type Offer } from '@/stores/offers';
 /** `token`: null for what is open to everyone. */
 export async function callApi<T>(url: string, token: string | undefined | null, init: RequestInit = {}): Promise<T> {
   if (token === undefined || token === '') throw new AccountError('auth.error.signed-out');
-  const res = await fetch(url, { ...init, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json', ...init.headers } });
+  const res = await fetch(url, { ...init, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json', ...init.headers } }).catch(() => {
+    throw new AccountError('connection.error');
+  });
   if (res.status === 403) {
     const { code = 'staff' } = (await res.json().catch(() => ({}))) as { code?: string };
     throw new AccountError(`admin.error.${code}`);
