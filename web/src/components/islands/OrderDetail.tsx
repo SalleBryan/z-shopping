@@ -18,6 +18,7 @@ import { guestKey, keepGuestOrder, readLink } from '@/stores/guest-orders';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, statusNote, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
+import { CancelCard } from './CancelCard';
 import { HandoverCode } from './HandoverCode';
 import { KeepLink } from './KeepLink';
 import { PaymentPanel } from './PaymentPanel';
@@ -97,6 +98,7 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
               data-tooltip={changed ? t('order.priceNowTip', { price: price(f!.price), paid: cents(item.unitPriceCents) }) : undefined}
               aria-live="polite"
               onClick={() => {
+                if (added) return;
                 putBack(item, f!);
                 flash();
                 haptic([10, 40, 10]);
@@ -344,6 +346,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
           <div class="flex min-w-0 flex-col gap-4">
             {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
 
+            {api && order.cancelAsked && <CancelCard order={order} api={api} i18n={i18n} onOrder={setOrder} />}
+
             {order.guest?.key && !order.guest.found && <KeepLink order={order} i18n={i18n} />}
 
             {api && <ReturnsCard order={order} api={api} i18n={i18n} icons={returnIcons} facts={facts} onOrder={setOrder} />}
@@ -361,6 +365,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                     class="state-layer press-morph inline-flex h-10 items-center gap-1.5 rounded-full bg-inverse-surface pr-4 pl-3 text-label-l font-medium text-inverse-on-surface"
                     aria-live="polite"
                     onClick={() => {
+                      if (allAdded) return;
                       for (const x of ready) putBack(x.item, x.r.facts!);
                       flashAll();
                       haptic([10, 40, 10]);
@@ -446,6 +451,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                 )}
               </section>
             )}
+
+            {api && !order.cancelAsked && <CancelCard order={order} api={api} i18n={i18n} onOrder={setOrder} />}
 
             {/* Every step, with its time */}
             <details class="group animate-rise-in rounded-[1.5rem] bg-surface-container-low [animation-delay:320ms]">

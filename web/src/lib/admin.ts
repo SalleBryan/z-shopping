@@ -111,6 +111,9 @@ export const moneyIn = (order: Pick<Order, 'history' | 'payment'>) => isPaidOnli
 export const mayKeep = (order: Order, reason?: CancelReason, law = returnTerms(order.shipping?.address.country ?? shop.country).delivery) =>
   !!reason?.keeps && order.status === 'SHIPPED' && depositIn(order) && (reason.keeps === 'always' || !law);
 /** One its customer may be paying right now ends by itself. */
+/** Whether its customer waits for the shop to cancel it (cancel.ts). Not once it left. */
+export const asksToCancel = (order: Pick<Order, 'status' | 'cancelAsked'>) => !!order.cancelAsked && adminJson.customerCancels.ask.includes(order.status);
+
 export const canCancel = (order: Order) => cancelReasons.some((r) => r.when.includes(order.status)) && !(order.status === 'PENDING_PAYMENT' && (order.holdUntil || order.payment?.attempts?.length));
 export const lateBy = (order: Order, now = new Date()) => {
   const estimate = deliveryEstimate(order, orderStatuses, order.shipping?.days, order.shipping?.address.country);

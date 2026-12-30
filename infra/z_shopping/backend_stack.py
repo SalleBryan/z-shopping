@@ -558,6 +558,17 @@ class BackendStack(Stack):
             "SHOP": shop, "STAFF_TABLE": staff_table_name, "STAFF_POOL": staff_pool_id,
         }, seconds=20)
         admin_fn.add_layers(address_rules, money_rules, shop_rules, return_rules, admin_rules)
+        # Customers cancel their own order, or ask the shop to (functions/cancel.py). It asks the provider first whether it was paid.
+        cancel_fn = python_function("CancelFunction", "cancel.handler", {
+            "ORDERS_TABLE": orders.table_name, "STOCK_TABLE": stock.table_name, "PROMOS_TABLE": promos.table_name,
+            "SHOP": shop, "PAYMENT_PROVIDERS": providers_on,
+        })
+        cancel_fn.add_layers(address_rules, money_rules, shop_rules, return_rules, admin_rules)
+        orders.grant(cancel_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
+        stock.grant(cancel_fn, "dynamodb:BatchGetItem", "dynamodb:UpdateItem")
+        promos.grant(cancel_fn, "dynamodb:UpdateItem")
+        for key in keys:
+            key.grant_read(cancel_fn)
         promos.grant(admin_fn, "dynamodb:UpdateItem")
         # Sending out writes the courier's link and takes the one before it away.
         orders.grant(admin_fn, "dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:PutItem", "dynamodb:DeleteItem")
@@ -775,6 +786,9 @@ class BackendStack(Stack):
         returns_integration = integrations.HttpLambdaIntegration("ReturnsIntegration", returns_fn)
         api.add_routes(path="/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST], integration=returns_integration, authorizer=signed_in)
         api.add_routes(path="/guest/orders/{orderId}/returns", methods=[apigw.HttpMethod.POST], integration=returns_integration)
+        cancel_integration = integrations.HttpLambdaIntegration("CancelIntegration", cancel_fn)
+        api.add_routes(path="/orders/{orderId}/cancel", methods=[apigw.HttpMethod.POST], integration=cancel_integration, authorizer=signed_in)
+        api.add_routes(path="/guest/orders/{orderId}/cancel", methods=[apigw.HttpMethod.POST], integration=cancel_integration)
         admin_integration = integrations.HttpLambdaIntegration("AdminIntegration", admin_fn)
         api.add_routes(path="/admin/orders", methods=[apigw.HttpMethod.GET], integration=admin_integration, authorizer=staff_only)
         api.add_routes(path="/admin/orders/{orderId}", methods=[apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration=admin_integration, authorizer=staff_only)

@@ -189,7 +189,7 @@ def may_keep(order: dict[str, Any], reason: dict[str, Any], now: datetime) -> bo
     return bool(rule) and order["status"] == "SHIPPED" and deposit_in(order) and (rule == "always" or not terms(country_of(order), now)["delivery"])
 
 
-def _step(order: dict[str, Any], status: str, now: datetime, *, sets: dict[str, Any] | None = None, removes: tuple[str, ...] = ()) -> dict[str, Any]:
+def step(order: dict[str, Any], status: str, now: datetime, *, sets: dict[str, Any] | None = None, removes: tuple[str, ...] = ()) -> dict[str, Any]:
     """The write that takes an order to a step, if it is still where it was seen."""
     values = {"status": status, "history": [*order.get("history", []), {"status": status, "at": now.isoformat()}]} | (sets or {})
     names = [*values, *removes]
@@ -203,7 +203,7 @@ def _step(order: dict[str, Any], status: str, now: datetime, *, sets: dict[str, 
     }
 
 
-def _save(resource: Any, change: dict[str, Any]) -> None:
+def save(resource: Any, change: dict[str, Any]) -> None:
     table = resource.Table(change.pop("TableName"))
     try:
         table.update_item(**change)
@@ -246,11 +246,11 @@ def pack(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
     if len(parts) < 2:
         # Whatever was still on its way must be there: it is in the parcel.
         held = [{k: v for k, v in line.items() if k != "from"} for line in order.get("held", [])]
-        return _save(resource, _hold(order, held, _step(order, "PACKED", now)) if "places" in order else _step(order, "PACKED", now))
+        return save(resource, _hold(order, held, step(order, "PACKED", now)) if "places" in order else step(order, "PACKED", now))
     if body.get("place") not in parts:
         raise BadRequest("Say in which 'place' its part was packed.")
     held = [line | {"packed": True} if line.get("place", MAIN) == body["place"] else line for line in order["held"]]
-    _save(resource, _hold(order, held, _step(order, "PACKED", now) if all(line.get("packed") for line in held) else None))
+    save(resource, _hold(order, held, step(order, "PACKED", now) if all(line.get("packed") for line in held) else None))
 
 
 def bring(resource: Any, order: dict[str, Any], body: dict[str, Any], _now: datetime) -> None:
@@ -267,7 +267,7 @@ def brought(resource: Any, order: dict[str, Any], _body: dict[str, Any], _now: d
     _to_pack(order)
     if not any("from" in line for line in order.get("held", [])):
         raise NotAllowed("Nothing is on its way for this order.")
-    _save(resource, _hold(order, [{k: v for k, v in line.items() if k != "from"} for line in order["held"]]))
+    save(resource, _hold(order, [{k: v for k, v in line.items() if k != "from"} for line in order["held"]]))
 
 
 def _parcel(given: dict[str, Any]) -> dict[str, str]:
@@ -298,10 +298,10 @@ def send(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
     more = body.get("more", [])
     if not isinstance(more, list) or len(more) >= max(1, len(_parts(order))) or not all(isinstance(m, dict) for m in more):
         raise BadRequest("Send one parcel for each place it leaves from, at most.")
-    change = _step(order, "SHIPPED", now, sets={"tracking": _parcel(body) | ({"more": [_parcel(m) for m in more]} if more else {})})
+    change = step(order, "SHIPPED", now, sets={"tracking": _parcel(body) | ({"more": [_parcel(m) for m in more]} if more else {})})
     if order["status"] == "SHIPPED":  # Only the number is put right.
         change["ExpressionAttributeValues"][":history"] = order["history"]
-    _save(resource, change)
+    save(resource, change)
     return None
 
 
@@ -316,9 +316,9 @@ def deliver(resource: Any, order: dict[str, Any], _body: dict[str, Any], now: da
         sets["payment"] = order["payment"] | {"paidAt": now.isoformat()}
     table, carrier = resource.Table(os.environ["ORDERS_TABLE"]), order.get("tracking")
     who = carrier["carrier"] if carrier else courier_of(table, order) if "handover" in order else None
-    step = _step(order, "DELIVERED", now, sets=sets)
+    arrived = step(order, "DELIVERED", now, sets=sets)
     try:
-        table.meta.client.transact_write_items(TransactItems=[{"Update": step}, *cash.collected(table.name, order, who, bool(carrier), now.isoformat())])
+        table.meta.client.transact_write_items(TransactItems=[{"Update": arrived}, *cash.collected(table.name, order, who, bool(carrier), now.isoformat())])
     except ClientError as exc:
         if exc.response["Error"]["Code"] == "TransactionCanceledException":
             raise Changed from exc
@@ -348,7 +348,7 @@ def cancel(resource: Any, order: dict[str, Any], body: dict[str, Any], now: date
     paid, refunded = money_in(order), body.get("refunded")
     if paid and refunded is not True and not (refunded is False and may_keep(order, reason, now)):
         raise BadRequest("Give the money back first, then send 'refunded': true.")
-    change = _step(
+    change = step(
         order, "CANCELLED", now, removes=("handover",) if "handover" in order else (),
         sets={"cancelledBecause": reason["id"]} | ({} if not paid else {"refundedAt": now.isoformat()} if refunded else {"depositKept": True}),
     )
@@ -361,7 +361,7 @@ def refund(resource: Any, order: dict[str, Any], _body: dict[str, Any], now: dat
     """What was kept of a cancelled order was given back after all: the customer may still have the right to it."""
     if order["status"] != "CANCELLED" or not order.get("depositKept"):
         raise NotAllowed("Nothing was kept of this order.")
-    _save(resource, {
+    save(resource, {
         "TableName": os.environ["ORDERS_TABLE"], "Key": {"userId": order["userId"], "orderId": order["orderId"]},
         "UpdateExpression": "SET #at = :now REMOVE #kept", "ConditionExpression": "attribute_exists(#kept)",
         "ExpressionAttributeNames": {"#at": "refundedAt", "#kept": "depositKept"}, "ExpressionAttributeValues": {":now": now.isoformat()},

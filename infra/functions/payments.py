@@ -123,6 +123,9 @@ def start(table, order: dict[str, Any], choice: Any, event: dict[str, Any]) -> d
     if any(a["state"] == "processing" for a in attempts):
         # Approved and on its way: another page now could charge twice.
         return {"order": order}
+    if "cancelAsked" in order:
+        # Its customer cancelled it: it waits for its open pages to close, not for another one.
+        return {"order": order}
 
     way = choose_payment(choice if choice is not None else kept, order, selling(datetime.now(UTC)))
     # What is paid now: all of it, or the part before the courier collects the rest.

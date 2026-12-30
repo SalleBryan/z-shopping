@@ -40,7 +40,7 @@ def test_functions_are_python_on_arm(template):
 
 
 def test_guests_have_routes_of_their_own(template):
-    routes = ("POST /guest/orders", "POST /guest/orders/find", "GET /guest/orders/{orderId}", "GET /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/returns")
+    routes = ("POST /guest/orders", "POST /guest/orders/find", "GET /guest/orders/{orderId}", "GET /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/payment", "POST /guest/orders/{orderId}/returns", "POST /guest/orders/{orderId}/cancel")
     for route in routes:
         template.has_resource_properties("AWS::ApiGatewayV2::Route", {"RouteKey": route, "AuthorizationType": "NONE"})
     # There is no list of someone's orders without an account.
@@ -130,6 +130,9 @@ def test_who_can_change_what(template):
         ("handover.handler", "Orders"): {"dynamodb:UpdateItem"},
         ("returns.handler", "Orders"): {"dynamodb:UpdateItem"},
         ("returns.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("cancel.handler", "Orders"): {"dynamodb:UpdateItem"},
+        ("cancel.handler", "Stock"): {"dynamodb:UpdateItem"},
+        ("cancel.handler", "Promos"): {"dynamodb:UpdateItem"},
         ("admin.handler", "Orders"): {"dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"},
         ("admin.handler", "Stock"): {"dynamodb:UpdateItem"},
         ("settings.handler", "Settings"): {"dynamodb:PutItem", "dynamodb:DeleteItem"},

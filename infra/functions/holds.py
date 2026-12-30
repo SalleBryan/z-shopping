@@ -5,7 +5,8 @@ An order that waits for an online payment holds its pieces for the shop's
 that page has closed. A schedule runs `handler` every few minutes: it asks the
 provider one last time about each order whose time is up, then cancels the
 unpaid ones and puts their pieces back on sale. An order whose payment is still
-being decided keeps them. Orders paid on delivery, and all orders while no
+being decided keeps them. One its customer cancelled while a payment page was
+open (cancel.py) goes the same way. Orders paid on delivery, and all orders while no
 payment provider is on, have no time limit.
 """
 
@@ -48,6 +49,11 @@ def longer(order: dict[str, Any], until: datetime) -> dict[str, str]:
     return {"holdUntil": until.isoformat()}
 
 
+def still_open(attempt: dict[str, Any], now: datetime) -> bool:
+    """Whether someone can still pay on the page of this attempt, or just did."""
+    return attempt["state"] == "open" and now < datetime.fromisoformat(attempt["until"]) + GRACE
+
+
 def _cancel(resource: Any, order: dict[str, Any], now: datetime) -> bool:
     history = [*order.get("history", []), {"status": "CANCELLED", "at": now.isoformat()}]
     return give_back(resource, order, {
@@ -58,7 +64,7 @@ def _cancel(resource: Any, order: dict[str, Any], now: datetime) -> bool:
         "ConditionExpression": "#status = :waiting AND #until = :until",
         "ExpressionAttributeNames": {"#status": "status", "#history": "history", "#why": "cancelledBecause", "#hold": "hold", "#until": "holdUntil"},
         "ExpressionAttributeValues": {
-            ":cancelled": "CANCELLED", ":history": history, ":unpaid": "unpaid", ":waiting": "PENDING_PAYMENT", ":until": order["holdUntil"],
+            ":cancelled": "CANCELLED", ":history": history, ":unpaid": "asked" if "cancelAsked" in order else "unpaid", ":waiting": "PENDING_PAYMENT", ":until": order["holdUntil"],
         },
     })
 
@@ -72,7 +78,7 @@ def release(resource: Any, order: dict[str, Any], now: datetime) -> str:
     if order["status"] != "PENDING_PAYMENT":
         return "paid"
     attempts = (order.get("payment") or {}).get("attempts", [])
-    if any(a["state"] == "processing" or (a["state"] == "open" and now < datetime.fromisoformat(a["until"]) + GRACE) for a in attempts):
+    if any(a["state"] == "processing" or still_open(a, now) for a in attempts):
         save(table, order, {"holdUntil": (now + WAIT_MORE).isoformat()})
         return "waiting"
     return "cancelled" if _cancel(resource, order, now) else "waiting"

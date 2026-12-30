@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { asksToCancel, byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
 import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
@@ -237,6 +237,12 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
             <p class="flex w-fit items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-label-l font-medium text-on-error-container">
               <SvgIcon name="schedule-outline-rounded" class="size-4" />
               {t('order.lateDue', { date: date(late.toISOString()) })}
+            </p>
+          )}
+          {asksToCancel(order) && (
+            <p class="flex w-fit items-start gap-2 rounded-2xl bg-error-container px-3 py-2 text-body-m font-medium text-on-error-container">
+              <SvgIcon name="undo-rounded" class="mt-0.5 size-4 shrink-0" />
+              {t(moneyIn(order) ? 'admin.cancelAskedPaid' : 'admin.cancelAsked', { date: date(order.cancelAsked!, true) })}
             </p>
           )}
           <h2 id="next-title" class="font-display text-headline-m leading-tight">
@@ -473,7 +479,7 @@ function Tell({ order, i18n: { t, locale, intl } }: { order: ShopOrder; i18n: I1
 
 function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
-  const [reason, setReason] = useState(reasons[0]?.id ?? '');
+  const [reason, setReason] = useState((asksToCancel(order) && reasons.find((r) => r.id === 'asked')?.id) || (reasons[0]?.id ?? ''));
   /** Whether what is already paid was given back; false when it is kept, where that may be. */
   const [refunded, setRefunded] = useState<boolean>();
   const [asked, setAsked] = useState(false);

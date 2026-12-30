@@ -53,6 +53,8 @@ export interface PaymentOffer extends PaymentWay {
 export interface PaymentAttempt extends PaymentWay {
   id: string;
   at: string;
+  /** When its page closes. */
+  until?: string;
   /** The provider's page. */
   url: string;
   state: 'open' | 'processing' | 'paid' | 'failed';
