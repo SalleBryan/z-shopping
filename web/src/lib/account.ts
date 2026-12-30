@@ -8,6 +8,7 @@ import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
+import { dropDraft } from '@/lib/checkout-draft';
 import { keepFresh } from '@/lib/fresh-page';
 import type { HeldLine } from '@/lib/places';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
@@ -207,6 +208,6 @@ function withSession(impl: AccountBackend): AccountBackend {
     },
     updateAccount: (patch) => impl.updateAccount(patch).then((a) => remember(a)!),
     ...(impl.setPicture ? { setPicture: (p: string | null) => impl.setPicture!(p).then((a) => remember(a)!) } : {}),
-    signOut: () => impl.signOut().then(() => void remember(null)),
+    signOut: () => impl.signOut().then(() => (dropDraft(), void remember(null))),
   };
 }

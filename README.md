@@ -337,6 +337,11 @@ on, an order is saved as awaiting payment.
 
 ### Without an account
 
+What was typed at checkout is kept in the tab until the order is placed
+(`web/src/lib/checkout-draft.ts`), and the browser's Back goes one step back.
+Pages that show an account or an order load again on Back and after signing out
+in another tab (`web/src/lib/fresh-page.ts`), so nothing private stays on screen.
+
 Checkout asks for no account: a name, an address and a phone number are enough.
 Each order placed that way has a secret key. The browser that placed it keeps
 the key, and the order's link carries it after the `#`, so it is in no log.
