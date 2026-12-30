@@ -1,5 +1,5 @@
 {
-  "_comment": "The shop's own order pages (src/lib/admin.ts and infra/functions/admin.py). views: the lists orders are kept in, by status; returns lists orders with a return still under way instead. first: whether the oldest or the newest comes first; count: whether to show how many wait there. cancelReasons: why the shop may cancel an order, from which statuses; told is what the customer reads, resell false keeps the pieces out of the stock, and keeps says when the shop may keep the part paid first of a parcel that made the trip for nothing: always, or unless the law gives delivery back to someone who changes their mind (return-rights.json).",
+  "_comment": "The shop's own order pages (src/lib/admin.ts and infra/functions/admin.py). views: the lists orders are kept in, by status; returns lists orders with a return still under way instead. first: whether the oldest or the newest comes first; count: whether to show how many wait there. cancelReasons: why the shop may cancel an order, from which statuses; told is what the customer reads, resell false keeps the pieces out of the stock, and keeps says when the shop may keep the part paid first of a parcel that made the trip for nothing: always, or unless the law gives delivery back to someone who changes their mind (return-rights.json). customerCancels: the steps from which customers cancel an order themselves (src/lib/cancel.ts): now, while nobody paid for it or packed it; ask, where the shop has to do it because money goes back or it is packed.",
   "pageSize": 30,
   "searchDepth": 1000,
   "views": [
@@ -9,6 +9,7 @@
     { "id": "unpaid", "statuses": ["PENDING_PAYMENT"], "first": "newest", "count": true, "label": { "en": "Not paid", "fr": "Non payées" } },
     { "id": "done", "statuses": ["DELIVERED", "CANCELLED"], "first": "newest", "count": false, "label": { "en": "Finished", "fr": "Terminées" } }
   ],
+  "customerCancels": { "now": ["PENDING_PAYMENT", "CONFIRMED"], "ask": ["PAID", "CONFIRMED", "PACKED"] },
   "cancelReasons": [
     { "id": "asked", "when": ["PENDING_PAYMENT", "PAID", "CONFIRMED", "PACKED", "SHIPPED"], "keeps": "unlessLaw", "label": { "en": "The customer asked", "fr": "Annulation demandée" }, "told": { "en": "It was cancelled because you asked for it.", "fr": "Elle a été annulée à votre demande." } },
     { "id": "stock", "when": ["PENDING_PAYMENT", "PAID", "CONFIRMED", "PACKED"], "resell": false, "label": { "en": "A piece is missing or damaged", "fr": "Article manquant ou abîmé" }, "told": { "en": "A piece was missing or damaged, so the shop could not send it. We are sorry.", "fr": "Un article manquait ou était abîmé, la boutique n'a donc pas pu l'envoyer. Nous en sommes désolés." } },

@@ -12,7 +12,7 @@ import { kept, refundedCents } from '@/lib/returns';
 import { orderStatuses, statusById } from '@/lib/site-data';
 import { $cartCount } from '@/stores/cart';
 import { $favoriteCount } from '@/stores/favorites';
-import { $history, $historyOn, clearHistory, forgetView, setHistoryOn } from '@/stores/history';
+import { $history, $historyOn, clearHistory, forgetView, setHistoryOn, type Viewed } from '@/stores/history';
 import { currencyFor, pageCountry, setCountry } from '@/lib/market';
 import { shopperInsights } from '@/lib/shopper-insights';
 import { Donut, Sparkline, type Point, type Slice } from './account-charts';
@@ -27,13 +27,13 @@ import { $guestOrders } from '@/stores/guest-orders';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
 import { Button, Field, LocalPreviewNotice, Notice, Segments, Spinner, useCountUp } from './ui';
 
-type Filter = 'all' | 'progress' | 'delivered' | 'cancelled';
+type Filter = 'all' | 'unpaid' | 'progress' | 'delivered' | 'cancelled';
 type IconName = NonNullable<Parameters<typeof SvgIcon>[0]['name']>;
 const FINAL_STEP = Math.max(...orderStatuses.map((s) => s.step));
 
 function group(order: Order): Exclude<Filter, 'all'> {
   const step = statusById(order.status)?.step ?? 0;
-  return step < 0 ? 'cancelled' : step >= FINAL_STEP ? 'delivered' : 'progress';
+  return step < 0 ? 'cancelled' : order.status === 'PENDING_PAYMENT' ? 'unpaid' : step >= FINAL_STEP ? 'delivered' : 'progress';
 }
 
 function Counted({ value, format }: { value: number; format?: (n: number) => string }) {
@@ -159,6 +159,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const history = useStore($history);
   const historyOn = useStore($historyOn);
   const [name, setName] = useState('');
+  const [nameLeft, setNameLeft] = useState(false);
   const [address, setAddress] = useState<Address>(emptyAddress());
   const [errors, setErrors] = useState<AddressErrors>({});
   const [shake, setShake] = useState(0);
@@ -166,6 +167,8 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  /** What was just cleared, while it can still be put back. */
+  const [cleared, setCleared] = useState<Viewed[]>();
   const [filter, setFilter] = useState<Filter>('all');
   const [featured, setFeatured] = useState('');
   const [selected, setSelected] = useState('');
@@ -183,8 +186,8 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
       b.listOrders()
         .then((list) => {
           setOrders(list);
-          // Feature the order still on its way, or the latest one.
-          setFeatured((list.find((o) => group(o) === 'progress') ?? list[0])?.orderId ?? '');
+          // Feature the order that waits to be paid, the one being prepared or on its way, or the latest.
+          setFeatured((list.find((o) => group(o) === 'unpaid') ?? list.find((o) => group(o) === 'progress') ?? list[0])?.orderId ?? '');
         })
         .catch(() => setOrdersFailed(true));
     });
@@ -192,9 +195,9 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(''), 3200);
+    const id = window.setTimeout(() => (setToast(''), setCleared(undefined)), cleared ? 6000 : 3200);
     return () => window.clearTimeout(id);
-  }, [toast]);
+  }, [toast, cleared]);
 
   if (api === null) return <Notice>{t('auth.unavailable')}</Notice>;
   if (!api || !account) return <Spinner label={t('common.loading')} />;
@@ -237,10 +240,11 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
 
   // Numbers for the stats panel, following the chosen filter.
   const list = orders ?? [];
-  const counts = { all: list.length, progress: 0, delivered: 0, cancelled: 0 };
+  const counts = { all: list.length, unpaid: 0, progress: 0, delivered: 0, cancelled: 0 };
   for (const o of list) counts[group(o)] += 1;
   const shown = list.filter((o) => filter === 'all' || group(o) === filter);
-  const counted = filter === 'cancelled' ? shown : shown.filter((o) => group(o) !== 'cancelled');
+  // Money that was never paid is not spent.
+  const counted = filter === 'cancelled' || filter === 'unpaid' ? shown : shown.filter((o) => !['cancelled', 'unpaid'].includes(group(o)));
   const spent = counted.reduce((n, o) => n + o.totalCents - refundedCents(o), 0);
   const pieceCount = shown.reduce((n, o) => n + o.items.reduce((m, it) => m + it.quantity, 0), 0);
   const average = counted.length ? Math.round(spent / counted.length) : 0;
@@ -285,11 +289,8 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
   const fallbackImage = Object.values(pieces)[0]?.image;
   const heroStatus = hero ? statusById(hero.status) : undefined;
   const a = account.address;
-  const first = account.name.split(' ')[0] ?? '';
-  const hour = new Date().getHours();
-  const greeting = t(hour < 12 ? 'account.greet.morning' : hour < 18 ? 'account.greet.afternoon' : 'account.greet.evening');
   const filterOptions = (withCounts: boolean) =>
-    (['all', 'progress', 'delivered', 'cancelled'] as const).map((id) => ({ id, label: t(`account.filter.${id}`), ...(withCounts ? { count: counts[id] } : {}) }));
+    (['all', 'unpaid', 'progress', 'delivered', 'cancelled'] as const).filter((id) => id !== 'unpaid' || counts.unpaid > 0 || filter === 'unpaid').map((id) => ({ id, label: t(`account.filter.${id}`), ...(withCounts ? { count: counts[id] } : {}) }));
   const pencil = (target: NonNullable<typeof editing>, onOpen: () => void) => (
     <RoundButton icon={editing === target ? 'close-rounded' : 'edit-outline-rounded'} label={t(editing === target ? 'common.cancel' : 'common.edit')} onClick={() => (editing === target ? setEditing(null) : (onOpen(), setEditing(target)))} />
   );
@@ -332,8 +333,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
             )}
             <div class="flex flex-col items-center gap-1">
               <p class="flex items-center gap-2 font-display text-headline-m">
-                {greeting}
-                {first && <>, {first}</>}
+                <span class="min-w-0 break-words">{account.name || account.email || t('account.title')}</span>
                 {profile.tier && (
                   <span tabIndex={0} data-tooltip={tierTip} class="text-brand">
                     <SvgIcon name="verified-rounded" class="size-6" />
@@ -372,15 +372,19 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
           <div class="flex flex-col gap-2">
             <PanelTitle>{t('account.details')}</PanelTitle>
             <ul class="flex flex-col">
-              <DetailRow icon="person-outline-rounded" label={t('auth.name')} value={account.name || '-'} delay={120} open={editing === 'name'} action={pencil('name', () => setName(account.name))}>
+              <DetailRow icon="person-outline-rounded" label={t('auth.name')} value={account.name || '-'} delay={120} open={editing === 'name'} action={pencil('name', () => (setName(account.name), setNameLeft(false)))}>
                 <form
                   class="flex flex-col gap-3 pt-1 pb-3"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (name.trim()) void save({ name: name.trim() });
+                    if (name.trim()) return void save({ name: name.trim() });
+                    setNameLeft(true);
+                    setShake((n) => n + 1);
+                    haptic([14, 50, 14]);
+                    document.getElementById('profile-name')?.focus();
                   }}
                 >
-                  <Field id="profile-name" label={t('auth.name')} value={name} onInput={setName} autoComplete="name" required maxLength={120} />
+                  <Field id="profile-name" label={t('auth.name')} value={name} onInput={setName} onBlur={() => setNameLeft(true)} error={nameLeft && !name.trim() ? t('auth.error.nameRequired') : undefined} shake={shake} autoComplete="name" required maxLength={120} />
                   {formButtons}
                 </form>
               </DetailRow>
@@ -604,7 +608,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
                     <Counted value={counts.delivered} />
                   </Tile>
                   <Tile compact icon="local-shipping-outline-rounded" label={t('account.stat.onTheWay')} delay={450}>
-                    <Counted value={counts.progress} />
+                    <Counted value={list.filter((o) => o.status === 'SHIPPED').length} />
                   </Tile>
                   <Tile compact icon="favorite-outline-rounded" label={t('account.stat.saved')} delay={500}>
                     <Counted value={favoriteCount} />
@@ -645,7 +649,7 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
               <button
                 type="button"
                 class="text-label-m tracking-[0.16em] text-on-surface-variant uppercase underline decoration-outline-variant underline-offset-4 hover:text-on-surface"
-                onClick={() => (clearHistory(), setToast(t('account.history.cleared')))}
+                onClick={() => (setCleared(history), clearHistory(), setToast(t('account.history.cleared')))}
               >
                 {t('account.history.clear')}
               </button>
@@ -760,6 +764,11 @@ export default function AccountDashboard({ locale, statusIcons, thumbs, pieces, 
         >
           <SvgIcon name="check-circle-rounded" class="size-5" />
           {toast}
+          {cleared && toast === t('account.history.cleared') && (
+            <button type="button" data-ripple onClick={() => ($history.set(cleared), setCleared(undefined), setToast(''), haptic(6))} class="state-layer press-morph -mr-4 h-10 rounded-full px-4 text-label-l font-medium tracking-[0.12em] text-inverse-primary uppercase">
+              {t('cart.undo')}
+            </button>
+          )}
         </p>
       )}
     </div>

@@ -5,7 +5,7 @@
 // src/lib/admin.ts says what each list holds.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
+import { asksToCancel, inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { MAIN, nameOf, type Place } from '@/lib/places';
 import type { ReorderFacts } from '@/lib/reorder';
@@ -71,6 +71,7 @@ function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: {
               <SvgIcon body={icons[(back ? returnStep(back.status)! : status!).icon]} class="size-4" />
               {back ? t('return.badge', { step: l(returnStep(back.status)!.label) }) : status && l(status.label)}
             </span>
+            {asksToCancel(order) && <span class={`${tag} bg-error-container text-on-error-container`}>{t('admin.cancelAskedTag')}</span>}
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
             {places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && (
               <span class={`${tag} max-w-full border border-outline-variant`}>

@@ -12,7 +12,7 @@ import { createPortal } from 'preact/compat';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import SEARCH from '@/data/search.json';
 import { createI18n } from '@/lib/i18n';
-import { complete, highlight, rank } from '@/lib/search';
+import { complete, highlight, rank, soldOutLast } from '@/lib/search';
 import { loadIndex } from '@/lib/search-index';
 import { $cart } from '@/stores/cart';
 import { $favorites } from '@/stores/favorites';
@@ -85,7 +85,7 @@ export default function HeaderSearch({ locale, scope }: { locale: string; scope:
       case 'history':
         return { title: t('headerSearch.inHistory'), items: historyOn ? pick(history.map((h) => h.id)) : [] };
       case 'category':
-        return { title: t('headerSearch.inCategory', { category: scope.label }), items: (entries ?? []).filter((e) => e.category === scope.id).map((entry) => ({ entry })) };
+        return { title: t('headerSearch.inCategory', { category: scope.label }), items: soldOutLast((entries ?? []).filter((e) => e.category === scope.id)).map((entry) => ({ entry })) };
       default:
         return { title: '', items: [] };
     }
@@ -101,7 +101,7 @@ export default function HeaderSearch({ locale, scope }: { locale: string; scope:
     ? ranked.filter((r) => !contextIds.has(r.item.id)).slice(0, SEARCH.header.shopResults)
     : context.items.length
       ? []
-      : (entries ?? []).filter((e) => e.tag === 'new').slice(0, SEARCH.header.shopResults).map((item) => ({ item }));
+      : soldOutLast((entries ?? []).filter((e) => e.tag === 'new')).slice(0, SEARCH.header.shopResults).map((item) => ({ item }));
 
   const rows: Row[] = [
     ...(!q ? recent.slice(0, SEARCH.header.recentSearches).map((r) => ({ kind: 'recent' as const, query: r })) : []),
@@ -212,6 +212,7 @@ export default function HeaderSearch({ locale, scope }: { locale: string; scope:
       setActive={setActive}
       choose={choose}
       query={q}
+      total={ranked.length}
       recentCount={recentCount}
       pageCount={pageHits.length}
       pageTitle={context.title}
@@ -291,6 +292,7 @@ function Results({
   setActive,
   choose,
   query,
+  total,
   recentCount,
   pageCount,
   pageTitle,
@@ -307,6 +309,8 @@ function Results({
   setActive: (n: number) => void;
   choose: (row: Row) => void;
   query: string;
+  /** Every match, of which the first are shown. */
+  total: number;
   recentCount: number;
   pageCount: number;
   pageTitle: string;
@@ -401,7 +405,7 @@ function Results({
   return (
     <div class="pb-2">
       <p class="sr-only" aria-live="polite">
-        {query ? t('search.results', { count: products }) : ''}
+        {query ? t('search.results', { count: total }) : ''}
       </p>
       <ul id={id} role="listbox" aria-label={t('search.label')}>
         {recentRows.length > 0 && (

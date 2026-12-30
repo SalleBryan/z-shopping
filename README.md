@@ -337,6 +337,11 @@ on, an order is saved as awaiting payment.
 
 ### Without an account
 
+What was typed at checkout is kept in the tab until the order is placed
+(`web/src/lib/checkout-draft.ts`), and the browser's Back goes one step back.
+Pages that show an account or an order load again on Back and after signing out
+in another tab (`web/src/lib/fresh-page.ts`), so nothing private stays on screen.
+
 Checkout asks for no account: a name, an address and a phone number are enough.
 Each order placed that way has a secret key. The browser that placed it keeps
 the key, and the order's link carries it after the `#`, so it is in no log.
@@ -439,6 +444,11 @@ WhatsApp. An order is found by its number, name or phone.
 - **Money.** None moves by itself. A paid order can only be cancelled once you
   confirm you gave the money back, on the provider's site.
 - **Stock.** Cancelled pieces go back on sale, unless they are missing or damaged.
+- **Customers cancel too**, from the order's page (`infra/functions/cancel.py`,
+  with the steps in `customerCancels` of `admin.json`). One that nobody paid for
+  or started packing is cancelled at once, or as soon as a payment page still
+  open for it has closed. For one that was paid or packed they ask instead: the order then says so in the shop's lists, and the shop gives
+  the money back and cancels it. Once it left, they can only return it.
 - **Two people at once.** A step already taken by someone else is refused, and
   the order shows where it is now. Its history names who took each step; the
   customer never sees that.
@@ -994,8 +1004,8 @@ Without `-c github=...` nothing runs by itself, and the page gives the command:
 - **Payments:** card numbers and wallet PINs are only ever typed on the payment
   company's own page. An order becomes paid on that company's answer to our
   server, for the exact amount and currency asked; never on what a
-  notification or a page address says. Only that function, the one that cancels
-  unpaid orders and the handover function can change an order's status.
+  notification or a page address says. Only that function, the ones that cancel
+  orders and the handover function can change an order's status.
 - **Couriers:** a courier's link is a secret of its own, of which only a hash is
   kept. It shows one parcel and never the code, and shows no
   address once the parcel is delivered.

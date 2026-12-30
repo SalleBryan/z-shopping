@@ -1,10 +1,14 @@
 // Product search shared by the header and the search page. Rules, in order
 // of weight: a whole word matched, a word starting with what was typed, the
-// text found inside a word, then a near miss (one typo for words of four
-// letters or more, two from eight, always starting with the same letter).
-// Every typed word must match somewhere
-// (brand, name, type or category); the last word counts as unfinished, so
-// "jord" already finds Jordan. Accents and case never matter.
+// text found inside a word, then a near miss (two letters the wrong way round
+// in words of four letters, one typo from five, two from eight, always
+// starting with the same letter). Near misses only show when nothing matches as
+// typed. Every typed word must match somewhere (brand, name, type, category, or
+// what else people call them, in any language); little words such as "for" are
+// left out, and a size finds what is made in it. The last word counts as
+// unfinished, so "jord" already finds Jordan. Accents and case never matter,
+// nor does it whether "t-shirt" is written in one word. What is sold out comes
+// after what is not. The numbers and words are in src/data/search.json.
 import SEARCH from '@/data/search.json';
 
 export interface Searchable {
@@ -13,9 +17,16 @@ export interface Searchable {
   brandName: string;
   category: string;
   subcategory: string;
-  /** Extra words people may type (colours, materials). */
+  /** What the category is called, when `category` is its id. */
+  categoryLabel?: string;
+  /** Extra words people may type (colours, other names for what it is). */
   keywords?: string[];
+  sizes?: string[];
+  soldOut?: boolean;
 }
+
+/** What else people call a piece of this category and kind, in every language. */
+export const otherWords = (category: string, subcategory: string): string[] => [category, subcategory].flatMap((id) => (SEARCH.words as Record<string, string[]>)[id] ?? []);
 
 export interface Ranked<T> {
   item: T;
@@ -57,13 +68,22 @@ export function editDistance(a: string, b: string, max: number): number {
   return prev[b.length]!;
 }
 
+/** The words of a text, and each two beside each other as one, so "tshirt" finds "T-shirt". */
+function spelled(text: string, locale: string): string[] {
+  const all = words(text, locale);
+  return [...all, ...all.slice(1).map((w, i) => all[i]! + w)];
+}
+
 const allowedTypos = (token: string) => (token.length >= SEARCH.twoTyposFrom ? 2 : token.length >= SEARCH.oneTypoFrom ? 1 : 0);
 
 /** How well one typed word matches one word of the product, 0 when it does not. */
-function wordScore(token: string, word: string, last: boolean): number {
+function wordScore(token: string, word: string, last: boolean, near: boolean): number {
   if (word === token) return SEARCH.score.exact;
   if (word.startsWith(token)) return last ? SEARCH.score.prefix : SEARCH.score.prefix * 0.8;
   if (token.length >= 3 && word.includes(token)) return SEARCH.score.inside;
+  if (!near) return 0;
+  // "nkie" is Nike, while "robe" is not "rose".
+  if (token.length >= SEARCH.swapFrom && token.length < SEARCH.oneTypoFrom && token[0] === word[0] && [...token].sort().join() === [...word].sort().join()) return SEARCH.score.nearMiss;
   const typos = allowedTypos(token);
   // A near miss must still start with the same letter, so "gold" never finds "old".
   if (typos && token[0] === word[0]) {
@@ -78,24 +98,36 @@ type Fields = { words: string[]; weight: number }[];
 
 function fieldsOf(item: Searchable, locale: string): Fields {
   return [
-    { words: words(item.brandName, locale), weight: SEARCH.weight.brand },
-    { words: words(item.name, locale), weight: SEARCH.weight.name },
-    { words: words(item.subcategory, locale), weight: SEARCH.weight.type },
-    { words: words(item.category, locale), weight: SEARCH.weight.type },
-    { words: (item.keywords ?? []).flatMap((k) => words(k, locale)), weight: SEARCH.weight.keyword },
+    { words: spelled(item.brandName, locale), weight: SEARCH.weight.brand },
+    { words: spelled(item.name, locale), weight: SEARCH.weight.name },
+    { words: spelled(item.subcategory, locale), weight: SEARCH.weight.type },
+    { words: spelled(item.categoryLabel ?? item.category, locale), weight: SEARCH.weight.type },
+    { words: (item.keywords ?? []).flatMap((k) => spelled(k, locale)), weight: SEARCH.weight.keyword },
   ];
 }
 
-/** Score one product against a query; 0 means it does not match. */
-export function scoreItem(item: Searchable, query: string, locale = 'en'): number {
-  const tokens = words(query, locale);
-  if (!tokens.length) return 0;
+/** The words of a query that say something, and the sizes it names ("size 42"). */
+function asked(query: string, locale: string): { tokens: string[]; sizes: string[] } {
+  const all = words(query, locale);
+  const sizes = all.filter((_, i) => i > 0 && SEARCH.sizeWords.includes(all[i - 1]!));
+  const rest = all.filter((w, i) => !SEARCH.sizeWords.includes(w) && !(i > 0 && SEARCH.sizeWords.includes(all[i - 1]!)));
+  const telling = rest.filter((w) => !SEARCH.ignore.includes(w));
+  // Someone typing "la" may be on their way to a name, so a query is never emptied.
+  return { tokens: telling.length || sizes.length ? telling : rest, sizes };
+}
+
+/** Score one product against a query; 0 means it does not match. `near` forgives typos. */
+export function scoreItem(item: Searchable, query: string, locale = 'en', near = true): number {
+  const { tokens, sizes } = asked(query, locale);
+  if (!tokens.length && !sizes.length) return 0;
+  const made = new Set((item.sizes ?? []).flatMap((s) => words(s, locale)));
+  if (sizes.some((s) => !made.has(s))) return 0;
   const fields = fieldsOf(item, locale);
-  let total = 0;
+  let total = sizes.length * SEARCH.score.exact * SEARCH.weight.size;
   for (const [i, token] of tokens.entries()) {
     const last = i === tokens.length - 1;
-    let best = 0;
-    for (const f of fields) for (const w of f.words) best = Math.max(best, wordScore(token, w, last) * f.weight);
+    let best = made.has(token) && /\d/.test(token) ? SEARCH.score.exact * SEARCH.weight.size : 0;
+    for (const f of fields) for (const w of f.words) best = Math.max(best, wordScore(token, w, last, near) * f.weight);
     if (!best) return 0;
     total += best;
   }
@@ -104,14 +136,17 @@ export function scoreItem(item: Searchable, query: string, locale = 'en'): numbe
   return total;
 }
 
-/** Products matching the query, best first; ties keep their original order. */
+/** Products matching the query, best first and sold out last; ties keep their original order. */
 export function rank<T extends Searchable>(items: T[], query: string, locale = 'en'): Ranked<T>[] {
-  return items
-    .map((item, i) => ({ item, score: scoreItem(item, query, locale), i }))
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || a.i - b.i)
+  const found = (near: boolean) => items.map((item, i) => ({ item, score: scoreItem(item, query, locale, near), i })).filter((r) => r.score > 0);
+  const exact = found(false);
+  return (exact.length ? exact : found(true))
+    .sort((a, b) => Number(!!a.item.soldOut) - Number(!!b.item.soldOut) || b.score - a.score || a.i - b.i)
     .map(({ item, score }) => ({ item, score }));
 }
+
+/** The same order, with what is sold out after the rest. */
+export const soldOutLast = <T extends { soldOut?: boolean }>(items: T[]): T[] => [...items.filter((x) => !x.soldOut), ...items.filter((x) => x.soldOut)];
 
 /**
  * The query with its unfinished last word completed from the best matches,

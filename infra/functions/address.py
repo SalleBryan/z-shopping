@@ -37,9 +37,16 @@ def _phones_by_code() -> dict[str, list[dict[str, Any]]]:
     return phones
 
 
+def _unclear(key: str, value: str) -> bool:
+    """A name or a city without a letter, or a street of a single character: nobody could deliver to it."""
+    return not any(map(str.isalpha, value)) if key in ("name", "city") else key == "line1" and sum(map(str.isalnum, value)) < 2
+
+
 def parse_postcode(value: str, country: str) -> str | None:
-    """A postcode in capitals, or None when it is not one the country uses."""
+    """A postcode in capitals, or None when it is not one the country uses. None is all zeros."""
     code = value.upper()
+    if not code.strip("0 -"):
+        return None
     pattern = _formats().get(country, ANYWHERE).get("postcode", {}).get("pattern")
     return code if not pattern or re.fullmatch(pattern, code, re.ASCII) else None
 
@@ -105,6 +112,8 @@ def check_address(raw: Any) -> dict[str, str]:
         tidy = " ".join((value or "").split())
         if required and not tidy:
             raise BadRequest(f"The delivery address needs '{key}'.")
+        if tidy and _unclear(key, tidy):
+            raise BadRequest(f"Address field '{key}' is not valid.")
         return tidy
 
     country = read("country", True)

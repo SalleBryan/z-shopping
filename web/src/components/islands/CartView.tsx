@@ -7,7 +7,7 @@
 import { useStore } from '@nanostores/preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { createI18n } from '@/lib/i18n';
+import { createI18n, type I18n } from '@/lib/i18n';
 import { pageCountry } from '@/lib/market';
 import { variantStock, type Availability } from '@/lib/inventory';
 import { countryDelivery } from '@/lib/delivery-areas';
@@ -28,6 +28,13 @@ export function lineProblem(line: CartLine, stock: Record<string, Availability>)
   if (s.state === 'out_of_stock') return { key: 'cart.soldOut' as const, left: 0 };
   if (s.left !== undefined && line.quantity > s.left) return { key: 'cart.onlyLeft' as const, left: s.left };
   return null;
+}
+
+/** Which pieces keep the bag from being ordered, and what to do about them. */
+export function blockedText(lines: CartLine[], stock: Record<string, Availability>, { t, l, intl }: I18n): string {
+  const names = (key: string) => new Intl.ListFormat(intl).format([...new Set(lines.filter((x) => lineProblem(x, stock)?.key === key).map((x) => l(x.name)))]);
+  const [gone, many] = [names('cart.soldOut'), names('cart.onlyLeft')];
+  return [gone && t('cart.blockedGone', { names: gone }), many && t('cart.blockedMany', { names: many })].filter(Boolean).join(' ');
 }
 
 const UNDO_MS = 6000;
@@ -258,7 +265,7 @@ export default function CartView({ locale, availability }: Props) {
         )}
         <p class="flex items-start gap-2.5 text-body-m text-on-night/75">
           <SvgIcon name={!online ? 'shopping-bag-outline-rounded' : blocked ? 'error-outline-rounded' : 'lock-outline-rounded'} class="mt-0.5 size-4 shrink-0" />
-          {!online ? t('cart.offline') : closed ? t('cart.closed') : blocked ? t('cart.blocked') : t('cart.note')}
+          {!online ? t('cart.offline') : closed ? t('cart.closed') : blocked ? blockedText(lines, stock, i18n) : t('cart.note')}
         </p>
       </aside>
 

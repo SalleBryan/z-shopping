@@ -8,6 +8,9 @@ import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
+import { dropDraft } from '@/lib/checkout-draft';
+import { keepFresh } from '@/lib/fresh-page';
+import type { HeldLine } from '@/lib/places';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
 import type { Promo, UsedPromo } from '@/lib/promos';
 import type { NewReturn, OrderReturn, ShopReturns } from '@/lib/returns';
@@ -66,6 +69,10 @@ export interface Order {
   holdUntil?: string;
   /** `unpaid`: it ran out of time; any other is one of the shop's reasons (src/data/admin.json). */
   cancelledBecause?: string;
+  /** When its customer asked the shop to cancel it (src/lib/cancel.ts). */
+  cancelAsked?: string;
+  /** Where its pieces are kept, and those packed already. */
+  held?: HeldLine[];
   /** When its money was given back, for a paid order the shop cancelled. */
   refundedAt?: string;
   /** The shop kept what was paid first, for a trip made for nothing. */
@@ -138,6 +145,8 @@ export interface AccountBackend {
   startPayment(orderId: string, choice?: PaymentChoice): Promise<{ order: Order; url?: string }>;
   /** The order, after asking the provider about any payment still undecided. */
   checkPayment(orderId: string): Promise<Order>;
+  /** Cancel an order, or have the shop asked to; `false`: keep it after all. */
+  cancelOrder(orderId: string, cancel: boolean): Promise<Order>;
   /** Ask for messages about an order, or null to stop them. */
   setUpdates(orderId: string, updates: Updates | null): Promise<Order>;
   /** Ask to send pieces of a delivered order back. */
@@ -164,6 +173,7 @@ let loading: Promise<AccountBackend> | undefined;
 /** The backend for this build, or null when none is configured (production without env). */
 export async function accountBackend(): Promise<AccountBackend | null> {
   if (backendMode === 'off') return null;
+  keepFresh();
   loading ??= (backendMode === 'aws' ? import('@/lib/account-aws') : import('@/lib/local-backend')).then((m) => m.default);
   const impl = await loading;
   return withSession(impl);
@@ -198,6 +208,6 @@ function withSession(impl: AccountBackend): AccountBackend {
     },
     updateAccount: (patch) => impl.updateAccount(patch).then((a) => remember(a)!),
     ...(impl.setPicture ? { setPicture: (p: string | null) => impl.setPicture!(p).then((a) => remember(a)!) } : {}),
-    signOut: () => impl.signOut().then(() => void remember(null)),
+    signOut: () => impl.signOut().then(() => (dropDraft(), void remember(null))),
   };
 }

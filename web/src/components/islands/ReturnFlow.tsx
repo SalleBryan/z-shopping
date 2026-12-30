@@ -96,7 +96,9 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
   const span = returnWindow(order);
   const pieces = returnable(order);
   const blocked =
-    span.state === 'early'
+    order.status === 'CANCELLED'
+      ? { icon: 'block-rounded' as const, title: t('return.cancelled.title'), text: t('return.cancelled.text') }
+    : span.state === 'early'
       ? { icon: 'local-shipping-outline-rounded' as const, title: t('return.early.title'), text: t('return.early.text') }
       : pieces.every((p) => p.left <= 0) && !done
         ? { icon: 'check-circle-rounded' as const, title: t('return.none.title'), text: t('return.none.text') }

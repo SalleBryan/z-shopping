@@ -2,7 +2,7 @@
 // happened when the shopper comes back from the provider's page, and how it
 // was paid once it is. Only the order API knows whether a payment went
 // through, so this asks it and never trusts the address it came back to.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError, type AccountBackend, type Order } from '@/lib/account';
 import type { I18n } from '@/lib/i18n';
 import { pageCountry } from '@/lib/market';
@@ -36,6 +36,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
   const [pickedFirst, setPickedFirst] = useState(order.payment?.first?.method);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const sending = useRef(false);
 
   useEffect(() => {
     if (!asking) return;
@@ -126,8 +127,12 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
       </section>
     );
 
+  // They cancelled it, and it only waits for the page they opened to close (lib/cancel.ts).
+  if (order.cancelAsked) return null;
+
   const pay = async () => {
-    if (!way) return;
+    if (!way || sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError('');
     try {
@@ -140,6 +145,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
       setError(t(e instanceof AccountError ? e.key : 'payment.error.provider'));
       haptic([30, 40, 30]);
     }
+    sending.current = false;
     setBusy(false);
   };
   /** What is paid now: all of it, or the part before it leaves. */
@@ -153,7 +159,7 @@ export function PaymentPanel({ order, api, i18n, icons, returned, onOrder }: {
         </h2>
         <p class="text-body-m text-on-surface-variant">{held ? t('payment.held', { time: held }) : t('payment.lead')}</p>
       </div>
-      {last?.state === 'failed' && <Notice tone="error">{t(`payment.reason.${last.reason ?? 'other'}`, { wallet: names })}</Notice>}
+      {last?.state === 'failed' && <Notice tone="error">{t(`payment.reason.${last.reason ?? 'other'}${last.method === 'card' && ['balance', 'limit'].includes(last.reason ?? '') ? 'Card' : ''}`, { wallet: names })}</Notice>}
       {returned && last?.state === 'open' && !asking && !error && <Notice>{t('payment.left')}</Notice>}
       <PaymentOptions i18n={i18n} ways={ways} value={way?.method} onChange={setPicked} first={pickedFirst} onFirst={setPickedFirst} total={order.totalCents} icons={icons} />
       {error && <Notice tone="error">{error}</Notice>}

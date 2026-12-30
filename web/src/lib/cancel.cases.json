@@ -1,0 +1,15 @@
+[
+  { "why": "not paid yet", "steps": ["PENDING_PAYMENT"], "how": "now" },
+  { "why": "a payment failed", "steps": ["PENDING_PAYMENT"], "attempts": ["failed"], "how": "now" },
+  { "why": "a payment page is open", "steps": ["PENDING_PAYMENT"], "attempts": ["failed", "open"], "how": "wait" },
+  { "why": "a payment page was left and has closed", "steps": ["PENDING_PAYMENT"], "attempts": ["closed"], "how": "now" },
+  { "why": "a payment is on its way", "steps": ["PENDING_PAYMENT"], "attempts": ["failed", "processing"], "how": null },
+  { "why": "to be paid on delivery", "steps": ["PENDING_PAYMENT", "CONFIRMED"], "how": "now" },
+  { "why": "to be paid on delivery, partly packed", "steps": ["PENDING_PAYMENT", "CONFIRMED"], "packed": true, "how": "ask" },
+  { "why": "to be paid on delivery, with a part paid first", "steps": ["PENDING_PAYMENT", "CONFIRMED"], "first": true, "how": "ask" },
+  { "why": "paid", "steps": ["PENDING_PAYMENT", "PAID"], "how": "ask" },
+  { "why": "packed", "steps": ["PENDING_PAYMENT", "CONFIRMED", "PACKED"], "how": "ask" },
+  { "why": "on its way", "steps": ["PENDING_PAYMENT", "PAID", "PACKED", "SHIPPED"], "how": null },
+  { "why": "delivered", "steps": ["PENDING_PAYMENT", "PAID", "PACKED", "SHIPPED", "DELIVERED"], "how": null },
+  { "why": "cancelled", "steps": ["PENDING_PAYMENT", "CANCELLED"], "how": null }
+]

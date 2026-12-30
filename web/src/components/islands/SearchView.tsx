@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createI18n } from '@/lib/i18n';
 import FavoriteButton from './FavoriteButton';
-import { rank } from '@/lib/search';
+import { rank, soldOutLast } from '@/lib/search';
 import { loadIndex } from '@/lib/search-index';
 import { SearchBar } from './fields';
+import { Button, EmptyPage } from './ui';
 
 export interface SearchEntry {
   id: string;
@@ -11,7 +12,9 @@ export interface SearchEntry {
   brand: string;
   brandName: string;
   category: string;
+  categoryLabel: string;
   subcategory: string;
+  keywords: string[];
   price: number;
   tag?: string;
   image: string;
@@ -61,9 +64,12 @@ export default function SearchView({ locale, categories, brands }: Props) {
     const narrowed = (entries ?? []).filter(
       (e) => (!filters.brand || e.brand === filters.brand) && (!filters.category || e.category === filters.category) && (!filters.tag || e.tag === filters.tag),
     );
-    return filters.q.trim() ? rank(narrowed, filters.q, locale).map((r) => r.item) : narrowed;
+    return filters.q.trim() ? rank(narrowed, filters.q, locale).map((r) => r.item) : soldOutLast(narrowed);
   }, [entries, filters]);
 
+  const q = filters.q.trim();
+  const narrowed = !!(filters.brand || filters.category || filters.tag);
+  const nothing = !!entries && !failed && results.length === 0;
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   const chip = (active: boolean) =>
     `state-layer press-morph inline-flex h-10 shrink-0 items-center gap-2 px-4 text-label-l font-medium whitespace-nowrap ${
@@ -125,9 +131,34 @@ export default function SearchView({ locale, categories, brands }: Props) {
         </div>
       )}
 
-      <p class="text-label-l text-on-surface-variant" aria-live="polite">
+      <p class={nothing ? 'sr-only' : 'text-label-l text-on-surface-variant'} aria-live="polite">
         {failed ? t('search.failed') : entries === null ? t('common.loading') : t('search.results', { count: results.length })}
       </p>
+
+      {nothing && (
+        <EmptyPage
+          inside
+          icon="search-off-rounded"
+          title={!entries!.length ? t('search.emptyShop') : q ? t('search.none', { query: q }) : t('search.noneFilters')}
+          text={t(!entries!.length ? 'search.emptyShopHint' : q ? 'search.noneHint' : 'search.noneFiltersHint')}
+        >
+          {q && narrowed && (
+            <Button type="button" variant="inverse" class="rounded-full" onClick={() => set({ brand: '', category: '', tag: '' })}>
+              {t('search.clearFilters')}
+            </Button>
+          )}
+          {(q || narrowed) && (
+            <Button type="button" variant={q && narrowed ? 'text' : 'inverse'} class="rounded-full" onClick={() => set({ q: '', brand: '', category: '', tag: '' })}>
+              {t('search.clearAll')}
+            </Button>
+          )}
+          {entries!.some((e) => e.tag === 'new') && filters.tag !== 'new' && (
+            <Button type="button" variant="text" class="rounded-full" onClick={() => set({ q: '', brand: '', category: '', tag: 'new' })}>
+              {t('search.seeNew')}
+            </Button>
+          )}
+        </EmptyPage>
+      )}
 
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {results.map((e) => {

@@ -5,6 +5,7 @@
 // screens behave the same against AWS.
 import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
 import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type Beside, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { cancelWay } from '@/lib/cancel';
 import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
@@ -39,7 +40,7 @@ const MESSAGES = 'shop:local-messages';
 export const COUNTS_KEY = 'shop:local-stock';
 export type Counts = Record<string, { base: Availability; at?: Record<string, Availability>; moves?: Transfer[]; rev?: string; changes: StockChange[] }>;
 /** An order with where its pieces are, in a shop with several places. Its customer gets it without. */
-export type LocalOrder = Order & { held?: HeldLine[]; places?: string[] };
+export type LocalOrder = Order & { places?: string[] };
 export const counts = (): Counts => JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}') as Counts;
 
 interface Store {
@@ -84,7 +85,7 @@ async function rowsNow(s: Store): Promise<Record<string, Row>> {
     if (settle(order).status !== 'PENDING_PAYMENT' || !order.holdUntil || order.holdUntil > new Date().toISOString()) continue;
     if (order.payment?.attempts?.some((a) => a.state === 'processing')) continue;
     delete order.holdUntil;
-    order.cancelledBecause = 'unpaid';
+    order.cancelledBecause = order.cancelAsked ? 'asked' : 'unpaid';
     advance(order, 'CANCELLED');
     take(s, order.held ?? order.items, -1);
     countPromo(order, peopleOf(s, order), -1);
@@ -474,6 +475,7 @@ const impl: AccountBackend = {
       if (line.quantity < 1 || line.quantity > shop.maxQuantityPerLine) throw new AccountError('checkout.error.rejected');
       return { ...line, name: p.name, unitPriceCents: p.price * 100 };
     });
+    if (!items.length) throw new AccountError('checkout.error.rejected');
     const itemsCents = items.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
     if (itemsCents !== order.itemsCents && !Object.values(products).some((p) => p.hidden)) {
       noteOffers(products);
@@ -540,7 +542,7 @@ const impl: AccountBackend = {
     if (order.status === 'PENDING_PAYMENT') needOpen();
     const attempts = order.payment?.attempts ?? [];
     let url: string | undefined;
-    if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing')) {
+    if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing') && !order.cancelAsked) {
       const way = choose(order, choice ?? order.payment ?? { method: '', country: pageCountry() });
       const { first, ...rest } = way;
       // What is paid now: all of it, or the part before the courier collects the rest.
@@ -549,7 +551,7 @@ const impl: AccountBackend = {
         const id = crypto.randomUUID();
         const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1${order.guest ? '&guest=1' : ''}`;
         url = `/__dev/pay?${new URLSearchParams({ id, method: now.method, amount: now.amount, currency: now.currency, back })}`;
-        order.payment = { ...way, attempts: [...attempts, { ...now, ...(first ? { rest: { ...rest, cents } } : {}), id, url, at: new Date().toISOString(), state: 'open' }] };
+        order.payment = { ...way, attempts: [...attempts, { ...now, ...(first ? { rest: { ...rest, cents } } : {}), id, url, at: new Date().toISOString(), until: inMinutes(15), state: 'open' }] };
         if (order.holdUntil && order.holdUntil < inMinutes(18)) order.holdUntil = inMinutes(18);
       } else {
         order.payment = { ...way, attempts };
@@ -558,6 +560,25 @@ const impl: AccountBackend = {
     }
     save(s);
     return { order: shown(order), ...(url ? { url } : {}) };
+  },
+  async cancelOrder(orderId, cancel) {
+    await wait();
+    const s = load();
+    const order = mine(s, orderId);
+    if (!order || shown(order).guest?.found) throw new AccountError('order.error.not-found');
+    const how = cancelWay(settle(order));
+    if (cancel ? !how : order.status === 'CANCELLED') throw new AccountError('order.cancel.error');
+    if (!cancel) delete order.cancelAsked;
+    else if (how === 'ask' || how === 'wait') order.cancelAsked ??= new Date().toISOString();
+    else {
+      delete order.cancelAsked;
+      order.cancelledBecause = 'asked';
+      advance(order, 'CANCELLED');
+      take(s, order.held ?? order.items, -1);
+      countPromo(order, peopleOf(s, order), -1);
+    }
+    save(s);
+    return shown(order);
   },
   async setUpdates(orderId, updates) {
     await wait();
