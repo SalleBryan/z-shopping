@@ -21,7 +21,7 @@ describe('a shop that prices in XAF', async () => {
   it('assumes a shopper it cannot place is at home', () => expect(pageCountry()).toBe('CM'));
   it('opens in French, under its own name', () => {
     expect(DEFAULT_LOCALE).toBe('fr');
-    expect(createI18n('fr').t('auth.welcome')).toBe('Bienvenue chez Maison Sanaga');
+    expect(createI18n('fr').t('auth.welcome')).toBe('Votre compte chez Maison Sanaga');
   });
   it('writes amounts without cents', () => expect(createI18n('fr').price(18_500).replace(/\s/g, ' ')).toBe('18 500 XAF'));
 });
