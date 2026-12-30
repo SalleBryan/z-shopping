@@ -36,7 +36,7 @@ export function addressErrors(a: Address, i18n: I18n, reach = false): AddressErr
     postcode: postcode?.example ? t('address.postcodeError', { example: whole(postcode.example) }) : t('address.postcodeErrorPlain'),
     phone: phoneError(a.country, i18n),
   };
-  return Object.fromEntries(Object.entries(addressProblems(a, reach)).map(([field, problem]) => [field, words[problem]]));
+  return Object.fromEntries(Object.entries(addressProblems(a, reach)).map(([field, problem]) => [field, problem === 'unclear' ? t(`address.unclear.${field}`) : words[problem]]));
 }
 
 /** The errors on show that still apply after an edit, so each one clears as soon as its field is right. */

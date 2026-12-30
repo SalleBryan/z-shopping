@@ -1,6 +1,7 @@
 {
   "_comment": "Addresses with what they are kept as (clean, lines) or what is wrong with them (problems). The website's tests and the order API's both run every case.",
   "good": [
+    { "name": "Japan, a street without a word and a name of one letter", "address": { "name": "O", "country": "JP", "line1": "3-4-1", "region": "Tokyo", "postalCode": "105-0011" }, "clean": { "name": "O", "country": "JP", "line1": "3-4-1", "region": "Tokyo", "postalCode": "105-0011" }, "lines": ["3-4-1, Tokyo", "105-0011"] },
     { "name": "France", "address": { "name": " Camille  Test ", "country": "FR", "line1": "12 rue de la Paix", "city": "Paris", "postalCode": "75002", "phone": "06 12 34 56 78", "landmark": "not used here" }, "clean": { "name": "Camille Test", "country": "FR", "line1": "12 rue de la Paix", "city": "Paris", "postalCode": "75002", "phone": "+33612345678" }, "lines": ["12 rue de la Paix", "75002 Paris"] },
     { "name": "Cameroon, without a street or a postcode", "address": { "name": "Amina Ngo", "country": "CM", "city": "Douala", "district": "Bonapriso", "landmark": "Pharmacie Bonapriso", "phone": "6 71 23 45 67", "postalCode": "00237" }, "clean": { "name": "Amina Ngo", "country": "CM", "city": "Douala", "district": "Bonapriso", "landmark": "Pharmacie Bonapriso", "phone": "+237671234567" }, "lines": ["Pharmacie Bonapriso", "Bonapriso", "Douala"] },
     { "name": "Cameroon, paid for by family abroad", "address": { "name": "Amina Ngo", "country": "CM", "line1": "Rue Njo-Njo", "city": "Douala", "district": "Bonapriso", "landmark": "Pharmacie Bonapriso", "phone": "+33 (0)6 12 34 56 78" }, "clean": { "name": "Amina Ngo", "country": "CM", "line1": "Rue Njo-Njo", "city": "Douala", "district": "Bonapriso", "landmark": "Pharmacie Bonapriso", "phone": "+33612345678" }, "lines": ["Rue Njo-Njo", "Pharmacie Bonapriso", "Bonapriso", "Douala"] },
@@ -18,6 +19,9 @@
     { "name": "A phone that is too short", "address": { "name": "A", "country": "CM", "city": "Douala", "district": "Akwa", "landmark": "Total Akwa", "phone": "6712345" }, "problems": { "phone": "phone" } },
     { "name": "A phone with letters", "address": { "name": "A", "country": "FR", "line1": "1 rue A", "city": "Paris", "postalCode": "75002", "phone": "call me" }, "problems": { "phone": "phone" } },
     { "name": "United States without a state", "address": { "name": "A", "country": "US", "line1": "1 Main St", "city": "Springfield", "postalCode": "62701" }, "problems": { "region": "missing" } },
+    { "name": "A postcode of zeros", "address": { "name": "A", "country": "DE", "line1": "Hauptstr. 1", "city": "Berlin", "postalCode": "00000" }, "problems": { "postalCode": "postcode" } },
+    { "name": "A department France does not have", "address": { "name": "A", "country": "FR", "line1": "1 rue A", "city": "Paris", "postalCode": "00123" }, "problems": { "postalCode": "postcode" } },
+    { "name": "Numbers for a name and a city, one letter for a street", "address": { "name": "1", "country": "FR", "line1": "x", "city": "123", "postalCode": "75002" }, "problems": { "name": "unclear", "line1": "unclear", "city": "unclear" } },
     { "name": "Blank name and city", "address": { "name": "  ", "country": "SN", "line1": "Rue 10", "city": " ", "phone": "70 123 45 67" }, "problems": { "name": "missing", "city": "missing" } }
   ]
 }
