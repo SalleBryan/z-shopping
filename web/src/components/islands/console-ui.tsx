@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
 import { currentVisit, type Visit } from '@/lib/console';
+import { staffLeft } from '@/lib/fresh-page';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { shop } from '@/lib/shop';
 import { consolePages, pagesFor, roleLabel, suspendedFor, under, type ConsolePage, type WorkPlace } from '@/lib/staff';
@@ -41,6 +42,7 @@ export function useDoor(page: ConsolePage, { t, href }: I18n): [Door, (again?: b
 
 async function leave(visit: Visit, href: I18n['href']) {
   await visit.api.accounts.signOut();
+  staffLeft();
   location.assign(href('/admin/sign-in/'));
 }
 

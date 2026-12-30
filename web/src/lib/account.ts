@@ -8,6 +8,7 @@ import type { Localized } from '@/lib/i18n';
 import { setCountry } from '@/lib/market';
 import type { Availability } from '@/lib/inventory';
 import type { Updates } from '@/lib/messages';
+import { keepFresh } from '@/lib/fresh-page';
 import type { HeldLine } from '@/lib/places';
 import type { OrderPayment, PaymentChoice } from '@/lib/payments';
 import type { Promo, UsedPromo } from '@/lib/promos';
@@ -171,6 +172,7 @@ let loading: Promise<AccountBackend> | undefined;
 /** The backend for this build, or null when none is configured (production without env). */
 export async function accountBackend(): Promise<AccountBackend | null> {
   if (backendMode === 'off') return null;
+  keepFresh();
   loading ??= (backendMode === 'aws' ? import('@/lib/account-aws') : import('@/lib/local-backend')).then((m) => m.default);
   const impl = await loading;
   return withSession(impl);
