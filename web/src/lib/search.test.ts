@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { complete, editDistance, fold, highlight, rank, scoreItem, type Searchable } from '@/lib/search';
+import SEARCH from '@/data/search.json';
+import taxonomy from '@/data/taxonomy.json';
+import { complete, editDistance, fold, highlight, otherWords, rank, scoreItem, soldOutLast, type Searchable } from '@/lib/search';
 
 const items: Searchable[] = [
   { id: 'aj1', name: 'Air Jordan 1 High Black Patent', brandName: 'Jordan', category: 'Shoes', subcategory: 'Sneakers' },
@@ -34,6 +36,38 @@ describe('search', () => {
 
   it('keeps near misses to words that start the same way', () => {
     expect(ids('gold')).toEqual(['hublot']);
+  });
+
+  it('shows near misses only when nothing matches as typed', () => {
+    const shop: Searchable[] = [
+      { id: 'boots', name: 'Chelsea', brandName: 'A', category: 'Shoes', subcategory: 'Boots' },
+      { id: 'boats', name: 'Boats', brandName: 'B', category: 'Bags', subcategory: 'Totes' },
+    ];
+    expect(rank(shop, 'boots').map((r) => r.item.id)).toEqual(['boots']);
+    expect(rank(shop.slice(1), 'boots').map((r) => r.item.id)).toEqual(['boats']);
+  });
+
+  it('takes a four-letter word for another only when its letters were swapped', () => {
+    expect(ids('nkie')).toEqual(['dunk']);
+    expect(ids('robe')).toEqual([]);
+  });
+
+  const polo: Searchable = { id: 'polo', name: 'Striped Knit', brandName: 'A', category: 'clothing', categoryLabel: 'V\u00eatements', subcategory: 'T-shirts et polos', keywords: otherWords('clothing', 't-shirts-polos'), sizes: ['M', '42'] };
+  it.each(['tshirt', 't-shirt', 'T shirt', 'tee', 'v\u00eatement', 'clothes', 'polo pour', 'un polo', 'size 42', 'taille M', 'polo 42', 'polo size m'])('finds a polo by "%s"', (q) => {
+    expect(rank([polo], q)).toHaveLength(1);
+  });
+  it.each(['size 43', 'taille S', 'polo 43', 'chaussure'])('does not find a polo by "%s"', (q) => {
+    expect(rank([polo], q)).toEqual([]);
+  });
+
+  it('puts what is sold out after the rest', () => {
+    expect(rank([{ ...items[0]!, soldOut: true }, items[1]!], 'jordan 1').map((r) => r.item.id)).toEqual(['aj1']);
+    expect(rank([{ ...items[0]!, soldOut: true }, items[1]!], 'jordan').map((r) => r.item.id)).toEqual(['aj4', 'aj1']);
+    expect(soldOutLast([{ id: 1, soldOut: true }, { id: 2 }, { id: 3 }]).map((x) => x.id)).toEqual([2, 3, 1]);
+  });
+
+  it('has other words for every category and kind of piece, and for nothing else', () => {
+    expect(Object.keys(SEARCH.words).sort()).toEqual(taxonomy.flatMap((c) => [c.id, ...c.subcategories.map((s) => s.id)]).sort());
   });
 
   it('does not guess on very short words', () => {
