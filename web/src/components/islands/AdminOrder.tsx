@@ -5,6 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
+import { courierProblems } from '@/lib/courier';
 import { asksToCancel, byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
@@ -207,8 +208,8 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   const { t, l, date, money, intl } = i18n;
   /** The name of another courier it is given to. */
   const [another, setAnother] = useState('');
-  const [early, setEarly] = useState(false);
   const [refused, refuse] = useState(0);
+  const [early, setEarly] = useState(false);
   const parts = places.length > 1 ? partsOf(order) : [];
   /** Packed place by place, or still partly somewhere else for this person. */
   const split = parts.length > 1;
@@ -220,6 +221,9 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   const carriers = new Intl.ListFormat(intl).format([...new Set(order.tracking ? [order.tracking, ...(order.tracking.more ?? [])].map((p) => p.carrier) : [])]);
   const at = order.history?.at(-1)?.at;
   const reason = cancelReasons.find((r) => r.id === order.cancelledBecause);
+  /** What the courier said when it was not delivered. */
+  const trouble = order.status === 'SHIPPED' ? order.handover?.problem : undefined;
+  const why = courierProblems.find((p) => p.id === trouble?.why);
   const [title, text] = (() => {
     switch (order.status) {
       case 'PENDING_PAYMENT':
@@ -251,6 +255,12 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
             <p class="flex w-fit items-start gap-2 rounded-2xl bg-error-container px-3 py-2 text-body-m font-medium text-on-error-container">
               <SvgIcon name="undo-rounded" class="mt-0.5 size-4 shrink-0" />
               {t(moneyIn(order) ? 'admin.cancelAskedPaid' : 'admin.cancelAsked', { date: date(order.cancelAsked!, true) })}
+            </p>
+          )}
+          {trouble && (
+            <p class="flex w-fit items-start gap-2 rounded-2xl bg-error-container px-3 py-2 text-body-m font-medium text-on-error-container">
+              <SvgIcon name="error-outline-rounded" class="mt-0.5 size-4 shrink-0" />
+              {t(why ? 'admin.problem' : 'admin.problem.locked', { why: why ? l(why.label) : '', date: date(trouble.at, true) })}
             </p>
           )}
           <h2 id="next-title" class="font-display text-headline-m leading-tight">
@@ -487,7 +497,9 @@ function Tell({ order, i18n: { t, locale, intl } }: { order: ShopOrder; i18n: I1
 
 function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
-  const [reason, setReason] = useState((asksToCancel(order) && reasons.find((r) => r.id === 'asked')?.id) || (reasons[0]?.id ?? ''));
+  /** What the customer or the courier said comes first. */
+  const likely = asksToCancel(order) ? 'asked' : courierProblems.find((p) => p.id === order.handover?.problem?.why)?.cancel;
+  const [reason, setReason] = useState((reasons.find((r) => r.id === likely) ?? reasons[0])?.id ?? '');
   /** Whether what is already paid was given back; false when it is kept, where that may be. */
   const [refunded, setRefunded] = useState<boolean>();
   const [asked, setAsked] = useState(false);
@@ -660,7 +672,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
               ))}
             </ol>
           </Card>
-          <Cancel key={order.status} order={order} i18n={i18n} busy={busy} act={act} may={may} />
+          <Cancel key={`${order.status}|${order.handover?.problem?.why ?? ''}`} order={order} i18n={i18n} busy={busy} act={act} may={may} />
         </div>
       </div>
     </article>

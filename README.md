@@ -415,7 +415,7 @@ ask a face for them.
   for one that is not there. A page always comes from the network first; after
   `waitSeconds` its copy is shown, with the time it was kept. Files named after
   their contents (`/_astro/`) are fetched once.
-- **Never kept:** the pages of staff, couriers, accounts and checkout (`never`),
+- **Never kept:** the pages of staff, accounts and checkout (`never`),
   and anything from the shop's API. Copies hold no personal data: the bag and the
   account are filled in by the page from what the browser already has.
 - **An order sent again** after the connection dropped is the same order. The
@@ -754,7 +754,25 @@ ones stop working. This is for the shop's own couriers: a parcel sent with a
 postal carrier has no code.
 
 `handover` in `shop.json` sets the length of the code (`digits`), how many are
-tried before the link locks (`tries`) and how long the link works (`days`).
+tried before the link locks (`tries`) and how long the link works (`days`). The
+same wrong code sent twice counts once, since its first answer may be lost on
+the way.
+
+While the courier's page is open it asks again every `courier.refreshSeconds`
+of `web/src/data/admin.json`, and whenever it is looked at. An order cancelled
+on the way tells the courier to take no money and bring the parcel back; a link
+that was replaced says to ask the shop. The parcel stays on the courier's phone
+until it is delivered or its link ran out (`web/src/lib/courier.ts`), so the
+address opens without a connection, with the time it was last checked. In a shop
+with several places, the page says which pieces to collect in each, by the
+place's name: places have no address yet.
+
+A courier who cannot deliver says why, from `courier.problems` of `admin.json`.
+The shop sees it on the order and in its list, as it does when the wrong codes
+ran out, and the reason to cancel it leads to (`cancel`) is offered first. The
+order stays on its way until the shop decides, and the code still works. The
+page has buttons to call or write to the shop when `business` in `shop.json` has
+its `phone` or `whatsapp`.
 
 With `pnpm dev`, open `/en/admin/?as=owner` to try both sides, or `/__dev/send`
 to send out an order placed in that browser.

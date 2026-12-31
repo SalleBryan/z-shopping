@@ -650,7 +650,7 @@ class BackendStack(Stack):
         ))
         # Couriers hand parcels over here, with a link instead of an account.
         handover_fn = python_function("HandoverFunction", "handover.handler", {"ORDERS_TABLE": orders.table_name})
-        handover_fn.add_layers(shop_rules, money_rules)
+        handover_fn.add_layers(shop_rules, money_rules, admin_rules)
         orders.grant(handover_fn, "dynamodb:GetItem", "dynamodb:UpdateItem")
         # What the platform settled with the shop: its plan, and whether it may take orders (functions/terms.py). They read
         # that at every request, and nothing of the team beside it.

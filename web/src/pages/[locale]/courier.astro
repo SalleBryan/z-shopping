@@ -11,7 +11,7 @@ const { t, locale } = useI18n(Astro);
 const facts = await getReorderFacts();
 ---
 
-<!-- One job on this page, so the slim header. -->
-<BaseLayout title={t('courier.title')} noindex header="focus">
+<!-- Whoever delivers is not shopping: no way to the shop, only the page. -->
+<BaseLayout title={t('courier.title')} noindex header="bare">
   <div class="pt-2 sm:pt-4"><CourierParcel client:only="preact" locale={locale} facts={facts} /></div>
 </BaseLayout>

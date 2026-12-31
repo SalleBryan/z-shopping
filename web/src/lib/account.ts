@@ -81,7 +81,7 @@ export interface Order {
   /** `more`: its other parcels, when it left from several places. */
   tracking?: Parcel & { more?: Parcel[] };
   /** Brought by the shop's courier: the code to tell them, then when it was handed over, `by` the shop's word when no code was given. `link` says nothing by itself. */
-  handover?: { link: string; code?: string; at?: string; by?: string };
+  handover?: { link: string; code?: string; at?: string; by?: string; /** What the courier said when it was not delivered, or `locked` after too many wrong codes. */ problem?: { why: string; at: string } };
   /** What was sent back, or asked to be, oldest first. */
   returns?: OrderReturn[];
   /** The shop's own return terms when it was placed, which it keeps. */
