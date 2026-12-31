@@ -66,7 +66,7 @@ const Thread = ({ joined }: { joined: boolean }) => (
 
 export default function OfflinePage({ locale, departments }: { locale: string; departments: Department[] }) {
   const i18n = createI18n(locale);
-  const { t, price, href } = i18n;
+  const { t, price, sum, href } = i18n;
   const online = useStore($online);
   const count = useStore($cartCount);
   const lines = useStore($cart);
@@ -152,7 +152,7 @@ export default function OfflinePage({ locale, departments }: { locale: string; d
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="font-display text-title-l">{t('connection.bag')}</span>
               <span class="text-body-m text-on-surface-variant tabular-nums">
-                {t('cart.pieces', { count })} · {price(subtotal)}
+                {t('cart.pieces', { count })} · {sum(subtotal)}
               </span>
             </span>
             <SvgIcon name="arrow-forward-rounded" class="size-5 shrink-0 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />

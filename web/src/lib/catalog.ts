@@ -155,6 +155,8 @@ const siteDataSchemas = {
     pageSize: z.number().int().min(1).max(100),
     searchDepth: z.number().int().positive(),
     views: z.array(z.strictObject({ id: slug, statuses: z.array(z.enum(orderStatuses.map((s) => s.id))), returns: z.boolean().optional(), first: z.enum(['oldest', 'newest']), count: z.boolean(), label: localized })).min(1),
+    customerCancels: z.strictObject({ now: z.array(z.enum(orderStatuses.map((s) => s.id))), ask: z.array(z.enum(orderStatuses.map((s) => s.id))) }),
+    courier: z.strictObject({ refreshSeconds: z.number().int().min(5), problems: z.array(z.strictObject({ id: slug, cash: z.boolean().optional(), cancel: slug.optional(), label: localized })).min(1) }),
     cancelReasons: z.array(z.strictObject({ id: slug, when: z.array(z.enum(orderStatuses.map((s) => s.id))).min(1), resell: z.boolean().optional(), keeps: z.enum(['always', 'unlessLaw']).optional(), label: localized, told: localized })).min(1),
   }),
   staff: z.strictObject({

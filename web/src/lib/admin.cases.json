@@ -11,7 +11,10 @@
     { "asked": "eloise martin", "found": false, "why": "every word counts" },
     { "asked": "06 39 98 01 42", "found": true, "why": "a phone as it is dialled there" },
     { "asked": "+33 6 39 98", "found": true, "why": "a phone as it is dialled from abroad" },
-    { "asked": "0142", "found": false, "why": "three digits, once the leading 0 is gone, are too few" },
+    { "asked": "06 39", "found": true, "why": "four digits, whatever is left without the leading 0" },
+    { "asked": "0142", "found": true, "why": "the last four digits, the first of them a 0" },
+    { "asked": "142", "found": false, "why": "three digits are too few" },
+    { "asked": "0001", "found": false, "why": "zeros alone mean nobody" },
     { "asked": "80142", "found": true, "why": "the end of a phone number" },
     { "asked": "   ", "found": false, "why": "nothing asked" }
   ]

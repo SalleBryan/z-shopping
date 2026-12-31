@@ -206,6 +206,13 @@ describe('the pages a device keeps', () => {
     expect(await b.get('/settings-version.json', '')).toBeUndefined();
   });
 
+  it('keeps the courier\'s page, which holds nothing of a parcel, for the road', async () => {
+    const b = browser({ ...SITE, '/en/courier/': 'a parcel' });
+    await b.visit('/en/courier/');
+    b.net.up = false;
+    expect(await (await b.visit('/en/courier/'))!.text()).toContain('a parcel');
+  });
+
   it('gives a page that does not exist as it is', async () => {
     const b = browser(SITE);
     expect((await b.visit('/en/nowhere/'))!.status).toBe(404);

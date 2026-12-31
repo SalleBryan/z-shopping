@@ -172,7 +172,7 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             raise BadRequest("Send an object with 'items' and an 'outcome', or 'cancel' with a return's id.")
         table = resource.Table(os.environ["ORDERS_TABLE"])
         order = guest.read(table, event, order_id)
-        if order is None:
+        if order is None or guest.found_only(event, order):  # Whoever only knows its number and phone sends nothing back.
             return error(404, "Order not found.")
         if "cancel" in body:
             return response(200, {"order": guest.shown(event, move(resource, order, body["cancel"], "CANCELLED", now))})

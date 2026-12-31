@@ -5,7 +5,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
+import { courierProblems } from '@/lib/courier';
+import { asksToCancel, byHand, cancelReasons, canCancel, lateBy, mayKeep, moneyIn, type AdminBackend, type Beside as Kept, type OrderAction, type ShopOrder } from '@/lib/admin';
 import type { I18n } from '@/lib/i18n';
 import { icons as builtIn } from '@/lib/icons';
 import { MAIN, nameOf, partsOf, type Place } from '@/lib/places';
@@ -20,7 +21,7 @@ import { whatsApp } from '@/lib/whatsapp';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
 import { SelectField } from './picker';
-import { PackPlaces } from './pack-places';
+import { NotPacked, PackPlaces } from './pack-places';
 import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
 import { promoLine } from './PromoCode';
@@ -42,12 +43,14 @@ interface Props {
   courier?: string;
   onBack?: () => void;
   onChange: (order: ShopOrder, courier?: string) => void;
+  /** Something was refused: they may no longer see any of this. */
+  onRefused: (e: unknown) => void;
 }
 /** Sends a step to the shop's server; false when it was refused. */
 type Act = (action: OrderAction) => Promise<boolean>;
 
 /** Steps that leave the order where it is. */
-const PARTLY = ['pack', 'bring', 'brought', 'cash'];
+const PARTLY = ['pack', 'unpack', 'bring', 'brought', 'cash'];
 /** Whether this person may take a step. */
 type May = (action: OrderAction) => boolean;
 
@@ -89,7 +92,14 @@ function Work({ scene, photos, order, i18n, fresh, children }: { scene: Scene; p
 /** Who carries it: the shop's courier, who gets a link, or a carrier with a number of its own. */
 /** Who carries it, when that was typed. */
 const named = (name: string) => (name.trim() ? { name: name.trim() } : {});
-const CourierName = ({ value, onInput, i18n: { t } }: { value: string; onInput: (value: string) => void; i18n: I18n }) => <Field label={t('admin.courierName')} hint={t('admin.courierName.hint')} value={value} onInput={onInput} maxLength={40} autoComplete="off" />;
+/** Whether the shop's API takes this name (CARRIER in infra/functions/admin.py). */
+const nameTaken = (name: string) => !name.trim() || /^[\p{L}\p{N}_ .,'&()/-]{2,40}$/u.test(name.trim());
+/** `shake`: how many times it was sent as it is. */
+function CourierName({ value, onInput, shake, i18n: { t } }: { value: string; onInput: (value: string) => void; shake: number; i18n: I18n }) {
+  const [left, setLeft] = useState(false);
+  const wrong = !nameTaken(value);
+  return <Field label={t('admin.courierName')} hint={t('admin.courierName.hint')} value={value} onInput={(v) => onInput(v.replace(/’/g, "'"))} onBlur={() => setLeft(true)} error={wrong && (left || shake) ? t('admin.courierName.wrong') : ''} shake={wrong ? shake : 0} maxLength={40} autoComplete="off" />;
+}
 
 function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places: Place[]; i18n: I18n; busy: boolean; act: Act }) {
   const { t } = i18n;
@@ -97,10 +107,10 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
   const [by, setBy] = useState<'courier' | 'carrier'>(fixing ? 'carrier' : 'courier');
   /** One parcel from each place it was packed in. */
   const from = places.length > 1 ? partsOf(order).map((p) => p.place) : [MAIN];
-  const [parcels, setParcels] = useState(() => {
-    const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
-    return from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '' }));
-  });
+  const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
+  /** What was typed for each. How many there are is only known once the shop's places are. */
+  const [typed, setTyped] = useState<Record<number, Partial<Record<'carrier' | 'number' | 'url', string>>>>({});
+  const parcels = from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '', ...typed[i] }));
   const [courier, setCourier] = useState('');
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(0);
@@ -112,15 +122,15 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
   type Part = 'carrier' | 'number' | 'url';
   const field = (i: number, id: Part) => ({
     value: parcels[i]![id],
-    onInput: (value: string) => setParcels((all) => all.map((p, j) => (j === i ? { ...p, [id]: value } : p))),
+    onInput: (value: string) => setTyped((all) => ({ ...all, [i]: { ...all[i], [id]: value } })),
     onBlur: () => setLeft((now) => ({ ...now, [`${id}${i}`]: true })),
     error: left[`${id}${i}`] ? wrong[i]![id] : '',
     shake: wrong[i]![id] ? shake : 0,
   });
   const submit = (e: Event) => {
     e.preventDefault();
-    if (by === 'courier') return void act({ do: 'send', by, ...named(courier) });
-    if (wrong.some((w) => Object.values(w).some(Boolean))) {
+    if (by === 'courier' && nameTaken(courier)) return void act({ do: 'send', by, ...named(courier) });
+    if (by === 'courier' || wrong.some((w) => Object.values(w).some(Boolean))) {
       setLeft(Object.fromEntries(parcels.flatMap((_, i) => ['carrier', 'number', 'url'].map((id) => [`${id}${i}`, true]))));
       setShake((n) => n + 1);
       return haptic([30, 40, 30]);
@@ -139,7 +149,7 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
       {summaryOn && !fixing && (
         <Reveal open={by === 'courier'} class={by === 'courier' ? '' : '-mb-3'}>
           <div class="pt-2">
-            <CourierName value={courier} onInput={setCourier} i18n={i18n} />
+            <CourierName value={courier} onInput={setCourier} shake={shake} i18n={i18n} />
           </div>
         </Reveal>
       )}
@@ -200,6 +210,7 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   const { t, l, date, money, intl } = i18n;
   /** The name of another courier it is given to. */
   const [another, setAnother] = useState('');
+  const [refused, refuse] = useState(0);
   const [early, setEarly] = useState(false);
   const parts = places.length > 1 ? partsOf(order) : [];
   /** Packed place by place, or still partly somewhere else for this person. */
@@ -212,6 +223,9 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   const carriers = new Intl.ListFormat(intl).format([...new Set(order.tracking ? [order.tracking, ...(order.tracking.more ?? [])].map((p) => p.carrier) : [])]);
   const at = order.history?.at(-1)?.at;
   const reason = cancelReasons.find((r) => r.id === order.cancelledBecause);
+  /** What the courier said when it was not delivered. */
+  const trouble = order.status === 'SHIPPED' ? order.handover?.problem : undefined;
+  const why = courierProblems.find((p) => p.id === trouble?.why);
   const [title, text] = (() => {
     switch (order.status) {
       case 'PENDING_PAYMENT':
@@ -237,6 +251,18 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
             <p class="flex w-fit items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-label-l font-medium text-on-error-container">
               <SvgIcon name="schedule-outline-rounded" class="size-4" />
               {t('order.lateDue', { date: date(late.toISOString()) })}
+            </p>
+          )}
+          {asksToCancel(order) && (
+            <p class="flex w-fit items-start gap-2 rounded-2xl bg-error-container px-3 py-2 text-body-m font-medium text-on-error-container">
+              <SvgIcon name="undo-rounded" class="mt-0.5 size-4 shrink-0" />
+              {t(moneyIn(order) ? 'admin.cancelAskedPaid' : 'admin.cancelAsked', { date: date(order.cancelAsked!, true) })}
+            </p>
+          )}
+          {trouble && (
+            <p class="flex w-fit items-start gap-2 rounded-2xl bg-error-container px-3 py-2 text-body-m font-medium text-on-error-container">
+              <SvgIcon name="error-outline-rounded" class="mt-0.5 size-4 shrink-0" />
+              {t(why ? 'admin.problem' : 'admin.problem.locked', { why: why ? l(why.label) : '', date: date(trouble.at, true) })}
             </p>
           )}
           <h2 id="next-title" class="font-display text-headline-m leading-tight">
@@ -268,15 +294,26 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
           </Reveal>
         </div>
       )}
-      {may({ do: 'pack' }) && order.status === 'PACKED' && <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />}
+      {may({ do: 'pack' }) && order.status === 'PACKED' && (
+        <>
+          <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />
+          {parts.some((p) => !mine || mine === p.place) && (
+            <div class="flex flex-wrap gap-x-2">
+              {parts.filter((p) => !mine || mine === p.place).map((p) => (
+                <NotPacked key={p.place} label={split ? t('admin.unpackPart', { place: nameOf(places, p.place, t) }) : t('admin.unpack')} busy={busy} onClick={() => void act({ do: 'unpack', ...(split ? { place: p.place } : {}) })} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
       {may({ do: 'pack' }) && order.status === 'SHIPPED' && (
         <>
           {courier && <CourierLink order={order} secret={courier} i18n={i18n} />}
           <div class="flex flex-col gap-1">
             <AskFirst label={t('admin.arrived')} question={t(order.handover ? 'admin.arrivedCode' : due.state === 'due' ? 'admin.arrivedCash' : 'admin.arrivedSure')} keep={t('admin.notYet')} yes={t('admin.arrivedYes')} busy={busy} onYes={() => void act({ do: 'deliver' })} />
             {order.handover ? (
-              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => void act({ do: 'send', by: 'courier', ...named(another) })}>
-                {summaryOn && <CourierName value={another} onInput={setAnother} i18n={i18n} />}
+              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => (nameTaken(another) ? void act({ do: 'send', by: 'courier', ...named(another) }) : (refuse((n) => n + 1), haptic([30, 40, 30])))}>
+                {summaryOn && <CourierName value={another} onInput={setAnother} shake={refused} i18n={i18n} />}
               </AskFirst>
             ) : (
               <>
@@ -473,7 +510,9 @@ function Tell({ order, i18n: { t, locale, intl } }: { order: ShopOrder; i18n: I1
 
 function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopOrder; i18n: I18n; busy: boolean; act: Act; may: May }) {
   const reasons = cancelReasons.filter((r) => r.when.includes(order.status));
-  const [reason, setReason] = useState(reasons[0]?.id ?? '');
+  /** What the customer or the courier said comes first. */
+  const likely = asksToCancel(order) ? 'asked' : courierProblems.find((p) => p.id === order.handover?.problem?.why)?.cancel;
+  const [reason, setReason] = useState((reasons.find((r) => r.id === likely) ?? reasons[0])?.id ?? '');
   /** Whether what is already paid was given back; false when it is kept, where that may be. */
   const [refunded, setRefunded] = useState<boolean>();
   const [asked, setAsked] = useState(false);
@@ -526,7 +565,7 @@ function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopO
   );
 }
 
-export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, courier, onBack, onChange }: Props) {
+export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, courier, onBack, onChange, onRefused }: Props) {
   const { t, l, date } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -559,6 +598,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
       const key = e instanceof AccountError ? e.key : 'auth.error.generic';
       setError(t(key));
       haptic([30, 40, 30]);
+      onRefused(e);
       if (key === 'admin.error.changed') {
         const now = await api.search(orderNumber(order.orderId)).then((r) => r.orders.find((o) => o.orderId === order.orderId), () => undefined);
         if (now) onChange(now);
@@ -576,7 +616,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const steps = [
     ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label), icon: statusById(h.status)?.icon })),
     ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }), icon: returnStep(h.status)?.icon }))),
-    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: t(`admin.did.${b.do}`), icon: b.do === 'cash' ? undefined : statusById('PACKED')?.icon })),
+    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: b.do === 'pack' && partsOf(order).length < 2 ? l(statusById('PACKED')?.label) : t(`admin.did.${b.do}`), icon: b.do === 'cash' ? undefined : statusById('PACKED')?.icon })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>
@@ -646,7 +686,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
               ))}
             </ol>
           </Card>
-          <Cancel key={order.status} order={order} i18n={i18n} busy={busy} act={act} may={may} />
+          <Cancel key={`${order.status}|${order.handover?.problem?.why ?? ''}`} order={order} i18n={i18n} busy={busy} act={act} may={may} />
         </div>
       </div>
     </article>

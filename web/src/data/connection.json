@@ -4,7 +4,7 @@
   "waitSeconds": 5,
   "keep": { "pages": 40, "photos": 150, "files": 150 },
   "always": ["/offline/", "/cart/", "/search-index.json"],
-  "never": ["/admin/", "/courier/", "/checkout/", "/account/", "/track/"],
+  "never": ["/admin/", "/checkout/", "/account/", "/track/"],
   "saver": { "photoPixels": 320, "connections": ["slow-2g", "2g"] },
   "attemptMinutes": 120
 }

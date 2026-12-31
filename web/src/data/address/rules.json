@@ -4,6 +4,7 @@
     "AD", "AE", "AI", "AL", "AR", "AW", "BA", "BG", "BM", "BQ", "BY", "CL", "CW", "CY", "FO", "GE", "GI", "HK", "HR", "IE", "IL", "IS", "KY", "MC", "ME", "MK", "MO", "MT", "QA", "RS", "SI", "SX", "UY", "VA", "XK"
   ],
   "overrides": {
+    "FR": { "zip": "(?!00)\\d{2} ?\\d{3}", "note": "No department has the number 00." },
     "CI": { "fmt": "%N%n%O%n%A%n%C", "note": "The source puts the street and city on one line with a sorting code." },
     "IN": { "fmt": "%N%n%O%n%A%n%D%n%C %Z%n%S", "note": "The source uses field codes no other country has." },
     "MY": { "zip": "\\d{5}", "zipex": "43000", "note": "Missing from the source's web copy." }

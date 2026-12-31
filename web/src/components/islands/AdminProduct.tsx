@@ -33,15 +33,18 @@ interface Props {
   onEdit: () => void;
   /** Makes a draft of how it was in an earlier edition. */
   onRestore: (edition: number) => Promise<void>;
+  /** The price and the cost being typed, kept while its page is closed; nothing once they are what is saved. */
+  drafts: { price?: string; cost?: string };
+  onDraft: (what: 'price' | 'cost', typed?: string) => void;
   /** The next one whose price is to be checked, while going through them. */
   next?: { name: string; go: () => void };
 }
 
-export function AdminProduct({ item, department, others, i18n, act, earns, onBack, onEdit, onRestore, next }: Props) {
+export function AdminProduct({ item, department, others, i18n, act, earns, onBack, onEdit, onRestore, drafts, onDraft, next }: Props) {
   const { t, intl, href, money, date } = i18n;
   const [restoring, setRestoring] = useState<number>();
   const cost = (price: number) => money(String(price), shop.currency);
-  const [typed, setTyped] = useState(String(item.price));
+  const [typed, setTyped] = useState(drafts.price ?? String(item.price));
   const [left, setLeft] = useState(false);
   const [shake, setShake] = useState(0);
   const [sure, setSure] = useState(false);
@@ -59,6 +62,7 @@ export function AdminProduct({ item, department, others, i18n, act, earns, onBac
 
   const price = readPrice(typed);
   const draft = price !== undefined && price !== item.price;
+  useEffect(() => onDraft('price', price === item.price ? undefined : typed), [typed, item.price]);
   const check = toCheck(item);
   const wrong = price === undefined && (left || shake > 0) ? t('products.price.wrong', { min: 1, max: new Intl.NumberFormat(intl).format(rules.maxPrice) }) : undefined;
   const news = priceNews(item.asked, price ?? item.price);
@@ -252,7 +256,7 @@ export function AdminProduct({ item, department, others, i18n, act, earns, onBac
                 <h3 class="text-title-m font-medium">{t('cost.title')}</h3>
                 <p class="text-body-m text-on-surface-variant">{t('cost.text')}</p>
               </div>
-              <CostForm id={item.id} price={price ?? item.price} cost={item.cost} i18n={i18n} act={act} />
+              <CostForm id={item.id} price={price ?? item.price} cost={item.cost} i18n={i18n} act={act} draft={drafts.cost} onDraft={(typed) => onDraft('cost', typed)} />
             </section>
           )}
 

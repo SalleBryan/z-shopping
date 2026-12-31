@@ -18,6 +18,7 @@ import { guestKey, keepGuestOrder, readLink } from '@/stores/guest-orders';
 import { haptic } from './fields';
 import { StatusBadge, StatusTimeline, orderNumber, statusNote, type StatusIcons } from './orders-ui';
 import { addressText } from './address-form';
+import { CancelCard } from './CancelCard';
 import { HandoverCode } from './HandoverCode';
 import { KeepLink } from './KeepLink';
 import { PaymentPanel } from './PaymentPanel';
@@ -64,7 +65,9 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
   const [added, flash] = useDone();
   const photo = f ? (f.colorImages[item.color] ?? f.image) : undefined;
   const nowCents = f ? Math.round(f.price * 100) : undefined;
-  const changed = nowCents !== undefined && nowCents !== item.unitPriceCents;
+  /** Not of an order found by its number and phone. */
+  const priced = item.unitPriceCents !== undefined;
+  const changed = priced && nowCents !== undefined && nowCents !== item.unitPriceCents;
   return (
     <li class="@container animate-rise-in" style={{ animationDelay: `${120 + index * 70}ms` }}>
       <article class="group flex flex-col gap-3 rounded-2xl border border-outline-variant/60 bg-surface p-2.5 transition-[border-color,box-shadow] duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) hover:border-outline hover:shadow-[0_14px_28px_-20px_rgb(0_0_0/0.45)] @[30rem]:flex-row @[30rem]:items-center @[30rem]:pr-4">
@@ -85,8 +88,8 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
         </div>
         <div class="flex items-center justify-between gap-3 border-t border-outline-variant/50 pt-2.5 @[30rem]:flex-col @[30rem]:items-end @[30rem]:justify-center @[30rem]:border-0 @[30rem]:pt-0">
           <span class="flex flex-col @[30rem]:items-end">
-            <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{cents(item.unitPriceCents * item.quantity)}</span>
-            {item.quantity > 1 && <span class="text-label-m whitespace-nowrap text-on-surface-variant tabular-nums">{t('order.each', { price: cents(item.unitPriceCents) })}</span>}
+            <span class="font-display text-title-l whitespace-nowrap lining-nums tabular-nums">{priced && cents(item.unitPriceCents * item.quantity)}</span>
+            {priced && item.quantity > 1 && <span class="text-label-m whitespace-nowrap text-on-surface-variant tabular-nums">{t('order.each', { price: cents(item.unitPriceCents) })}</span>}
           </span>
           {r.ok ? (
             <button
@@ -97,6 +100,7 @@ function ItemCard({ item, facts, stock, i18n, index }: { item: OrderLine; facts:
               data-tooltip={changed ? t('order.priceNowTip', { price: price(f!.price), paid: cents(item.unitPriceCents) }) : undefined}
               aria-live="polite"
               onClick={() => {
+                if (added) return;
                 putBack(item, f!);
                 flash();
                 haptic([10, 40, 10]);
@@ -193,6 +197,9 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
   const cancelled = !!status && status.step < 0;
   const reached = status?.step ?? 0;
   const method = orderMethod(order.shipping);
+  /** Opened with its number and phone alone: whose it is stays out, and what it cost once it left. */
+  const found = !!order.guest?.found;
+  const priced = order.totalCents !== undefined;
   const a = order.shipping?.address;
   const itemsCents = order.itemsCents ?? order.items.reduce((n, item) => n + item.unitPriceCents * item.quantity, 0);
   const count = order.items.reduce((n, item) => n + item.quantity, 0);
@@ -222,7 +229,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
           {back}
           <div class="flex gap-2">
             <ToolButton icon="content-copy-outline-rounded" label={t('order.copy')} doneLabel={t('order.copied')} onClick={() => navigator.clipboard?.writeText(number)} />
-            <ToolButton icon="print-outline-rounded" label={t(receiptOf(order).state === 'paid' ? 'order.print' : 'order.printSummary')} onClick={() => window.print()} />
+{!found && <ToolButton icon="print-outline-rounded"label={t(receiptOf(order).state === 'paid' ? 'order.print' : 'order.printSummary')} onClick={() => window.print()} />}
           </div>
         </div>
 
@@ -270,10 +277,10 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
             </div>
 
             {api && order.status === 'SHIPPED' && order.handover?.code && <HandoverCode order={order} api={api} i18n={i18n} onOrder={setOrder} />}
-            {order.status === 'SHIPPED' && order.handover && order.guest?.found && (
+            {found && (
               <p class="flex items-start gap-3 rounded-[1.5rem] bg-white/10 p-4 text-body-m text-on-night/85">
                 <SvgIcon name="lock-outline-rounded" class="size-5 shrink-0" />
-                {t('handover.elsewhere')}
+                {t('order.found')}
               </p>
             )}
 
@@ -327,11 +334,13 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               </div>
             )}
 
-            <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-5">
-              <span class="flex flex-col">
-                <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('checkout.total')}</span>
-                <span class="font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{cents(order.totalCents)}</span>
-              </span>
+            <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-5 empty:hidden">
+              {priced && (
+                <span class="flex flex-col">
+                  <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t('checkout.total')}</span>
+                  <span class="font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{cents(order.totalCents)}</span>
+                </span>
+              )}
               {method && (
                 <span class="flex items-center gap-2 text-body-m text-on-night/75">
                   <SvgIcon name="local-shipping-outline-rounded" class="size-5 shrink-0" />
@@ -342,11 +351,13 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
           </section>
 
           <div class="flex min-w-0 flex-col gap-4">
-            {api && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
+            {api && priced && <PaymentPanel order={order} api={api} i18n={i18n} icons={paymentIcons} returned={returned} onOrder={setOrder} />}
+
+            {api && order.cancelAsked && !(found && !priced) && <CancelCard order={order} api={api} i18n={i18n} onOrder={setOrder} />}
 
             {order.guest?.key && !order.guest.found && <KeepLink order={order} i18n={i18n} />}
 
-            {api && <ReturnsCard order={order} api={api} i18n={i18n} icons={returnIcons} facts={facts} onOrder={setOrder} />}
+            {api && !found && <ReturnsCard order={order} api={api} i18n={i18n} icons={returnIcons} facts={facts} onOrder={setOrder} />}
 
             {/* The pieces */}
             <section aria-labelledby="items-title" class="flex flex-col gap-3">
@@ -361,6 +372,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
                     class="state-layer press-morph inline-flex h-10 items-center gap-1.5 rounded-full bg-inverse-surface pr-4 pl-3 text-label-l font-medium text-inverse-on-surface"
                     aria-live="polite"
                     onClick={() => {
+                      if (allAdded) return;
                       for (const x of ready) putBack(x.item, x.r.facts!);
                       flashAll();
                       haptic([10, 40, 10]);
@@ -379,7 +391,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
             </section>
 
             {/* Money */}
-            <section aria-labelledby="summary-title" class="flex animate-rise-in flex-col gap-3 rounded-[1.5rem] bg-surface-container-low p-4 [animation-delay:200ms] sm:p-5">
+            {priced && <section aria-labelledby="summary-title" class="flex animate-rise-in flex-col gap-3 rounded-[1.5rem] bg-surface-container-low p-4 [animation-delay:200ms] sm:p-5">
               <h2 id="summary-title" class="text-label-m tracking-[0.2em] text-on-surface-variant uppercase">
                 {t('order.summary')}
               </h2>
@@ -401,12 +413,12 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               </dl>
               <PriceBar label={t('checkout.total')} amount={cents(order.totalCents)} />
               {charged(0) && order.payment?.currency !== i18n.currency && <p class="px-1 text-body-s text-on-surface-variant">{t('checkout.charged', { amount: charged(order.totalCents / 100)!, currency: i18n.currency })}</p>}
-            </section>
+            </section>}
 
-            {api && a && !order.guest?.found && <UpdatesCard order={order} api={api} i18n={i18n} icons={channelIcons} onOrder={setOrder} />}
+            {api && a && !found && <UpdatesCard order={order} api={api} i18n={i18n} icons={channelIcons} onOrder={setOrder} />}
 
             {/* Delivery */}
-            {a && (
+            {a && !found && (
               <section aria-labelledby="delivery-title" class="grid animate-rise-in grid-cols-[minmax(0,1fr)] gap-5 rounded-[1.5rem] border border-outline-variant/60 p-4 [animation-delay:260ms] sm:grid-cols-2 sm:p-5">
                 <h2 id="delivery-title" class="sr-only">
                   {t('order.delivery')}
@@ -447,6 +459,8 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
               </section>
             )}
 
+            {api && !order.cancelAsked && !(found && !priced) && <CancelCard order={order} api={api} i18n={i18n} onOrder={setOrder} />}
+
             {/* Every step, with its time */}
             <details class="group animate-rise-in rounded-[1.5rem] bg-surface-container-low [animation-delay:320ms]">
               <summary class="state-layer flex cursor-pointer list-none items-center justify-between gap-3 rounded-[1.5rem] p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
@@ -463,7 +477,7 @@ export default function OrderDetail({ locale, statusIcons, paymentIcons, channel
           </div>
         </div>
       </div>
-      <Receipt order={order} i18n={i18n} facts={facts} emblem={emblem} />
+      {!found && <Receipt order={order} i18n={i18n} facts={facts} emblem={emblem} />}
     </>
   );
 }

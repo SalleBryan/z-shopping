@@ -25,7 +25,7 @@ export interface Address {
 
 export type AddressField = keyof Address;
 export type AddressPart = Exclude<AddressField, 'name' | 'country'>;
-export type AddressProblem = 'missing' | 'postcode' | 'phone';
+export type AddressProblem = 'missing' | 'unclear' | 'postcode' | 'phone';
 
 interface PhoneRule {
   /** Country calling code. */
@@ -62,11 +62,19 @@ export const addressFields = (country: string, reach = false): { field: AddressP
 
 const tidy = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
 
-/** A postcode in capitals, or null when it is not one the country uses. */
+/**
+ * What nobody could deliver to, though something was typed: a name or a city
+ * without a letter, or a street of a single character. No more than that is
+ * asked, since "3-4-1" is a street in Tokyo and "O" a name in Seoul.
+ */
+const unclear = (field: AddressField, value: string) =>
+  field === 'name' || field === 'city' ? !/\p{L}/u.test(value) : field === 'line1' && (value.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < 2;
+
+/** A postcode in capitals, or null when it is not one the country uses. None is all zeros. */
 export function parsePostcode(value: string, country: string): string | null {
   const code = tidy(value).toUpperCase();
   const pattern = addressFormat(country).postcode?.pattern;
-  return !pattern || new RegExp(`^(?:${pattern})$`).test(code) ? code : null;
+  return !/[^0\s-]/.test(code) || (pattern && !new RegExp(`^(?:${pattern})$`).test(code)) ? null : code;
 }
 
 const COUNTRIES_BY_CODE = new Map<string, PhoneRule[]>();
@@ -127,12 +135,14 @@ export function parsePhone(value: string, country: string): string | null {
 export function addressProblems(a: Address, reach = false): Partial<Record<AddressField, AddressProblem>> {
   const problems: Partial<Record<AddressField, AddressProblem>> = {};
   if (!tidy(a.name)) problems.name = 'missing';
+  else if (unclear('name', tidy(a.name))) problems.name = 'unclear';
   for (const { field, required } of addressFields(a.country, reach)) {
     const value = tidy(a[field]);
     if (!value) {
       if (required) problems[field] = 'missing';
     } else if (field === 'postalCode' && parsePostcode(value, a.country) === null) problems.postalCode = 'postcode';
     else if (field === 'phone' && parsePhone(value, a.country) === null) problems.phone = 'phone';
+    else if (unclear(field, value)) problems[field] = 'unclear';
   }
   return problems;
 }

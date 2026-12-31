@@ -5,7 +5,7 @@
 // src/lib/admin.ts says what each list holds.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AccountError } from '@/lib/account';
-import { inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
+import { asksToCancel, inView, isPaidOnline, lateBy, orderViews, type OrderPage, type ShopOrder } from '@/lib/admin';
 import { createI18n, type I18n } from '@/lib/i18n';
 import { MAIN, nameOf, type Place } from '@/lib/places';
 import type { ReorderFacts } from '@/lib/reorder';
@@ -71,6 +71,8 @@ function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: {
               <SvgIcon body={icons[(back ? returnStep(back.status)! : status!).icon]} class="size-4" />
               {back ? t('return.badge', { step: l(returnStep(back.status)!.label) }) : status && l(status.label)}
             </span>
+            {asksToCancel(order) && <span class={`${tag} bg-error-container text-on-error-container`}>{t('admin.cancelAskedTag')}</span>}
+            {order.status === 'SHIPPED' && order.handover?.problem && <span class={`${tag} bg-error-container text-on-error-container`}>{t('admin.problemTag')}</span>}
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
             {places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && (
               <span class={`${tag} max-w-full border border-outline-variant`}>
@@ -89,7 +91,7 @@ function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: {
 }
 
 /** A list with nothing in it: what will be there, and where something waits instead. */
-function EmptyList({ view, query, counts, i18n: { t, l }, onGo, onClear }: { view: string; query: string; counts: Record<string, number>; i18n: I18n; onGo: (view: string) => void; onClear: () => void }) {
+function EmptyList({ view, query, elsewhere, counts, i18n: { t, l }, onGo, onClear }: { view: string; query: string; /** The other places of the orders that match. */ elsewhere?: string; counts: Record<string, number>; i18n: I18n; onGo: (view: string) => void; onClear: () => void }) {
   const [copied, flash] = useDone();
   const waiting = orderViews.find((v) => v.id !== view && counts[v.id]);
   const here = orderViews.find((v) => v.id === view)!;
@@ -103,8 +105,8 @@ function EmptyList({ view, query, counts, i18n: { t, l }, onGo, onClear }: { vie
       ) : (
         <ParcelScene key={view} empty scene={here.returns ? 'back' : sceneOf({ status: here.statuses[0]! })} class="h-36" />
       )}
-      <h2 class="font-display text-headline-s">{query ? t('admin.noMatch', { words: query }) : t(`admin.empty.${view}.title`)}</h2>
-      <p class="max-w-prose text-body-m text-on-surface-variant">{t(query ? 'admin.noMatchText' : `admin.empty.${view}.text`)}</p>
+      <h2 class="font-display text-headline-s">{query ? t(elsewhere ? 'admin.elsewhere' : 'admin.noMatch', { words: query }) : t(`admin.empty.${view}.title`)}</h2>
+      <p class="max-w-prose text-body-m text-on-surface-variant">{query && elsewhere ? t('admin.elsewhereText', { places: elsewhere }) : t(query ? 'admin.noMatchText' : `admin.empty.${view}.text`)}</p>
       {query ? (
         <Button type="button" variant="tonal" class="rounded-full" onClick={onClear}>
           {t('search.clear')}
@@ -148,7 +150,14 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
   /** Where the list was when an order opened over it, to come back to. */
   const left = useRef<number | undefined>(undefined);
   const query = words.trim();
-  const failed = (e: unknown) => setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'));
+  /** The order in the address that is not here: its number, and the places it is in when that is why. */
+  const [missing, setMissing] = useState<{ number: string; elsewhere?: string[] }>();
+  // Their role changed, or was taken away, while the page was open: nothing of an order stays on screen.
+  const refused = (e: unknown) => {
+    if (e instanceof AccountError && ['admin.error.staff', 'admin.error.role', 'admin.error.two-step', 'auth.error.signed-out'].includes(e.key)) onLost();
+  };
+  const failed = (e: unknown) => (setError(t(e instanceof AccountError ? e.key : 'auth.error.generic')), refused(e));
+  const placed = (ids: string[]) => new Intl.ListFormat(i18n.intl).format(ids.map((id) => nameOf(places, id, t)));
 
   useEffect(() => {
     const media = matchMedia(WIDE);
@@ -163,7 +172,11 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
     if (!id) return setReady(true);
     api
       .search(orderNumber(id))
-      .then((r) => r.orders.find((o) => o.orderId === id), () => undefined)
+      .then((r) => {
+        const found = r.orders.find((o) => o.orderId === id);
+        if (!found) setMissing({ number: orderNumber(id), elsewhere: r.elsewhere }), remember({ id: null }, 'replace');
+        return found;
+      }, () => undefined)
       .then((found) => {
         if (found) {
           setOpen(found);
@@ -190,8 +203,6 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
     } catch (e) {
       if (mine !== run.current) return;
       failed(e);
-      // Their role changed, or was taken away, while the page was open.
-      if (e instanceof AccountError && ['admin.error.staff', 'admin.error.role', 'admin.error.two-step', 'auth.error.signed-out'].includes(e.key)) onLost();
       if (!quiet) setPage({ orders: [] });
     }
   };
@@ -241,6 +252,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
 
   const pick = (order: ShopOrder) => {
     if (!wide) left.current = scrollY;
+    setMissing(undefined);
     setOpen(order);
     remember({ id: order.orderId }, wide ? 'replace' : 'push');
     if (!wide) scrollTo({ top: 0, behavior: 'instant' });
@@ -255,6 +267,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
     setView(id);
     setWords('');
     setMore(false);
+    setMissing(undefined);
     setOpen(undefined);
     remember({ view: id === orderViews[0]!.id ? null : id, id: null }, 'replace');
   };
@@ -280,7 +293,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
 
   const list = page?.orders;
   const detail = open && (
-    <AdminOrder key={open.orderId} order={open} api={api} can={can} places={places} mine={mine} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} />
+    <AdminOrder key={open.orderId} order={open} api={api} can={can} places={places} mine={mine} i18n={i18n} icons={icons} facts={facts} courier={open.status === 'SHIPPED' ? links[open.orderId] : undefined} onBack={wide ? undefined : close} onChange={changed} onRefused={refused} />
   );
   if (!wide && detail) return detail;
 
@@ -306,6 +319,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
         onChange={go}
       />
       {error && sorry(() => void load())}
+      {missing && !query && <Notice>{missing.elsewhere ? t('admin.missing.elsewhere', { id: missing.number, places: placed(missing.elsewhere) }) : t('admin.missing', { id: missing.number })}</Notice>}
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
         <div class={`flex min-w-0 flex-col gap-2.5 ${list?.length || open ? '' : 'lg:col-span-2'} lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 [scrollbar-color:var(--color-outline-variant)_transparent] [scrollbar-width:thin]`}>
           {!list && <Spinner label={t('common.loading')} />}
@@ -316,7 +330,7 @@ function OrdersPage({ visit, i18n, icons, facts, photos, onLost }: Props & { vis
               ))}
             </ul>
           )}
-          {list?.length === 0 && !error && <EmptyList view={view} query={query} counts={counts} i18n={i18n} onGo={go} onClear={() => setWords('')} />}
+          {list?.length === 0 && !error && <EmptyList view={view} query={query} elsewhere={page?.elsewhere && placed(page.elsewhere)} counts={counts} i18n={i18n} onGo={go} onClear={() => setWords('')} />}
           {page?.next && (
             <Button type="button" variant="tonal" class="shrink-0 self-center rounded-full" onClick={() => void next()}>
               {t('admin.more')}

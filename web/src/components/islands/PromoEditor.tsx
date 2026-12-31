@@ -31,6 +31,14 @@ interface Draft {
   starts: string;
   ends: string;
 }
+/** A code that was left before it was saved: what is in it, and how far it is. */
+export interface Unfinished {
+  d: Draft;
+  step: Step;
+  far: number;
+  /** The edition it changes. */
+  rev?: ShopPromo['rev'];
+}
 const EMPTY: Draft = { gives: 'percent', value: '', atLeast: '', who: 'all', most: '', code: '', own: false, starts: '', ends: '' };
 const text = (n?: number) => (n === undefined ? '' : String(n));
 /** A code that is over is opened to run again: without what ended it. */
@@ -48,7 +56,7 @@ function suggest({ gives, value, who }: Draft, taken: string[]) {
   return found;
 }
 
-export function PromoEditor({ promo, taken, today, typical, i18n, act, onBack }: {
+export function PromoEditor({ promo, taken, today, typical, i18n, act, onBack, kept, onKeep, onRestart }: {
   /** The code to change; nothing for a new one. */
   promo?: ShopPromo;
   taken: string[];
@@ -59,13 +67,18 @@ export function PromoEditor({ promo, taken, today, typical, i18n, act, onBack }:
   /** Resolves once it is kept; the page then shows it. */
   act: (action: PromoAction) => Promise<() => void>;
   onBack: () => void;
+  /** Where someone left off, and where to keep it: nothing once it is saved, or as it was. */
+  kept?: Unfinished;
+  onKeep: (left?: Unfinished) => void;
+  onRestart: () => void;
 }) {
   const { t, intl } = i18n;
   const cost = inShop(i18n);
   const why = promo && overBecause(promo, today);
-  const [d, setD] = useState<Draft>(() => (promo ? draftOf(promo, why) : EMPTY));
-  const [step, setStep] = useState<Step>(why === 'used' ? 'terms' : why === 'ended' ? 'name' : 'gives');
-  const [far, setFar] = useState(promo ? STEPS.length : 0);
+  const [d, setD] = useState<Draft>(() => kept?.d ?? (promo ? draftOf(promo, why) : EMPTY));
+  const [step, setStep] = useState<Step>(kept?.step ?? (why === 'used' ? 'terms' : why === 'ended' ? 'name' : 'gives'));
+  const [resumed] = useState(!!kept);
+  const [far, setFar] = useState(kept?.far ?? (promo ? STEPS.length : 0));
   const [left, setLeft] = useState<Asked[]>([]);
   const [tried, setTried] = useState(0);
   const [gone, setGone] = useState<string[]>([]);
@@ -76,6 +89,9 @@ export function PromoEditor({ promo, taken, today, typical, i18n, act, onBack }:
   const others = [...taken, ...gone];
   const set = (change: Partial<Draft>) => (setD((all) => ({ ...all, ...change })), setError(''));
   const leave = (what: Asked) => () => setLeft((all) => (all.includes(what) ? all : [...all, what]));
+
+  const fresh = useMemo(() => JSON.stringify(promo ? draftOf(promo, why) : EMPTY), []);
+  useEffect(() => onKeep(done || JSON.stringify(d) === fresh ? undefined : { d, step, far, rev: promo?.rev }), [d, step, far, done]);
 
   const number = (s: string) => (s ? Number(s) : undefined);
   const code = cleanCode(d.code);
@@ -246,6 +262,14 @@ export function PromoEditor({ promo, taken, today, typical, i18n, act, onBack }:
         <p class={`${LABEL} text-on-surface-variant`}>{promo ? t('promos.head.edit', { code: promo.code }) : t('promos.new')}</p>
         <h1 class="font-display text-headline-m leading-tight text-balance">{t(promo && step === 'name' ? 'promos.head.until' : `promos.head.${step}`)}</h1>
       </header>
+      {resumed && !done && (
+        <div class="flex animate-rise-in flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1.25rem] bg-secondary-container py-3 pr-3 pl-5 text-on-secondary-container" role="status">
+          <p class="min-w-0 flex-1 basis-56 text-body-m font-medium">{t('promos.resumed')}</p>
+          <Button type="button" variant="text" class="rounded-full" onClick={onRestart}>
+            {t('promos.restart')}
+          </Button>
+        </div>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <form

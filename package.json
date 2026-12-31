@@ -33,6 +33,6 @@
     "stock": "uv run --project infra --directory infra python -m scripts.set_stock"
   },
   "devDependencies": {
-    "aws-cdk": "^2.1151.0"
+    "aws-cdk": "^2.1152.0"
   }
 }

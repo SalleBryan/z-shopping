@@ -94,7 +94,7 @@ export default function AuthForms({
         .catch((e) => (setApi(null), setError(t(e instanceof AccountError ? e.key : 'auth.error.generic'))));
     accountBackend().then(async (b) => {
       // Already signed in, or just back from a provider: carry on to where they were going.
-      if (b && mode === 'sign-in' && (await b.current())) {
+      if (b && mode !== 'reset' && (await b.current())) {
         const stored = sessionStorage.getItem(NEXT_KEY);
         sessionStorage.removeItem(NEXT_KEY);
         location.replace(stored ?? nextPath(home));
@@ -387,7 +387,19 @@ export default function AuthForms({
 
       <LocalPreviewNotice i18n={i18n} code={localCode} />
       {info && <Notice tone="success">{info}</Notice>}
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && (
+        <Notice tone="error">
+          {error}
+          {mode === 'sign-up' && error === t('auth.error.exists') && (
+            <>
+              {' '}
+              <a href={keepNext(page('sign-in/'))} class="font-medium whitespace-nowrap underline underline-offset-4">
+                {t('auth.signIn')}
+              </a>
+            </>
+          )}
+        </Notice>
+      )}
 
       <div key={`${step}-fields`} class="flex animate-rise-in flex-col gap-4">
         {step === 'two-step' && setup && <TwoStep {...setup} i18n={i18n} />}

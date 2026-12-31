@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import admin
 import handover
 from handover import CannotLeave, send_out
 from scripts import dispatch
@@ -32,6 +33,10 @@ def sent(shop):  # noqa: F811
 
 def wrong(order):
     return f"{(int(order['handover']['code']) + 1) % 10_000:04}"
+
+
+def wrongs(order):
+    return [f"{(int(order['handover']['code']) + n) % 10_000:04}" for n in range(1, 6)]
 
 
 def test_sending_out_gives_a_code_to_the_customer_and_a_link_to_the_courier(sent):
@@ -86,7 +91,7 @@ def test_an_order_paid_online_has_nothing_to_collect(shop):  # noqa: F811
 
 def test_wrong_codes_run_out(sent):
     shop, order, token = sent
-    answers = [ask(token, code=wrong(order)) for _ in range(5)]
+    answers = [ask(token, code=code) for code in wrongs(order)]
     assert [a["triesLeft"] for _, a in answers] == [4, 3, 2, 1, 0]
     assert {s for s, _ in answers} == {409}
     assert [a["code"] for _, a in answers] == ["wrong"] * 4 + ["locked"]
@@ -94,6 +99,91 @@ def test_wrong_codes_run_out(sent):
     assert ask(token, code=order["handover"]["code"])[1]["code"] == "locked"
     assert ask(token)[1]["triesLeft"] == 0
     assert shop.saved(order)["status"] == "SHIPPED"
+
+
+def test_the_same_wrong_code_again_uses_no_try(sent):
+    shop, order, token = sent
+    # Its answer was lost on the way, so the courier taps again.
+    assert [ask(token, code=wrong(order))[1]["triesLeft"] for _ in range(7)] == [4] * 7
+    assert ask(token, code=wrongs(order)[1])[1]["triesLeft"] == 3
+    assert ask(token, code=order["handover"]["code"])[0] == 200
+
+
+def test_the_shop_reads_that_the_courier_is_locked_out(sent):
+    shop, order, token = sent
+    for code in wrongs(order)[:4]:
+        ask(token, code=code)
+    assert "problem" not in shop.saved(order)["handover"]
+    ask(token, code=wrongs(order)[4])
+    assert shop.saved(order)["handover"]["problem"]["why"] == "locked"
+    send_out(shop.orders, shop.saved(order))
+    assert "problem" not in shop.saved(order)["handover"]
+
+
+# ---- Cancelled, or not delivered ----
+
+def test_a_cancelled_order_says_so_to_its_courier(sent):
+    shop, order, token = sent
+    admin.cancel(shop.resource, order, {"reason": "asked"}, datetime.now(UTC))
+    for extra in ({}, {"code": order["handover"]["code"]}, {"problem": "refused"}):
+        status, answer = ask(token, **extra)
+        assert (status, answer["code"], answer["orderId"]) == (409, "cancelled", order["orderId"])
+        assert "address" not in answer and "collect" not in answer
+    assert shop.saved(order)["status"] == "CANCELLED"
+
+
+def test_the_first_courier_is_not_told_what_became_of_it(sent):
+    shop, order, old = sent
+    new = send_out(shop.orders, order)
+    admin.cancel(shop.resource, shop.saved(order), {"reason": "asked"}, datetime.now(UTC))
+    assert (ask(old)[0], ask(new)[0]) == (404, 409)
+
+
+def test_cancelled_while_the_courier_types_the_code(sent, monkeypatch):
+    shop, order, token = sent
+    deliver = handover._deliver
+
+    def too_late(table, link, seen, now):
+        admin.cancel(shop.resource, order, {"reason": "asked"}, datetime.now(UTC))
+        deliver(table, link, seen, now)
+
+    monkeypatch.setattr(handover, "_deliver", too_late)
+    assert ask(token, code=order["handover"]["code"])[1]["code"] == "cancelled"
+
+
+def test_the_courier_says_why_it_was_not_delivered(sent):
+    shop, order, token = sent
+    status, seen = ask(token, problem="absent")
+    assert (status, seen["problem"]["why"], seen["status"]) == (200, "absent", "SHIPPED")
+    assert admin.seen(shop.saved(order))["handover"]["problem"] == seen["problem"]
+    # They may try again later: the code still works, and nothing is left of it.
+    assert ask(token, problem="silent")[1]["problem"]["why"] == "silent"
+    assert ask(token, code=order["handover"]["code"])[1]["status"] == "DELIVERED"
+    assert "problem" not in shop.saved(order)["handover"]
+    assert ask(token, problem="absent")[1]["status"] == "DELIVERED"
+
+
+@pytest.mark.parametrize("why", [None, "", "locked", "other", 5, ["absent"]])
+def test_only_the_reasons_there_are(sent, why):
+    shop, order, token = sent
+    assert ask(token, problem=why)[0] == 400
+    assert "problem" not in shop.saved(order)["handover"]
+
+
+def test_reasons_to_cancel_that_a_problem_leads_to_exist():
+    data = admin.rules()
+    known = {r["id"]: r["when"] for r in data["cancelReasons"]}
+    assert all("SHIPPED" in known[p["cancel"]] for p in data["courier"]["problems"] if "cancel" in p)
+
+
+def test_where_to_collect_each_part(sent):
+    shop, order, _ = sent
+    piece = {k: order["items"][0][k] for k in ("productId", "color", "size")}
+    shop.orders.put_item(Item=order | {"places": ["main", "w1"], "held": [piece | {"quantity": 1, "packed": True}, piece | {"quantity": 2, "place": "w1", "packed": True}]})
+    token = send_out(shop.orders, shop.saved(order), places={"main": "", "w1": "Bonaberi"})
+    assert ask(token)[1]["parts"] == [
+        {"place": "main", "name": "", "items": [piece | {"quantity": 1}]}, {"place": "w1", "name": "Bonaberi", "items": [piece | {"quantity": 2}]},
+    ]
 
 
 @pytest.mark.parametrize("code", [None, 1234, "", "123", "12345", "12a4", "١٢٣٤", ["1234"]])
@@ -105,8 +195,8 @@ def test_what_is_not_a_code_is_refused_without_using_a_try(sent, code):
 
 def test_sending_it_again_replaces_the_link_and_the_code(sent):
     shop, order, old = sent
-    for _ in range(5):
-        ask(old, code=wrong(order))
+    for code in wrongs(order):
+        ask(old, code=code)
     new = send_out(shop.orders, order)
     assert ask(old)[0] == 404
     assert ask(new)[1]["triesLeft"] == 5

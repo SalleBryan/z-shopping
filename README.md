@@ -337,13 +337,20 @@ on, an order is saved as awaiting payment.
 
 ### Without an account
 
+What was typed at checkout is kept in the tab until the order is placed
+(`web/src/lib/checkout-draft.ts`), and the browser's Back goes one step back.
+Pages that show an account or an order load again on Back and after signing out
+in another tab (`web/src/lib/fresh-page.ts`), so nothing private stays on screen.
+
 Checkout asks for no account: a name, an address and a phone number are enough.
 Each order placed that way has a secret key. The browser that placed it keeps
 the key, and the order's link carries it after the `#`, so it is in no log.
 `/<language>/track/` lists the orders placed on the device, and finds one again
 by its number and phone. A courier and the shop's staff know both of those, so an
-order found that way never shows the handover code, nor where its messages go.
-The link does (`infra/functions/guest.py`).
+order found that way shows its steps and pieces, but never the name and address,
+the handover code or where its messages go, nor what it cost once it has left,
+and nothing can be sent back from there. The link does all of it
+(`infra/functions/guest.py`).
 
 The owner decides who may order like this, on the Settings page (`guests` in
 `payments.json`): `anyone`, `online` for only those who pay before it leaves, or
@@ -408,7 +415,7 @@ ask a face for them.
   for one that is not there. A page always comes from the network first; after
   `waitSeconds` its copy is shown, with the time it was kept. Files named after
   their contents (`/_astro/`) are fetched once.
-- **Never kept:** the pages of staff, couriers, accounts and checkout (`never`),
+- **Never kept:** the pages of staff, accounts and checkout (`never`),
   and anything from the shop's API. Copies hold no personal data: the bag and the
   account are filled in by the page from what the browser already has.
 - **An order sent again** after the connection dropped is the same order. The
@@ -439,6 +446,13 @@ WhatsApp. An order is found by its number, name or phone.
 - **Money.** None moves by itself. A paid order can only be cancelled once you
   confirm you gave the money back, on the provider's site.
 - **Stock.** Cancelled pieces go back on sale, unless they are missing or damaged.
+- **Customers cancel too**, from the order's page (`infra/functions/cancel.py`,
+  with the steps in `customerCancels` of `admin.json`). One that nobody paid for
+  or started packing is cancelled at once, or as soon as a payment page still
+  open for it has closed. For one that was paid or packed they ask instead: the order then says so in the shop's lists, and the shop gives
+  the money back and cancels it. Once it left, they can only return it.
+- **Packed by mistake.** Until it leaves, an order that was marked as packed can go
+  back to be packed; its customer is told nothing. Its history keeps both steps.
 - **Two people at once.** A step already taken by someone else is refused, and
   the order shows where it is now. Its history names who took each step; the
   customer never sees that.
@@ -716,7 +730,7 @@ which are tested with the same examples (`web/src/lib/places.cases.json`).
   or lets staff bring it all to one place first.
 - **Staff of one place.** Someone with the Orders role can be kept to one place on
   the Team page. They see and change only its stock and its orders; the APIs
-  check it.
+  check it. A search for an order of another place says which place has it.
 - **Closing a place.** Only once it has no piece, no order to pack and nothing on
   its way. The shop itself always stays, and one place must send orders.
 
@@ -742,7 +756,25 @@ ones stop working. This is for the shop's own couriers: a parcel sent with a
 postal carrier has no code.
 
 `handover` in `shop.json` sets the length of the code (`digits`), how many are
-tried before the link locks (`tries`) and how long the link works (`days`).
+tried before the link locks (`tries`) and how long the link works (`days`). The
+same wrong code sent twice counts once, since its first answer may be lost on
+the way.
+
+While the courier's page is open it asks again every `courier.refreshSeconds`
+of `web/src/data/admin.json`, and whenever it is looked at. An order cancelled
+on the way tells the courier to take no money and bring the parcel back; a link
+that was replaced says to ask the shop. The parcel stays on the courier's phone
+until it is delivered or its link ran out (`web/src/lib/courier.ts`), so the
+address opens without a connection, with the time it was last checked. In a shop
+with several places, the page says which pieces to collect in each, by the
+place's name: places have no address yet.
+
+A courier who cannot deliver says why, from `courier.problems` of `admin.json`.
+The shop sees it on the order and in its list, as it does when the wrong codes
+ran out, and the reason to cancel it leads to (`cancel`) is offered first. The
+order stays on its way until the shop decides, and the code still works. The
+page has buttons to call or write to the shop when `business` in `shop.json` has
+its `phone` or `whatsapp`.
 
 With `pnpm dev`, open `/en/admin/?as=owner` to try both sides, or `/__dev/send`
 to send out an order placed in that browser.
@@ -994,8 +1026,8 @@ Without `-c github=...` nothing runs by itself, and the page gives the command:
 - **Payments:** card numbers and wallet PINs are only ever typed on the payment
   company's own page. An order becomes paid on that company's answer to our
   server, for the exact amount and currency asked; never on what a
-  notification or a page address says. Only that function, the one that cancels
-  unpaid orders and the handover function can change an order's status.
+  notification or a page address says. Only that function, the ones that cancel
+  orders and the handover function can change an order's status.
 - **Couriers:** a courier's link is a secret of its own, of which only a hash is
   kept. It shows one parcel and never the code, and shows no
   address once the parcel is delivered.

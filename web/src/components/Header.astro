@@ -19,9 +19,10 @@ interface Props {
   /**
    * store: the full shopping header. focus: logo, theme, language and a way
    * back to the shop, for pages with one job to do, such as signing in.
-   * shop: the same for the pages its staff run it from.
+   * shop: the same for the pages its staff run it from. bare: no way to the
+   * shop, for someone who came with a link to do one thing.
    */
-  variant?: 'store' | 'focus' | 'shop';
+  variant?: 'store' | 'focus' | 'shop' | 'bare';
 }
 const { variant = 'store' } = Astro.props;
 const i18n = useI18n(Astro);
@@ -63,8 +64,10 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
   <div class="mx-auto max-w-[96rem] px-3 sm:px-6">
     <div class:list={['lux-header-row grid items-center gap-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3', store ? 'max-sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] max-sm:gap-0.5' : 'grid-cols-[1fr_auto_1fr]']}>
       {
-        !store ? (
-          <a href={href('/')} class="group inline-flex w-fit items-center gap-2 text-label-m font-medium tracking-[0.2em] text-on-surface-variant uppercase transition-colors hover:text-on-surface">
+        variant === 'bare' ? (
+          <span />
+        ) : !store ? (
+          <a href={href('/')} class="group inline-flex h-12 w-fit items-center gap-2 rounded-full max-sm:-ml-3.5 max-sm:w-12 max-sm:justify-center text-label-m font-medium tracking-[0.2em] text-on-surface-variant uppercase transition-colors hover:text-on-surface">
             <Icon name="material-symbols:arrow-back-rounded" class="size-5 transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:-translate-x-1" />
             <span class="max-sm:sr-only">{t(variant === 'shop' ? 'nav.storefront' : 'nav.continueShopping')}</span>
           </a>
@@ -80,9 +83,17 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
         )
       }
 
-      <a href={href('/')} class:list={['lux-logo flex items-center justify-self-center', store && 'max-sm:order-1 max-sm:justify-self-start']} aria-label={t('site.home')}>
-        <Logo id="logo-header" compact />
-      </a>
+      {
+        variant === 'bare' ? (
+          <span class="lux-logo flex items-center justify-self-center">
+            <Logo id="logo-header" compact />
+          </span>
+        ) : (
+          <a href={href('/')} class:list={['lux-logo flex items-center justify-self-center', store && 'max-sm:order-1 max-sm:justify-self-start']} aria-label={t('site.home')}>
+            <Logo id="logo-header" compact />
+          </a>
+        )
+      }
 
       <div class:list={['flex items-center justify-end gap-0.5', store && 'max-sm:contents']}>
         <span class:list={['flex', store && 'max-sm:hidden']}><ThemeToggle /></span>
@@ -138,7 +149,7 @@ const iconButton = 'state-layer press-morph relative grid size-10 sm:size-11 pla
       )
     }
   </div>
-  {variant !== 'shop' && <ConnectionBar />}
+  {variant !== 'shop' && <ConnectionBar bare={variant === 'bare'} />}
 </header>
 
 <script>

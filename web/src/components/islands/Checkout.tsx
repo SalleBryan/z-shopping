@@ -3,9 +3,10 @@
 // place-order button. The order summary sits beside the steps on wide screens
 // and folds into a bar above them on phones.
 import { useStore } from '@nanostores/preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountBackend, AccountError, type Account, type AccountBackend } from '@/lib/account';
 import { cleanAddress, isComplete, type Address } from '@/lib/address';
+import { draftFor, dropDraft, keepDraft, keptDraft, STEPS, type Step } from '@/lib/checkout-draft';
 import { createI18n } from '@/lib/i18n';
 import type { Availability } from '@/lib/inventory';
 import { attemptFor, attemptOver } from '@/lib/connection';
@@ -19,7 +20,7 @@ import { $closed } from '@/stores/offers';
 import { $promo, heedRefusal, promoOn } from '@/stores/promo';
 import { promoProblem } from '@/lib/promos';
 import { AddressFields, addressErrors, addressText, emptyAddress, remainingErrors, type AddressErrors } from './address-form';
-import { lineProblem } from './CartView';
+import { blockedText, lineProblem } from './CartView';
 import { haptic } from './fields';
 import { PromoCode } from './PromoCode';
 import { SvgIcon } from './SvgIcon';
@@ -36,12 +37,12 @@ interface Props {
   localCode: string;
 }
 
-const STEPS = ['address', 'method', 'review'] as const;
-type Step = (typeof STEPS)[number];
+/** The steps up to this one, kept with the page's place in the browser's history so Back goes one step back. */
+const trail = (): Step[] => (history.state as { checkout?: Step[] } | null)?.checkout ?? ['address'];
 
 export default function Checkout({ locale, availability, icons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, charged, sizeLabel } = i18n;
+  const { t, l, href, price, sum, charged, sizeLabel } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -65,6 +66,9 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+  /** A second tap before the button shows it is busy must not order twice. */
+  const sending = useRef(false);
+  const ordered = useRef(false);
 
   useEffect(() => {
     accountBackend().then(async (b) => {
@@ -78,8 +82,46 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
         setEditing(!isComplete(saved));
         setSaveAddress(!me.address);
       }
+      const draft = draftFor(keptDraft(), me, isComplete(me?.address));
+      if (!draft) return;
+      setAddress(draft.address);
+      setEditing(draft.editing || !isComplete(draft.address, !me));
+      setSaveAddress(draft.saveAddress);
+      setMethod(draft.method);
+      setPayBy(draft.payBy);
+      setPayFirst(draft.payFirst);
+      setUpdates(draft.updates);
+      // On the same step after a reload, or when only the language changed.
+      if (!isComplete(draft.address, !me)) return;
+      if (history.state?.checkout) setStep(trail().at(-1)!);
+      else if (draft.locale !== locale) show(draft.step);
     });
   }, []);
+
+  useEffect(() => {
+    if (!api || account === undefined || ordered.current) return;
+    keepDraft({ ...(account ? { of: account.email } : {}), locale, step, address, editing, saveAddress, method, payBy, payFirst, updates });
+  }, [api, account, step, address, editing, saveAddress, method, payBy, payFirst, updates]);
+
+  const ready = isComplete(address, !account);
+  useEffect(() => {
+    const back = () => {
+      if (ordered.current) return;
+      setError('');
+      setStep(ready ? trail().at(-1)! : 'address');
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [ready]);
+  /** Opens a step. Going on adds to the browser's history, and going back uses it. */
+  function show(next: Step) {
+    const [way, to] = [trail(), STEPS.indexOf(next)];
+    const known = way.indexOf(next);
+    if (known >= 0) {
+      if (known < way.length - 1) history.go(known - way.length + 1);
+    } else for (const s of STEPS.slice(way.length, to + 1)) history.pushState({ ...history.state, checkout: [...trail(), s] }, '');
+    setStep(next);
+  }
 
   // Each step starts at the top on phones.
   useEffect(() => {
@@ -146,9 +188,9 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   const before = firstWay(way, payFirst);
   const online = !!before || (!!way && !!paymentMethod(way.method)?.online);
   // Once the way to pay is on screen, the total is the exact amount it asks for.
-  const exact = step === 'review' && way ? i18n.money(wholePrice(way, before), way.currency) : undefined;
+  const exact = step !== 'address' && way ? i18n.money(wholePrice(way, before), way.currency) : undefined;
   const payNow = before ? i18n.money(before.amount, before.currency) : exact;
-  const totalText = exact && way!.currency === i18n.currency ? exact : price(total);
+  const totalText = exact && way!.currency === i18n.currency ? exact : sum(total);
   const closed = useStore($closed);
   const needsAccount = !ways.length && forAccounts.length > 0;
   const blocked = closed || lines.some((line) => lineProblem(line, stock));
@@ -189,26 +231,28 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   };
   const go = (next: Step) => {
     setError('');
-    if (STEPS.indexOf(next) > 0 && !checkAddress()) return setStep('address');
-    if (next === 'review' && !checkUpdates()) return setStep('method');
+    if (STEPS.indexOf(next) > 0 && !checkAddress()) return show('address');
+    if (next === 'review' && !checkUpdates()) return show('method');
     haptic(6);
-    setStep(next);
+    show(next);
   };
 
   const place = async (e: Event) => {
     e.preventDefault();
     if (step !== 'review') return go(STEPS[at + 1]!);
-    if (!checkAddress() || !chosen) return setStep('address');
-    if (wanted === false) return setStep('method');
+    if (sending.current) return;
+    if (!checkAddress() || !chosen) return show('address');
+    if (wanted === false) return show('method');
     if (needsAccount) return fail();
     if (!$online.get()) {
       setError(t('checkout.error.connection'));
       return fail();
     }
     if (blocked) {
-      setError(t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked'));
+      setError(closed ? t('checkout.error.suspended') : blockedText(lines, stock, i18n));
       return fail();
     }
+    sending.current = true;
     setBusy(true);
     setError('');
     try {
@@ -228,15 +272,29 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       // The order is kept from here on: if the payment page cannot open, the
       // order page offers to pay again.
       const page = online ? await api.startPayment(order.orderId).then((r) => r.url, () => undefined) : undefined;
+      ordered.current = true;
+      dropDraft();
       setBusy(false);
       setDone(true);
       haptic([10, 40, 10]);
       // Let the tick land before the order page opens.
-      window.setTimeout(() => {
+      window.setTimeout(async () => {
         clearCart();
         $promo.set(undefined);
         attemptOver();
-        location.assign(page ?? href(`/account/order/?id=${encodeURIComponent(order.orderId)}&placed=1`));
+        // The order takes the place of the checkout in the browser's history, so
+        // Back from the payment page opens it, still to be paid, and not an empty bag.
+        const to = href(`/account/order/?id=${encodeURIComponent(order.orderId)}`);
+        const steps = trail().length - 1;
+        if (steps)
+          await new Promise((on) => {
+            addEventListener('popstate', on, { once: true });
+            window.setTimeout(on, 400);
+            history.go(-steps);
+          });
+        if (!page) return location.replace(`${to}&placed=1`);
+        history.replaceState(null, '', to);
+        location.assign(page);
       }, 700);
     } catch (err) {
       if (err instanceof AccountError && err.stock) putStock(err.stock);
@@ -244,6 +302,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
       heedRefusal(err);
       if (aboutCode) setError([promoProblem(err, i18n), t($promo.get() ? 'promo.checkTotal' : 'promo.takenOff')].join(' '));
       else setError(t(!(err instanceof AccountError) ? 'auth.error.generic' : err.key === 'connection.error' ? 'checkout.error.connection' : err.key));
+      sending.current = false;
       setBusy(false);
       fail();
     }
@@ -363,7 +422,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                     title={l(m.label)}
                     detail={t('checkout.days', { from: days[0], to: days[1] })}
                     note={freeOver !== undefined && cost > 0 ? t('checkout.freeOver', { amount: price(freeOver) }) : undefined}
-                    amount={cost === 0 ? t('checkout.free') : price(cost)}
+                    amount={cost === 0 ? t('checkout.free') : sum(cost)}
                   />
                 ))}
               </div>
@@ -427,7 +486,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                 </div>
               )}
               {error && <Notice tone="error">{error}</Notice>}
-              {blocked && !error && <Notice tone="error">{t(closed ? 'checkout.error.suspended' : 'checkout.error.blocked')}</Notice>}
+              {blocked && !error && <Notice tone="error">{closed ? t('checkout.error.suspended') : blockedText(lines, stock, i18n)}</Notice>}
               <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <StepBack label={t('common.back')} onClick={() => go('method')} />
                 <Button type="submit" variant="inverse" busy={busy} done={done} disabled={blocked || needsAccount} class="h-14 min-w-56 rounded-full tracking-[0.16em] uppercase">
@@ -482,18 +541,18 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
           </ul>
           <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-body-m">
             <dt class="text-on-night/80">{t('cart.subtotal')}</dt>
-            <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+            <dd class="text-right whitespace-nowrap tabular-nums">{sum(subtotal)}</dd>
             {off > 0 && !offDelivery && (
               <>
                 <dt class="animate-rise-in text-on-night/80">{t('promo.line', { code: promo!.code })}</dt>
-                <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{price(off)}</dd>
+                <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{sum(off)}</dd>
               </>
             )}
             <dt class="text-on-night/80">
               {t('checkout.shippingCost')}
               {known && ` · ${l(known.method.label)}`}
             </dt>
-            <dd class="text-right tabular-nums">{offDelivery && !short ? t('checkout.free') : !known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : price(known.cost)}</dd>
+            <dd class="text-right tabular-nums">{offDelivery && !short ? t('checkout.free') : !known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : sum(known.cost)}</dd>
           </dl>
           <PromoCode i18n={i18n} subtotal={subtotal} />
           <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
@@ -510,7 +569,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               <dd class="text-right whitespace-nowrap tabular-nums">{i18n.money(way!.amount, way!.currency)}</dd>
             </dl>
           )}
-          {exact && way!.currency === i18n.currency && (!before || before.currency === way!.currency) && exact !== price(total) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
+          {(exact ? way!.currency === i18n.currency && (!before || before.currency === way!.currency) && exact !== price(total) : sum(total) !== price(total)) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
           {charged(0) && (!exact || way!.currency !== i18n.currency) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(total)!, currency: i18n.currency })}</p>}
         </div>
       </aside>

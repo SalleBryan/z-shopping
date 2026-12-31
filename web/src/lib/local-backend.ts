@@ -3,9 +3,10 @@
 // browser's localStorage; the page shows a banner saying so. It follows the
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
-import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { AccountError, type Account, type AccountBackend, type Order, type OrderLine, type SignInResult } from '@/lib/account';
 import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type Beside, type OrderAction, type ShopOrder } from '@/lib/admin';
-import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
+import { cancelWay } from '@/lib/cancel';
+import { cleanAddress, isComplete, parsePhone, type Address } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
 import { placeList } from '@/lib/local-places';
@@ -20,7 +21,7 @@ import { OFF_SALE, variantKey, variantStock, type Availability } from '@/lib/inv
 import { guestKey, keepGuestOrder } from '@/stores/guest-orders';
 import { $closed, noteOffers } from '@/stores/offers';
 import { pageCountry } from '@/lib/market';
-import { CourierError, type HandoverRequest, type Parcel } from '@/lib/courier';
+import { CourierError, courierProblems, type HandoverRequest, type Parcel } from '@/lib/courier';
 import { choosePayment, depositIn, guestPayments, paymentMethod, shopPayments, waysToPay, type FirstPart, type OrderPayment, type PaymentAttempt, type PaymentChoice } from '@/lib/payments';
 import { count as countPromo, use as usePromo } from '@/lib/local-promos';
 import { planIncludes } from '@/lib/plan';
@@ -39,7 +40,7 @@ const MESSAGES = 'shop:local-messages';
 export const COUNTS_KEY = 'shop:local-stock';
 export type Counts = Record<string, { base: Availability; at?: Record<string, Availability>; moves?: Transfer[]; rev?: string; changes: StockChange[] }>;
 /** An order with where its pieces are, in a shop with several places. Its customer gets it without. */
-export type LocalOrder = Order & { held?: HeldLine[]; places?: string[] };
+export type LocalOrder = Order & { places?: string[] };
 export const counts = (): Counts => JSON.parse(localStorage.getItem(COUNTS_KEY) ?? '{}') as Counts;
 
 interface Store {
@@ -48,8 +49,10 @@ interface Store {
   signedIn: string | null;
   /** Pieces taken by orders, on top of the shop's opening stock; `product@place` for those of another place than the shop itself. */
   taken?: Record<string, Availability>;
-  /** Codes tried on each courier's link. */
+  /** Codes tried on each courier's link, the last of them, and the links of orders that were cancelled. */
   tries?: Record<string, number>;
+  lastTried?: Record<string, string>;
+  cancelledLinks?: Record<string, string>;
   /** Who took which step of an order. */
   done?: Record<string, Beside['done']>;
   /** What couriers collected and still have, by order. */
@@ -84,7 +87,7 @@ async function rowsNow(s: Store): Promise<Record<string, Row>> {
     if (settle(order).status !== 'PENDING_PAYMENT' || !order.holdUntil || order.holdUntil > new Date().toISOString()) continue;
     if (order.payment?.attempts?.some((a) => a.state === 'processing')) continue;
     delete order.holdUntil;
-    order.cancelledBecause = 'unpaid';
+    order.cancelledBecause = order.cancelAsked ? 'asked' : 'unpaid';
     advance(order, 'CANCELLED');
     take(s, order.held ?? order.items, -1);
     countPromo(order, peopleOf(s, order), -1);
@@ -248,19 +251,23 @@ export const books = () => {
   return { orders: Object.values(s.orders).flat(), cash: Object.values(s.cash ?? {}).sort((a, b) => a.since.localeCompare(b.since)) };
 };
 /** Follows infra/functions/handover.py. */
-export async function localHandover({ token, code }: HandoverRequest): Promise<Parcel> {
+export async function localHandover({ token, code, problem }: HandoverRequest): Promise<Parcel> {
   await wait();
   const s = load();
-  const order = Object.values(s.orders).flat().find((o) => o.handover?.link === token);
+  if (s.cancelledLinks?.[token]) throw new CourierError('cancelled');
+  const order: LocalOrder | undefined = Object.values(s.orders).flat().find((o) => o.handover?.link === token);
   if (!order || !['SHIPPED', 'DELIVERED'].includes(order.status)) throw new CourierError('gone');
   const { handover, payment } = order;
   const due = payment && !paymentMethod(payment.method)?.online ? payment : undefined;
   if (code !== undefined && order.status === 'SHIPPED') {
     const tries = (s.tries ??= {});
     if ((tries[token] ?? 0) >= shop.handover.tries) throw new CourierError('locked', 0);
-    tries[token] = (tries[token] ?? 0) + 1;
+    // The same code again says nothing new: its first answer may have been lost on the way.
+    if (s.lastTried?.[token] !== code) tries[token] = (tries[token] ?? 0) + 1;
+    (s.lastTried ??= {})[token] = code;
     const left = shop.handover.tries - tries[token];
     if (code !== handover!.code) {
+      if (!left) order.handover = { ...handover!, problem: { why: 'locked', at: new Date().toISOString() } };
       save(s);
       throw new CourierError(left ? 'wrong' : 'locked', left);
     }
@@ -270,14 +277,21 @@ export async function localHandover({ token, code }: HandoverRequest): Promise<P
     collected(s, order, order.handover.at!);
     save(s);
   }
+  if (problem !== undefined && order.status === 'SHIPPED') {
+    if (!courierProblems.some((p) => p.id === problem)) throw new CourierError('generic');
+    order.handover = { ...order.handover!, problem: { why: problem, at: new Date().toISOString() } };
+    save(s);
+  }
   if (order.status === 'DELIVERED') return { orderId: order.orderId, status: order.status, deliveredAt: order.handover!.at! };
   return {
     orderId: order.orderId,
     status: 'SHIPPED',
     address: order.shipping!.address,
-    items: order.items,
+    items: order.items.map(({ unitPriceCents: _, offCents: __, ...item }) => item),
     triesLeft: Math.max(0, shop.handover.tries - (s.tries?.[token] ?? 0)),
     ...(due ? { collect: { amount: due.amount, currency: due.currency } } : {}),
+    ...(order.places && order.held?.length ? { parts: partsOf(order).map(({ place, lines }) => ({ place, name: placeList().find((p) => p.id === place)?.name ?? '', items: lines.map(({ productId, color, size, quantity }) => ({ productId, color, size, quantity })) })) } : {}),
+    ...(order.handover!.problem ? { problem: order.handover!.problem } : {}),
   };
 }
 /** Follows infra/functions/returns.py: a new return, with what it is to be exchanged for set aside. */
@@ -343,11 +357,19 @@ function me(s: Store): string {
 export const guestId = (phone: string) => `guest#${phone}`;
 const foundKey = (key: string) => [...key].reverse().join('');
 export const newGuestKey = () => (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '').slice(0, 28);
+const MONEY = ['itemsCents', 'shippingCents', 'totalCents', 'promo', 'payment'] as const;
 /** An order as whoever opened it may see it: its number and phone alone never give the courier's code. */
 function shown(order: Order): Order {
   if (!order.guest?.key || guestKey(order.orderId) === order.guest.key) return order;
-  const { updates: _, handover, ...rest } = order;
-  return { ...rest, guest: { key: foundKey(order.guest.key), found: true }, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
+  const { updates: _, returns: __, handover, shipping, ...left } = order;
+  const rest: Omit<Order, 'totalCents'> & { totalCents?: number } = left;
+  if (order.history?.some((h) => h.status === 'SHIPPED')) {
+    // Whoever carried it knows its number and phone by then, not what it cost.
+    for (const key of MONEY) delete rest[key];
+    rest.items = rest.items.map(({ unitPriceCents: _, offCents: __, ...item }) => item as OrderLine);
+  }
+  // Of the address the country alone, which decides the ways to pay.
+  return { ...(rest as Order), ...(shipping ? { shipping: { ...shipping, address: { country: shipping.address.country } as Address } } : {}), guest: { key: foundKey(order.guest.key), found: true }, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 }
 function mine(s: Store, orderId: string): LocalOrder | undefined {
   const key = guestKey(orderId);
@@ -474,6 +496,7 @@ const impl: AccountBackend = {
       if (line.quantity < 1 || line.quantity > shop.maxQuantityPerLine) throw new AccountError('checkout.error.rejected');
       return { ...line, name: p.name, unitPriceCents: p.price * 100 };
     });
+    if (!items.length) throw new AccountError('checkout.error.rejected');
     const itemsCents = items.reduce((n, l) => n + l.unitPriceCents * l.quantity, 0);
     if (itemsCents !== order.itemsCents && !Object.values(products).some((p) => p.hidden)) {
       noteOffers(products);
@@ -540,7 +563,7 @@ const impl: AccountBackend = {
     if (order.status === 'PENDING_PAYMENT') needOpen();
     const attempts = order.payment?.attempts ?? [];
     let url: string | undefined;
-    if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing')) {
+    if (order.status === 'PENDING_PAYMENT' && !attempts.some((a) => a.state === 'processing') && !order.cancelAsked) {
       const way = choose(order, choice ?? order.payment ?? { method: '', country: pageCountry() });
       const { first, ...rest } = way;
       // What is paid now: all of it, or the part before the courier collects the rest.
@@ -549,7 +572,7 @@ const impl: AccountBackend = {
         const id = crypto.randomUUID();
         const back = `/${document.documentElement.lang}/account/order/?id=${encodeURIComponent(orderId)}&paid=1${order.guest ? '&guest=1' : ''}`;
         url = `/__dev/pay?${new URLSearchParams({ id, method: now.method, amount: now.amount, currency: now.currency, back })}`;
-        order.payment = { ...way, attempts: [...attempts, { ...now, ...(first ? { rest: { ...rest, cents } } : {}), id, url, at: new Date().toISOString(), state: 'open' }] };
+        order.payment = { ...way, attempts: [...attempts, { ...now, ...(first ? { rest: { ...rest, cents } } : {}), id, url, at: new Date().toISOString(), until: inMinutes(15), state: 'open' }] };
         if (order.holdUntil && order.holdUntil < inMinutes(18)) order.holdUntil = inMinutes(18);
       } else {
         order.payment = { ...way, attempts };
@@ -558,6 +581,25 @@ const impl: AccountBackend = {
     }
     save(s);
     return { order: shown(order), ...(url ? { url } : {}) };
+  },
+  async cancelOrder(orderId, cancel) {
+    await wait();
+    const s = load();
+    const order = mine(s, orderId);
+    if (!order || shown(order).guest?.found) throw new AccountError('order.error.not-found');
+    const how = cancelWay(settle(order));
+    if (cancel ? !how : order.status === 'CANCELLED') throw new AccountError('order.cancel.error');
+    if (!cancel) delete order.cancelAsked;
+    else if (how === 'ask' || how === 'wait') order.cancelAsked ??= new Date().toISOString();
+    else {
+      delete order.cancelAsked;
+      order.cancelledBecause = 'asked';
+      advance(order, 'CANCELLED');
+      take(s, order.held ?? order.items, -1);
+      countPromo(order, peopleOf(s, order), -1);
+    }
+    save(s);
+    return shown(order);
   },
   async setUpdates(orderId, updates) {
     await wait();
@@ -573,7 +615,7 @@ const impl: AccountBackend = {
     await wait();
     const s = load();
     const order = mine(s, orderId);
-    if (!order) throw new AccountError('order.error.not-found');
+    if (!order || shown(order).guest?.found) throw new AccountError('order.error.not-found');
     await openReturn(s, order, wanted);
     save(s);
     return shown(order);
@@ -604,12 +646,13 @@ const seen = (order: LocalOrder, userId: string): ShopOrder => {
   return { ...rest, userId, ...(guest ? { guest: {} } : {}), ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 };
 const isHere = (order: LocalOrder, place?: string) => !place || (order.places ?? [MAIN]).includes(place);
-async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {
+async function everyOrder(): Promise<{ s: Store; all: ShopOrder[]; others: ShopOrder[] }> {
   await wait();
   const { place } = enter('orders.view');
   const s = load();
   await stockNow(s);
-  return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.filter((o) => isHere(o, place)).map((o) => seen(o, user))) };
+  const every = Object.entries(s.orders).flatMap(([user, orders]) => orders.map((o) => ({ here: isHere(o, place), order: seen(o, user) })));
+  return { s, all: every.filter((x) => x.here).map((x) => x.order), others: every.filter((x) => !x.here).map((x) => x.order) };
 }
 /** Keeps where its pieces are, and the places that have to do with it. */
 function keep(order: LocalOrder, held: HeldLine[]) {
@@ -625,6 +668,17 @@ function packPart(order: LocalOrder, place?: string) {
   if (!parts.some((p) => p.place === place)) throw new AccountError('admin.error.rejected');
   keep(order, order.held!.map((h) => (placeOf(h) === place ? { ...h, packed: true } : h)));
   if (order.held!.every((h) => h.packed)) advance(order, 'PACKED');
+}
+/** Not packed after all: back to the step before. */
+function unpackPart(order: LocalOrder, place?: string) {
+  const parts = partsOf(order);
+  const part = parts.length > 1 ? parts.find((p) => p.place === place) : parts[0]!;
+  if (!part) throw new AccountError('admin.error.rejected');
+  if (order.status !== 'PACKED' && (parts.length < 2 || !part.packed)) throw new AccountError('admin.error.changed');
+  if (order.held) keep(order, order.held.map(({ packed, ...h }) => (packed && placeOf(h) !== part.place ? { ...h, packed } : h)));
+  if (order.status !== 'PACKED') return;
+  order.history = order.history!.filter((h) => h.status !== 'PACKED');
+  order.status = order.history.findLast((h) => ['PAID', 'CONFIRMED'].includes(h.status))?.status ?? 'CONFIRMED';
 }
 /** What that place has itself is taken there; the rest is brought over. */
 async function bringTo(s: Store, order: LocalOrder, to: string) {
@@ -653,7 +707,7 @@ function inTheirPlace(order: LocalOrder, action: OrderAction, theirs: string) {
   const place = 'place' in action && action.place ? action.place : parts[0];
   const others =
     !isHere(order, theirs) ||
-    (['pack', 'brought', 'return'].includes(action.do) && place !== theirs) ||
+    (['pack', 'unpack', 'brought', 'return'].includes(action.do) && place !== theirs) ||
     (action.do === 'send' && ['PAID', 'CONFIRMED'].includes(order.status) && parts.some((p) => p !== theirs)) ||
     (action.do === 'bring' && action.to !== theirs);
   if (others) throw new AccountError('admin.error.place');
@@ -673,8 +727,10 @@ export const admin: AdminBackend = {
     };
   },
   async search(asked) {
-    const found = (await everyOrder()).all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE };
+    const { all, others } = await everyOrder();
+    const found = all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const elsewhere = [...new Set(others.filter((o) => matches(o, asked)).flatMap((o) => o.places ?? [MAIN]))];
+    return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE, ...(elsewhere.length ? { elsewhere } : {}) };
   },
   async done(orderId) {
     enter('orders.view');
@@ -690,7 +746,7 @@ export const admin: AdminBackend = {
     /** What it did is at the time the order says it happened. */
     const wrote = (now: Store) => {
       const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
-      const part = action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
+      const part = action.do === 'unpack' || action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
       const at = action.do === 'refund' ? o.refundedAt! : part || action.do === 'cash' ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
       ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name, ...(action.do === 'send' && action.by === 'courier' && action.name ? { with: action.name } : {}) });
       save(now);
@@ -703,6 +759,7 @@ export const admin: AdminBackend = {
     const LEAVES = ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'];
     let courier: string | undefined;
     if (action.do === 'pack') packPart(at('PAID', 'CONFIRMED'), action.place);
+    else if (action.do === 'unpack') unpackPart(at('PAID', 'CONFIRMED', 'PACKED'), action.place);
     else if (action.do === 'bring') await bringTo(s, at('PAID', 'CONFIRMED'), action.to);
     else if (action.do === 'brought') {
       if (!at('PAID', 'CONFIRMED').held?.some((h) => h.from)) throw new AccountError('admin.error.changed');
@@ -734,6 +791,7 @@ export const admin: AdminBackend = {
       order.cancelledBecause = reason.id;
       if (paid && action.refunded) order.refundedAt = new Date().toISOString();
       else if (paid) order.depositKept = true;
+      if (order.handover) (s.cancelledLinks ??= {})[order.handover.link] = orderId;
       delete order.handover;
       if (reason.resell !== false) take(s, order.held ?? order.items, -1);
       countPromo(order, peopleOf(s, order), -1);

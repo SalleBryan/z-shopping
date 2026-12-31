@@ -12,8 +12,8 @@ importers:
   .:
     devDependencies:
       aws-cdk:
-        specifier: ^2.1151.0
-        version: 2.1151.0
+        specifier: ^2.1152.0
+        version: 2.1152.0
 
   web:
     dependencies:
@@ -21,8 +21,8 @@ importers:
         specifier: ^6.1.7
         version: 6.1.7(@babel/core@7.29.21)(preact@11.3.0)(rollup@4.69.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@fontsource-variable/cormorant-garamond':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource-variable/roboto-flex':
         specifier: ^6.0.1
         version: 6.0.1
@@ -726,8 +726,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/cormorant-garamond@5.3.1':
-    resolution: {integrity: sha512-mcwrbdrss8zp9pRnunmOWJfzKG5ePN2HCkpe+TWYXT5vGx036wfUskaZn/DNQbqzU/9JLWC2J/3xNSsZNGUFeQ==}
+  '@fontsource-variable/cormorant-garamond@6.0.1':
+    resolution: {integrity: sha512-yvuIaMSSOnKa4eK95zhgMBVs1Br3YqSKpD/zbIFDCOlp4IYH/9wmEFeYu7taj/ihi5Q4Q4CGlMmtUFQvV80VXA==}
 
   '@fontsource-variable/roboto-flex@6.0.1':
     resolution: {integrity: sha512-LgKwt7di8CbFr2IOp6gONHQVwJy1rWAVieNi+vxTUr+D1Syer62taze7q3OSiFfPCNXJOzrtvWJxNZwle8TMeA==}
@@ -1719,8 +1719,8 @@ packages:
   aws-amplify@6.22.3:
     resolution: {integrity: sha512-K81Es5+LEtc+Og3+0KWd1CH9GPX0boNlBpBzjwhFVZ03ByKdfQrGzd2EjjAJ/286zOjYdB6R7SJGZJiRKlMVZQ==}
 
-  aws-cdk@2.1151.0:
-    resolution: {integrity: sha512-4oR/AQfajnFs5x69z/u6qgsimrG9Wv5feqjCqnhIbdojRqJKnAJBW8lqFgV/+7BWfptKlZyByM/3f33Dgy0D0A==}
+  aws-cdk@2.1152.0:
+    resolution: {integrity: sha512-3L3p2C0FC62rejd9jbJpPaUVxzrSMzCfDdCpNVe7JmNnxWfNfX+lwca9YIqEH7CJJaXXUnBmpvx6GHxM6QxDrQ==}
     engines: {node: '>= 22.0.0'}
     hasBin: true
 
@@ -3747,7 +3747,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/cormorant-garamond@5.3.1': {}
+  '@fontsource-variable/cormorant-garamond@6.0.1': {}
 
   '@fontsource-variable/roboto-flex@6.0.1': {}
 
@@ -4642,7 +4642,7 @@ snapshots:
     transitivePeerDependencies:
       - '@aws-amplify/react-native'
 
-  aws-cdk@2.1151.0: {}
+  aws-cdk@2.1152.0: {}
 
   axobject-query@4.1.0: {}
 

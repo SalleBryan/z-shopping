@@ -288,13 +288,14 @@ export function Chip({ name, value, label, checked, out = false, pickable = fals
 }
 
 /** A page with nothing to do on it: why, and where to go instead. */
-export function EmptyPage({ icon, title, text, children }: { icon: Parameters<typeof SvgIcon>[0]['name']; title: string; text: string; children: ComponentChildren }) {
+export function EmptyPage({ icon, title, text, inside = false, children }: { icon: Parameters<typeof SvgIcon>[0]['name']; title: string; text: string; /** In a page that has its own title. */ inside?: boolean; children: ComponentChildren }) {
+  const Title = inside ? 'h2' : 'h1';
   return (
     <section class="mx-auto mt-4 flex max-w-xl animate-rise-in flex-col items-center gap-4 rounded-[1.75rem] border border-outline-variant/60 px-6 py-12 text-center">
       <span class="grid size-16 place-items-center rounded-full bg-surface-container text-on-surface-variant">
         <SvgIcon name={icon} class="size-8" />
       </span>
-      <h1 class="font-display text-headline-m">{title}</h1>
+      <Title class="max-w-full font-display text-headline-m break-words">{title}</Title>
       <p class="text-body-l text-on-surface-variant">{text}</p>
       <div class="flex flex-wrap justify-center gap-3 pt-2">{children}</div>
     </section>
@@ -339,6 +340,16 @@ export function ToolButton({ icon, label, doneLabel, onClick }: { icon: Paramete
       <SvgIcon key={String(done)} name={done ? 'check-rounded' : icon} class="size-5 animate-pop-in" />
     </button>
   );
+}
+
+/** What was typed is lost with the page: while there is some, the browser asks before leaving. */
+export function useUnsaved(some: boolean) {
+  useEffect(() => {
+    if (!some) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', ask);
+    return () => removeEventListener('beforeunload', ask);
+  }, [some]);
 }
 
 /** Something that cannot be undone: a quiet button that first asks, with what else is needed to do it. */

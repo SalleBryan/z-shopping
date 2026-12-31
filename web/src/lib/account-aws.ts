@@ -176,6 +176,7 @@ const impl: AccountBackend = {
   startPayment: (id, payment) => ofOrder<{ order: Order; url?: string }>(id, '/payment', { method: 'POST', body: JSON.stringify(payment ? { payment } : {}) }),
   checkPayment: (id) => ofOrder<{ order: Order }>(id, '/payment').then((r) => r.order),
   setUpdates: (id, updates) => ofOrder<{ order: Order }>(id, '/updates', { method: 'POST', body: JSON.stringify({ updates }) }).then((r) => r.order),
+  cancelOrder: (id, cancel) => ofOrder<{ order: Order }>(id, '/cancel', { method: 'POST', body: JSON.stringify({ cancel }) }).then((r) => r.order),
   askReturn: (id, wanted) => aboutReturn(id, wanted),
   cancelReturn: (id, returnId) => aboutReturn(id, { cancel: returnId }),
 };

@@ -10,7 +10,7 @@ import { BOXES, boxesFor, piecesIn, type Transfer } from '@/lib/stockroom';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { LABEL } from './stage';
 import { SvgIcon } from './SvgIcon';
-import { AskFirst, Button, Notice, QuantityStepper, Segments } from './ui';
+import { AskFirst, Button, Notice, QuantityStepper, Segments, useUnsaved } from './ui';
 
 export const ALL = 'all';
 
@@ -122,12 +122,7 @@ export function PlacesEditor({ places, i18n, onSave, onClose }: { places: Places
   const wrong = wrongPlaces(rows);
   // Saved by someone else, or by us: start from what there is now.
   useEffect(() => setRows(rowsOf(places.list)), [places.rev]);
-  useEffect(() => {
-    if (same) return;
-    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', ask);
-    return () => removeEventListener('beforeunload', ask);
-  }, [same]);
+  useUnsaved(!same);
   const set = (key: string, to: Partial<PlaceDraft>) => (setDone(false), setError(''), setRows((all) => all.map((r) => (r.key === key ? { ...r, ...to } : r))));
   const add = () => {
     const key = `new${++fresh.current}`;

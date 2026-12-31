@@ -6,6 +6,7 @@ import type { Answers } from '../../new-shop.mjs';
 import type { AccountBackend, SignInResult } from '@/lib/account';
 import type { AdminBackend } from '@/lib/admin';
 import { backend, backendMode } from '@/lib/backend';
+import { keepFresh } from '@/lib/fresh-page';
 import { shop } from '@/lib/shop';
 import type { Opened, PieceAction } from '@/lib/piece-draft';
 import type { ProductAction, ShopProduct } from '@/lib/products';
@@ -104,6 +105,7 @@ export interface Visit {
 let visit: Promise<Visit | null | 'off'> | undefined;
 /** Who is here, asked once for the whole page; null when nobody is signed in. */
 export function currentVisit(again = false) {
+  keepFresh();
   if (again) visit = undefined;
   visit ??= consoleBackend().then(async (api) => {
     if (!api) return 'off';

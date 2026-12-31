@@ -5,10 +5,15 @@
 import { Icon } from 'astro-icon/components';
 import { useI18n } from '@/lib/page';
 
+interface Props {
+  /** On a page that is not the shop's front: nothing about its other pages or the bag. */
+  bare?: boolean;
+}
+const { bare = false } = Astro.props;
 const { t } = useI18n(Astro);
 const states = [
-  { id: 'off', icon: 'material-symbols:wifi-off-rounded', title: t('connection.off'), text: t('connection.offText') },
-  { id: 'back', icon: 'material-symbols:wifi-rounded', title: t('connection.back'), text: t('connection.backText') },
+  { id: 'off', icon: 'material-symbols:wifi-off-rounded', title: t('connection.off'), text: t(bare ? 'connection.offBare' : 'connection.offText') },
+  { id: 'back', icon: 'material-symbols:wifi-rounded', title: t('connection.back'), text: t(bare ? 'connection.backBare' : 'connection.backText') },
   { id: 'kept', icon: 'material-symbols:history-rounded', title: t('connection.kept', { time: '{time}' }), text: t('connection.keptText'), action: { id: 'reload', label: t('connection.refresh') } },
   { id: 'light', icon: 'material-symbols:data-saver-on-outline-rounded', title: t('saver.auto'), text: t('saver.autoText'), action: { id: 'whole', label: t('saver.whole') } },
 ];

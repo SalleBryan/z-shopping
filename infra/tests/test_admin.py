@@ -178,6 +178,21 @@ def test_an_order_goes_step_by_step(shop):  # noqa: F811
     assert do(order, "pack")[1]["code"] == "changed"
 
 
+def test_packed_by_mistake_can_be_taken_back(shop):  # noqa: F811
+    for before in ("PAID", "CONFIRMED"):
+        order = put(shop, before)
+        was = shop.saved(order)
+        assert do(order, "unpack")[1]["code"] == "changed"
+        do(order, "pack")
+        status, answer = do(order, "unpack", sub="grace")
+        assert (status, answer["order"]["status"]) == (200, before) and shop.saved(order)["history"] == was["history"]
+        # Who did both is kept, and it can be packed again.
+        assert [d["do"] for d in staff("GET", order=order)[1]["done"]] == ["pack", "unpack"]
+        assert do(order, "pack")[1]["order"]["status"] == "PACKED"
+        do(order, "send", by="courier")
+        assert do(order, "unpack")[1]["code"] == "changed"
+
+
 def test_an_unpaid_order_cannot_be_moved_on(shop):  # noqa: F811
     order = put(shop, "PENDING_PAYMENT")
     for call in ({"what": "pack"}, {"what": "send", "by": "courier"}, {"what": "send", "by": "carrier", "carrier": "DHL"}, {"what": "deliver"}):

@@ -117,7 +117,7 @@ export default function ProductPurchase(props: Props) {
   useEffect(() => {
     if (!tells && size && variantStock(stock, color, size).state === 'out_of_stock' && props.sizes.length > 1) setSize('');
     setQuantity((q) => Math.max(1, Math.min(q, limit)));
-  }, [color, stock]);
+  }, [color, size, stock]);
 
   function pickColor(id: string) {
     setColor(id);
@@ -150,6 +150,8 @@ export default function ProductPurchase(props: Props) {
       },
       quantity,
     );
+    // The next piece starts from one again.
+    setQuantity(1);
     setAdded(true);
     haptic([10, 40, 10]);
     window.setTimeout(() => setAdded(false), 1800);
