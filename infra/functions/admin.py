@@ -290,7 +290,9 @@ def send(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
     if body.get("by") == "courier":
         if order.get("tracking"):
             raise NotAllowed("A carrier already has this order.")
-        return {"courier": send_out(resource.Table(os.environ["ORDERS_TABLE"]), order, now, _courier(body))}
+        # Only a shop with several places keeps where its pieces are.
+        places = {p["id"]: p["name"] for p in read(resource)} if "places" in order else None
+        return {"courier": send_out(resource.Table(os.environ["ORDERS_TABLE"]), order, now, _courier(body), places)}
     if body.get("by") != "carrier":
         raise BadRequest("Say who takes it: 'courier' or 'carrier'.")
     if order["status"] not in CAN_LEAVE or order.get("handover"):

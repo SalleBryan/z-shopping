@@ -58,8 +58,10 @@ export default function ReturnFlow({ locale, facts, localCode }: { locale: strin
       setApi(b);
       if (!guestKey(id) && !(await b.current())) return location.replace(href(`/account/sign-in/?next=${encodeURIComponent(location.pathname + location.search)}`));
       try {
-        const found = id ? await b.getOrder(id) : null;
-        if (!found) setMissing(t('order.error.not-found'));
+        const kept = id ? await b.getOrder(id) : null;
+        // Found by its number and phone alone: the link kept for it is what sends something back.
+        const found = kept?.guest?.found ? null : kept;
+        if (!found) setMissing(t(kept ? 'order.found' : 'order.error.not-found'));
         else {
           // With a single thing to send back, there is nothing to pick.
           const left = returnable(found).filter((x) => x.left > 0);

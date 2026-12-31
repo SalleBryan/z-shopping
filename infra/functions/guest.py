@@ -8,8 +8,10 @@ that placed it keeps and the shop's messages carry in their link.
 
 Someone who lost that link can find the order again by its number and the
 phone. A courier knows both, and staff do, so what is found that way has a key
-of its own that opens less: never the code told to the courier, nor where the
-messages go.
+of its own that opens less: the steps, the pieces and, until it leaves, what is
+owed, but never
+the name and address, the code told to the courier, where the messages go, nor
+what was sent back.
 """
 
 from __future__ import annotations
@@ -83,10 +85,20 @@ def read(table: Any, event: dict[str, Any], order_id: str) -> dict[str, Any] | N
     return order
 
 
+# What an order cost, and each of its pieces.
+MONEY = {"itemsCents", "shippingCents", "totalCents", "promo", "payment", "unitPriceCents", "offCents"}
+
+
 def _less(order: dict[str, Any]) -> dict[str, Any]:
-    kept = {k: v for k, v in order.items() if k != "updates"} | {"guest": {"key": _found_key(order["guest"]["key"]), "found": True}}
+    kept = {k: v for k, v in order.items() if k not in ("updates", "returns", "returnsOpen", "returnsSince")} | {"guest": {"key": _found_key(order["guest"]["key"]), "found": True}}
     if "handover" in kept:
         kept["handover"] = {k: v for k, v in kept["handover"].items() if k != "code"}
+    if any(h["status"] == "SHIPPED" for h in kept.get("history", [])):
+        # Whoever carried it knows its number and phone by then, not what it cost.
+        kept = {k: v for k, v in kept.items() if k not in MONEY} | {"items": [{k: v for k, v in i.items() if k not in MONEY} for i in kept["items"]]}
+    if "shipping" in kept:
+        # The country alone: it decides the ways to pay and when it should arrive.
+        kept["shipping"] = kept["shipping"] | {"address": {"country": kept["shipping"]["address"]["country"]}}
     return kept
 
 

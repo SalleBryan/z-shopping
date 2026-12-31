@@ -19,8 +19,8 @@ interface Props {
   description?: string;
   /** Keep search engines off private pages such as the account and checkout. */
   noindex?: boolean;
-  /** Header variant: the full store header, the slim one for single-task pages, or the shop's own pages. */
-  header?: 'store' | 'focus' | 'shop';
+  /** Header variant: the full store header, the slim one for single-task pages, the shop's own pages, or bare for someone who is not shopping, such as a courier. */
+  header?: 'store' | 'focus' | 'shop' | 'bare';
   /** The front of the shop, which says itself when it is closed. */
   front?: boolean;
   /** What a message that has the page's link shows; the cover of the home page by default. */
@@ -31,6 +31,7 @@ const i18n = useI18n(Astro);
 const { title, description = i18n.l(shop.description), noindex = false, header = 'store', front = false, image } = Astro.props;
 const fullTitle = title ? `${title} | ${shop.name}` : shop.name;
 const path = Astro.url.pathname;
+const shopping = header === 'store' || header === 'focus';
 // The picture of the page in a message. Not every app reads newer kinds of files.
 const { cover } = await getHome();
 const shown = image ?? { src: cover.image, alt: cover.alt };
@@ -79,10 +80,10 @@ const [, surfaceLight, surfaceDark] = /--md-surface: light-dark\((#\w+), (#\w+)\
     </a>
     <Header variant={header} />
     <main id="main" class="mx-auto flex w-full max-w-[96rem] flex-col gap-6 px-3 pb-12 sm:px-6">
-      {shop.suspended && !front && header !== 'shop' && <ClosedNotice />}
+      {shop.suspended && !front && shopping && <ClosedNotice />}
       <slot />
     </main>
-    {header !== 'shop' && <Footer />}
+    {shopping && <Footer />}
     <script>
       import '@/scripts/ripple';
       import '@/scripts/page-transitions';

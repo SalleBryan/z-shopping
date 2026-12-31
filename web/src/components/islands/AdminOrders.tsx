@@ -72,6 +72,7 @@ function OrderCard({ order, places, open, i18n, icons, facts, onOpen, index }: {
               {back ? t('return.badge', { step: l(returnStep(back.status)!.label) }) : status && l(status.label)}
             </span>
             {asksToCancel(order) && <span class={`${tag} bg-error-container text-on-error-container`}>{t('admin.cancelAskedTag')}</span>}
+            {order.status === 'SHIPPED' && order.handover?.problem && <span class={`${tag} bg-error-container text-on-error-container`}>{t('admin.problemTag')}</span>}
             {late && <span class={`${tag} bg-error-container text-on-error-container`}>{t('order.late')}</span>}
             {places.length > 1 && ['PAID', 'CONFIRMED'].includes(order.status) && (
               <span class={`${tag} max-w-full border border-outline-variant`}>
