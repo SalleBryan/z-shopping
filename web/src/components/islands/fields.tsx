@@ -372,19 +372,23 @@ export function CodeField({
             autoComplete={sent && i === 0 ? 'one-time-code' : 'off'}
             aria-label={`${label} ${i + 1}`}
             aria-invalid={error ? true : undefined}
-            maxLength={length}
             autoFocus={sent && i === 0}
             onFocus={(e) => (e.target as HTMLInputElement).select()}
             onInput={(e) => {
-              let typed = (e.target as HTMLInputElement).value.replace(/\D/g, '');
+              const box = e.target as HTMLInputElement;
+              const raw = box.value;
+              let typed = raw.replace(/\D/g, '');
               // Typing over a filled box gives "old+new": keep the new digit.
-              if (typed.length === 2 && d && typed.startsWith(d)) typed = typed.slice(1);
+              if (raw.length === 2 && typed.length === 2 && d) typed = typed.startsWith(d) ? typed.slice(1) : typed.replace(d, '');
+              // A letter is not taken, and leaves what was there.
+              if (raw && !typed) return void (box.value = d);
               if (!typed) return set(value.slice(0, i) + value.slice(i + 1));
-              // A paste or autofill of the whole code lands in one box.
+              // A paste or autofill of the whole code lands in one box, with whatever was written around it.
               const next = typed.length > 1 ? typed : value.slice(0, i) + typed + value.slice(i + 1);
               const clean = set(typed.length > 1 ? typed : next);
+              box.value = clean[i] ?? '';
               haptic(5);
-              focus(typed.length > 1 ? clean.length : i + 1);
+              focus(typed.length > 1 ? clean.length : Math.min(i + 1, clean.length));
             }}
             onKeyDown={(e) => {
               if (e.key === 'Backspace' && !d) {
