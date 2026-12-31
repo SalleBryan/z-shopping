@@ -694,7 +694,7 @@
   "payment.card.note": "Vous saisissez votre carte sur la page du service de paiement.",
   "payment.cash.note": "Vous payez le livreur à l'arrivée.",
   "payment.cash.ready": "Merci de préparer le montant exact pour le livreur.",
-  "payment.exact": "Le total est le montant exact à payer. Les prix au-dessus sont arrondis.",
+  "payment.exact": "Ce total est le montant exact à payer. Le prix de chaque pièce est arrondi.",
   "payment.title": "Payer votre commande",
   "payment.held": "Nous vous gardons vos articles jusqu'à {time}, puis ils sont remis en vente.",
   "payment.lead": "Nous emballons vos articles dès le paiement reçu.",

@@ -42,7 +42,7 @@ const trail = (): Step[] => (history.state as { checkout?: Step[] } | null)?.che
 
 export default function Checkout({ locale, availability, icons, localCode }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, href, price, charged, sizeLabel } = i18n;
+  const { t, l, href, price, sum, charged, sizeLabel } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -190,7 +190,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
   // Once the way to pay is on screen, the total is the exact amount it asks for.
   const exact = step !== 'address' && way ? i18n.money(wholePrice(way, before), way.currency) : undefined;
   const payNow = before ? i18n.money(before.amount, before.currency) : exact;
-  const totalText = exact && way!.currency === i18n.currency ? exact : price(total);
+  const totalText = exact && way!.currency === i18n.currency ? exact : sum(total);
   const closed = useStore($closed);
   const needsAccount = !ways.length && forAccounts.length > 0;
   const blocked = closed || lines.some((line) => lineProblem(line, stock));
@@ -422,7 +422,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
                     title={l(m.label)}
                     detail={t('checkout.days', { from: days[0], to: days[1] })}
                     note={freeOver !== undefined && cost > 0 ? t('checkout.freeOver', { amount: price(freeOver) }) : undefined}
-                    amount={cost === 0 ? t('checkout.free') : price(cost)}
+                    amount={cost === 0 ? t('checkout.free') : sum(cost)}
                   />
                 ))}
               </div>
@@ -541,18 +541,18 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
           </ul>
           <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-body-m">
             <dt class="text-on-night/80">{t('cart.subtotal')}</dt>
-            <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+            <dd class="text-right whitespace-nowrap tabular-nums">{sum(subtotal)}</dd>
             {off > 0 && !offDelivery && (
               <>
                 <dt class="animate-rise-in text-on-night/80">{t('promo.line', { code: promo!.code })}</dt>
-                <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{price(off)}</dd>
+                <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{sum(off)}</dd>
               </>
             )}
             <dt class="text-on-night/80">
               {t('checkout.shippingCost')}
               {known && ` · ${l(known.method.label)}`}
             </dt>
-            <dd class="text-right tabular-nums">{offDelivery && !short ? t('checkout.free') : !known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : price(known.cost)}</dd>
+            <dd class="text-right tabular-nums">{offDelivery && !short ? t('checkout.free') : !known ? t('checkout.deliveryPending') : known.cost === 0 ? t('checkout.free') : sum(known.cost)}</dd>
           </dl>
           <PromoCode i18n={i18n} subtotal={subtotal} />
           <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
@@ -569,7 +569,7 @@ export default function Checkout({ locale, availability, icons, localCode }: Pro
               <dd class="text-right whitespace-nowrap tabular-nums">{i18n.money(way!.amount, way!.currency)}</dd>
             </dl>
           )}
-          {exact && way!.currency === i18n.currency && (!before || before.currency === way!.currency) && exact !== price(total) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
+          {(exact ? way!.currency === i18n.currency && (!before || before.currency === way!.currency) && exact !== price(total) : sum(total) !== price(total)) && <p class="text-label-m opacity-80">{t('payment.exact')}</p>}
           {charged(0) && (!exact || way!.currency !== i18n.currency) && <p class="text-body-s text-on-night/75">{t('checkout.charged', { amount: charged(total)!, currency: i18n.currency })}</p>}
         </div>
       </aside>

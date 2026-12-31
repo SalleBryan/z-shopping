@@ -694,7 +694,7 @@
   "payment.card.note": "You enter your card on the payment company's own page.",
   "payment.cash.note": "You pay the courier when it arrives.",
   "payment.cash.ready": "Please have the exact amount ready for the courier.",
-  "payment.exact": "The total is the exact amount you pay. The prices above it are rounded.",
+  "payment.exact": "This total is the exact amount you pay. The price of each piece is rounded.",
   "payment.title": "Pay for your order",
   "payment.held": "We keep your items for you until {time}, then they go back on sale.",
   "payment.lead": "We pack your items as soon as it is paid.",

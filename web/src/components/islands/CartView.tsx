@@ -46,7 +46,7 @@ interface Props {
 
 export default function CartView({ locale, availability }: Props) {
   const i18n = createI18n(locale);
-  const { t, l, price, href, sizeLabel, country } = i18n;
+  const { t, l, price, sum, href, sizeLabel, country } = i18n;
   const lines = useStore($cart);
   const count = useStore($cartCount);
   const subtotal = useStore($cartSubtotal);
@@ -224,7 +224,7 @@ export default function CartView({ locale, availability }: Props) {
           <div class="flex flex-col gap-2.5 rounded-2xl bg-white/8 p-4">
             <p class="flex items-center gap-2.5 text-body-m">
               <SvgIcon name={left === 0 ? 'check-circle-rounded' : 'local-shipping-outline-rounded'} class="size-5 shrink-0 text-(--chart-1)" />
-              <span>{left === 0 ? t('cart.freeReached') : t('cart.freeAway', { amount: price(left) })}</span>
+              <span>{left === 0 ? t('cart.freeReached') : t('cart.freeAway', { amount: sum(left) })}</span>
             </p>
             <span class="h-1 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-label={t('cart.freeProgress')}>
               <span class="lux-meter block h-full rounded-full bg-(--chart-1)" style={{ '--meter': progress }} />
@@ -234,23 +234,24 @@ export default function CartView({ locale, availability }: Props) {
 
         <dl class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-body-l">
           <dt class="text-on-night/80">{t('order.subtotalItems', { count })}</dt>
-          <dd class="text-right whitespace-nowrap tabular-nums">{price(subtotal)}</dd>
+          <dd class="text-right whitespace-nowrap tabular-nums">{sum(subtotal)}</dd>
           {off > 0 && (
             <>
               <dt class="animate-rise-in text-on-night/80">{t('promo.line', { code: promo!.code })}</dt>
-              <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{price(off)}</dd>
+              <dd class="animate-rise-in text-right whitespace-nowrap text-(--chart-1) tabular-nums">−{sum(off)}</dd>
             </>
           )}
           <dt class="text-on-night/80">{t('checkout.shippingCost')}</dt>
-          <dd class="text-right">{!delivery ? t('cart.deliveryNone', { country: country(pageCountry()) }) : paidDelivery ? t('checkout.free') : t('cart.deliveryFrom', { amount: price(delivery.from) })}</dd>
+          <dd class="text-right">{!delivery ? t('cart.deliveryNone', { country: country(pageCountry()) }) : paidDelivery ? t('checkout.free') : t('cart.deliveryFrom', { amount: sum(delivery.from) })}</dd>
         </dl>
 
         <PromoCode i18n={i18n} subtotal={subtotal} />
 
         <div class="flex items-end justify-between gap-4 border-t border-white/15 pt-4">
           <span class="text-label-m tracking-[0.16em] text-on-night/65 uppercase">{t(off > 0 ? 'promo.after' : 'cart.subtotal')}</span>
-          <span key={total} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{price(total)}</span>
+          <span key={total} class="animate-fade-in font-display text-headline-l whitespace-nowrap lining-nums tabular-nums">{sum(total)}</span>
         </div>
+        {sum(total) !== price(total) && <p class="text-label-m text-on-night/80">{t('payment.exact')}</p>}
 
         {blocked ? (
           <span ref={summaryButton} class="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-white/10 px-6 text-label-l font-medium tracking-[0.16em] text-on-night/60 uppercase" aria-disabled="true">
@@ -274,7 +275,7 @@ export default function CartView({ locale, availability }: Props) {
           <div class="mx-auto flex max-w-xl items-center gap-3">
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-label-m text-on-surface-variant">{t('cart.pieces', { count })}</span>
-              <span class="font-display text-title-l tabular-nums">{price(total)}</span>
+              <span class="font-display text-title-l tabular-nums">{sum(total)}</span>
             </span>
             {blocked ? (
               <span class="inline-flex h-12 items-center rounded-full bg-surface-container-highest px-5 text-label-l text-on-surface-variant">{t('cart.checkout')}</span>
