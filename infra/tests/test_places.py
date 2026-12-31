@@ -363,6 +363,20 @@ def test_a_plan_with_one_place(shop):
     assert save([PLACES[1], PLACES[0], PLACES[2]])[0] == 200
 
 
+def test_one_part_that_is_not_packed_after_all(shop):
+    order = placed(shop, S=3, M=1)
+    order_call(order, "pack", place="north")
+    assert order_call(order, "unpack", place="main")[1]["code"] == "changed"
+    assert order_call(order, "unpack", place="north")[1]["order"]["held"] == shop.saved(order)["held"]
+    assert not any("packed" in h for h in shop.saved(order)["held"])
+    order_call(order, "pack", place="north"), order_call(order, "pack", place="main")
+    assert order_call(order, "unpack")[0] == 400
+    assert order_call(order, "unpack", sub="maya", place="north")[1]["code"] == "place"
+    answer = order_call(order, "unpack", sub="noel", place="north")[1]["order"]
+    assert answer["status"] == "CONFIRMED" and [h.get("packed") for h in answer["held"]] == [None, True]
+    assert order_call(order, "pack", place="north")[1]["order"]["status"] == "PACKED"
+
+
 # ---- People who work in one place ----
 
 def test_they_see_the_orders_of_their_place(shop):
@@ -376,6 +390,13 @@ def test_they_see_the_orders_of_their_place(shop):
     assert len(mine("grace")) == 4 and mine("lost") == set()
     assert listed("noel", view="send")["counts"]["send"] == 2
     assert len(listed("noel", q=both["shipping"]["address"]["name"])["orders"]) == 2
+
+
+def test_a_search_says_when_an_order_is_in_another_place(shop):
+    main = placed(shop, M=1)
+    number = main["orderId"].split("-")[-1][:8]
+    assert listed("noel", q=number) == {"orders": [], "cut": False, "elsewhere": ["main"]}
+    assert "elsewhere" not in listed("maya", q=number) and "elsewhere" not in listed("grace", q=number) and "elsewhere" not in listed("noel", q="nobody")
 
 
 def test_they_pack_their_own_part(shop):

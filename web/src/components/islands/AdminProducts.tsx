@@ -18,13 +18,13 @@ import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { SearchBar, haptic } from './fields';
 import { asked, Departments, EmptyShelf, EVERYWHERE, HiddenTag, PAGE, PieceCard, remember, TAG, useWide } from './product-list';
 import { SvgIcon } from './SvgIcon';
-import { Button, Notice, Segments, Spinner } from './ui';
+import { Button, Notice, Segments, Spinner, useUnsaved } from './ui';
 
 /** In the address, in place of an id: a product that has none yet. */
 const NEW = 'new';
 const listOf = (id: string | null): ProductList => productLists.find((x) => x === id) ?? productLists[0];
 
-function ProductCard({ item, open, index, i18n, onOpen }: { item: Item; open: boolean; index: number; i18n: I18n; onOpen: () => void }) {
+function ProductCard({ item, typed, open, index, i18n, onOpen }: { item: Item; /** Something about it was typed and not saved. */ typed: boolean; open: boolean; index: number; i18n: I18n; onOpen: () => void }) {
   const { t, money } = i18n;
   return (
     <PieceCard image={item.image} brand={item.brandName} name={item.name || t('products.edit.unnamed')} open={open} index={index} dim={item.hidden} onOpen={onOpen}>
@@ -36,6 +36,7 @@ function ProductCard({ item, open, index, i18n, onOpen }: { item: Item; open: bo
           {t(item.draft.new ? 'products.tag.new' : 'products.tag.draft')}
         </span>
       )}
+      {typed && <span class={`${TAG} bg-secondary-container text-on-secondary-container`}>{t('products.window.draft')}</span>}
       {toCheck(item) && <span class={`${TAG} border border-outline-variant text-on-surface-variant`}>{t('products.tag.check')}</span>}
     </PieceCard>
   );
@@ -113,6 +114,9 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
   /** The editor was opened from here, so Back leaves it. */
   const came = useRef(false);
   const query = words.trim();
+  /** Prices and costs being typed, by product: still there when it is opened again. */
+  const [typed, setTyped] = useState<Record<string, { price?: string; cost?: string }>>({});
+  useUnsaved(Object.values(typed).some((x) => x.price !== undefined || x.cost !== undefined));
 
   const failed = (e: unknown) => {
     // Their role changed, or was taken away, while the page was open.
@@ -279,6 +283,8 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
       others={items.filter((x) => x.category === open.category && x.id !== open.id && !x.hidden && !x.draft?.new).map((x) => x.price)}
       i18n={i18n}
       act={act}
+      drafts={typed[open.id] ?? {}}
+      onDraft={(what, value) => setTyped((all) => (all[open.id]?.[what] === value ? all : { ...all, [open.id]: { ...all[open.id], [what]: value } }))}
       onBack={wide ? undefined : close}
       onEdit={() => edit(open.id)}
       onRestore={async (edition) => {
@@ -323,7 +329,7 @@ function ProductsPage({ visit, i18n, facts, departments, brands, photos, onLost 
             <ul class="grid grid-cols-[minmax(0,1fr)] gap-3 sm:max-lg:grid-cols-2" aria-label={query ? t('products.found') : t(`products.list.${list}`)}>
               {adds && <AddCard onAdd={() => edit(NEW)} i18n={i18n} />}
               {shown.slice(0, many).map((x, i) => (
-                <ProductCard key={x.id} item={x} open={x.id === open?.id} index={i} i18n={i18n} onOpen={() => (x.draft?.new ? edit(x.id) : (pick(x.id), haptic(6)))} />
+                <ProductCard key={x.id} item={x} typed={typed[x.id]?.price !== undefined || typed[x.id]?.cost !== undefined} open={x.id === open?.id} index={i} i18n={i18n} onOpen={() => (x.draft?.new ? edit(x.id) : (pick(x.id), haptic(6)))} />
               ))}
             </ul>
           )}

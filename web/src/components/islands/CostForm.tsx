@@ -17,10 +17,13 @@ interface Props {
   cost?: number;
   i18n: I18n;
   act: (action: ProductAction) => Promise<ShopProduct>;
+  /** What was being typed, and where to keep it. */
+  draft?: string;
+  onDraft?: (typed?: string) => void;
 }
 
-export function CostForm({ id, price, cost, i18n: { t, intl, money }, act }: Props) {
-  const [typed, setTyped] = useState(cost ? String(cost) : '');
+export function CostForm({ id, price, cost, i18n: { t, intl, money }, act, draft, onDraft }: Props) {
+  const [typed, setTyped] = useState(draft ?? (cost ? String(cost) : ''));
   const [left, setLeft] = useState(false);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -35,6 +38,7 @@ export function CostForm({ id, price, cost, i18n: { t, intl, money }, act }: Pro
   }, [cost]);
 
   const now = readPrice(typed);
+  useEffect(() => onDraft?.(typed === '' || now === cost ? undefined : typed), [typed, cost]);
   const amount = (n: number) => money(String(n), shop.currency);
   const missing = now === undefined && (shake > 0 || (left && typed !== ''));
   const earns = price !== undefined && now !== undefined ? price - now : undefined;

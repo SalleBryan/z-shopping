@@ -43,6 +43,8 @@ export type ShopOrder = Order & { userId: string; held?: HeldLine[]; places?: st
 export type OrderAction =
   /** `place`: which part of it, when it is in several. */
   | { do: 'pack'; place?: string }
+  /** Not packed after all; `place` as above. */
+  | { do: 'unpack'; place?: string }
   /** Pack all of it in one place, and: what was on its way there has arrived. */
   | { do: 'bring'; to: string }
   | { do: 'brought' }
@@ -68,6 +70,8 @@ export interface OrderPage {
   places?: Place[];
   /** A search that did not look at every order, or found more than it shows. */
   cut?: boolean;
+  /** For someone who works in one place: the other places of orders the search found and they cannot open. */
+  elsewhere?: string[];
 }
 export interface Beside {
   /** Who took which of its steps, each at the very time the order's history has. `with`: the courier it was given to. */
@@ -97,10 +101,12 @@ const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').to
 /** Whether an order is one someone means by its number, its customer's name or their phone. */
 export function matches(order: { orderId: string; shipping?: { address: { name: string; phone?: string } } }, asked: string): boolean {
   const words = plain(asked).split(/\s+/).filter(Boolean);
-  const digits = asked.replace(/\D/g, '').replace(/^0+/, '');
+  const typed = asked.replace(/\D/g, '');
+  // A phone is kept without the 0 it is dialled with; three digits are left of "0639".
+  const digits = typed.replace(/^0+/, '');
   const address = order.shipping?.address;
   if (words.length === 1 && words[0]!.length >= 3 && orderNumber(order.orderId).toLowerCase().startsWith(words[0]!.replace(/^#+/, ''))) return true;
-  if (digits.length >= 4 && /^[\d\s().+/-]+$/.test(asked) && (address?.phone ?? '').replace(/\D/g, '').includes(digits)) return true;
+  if (typed.length >= 4 && digits.length >= 3 && /^[\d\s().+/-]+$/.test(asked) && (address?.phone ?? '').replace(/\D/g, '').includes(digits)) return true;
   return words.length > 0 && words.every((w) => plain(address?.name ?? '').includes(w));
 }
 

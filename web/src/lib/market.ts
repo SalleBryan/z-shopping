@@ -74,6 +74,9 @@ export function convertPrice(amount: number, currency: Currency): number {
   return Number((Math.round(value / step) * step).toFixed(3));
 }
 
+/** Whether a currency has an official fixed rate with the shop's own, so what is shown can be exactly what is paid. */
+export const isFixed = (currency: string) => currency in markets.fixed && BASE_CURRENCY in markets.fixed;
+
 /** The currency this page shows prices in (base currency on the server). */
 export function pageCurrency(): Currency {
   if (typeof document === 'undefined') return BASE_CURRENCY;

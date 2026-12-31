@@ -107,6 +107,9 @@ def changed(resource: Any, record: dict[str, Any], now: datetime) -> None:
     # Links for payments and couriers share the table, and have no status.
     if status is None or status == before.get("status"):
         return
+    # A step the shop took back is no news.
+    if len(after.get("history", [])) < len(before.get("history", [])):
+        return
     table, event = resource.Table(os.environ["MESSAGES_TABLE"]), event_for(status)
     if event == "confirmed":
         late = late_from(after)

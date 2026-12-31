@@ -451,6 +451,8 @@ WhatsApp. An order is found by its number, name or phone.
   or started packing is cancelled at once, or as soon as a payment page still
   open for it has closed. For one that was paid or packed they ask instead: the order then says so in the shop's lists, and the shop gives
   the money back and cancels it. Once it left, they can only return it.
+- **Packed by mistake.** Until it leaves, an order that was marked as packed can go
+  back to be packed; its customer is told nothing. Its history keeps both steps.
 - **Two people at once.** A step already taken by someone else is refused, and
   the order shows where it is now. Its history names who took each step; the
   customer never sees that.
@@ -728,7 +730,7 @@ which are tested with the same examples (`web/src/lib/places.cases.json`).
   or lets staff bring it all to one place first.
 - **Staff of one place.** Someone with the Orders role can be kept to one place on
   the Team page. They see and change only its stock and its orders; the APIs
-  check it.
+  check it. A search for an order of another place says which place has it.
 - **Closing a place.** Only once it has no piece, no order to pack and nothing on
   its way. The shop itself always stays, and one place must send orders.
 

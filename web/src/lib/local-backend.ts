@@ -646,12 +646,13 @@ const seen = (order: LocalOrder, userId: string): ShopOrder => {
   return { ...rest, userId, ...(guest ? { guest: {} } : {}), ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 };
 const isHere = (order: LocalOrder, place?: string) => !place || (order.places ?? [MAIN]).includes(place);
-async function everyOrder(): Promise<{ s: Store; all: ShopOrder[] }> {
+async function everyOrder(): Promise<{ s: Store; all: ShopOrder[]; others: ShopOrder[] }> {
   await wait();
   const { place } = enter('orders.view');
   const s = load();
   await stockNow(s);
-  return { s, all: Object.entries(s.orders).flatMap(([user, orders]) => orders.filter((o) => isHere(o, place)).map((o) => seen(o, user))) };
+  const every = Object.entries(s.orders).flatMap(([user, orders]) => orders.map((o) => ({ here: isHere(o, place), order: seen(o, user) })));
+  return { s, all: every.filter((x) => x.here).map((x) => x.order), others: every.filter((x) => !x.here).map((x) => x.order) };
 }
 /** Keeps where its pieces are, and the places that have to do with it. */
 function keep(order: LocalOrder, held: HeldLine[]) {
@@ -667,6 +668,17 @@ function packPart(order: LocalOrder, place?: string) {
   if (!parts.some((p) => p.place === place)) throw new AccountError('admin.error.rejected');
   keep(order, order.held!.map((h) => (placeOf(h) === place ? { ...h, packed: true } : h)));
   if (order.held!.every((h) => h.packed)) advance(order, 'PACKED');
+}
+/** Not packed after all: back to the step before. */
+function unpackPart(order: LocalOrder, place?: string) {
+  const parts = partsOf(order);
+  const part = parts.length > 1 ? parts.find((p) => p.place === place) : parts[0]!;
+  if (!part) throw new AccountError('admin.error.rejected');
+  if (order.status !== 'PACKED' && (parts.length < 2 || !part.packed)) throw new AccountError('admin.error.changed');
+  if (order.held) keep(order, order.held.map(({ packed, ...h }) => (packed && placeOf(h) !== part.place ? { ...h, packed } : h)));
+  if (order.status !== 'PACKED') return;
+  order.history = order.history!.filter((h) => h.status !== 'PACKED');
+  order.status = order.history.findLast((h) => ['PAID', 'CONFIRMED'].includes(h.status))?.status ?? 'CONFIRMED';
 }
 /** What that place has itself is taken there; the rest is brought over. */
 async function bringTo(s: Store, order: LocalOrder, to: string) {
@@ -695,7 +707,7 @@ function inTheirPlace(order: LocalOrder, action: OrderAction, theirs: string) {
   const place = 'place' in action && action.place ? action.place : parts[0];
   const others =
     !isHere(order, theirs) ||
-    (['pack', 'brought', 'return'].includes(action.do) && place !== theirs) ||
+    (['pack', 'unpack', 'brought', 'return'].includes(action.do) && place !== theirs) ||
     (action.do === 'send' && ['PAID', 'CONFIRMED'].includes(order.status) && parts.some((p) => p !== theirs)) ||
     (action.do === 'bring' && action.to !== theirs);
   if (others) throw new AccountError('admin.error.place');
@@ -715,8 +727,10 @@ export const admin: AdminBackend = {
     };
   },
   async search(asked) {
-    const found = (await everyOrder()).all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE };
+    const { all, others } = await everyOrder();
+    const found = all.filter((o) => matches(o, asked)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const elsewhere = [...new Set(others.filter((o) => matches(o, asked)).flatMap((o) => o.places ?? [MAIN]))];
+    return { orders: found.slice(0, PAGE_SIZE), cut: found.length > PAGE_SIZE, ...(elsewhere.length ? { elsewhere } : {}) };
   },
   async done(orderId) {
     enter('orders.view');
@@ -732,7 +746,7 @@ export const admin: AdminBackend = {
     /** What it did is at the time the order says it happened. */
     const wrote = (now: Store) => {
       const o = now.orders[userId]!.find((x) => x.orderId === orderId)!;
-      const part = action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
+      const part = action.do === 'unpack' || action.do === 'bring' || action.do === 'brought' || (action.do === 'pack' && o.status !== 'PACKED');
       const at = action.do === 'refund' ? o.refundedAt! : part || action.do === 'cash' ? new Date().toISOString() : action.do === 'return' ? o.returns!.find((r) => r.id === action.return)!.history.at(-1)!.at : o.history!.at(-1)!.at;
       ((now.done ??= {})[orderId] ??= []).push({ at, do: action.do, by: who.name, ...(action.do === 'send' && action.by === 'courier' && action.name ? { with: action.name } : {}) });
       save(now);
@@ -745,6 +759,7 @@ export const admin: AdminBackend = {
     const LEAVES = ['PAID', 'CONFIRMED', 'PACKED', 'SHIPPED'];
     let courier: string | undefined;
     if (action.do === 'pack') packPart(at('PAID', 'CONFIRMED'), action.place);
+    else if (action.do === 'unpack') unpackPart(at('PAID', 'CONFIRMED', 'PACKED'), action.place);
     else if (action.do === 'bring') await bringTo(s, at('PAID', 'CONFIRMED'), action.to);
     else if (action.do === 'brought') {
       if (!at('PAID', 'CONFIRMED').held?.some((h) => h.from)) throw new AccountError('admin.error.changed');

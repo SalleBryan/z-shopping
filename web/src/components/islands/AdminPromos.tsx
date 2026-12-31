@@ -8,10 +8,10 @@ import { ConsoleHead, Doorstep, useDoor, type Inside } from './console-ui';
 import { haptic } from './fields';
 import { asked, EmptyShelf, remember } from './product-list';
 import { inShop, Ticket, Uses } from './promo-ui';
-import { PromoEditor } from './PromoEditor';
+import { PromoEditor, type Unfinished } from './PromoEditor';
 import { PromoSheet } from './PromoSheet';
 import { SvgIcon } from './SvgIcon';
-import { Button, Notice, Segments, Spinner } from './ui';
+import { Button, Notice, Segments, Spinner, useUnsaved } from './ui';
 
 const LISTS = ['on', 'over'] as const;
 type List = (typeof LISTS)[number];
@@ -32,6 +32,11 @@ function PromosPage({ visit, i18n, photos, typical, onLost }: Props & { visit: I
   const [list, setList] = useState<List>(() => LISTS.find((x) => x === asked().get('list')) ?? 'on');
   const [openCode, setOpenCode] = useState(() => asked().get('id') ?? undefined);
   const [editing, setEditing] = useState(() => asked().get('edit') ?? undefined);
+  /** Codes that were left before they were saved, by the code or NEW. */
+  const [drafts, setDrafts] = useState<Record<string, Unfinished | undefined>>({});
+  const [again, setAgain] = useState(0);
+  const keep = (key: string, left?: Unfinished) => setDrafts((all) => (left || all[key] ? { ...all, [key]: left } : all));
+  useUnsaved(Object.values(drafts).some(Boolean));
   /** Said on the panel that opens. */
   const [warning, setWarning] = useState('');
 
@@ -117,8 +122,11 @@ function PromosPage({ visit, i18n, photos, typical, onLost }: Props & { visit: I
   if (editing === NEW || target)
     return (
       <PromoEditor
-        key={editing}
+        key={`${editing}${again}`}
         promo={target}
+        kept={drafts[editing!]?.rev === target?.rev ? drafts[editing!] : undefined}
+        onKeep={(left) => keep(editing!, left)}
+        onRestart={() => (keep(editing!), setAgain((n) => n + 1), haptic(6))}
         taken={promos.map((p) => p.code)}
         today={today}
         typical={typical}
@@ -160,7 +168,7 @@ function PromosPage({ visit, i18n, photos, typical, onLost }: Props & { visit: I
                 </span>
                 <span class="flex min-w-0 flex-col gap-1">
                   <span class="text-title-m font-medium">{t('promos.new')}</span>
-                  <span class="text-body-m text-on-surface-variant">{t('promos.new.text')}</span>
+                  <span class="text-body-m text-on-surface-variant">{t(drafts[NEW] ? 'promos.unfinished' : 'promos.new.text')}</span>
                 </span>
               </button>
             </li>

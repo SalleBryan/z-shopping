@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { COUNTRIES, convertAmount, convertPrice, currencyDisplay, currencyFor, ownCurrency } from '@/lib/market';
+import { describe, expect, it, vi } from 'vitest';
+import { createI18n } from '@/lib/i18n';
+import { rates } from '@/data/rates.json';
+import markets from '@/data/markets.json';
+import { COUNTRIES, convertAmount, convertPrice, currencyDisplay, currencyFor, isFixed, ownCurrency } from '@/lib/market';
 
 describe('market', () => {
   it('shows a country in its own currency when there is a rate for it', () => {
@@ -22,6 +25,21 @@ describe('market', () => {
     expect(COUNTRIES.length).toBeGreaterThan(240);
     expect(COUNTRIES).toContain('CM');
     expect(COUNTRIES).not.toContain('AN');
+  });
+  it('shows what a bag comes to as it is paid, where the rate is fixed', () => {
+    expect(isFixed('XAF') && !isFixed('USD')).toBe(true);
+    // What is shown and what is asked for go by the same rate.
+    expect(Object.entries(markets.fixed).filter(([c, rate]) => rates[c as keyof typeof rates] !== rate)).toEqual([]);
+    const said = (currency: string) => {
+      vi.stubGlobal('document', { documentElement: { dataset: { currency } } });
+      const { price, sum } = createI18n('en');
+      vi.unstubAllGlobals();
+      return [price(515), sum(515)].map((x) => x.replace(/[^\d.]/g, ''));
+    };
+    expect(said('XAF')).toEqual(['337800', '337818']);
+    expect(said('EUR')).toEqual(['515', '515']);
+    const [price, sum] = said('USD');
+    expect(sum).toBe(price);
   });
   it('converts catalogue prices and rounds to each currency step', () => {
     expect(convertPrice(120, 'EUR')).toBe(120);

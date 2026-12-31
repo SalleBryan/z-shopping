@@ -19,7 +19,7 @@ import { asked, Departments, EmptyShelf, EVERYWHERE, HiddenTag, PAGE, PieceCard,
 import { StockPanel, type Typed } from './StockPanel';
 import { MiniShelves, StockRoom } from './stock-visuals';
 import { SvgIcon } from './SvgIcon';
-import { Button, Notice, Segments, Spinner } from './ui';
+import { Button, Notice, Segments, Spinner, useUnsaved } from './ui';
 
 const listOf = (id: string | null): StockList => stockLists.find((x) => x === id) ?? stockLists[0];
 const EMPTY_ICONS = { all: 'inventory-2-outline-rounded', low: 'check-circle-rounded', gone: 'inventory-2-outline-rounded', open: 'playlist-add-check-rounded', asked: 'notifications-outline-rounded', moving: 'trolley-outline-rounded' } as const;
@@ -124,14 +124,7 @@ function StockPage({ visit, i18n, facts, departments, brands, photos, onLost }: 
     scrollTo({ top: left.current, behavior: 'instant' });
     left.current = undefined;
   }, [openId]);
-  // Numbers someone typed are lost with the page: the browser asks first.
-  const unsaved = Object.values(typed).some((x) => Object.keys(x.numbers).length);
-  useEffect(() => {
-    if (!unsaved) return;
-    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', ask);
-    return () => removeEventListener('beforeunload', ask);
-  }, [unsaved]);
+  useUnsaved(Object.values(typed).some((x) => Object.keys(x.numbers).length));
 
   const items = useMemo(() => now && stockItems(Object.values(now), facts, { departments, brands, locale, l, see: (p) => (p.photo ? sent[p.photo] : files[p.src ?? '']) }), [now, facts, sent, files]);
   const several = places.list.length > 1;

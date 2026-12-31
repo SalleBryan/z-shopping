@@ -106,6 +106,14 @@ def test_each_step_sends_its_message_once(talk):
     assert SMS["phone"] not in json.dumps(shop.resource.Table("messages").scan()["Items"], default=str)
 
 
+def test_a_step_taken_back_is_no_news(talk):
+    shop, phone = talk
+    confirmed_, _ = move(shop, an_order(shop, updates=None), "PAID")
+    packed, _ = move(shop, confirmed_, "PACKED", updates=SMS)
+    run(record(packed | {"status": "PAID", "history": packed["history"][:-1]}, packed))
+    assert names(phone) == []
+
+
 def test_nobody_gets_a_message_without_asking(talk):
     shop, phone = talk
     order = an_order(shop)
