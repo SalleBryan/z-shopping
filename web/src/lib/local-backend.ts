@@ -3,10 +3,10 @@
 // browser's localStorage; the page shows a banner saying so. It follows the
 // real API's rules (prices from the catalogue, never from the cart) so the
 // screens behave the same against AWS.
-import { AccountError, type Account, type AccountBackend, type Order, type SignInResult } from '@/lib/account';
+import { AccountError, type Account, type AccountBackend, type Order, type OrderLine, type SignInResult } from '@/lib/account';
 import { canCancel, cancelReasons, inView, matches, mayKeep, moneyIn, orderViews, PAGE_SIZE, type AdminBackend, type Beside, type OrderAction, type ShopOrder } from '@/lib/admin';
 import { cancelWay } from '@/lib/cancel';
-import { cleanAddress, isComplete, parsePhone } from '@/lib/address';
+import { cleanAddress, isComplete, parsePhone, type Address } from '@/lib/address';
 import { catalogue, offers } from '@/lib/local-catalogue';
 import { enter, termsNow } from '@/lib/local-staff';
 import { placeList } from '@/lib/local-places';
@@ -347,8 +347,15 @@ export const newGuestKey = () => (crypto.randomUUID() + crypto.randomUUID()).rep
 /** An order as whoever opened it may see it: its number and phone alone never give the courier's code. */
 function shown(order: Order): Order {
   if (!order.guest?.key || guestKey(order.orderId) === order.guest.key) return order;
-  const { updates: _, handover, ...rest } = order;
-  return { ...rest, guest: { key: foundKey(order.guest.key), found: true }, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
+  const { updates: _, returns: __, handover, shipping, ...left } = order;
+  const rest: Omit<Order, 'totalCents'> & { totalCents?: number } = left;
+  if (order.history?.some((h) => h.status === 'SHIPPED')) {
+    // Whoever carried it knows its number and phone by then, not what it cost.
+    for (const key of MONEY) delete rest[key];
+    rest.items = rest.items.map(({ unitPriceCents: _, offCents: __, ...item }) => item as OrderLine);
+  }
+  // Of the address the country alone, which decides the ways to pay.
+  return { ...(rest as Order), ...(shipping ? { shipping: { ...shipping, address: { country: shipping.address.country } as Address } } : {}), guest: { key: foundKey(order.guest.key), found: true }, ...(handover ? { handover: { ...handover, code: undefined } } : {}) };
 }
 function mine(s: Store, orderId: string): LocalOrder | undefined {
   const key = guestKey(orderId);
@@ -357,6 +364,7 @@ function mine(s: Store, orderId: string): LocalOrder | undefined {
   return order?.guest?.key && [order.guest.key, foundKey(order.guest.key)].includes(key) ? order : undefined;
 }
 
+const MONEY = ['itemsCents', 'shippingCents', 'totalCents', 'promo', 'payment'] as const;
 const impl: AccountBackend = {
   async current() {
     const s = load();
@@ -603,7 +611,7 @@ const impl: AccountBackend = {
     await wait();
     const s = load();
     const order = mine(s, orderId);
-    if (!order) throw new AccountError('order.error.not-found');
+    if (!order || shown(order).guest?.found) throw new AccountError('order.error.not-found');
     moveReturn(s, order, returnId, 'CANCELLED');
     save(s);
     return shown(order);

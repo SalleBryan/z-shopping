@@ -57,6 +57,7 @@ export interface Order {
   /** What was asked for it: nothing when a promo code paid for it. */
   shippingCents?: number;
   promo?: UsedPromo;
+  /** Missing, like every price of it, when it was found by its number and phone after it left (`guest.found`). */
   totalCents: number;
   currency: string;
   /** `days`: the working days promised when it was placed. */

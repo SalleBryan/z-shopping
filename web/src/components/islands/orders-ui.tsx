@@ -64,7 +64,7 @@ export function OrderRow({ order, i18n, icons, thumbs }: { order: Order; i18n: I
       <span class="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
         <StatusBadge order={order} i18n={i18n} icons={icons} />
         <span class="flex items-center gap-2">
-          <span class="font-display text-title-l whitespace-nowrap lining-nums">{cents(order.totalCents)}</span>
+          <span class="font-display text-title-l whitespace-nowrap lining-nums">{order.totalCents !== undefined && cents(order.totalCents)}</span>
           <SvgIcon name="chevron-right-rounded" class="size-5 text-on-surface-variant transition-transform duration-(--duration-spatial-fast) ease-(--ease-spatial-fast) group-hover:translate-x-1" />
         </span>
       </span>

@@ -347,8 +347,10 @@ Each order placed that way has a secret key. The browser that placed it keeps
 the key, and the order's link carries it after the `#`, so it is in no log.
 `/<language>/track/` lists the orders placed on the device, and finds one again
 by its number and phone. A courier and the shop's staff know both of those, so an
-order found that way never shows the handover code, nor where its messages go.
-The link does (`infra/functions/guest.py`).
+order found that way shows its steps and pieces, but never the name and address,
+the handover code or where its messages go, nor what it cost once it has left,
+and nothing can be sent back from there. The link does all of it
+(`infra/functions/guest.py`).
 
 The owner decides who may order like this, on the Settings page (`guests` in
 `payments.json`): `anyone`, `online` for only those who pay before it leaves, or

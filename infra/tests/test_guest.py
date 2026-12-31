@@ -140,6 +140,8 @@ def test_what_a_courier_knows_never_gives_the_code(sent):
     ):
         status, answer = ask(handler, method, path, order["orderId"], key, payload)
         assert status == 200
+        assert answer.get("order", answer)["shipping"]["address"] == {"country": "FR"}
+        assert "Cents" not in json.dumps(answer) and "payment" not in answer.get("order", answer)
         assert "code" not in answer.get("order", answer)["handover"] and order["guest"]["key"] not in json.dumps(answer)
 
 
@@ -187,6 +189,8 @@ def test_it_can_be_sent_back(sent):
     admin.deliver(shop.resource, shop.saved(order), {}, admin.datetime.now(admin.UTC))
     wanted = {"outcome": "refund", "items": [{"productId": "polo", "size": "M", "color": "black", "quantity": 1, "reason": "damaged"}]}
     assert ask(returns.handler, "POST", "/{orderId}/returns", order["orderId"], None, wanted)[0] == 401
+    found = find(order)[1]["order"]["guest"]["key"]
+    assert ask(returns.handler, "POST", "/{orderId}/returns", order["orderId"], found, wanted)[0] == 404
     status, answer = ask(returns.handler, "POST", "/{orderId}/returns", order["orderId"], order["guest"]["key"], wanted)
     assert (status, answer["order"]["returns"][0]["status"]) == (201, "REQUESTED")
 

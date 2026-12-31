@@ -2471,7 +2471,7 @@
   "checkout.onlyAccounts": "Ici, ce moyen de paiement demande un compte : {ways}.",
   "checkout.error.account": "Cette boutique demande un compte pour commander. Connectez-vous, puis recommencez.",
   "order.thanksGuest": "Suivez chaque étape sur cette page. Gardez son lien pour l'ouvrir sur un autre téléphone.",
-  "handover.elsewhere": "Le code à donner au livreur n'apparaît pas ici, car cette commande a été ouverte avec son numéro et votre téléphone. Il est sur l'appareil qui a servi à commander, et dans le lien gardé pour cette commande.",
+  "order.found": "Ouverte avec son numéro et votre téléphone, cette page ne montre ni le nom, ni l'adresse, ni le code du coursier, ni les prix une fois le colis parti. Pour les voir, ou renvoyer un article, prenez l'appareil qui a servi à commander ou le lien gardé pour cette commande.",
   "track.title": "Suivre une commande",
   "track.lead": "Voyez où est votre colis, payez ou renvoyez un article, sans compte.",
   "track.account": "Commandé avec un compte ?",

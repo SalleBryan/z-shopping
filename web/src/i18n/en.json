@@ -2471,7 +2471,7 @@
   "checkout.onlyAccounts": "What you can pay with here needs an account: {ways}.",
   "checkout.error.account": "This shop takes orders from people with an account. Sign in, then order again.",
   "order.thanksGuest": "Follow every step on this page. Keep its link to open it on another phone.",
-  "handover.elsewhere": "The code to give the courier is not shown here, because this order was opened with its number and phone. It is on the device you ordered from, and in the link kept for this order.",
+  "order.found": "Opened with its number and phone, this page leaves out the name, the address, the courier's code and, once it has left, the prices. To see them, or to send something back, use the device you ordered from or the link kept for this order.",
   "track.title": "Follow an order",
   "track.lead": "See where your parcel is, pay, or send something back, without an account.",
   "track.account": "Ordered with an account?",
