@@ -12,6 +12,7 @@
   ],
   "needs": [
     { "action": { "do": "pack" }, "paid": true, "needs": "orders.handle" },
+    { "action": { "do": "unpack" }, "paid": true, "needs": "orders.handle" },
     { "action": { "do": "send", "by": "courier" }, "paid": true, "needs": "orders.handle" },
     { "action": { "do": "deliver" }, "paid": false, "needs": "orders.handle" },
     { "action": { "do": "cash" }, "paid": false, "needs": "orders.refund" },

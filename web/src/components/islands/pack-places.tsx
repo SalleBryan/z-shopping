@@ -14,6 +14,14 @@ import { Building } from './places-ui';
 import { SvgIcon } from './SvgIcon';
 import { Button } from './ui';
 
+/** Takes back that something is packed. */
+export const NotPacked = ({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) => (
+  <button type="button" data-ripple disabled={busy} onClick={onClick} class="state-layer press-morph -ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-left text-label-l font-medium text-on-surface-variant">
+    <SvgIcon name="undo-rounded" class="size-5 shrink-0" />
+    {label}
+  </button>
+);
+
 export function PackPlaces({ order, parts, places, mine, facts, may, busy, act, i18n }: { order: ShopOrder; parts: ReturnType<typeof partsOf>; places: Place[]; /** The one place this person works in. */ mine?: string; facts: Record<string, ReorderFacts>; may: boolean; busy: boolean; act: (action: OrderAction) => unknown; i18n: I18n }) {
   const { t } = i18n;
   const split = parts.length > 1;
@@ -57,6 +65,7 @@ export function PackPlaces({ order, parts, places, mine, facts, may, busy, act, 
                 {t('admin.where.pack')}
               </Button>
             )}
+            {split && may && part.packed && (!mine || mine === part.place) && <NotPacked label={t('admin.unpack')} busy={busy} onClick={() => act({ do: 'unpack', place: part.place })} />}
           </li>
         ))}
       </ul>

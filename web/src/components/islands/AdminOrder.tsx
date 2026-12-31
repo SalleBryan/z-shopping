@@ -21,7 +21,7 @@ import { whatsApp } from '@/lib/whatsapp';
 import { Field, Reveal, Switch, haptic } from './fields';
 import { AddressPanel, panelAction, PieceList, StatusBadge, StepLine, type StatusIcons } from './orders-ui';
 import { SelectField } from './picker';
-import { PackPlaces } from './pack-places';
+import { NotPacked, PackPlaces } from './pack-places';
 import { ParcelScene, photosOf, sceneOf, sceneOfReturn, type Scene } from './parcel-scene';
 import { returnLine } from './ReturnsCard';
 import { promoLine } from './PromoCode';
@@ -43,12 +43,14 @@ interface Props {
   courier?: string;
   onBack?: () => void;
   onChange: (order: ShopOrder, courier?: string) => void;
+  /** Something was refused: they may no longer see any of this. */
+  onRefused: (e: unknown) => void;
 }
 /** Sends a step to the shop's server; false when it was refused. */
 type Act = (action: OrderAction) => Promise<boolean>;
 
 /** Steps that leave the order where it is. */
-const PARTLY = ['pack', 'bring', 'brought', 'cash'];
+const PARTLY = ['pack', 'unpack', 'bring', 'brought', 'cash'];
 /** Whether this person may take a step. */
 type May = (action: OrderAction) => boolean;
 
@@ -292,7 +294,18 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
           </Reveal>
         </div>
       )}
-      {may({ do: 'pack' }) && order.status === 'PACKED' && <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />}
+      {may({ do: 'pack' }) && order.status === 'PACKED' && (
+        <>
+          <SendForm order={order} places={places} i18n={i18n} busy={busy} act={act} />
+          {parts.some((p) => !mine || mine === p.place) && (
+            <div class="flex flex-wrap gap-x-2">
+              {parts.filter((p) => !mine || mine === p.place).map((p) => (
+                <NotPacked key={p.place} label={split ? t('admin.unpackPart', { place: nameOf(places, p.place, t) }) : t('admin.unpack')} busy={busy} onClick={() => void act({ do: 'unpack', ...(split ? { place: p.place } : {}) })} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
       {may({ do: 'pack' }) && order.status === 'SHIPPED' && (
         <>
           {courier && <CourierLink order={order} secret={courier} i18n={i18n} />}
@@ -552,7 +565,7 @@ function Cancel({ order, i18n: { t, l, money }, busy, act, may }: { order: ShopO
   );
 }
 
-export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, courier, onBack, onChange }: Props) {
+export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, courier, onBack, onChange, onRefused }: Props) {
   const { t, l, date } = i18n;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -585,6 +598,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
       const key = e instanceof AccountError ? e.key : 'auth.error.generic';
       setError(t(key));
       haptic([30, 40, 30]);
+      onRefused(e);
       if (key === 'admin.error.changed') {
         const now = await api.search(orderNumber(order.orderId)).then((r) => r.orders.find((o) => o.orderId === order.orderId), () => undefined);
         if (now) onChange(now);
@@ -602,7 +616,7 @@ export function AdminOrder({ order, api, can, places, mine, i18n, icons, facts, 
   const steps = [
     ...(order.history ?? []).map((h) => ({ at: h.at, text: l(statusById(h.status)?.label), icon: statusById(h.status)?.icon })),
     ...(order.returns ?? []).flatMap((r) => r.history.map((h) => ({ at: h.at, text: t('return.badge', { step: l(returnStep(h.status)?.label) }), icon: returnStep(h.status)?.icon }))),
-    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: t(`admin.did.${b.do}`), icon: b.do === 'cash' ? undefined : statusById('PACKED')?.icon })),
+    ...between.filter((b) => !(order.history ?? []).some((h) => h.at === b.at)).map((b) => ({ at: b.at, text: b.do === 'pack' && partsOf(order).length < 2 ? l(statusById('PACKED')?.label) : t(`admin.did.${b.do}`), icon: b.do === 'cash' ? undefined : statusById('PACKED')?.icon })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <article ref={top} class="@container/order flex scroll-mt-20 min-w-0 flex-col gap-4 max-lg:pt-3" aria-label={t('order.title', { id: orderNumber(order.orderId) })}>

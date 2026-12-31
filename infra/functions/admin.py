@@ -140,24 +140,29 @@ def _plain(text: str) -> str:
 def matches(order: dict[str, Any], asked: str) -> bool:
     """Whether an order is one someone means by its number, its customer's name or their phone."""
     words, address = _plain(asked).split(), order["shipping"]["address"]
-    digits = re.sub(r"\D", "", asked).lstrip("0")
+    typed = re.sub(r"\D", "", asked)
+    # A phone is kept without the 0 it is dialled with; three digits are left of "0639".
+    digits = typed.lstrip("0")
     if len(words) == 1 and len(words[0]) >= 3 and order["orderId"].split("-")[-1][:8].startswith(words[0].lstrip("#")):
         return True
-    if len(digits) >= 4 and re.fullmatch(r"[\d\s().+/-]+", asked) and digits in re.sub(r"\D", "", address.get("phone", "")):
+    if len(typed) >= 4 and len(digits) >= 3 and re.fullmatch(r"[\d\s().+/-]+", asked) and digits in re.sub(r"\D", "", address.get("phone", "")):
         return True
     return bool(words) and all(w in _plain(address["name"]) for w in words)
 
 
 def search(table: Any, asked: str, place: str | None = None) -> dict[str, Any]:
-    """The newest orders that match. `cut` says that older ones were not looked at."""
-    found, cut = [], False
+    """The newest orders that match. `cut` says that older ones were not looked at, `elsewhere` in which other places some are."""
+    found, others, cut = [], [], False
     for status in dict.fromkeys(s for v in rules()["views"] for s in v["statuses"]):
         rows, more = _pages(table, rules()["searchDepth"], IndexName=INDEX, KeyConditionExpression=Key("status").eq(status), ScanIndexForward=False)
-        found += [row for row in rows if is_here(row, place) and matches(row, asked)]
+        for row in rows:
+            if matches(row, asked):
+                (found if is_here(row, place) else others).append(row)
         cut = cut or more
     found.sort(key=lambda row: row["createdAt"], reverse=True)
     size = rules()["pageSize"]
-    return {"orders": [seen(row) for row in found[:size]], "cut": cut or len(found) > size}
+    where = list(dict.fromkeys(p for row in others for p in row.get("places", [MAIN])))
+    return {"orders": [seen(row) for row in found[:size]], "cut": cut or len(found) > size, **({"elsewhere": where} if where else {})}
 
 
 def done(table: Any, order_id: str) -> list[dict[str, Any]]:
@@ -251,6 +256,25 @@ def pack(resource: Any, order: dict[str, Any], body: dict[str, Any], now: dateti
         raise BadRequest("Say in which 'place' its part was packed.")
     held = [line | {"packed": True} if line.get("place", MAIN) == body["place"] else line for line in order["held"]]
     save(resource, _hold(order, held, step(order, "PACKED", now) if all(line.get("packed") for line in held) else None))
+
+
+def unpack(resource: Any, order: dict[str, Any], body: dict[str, Any], now: datetime) -> None:
+    """Not packed after all: the order, or the part of one place, waits to be packed again."""
+    parts, held = _parts(order), order.get("held", [])
+    part = body.get("place") if len(parts) > 1 else parts[0]
+    if part not in parts:
+        raise BadRequest("Say in which 'place' its part is not packed.")
+    kept = [{k: v for k, v in line.items() if k != "packed"} if line.get("place", MAIN) == part else line for line in held]
+    if order["status"] != "PACKED":
+        _to_pack(order)
+        if len(parts) < 2 or kept == held:
+            raise NotAllowed("That is not packed.")
+        return save(resource, _hold(order, kept))
+    # Back to the step before, as if this one had not been taken; who did both stays beside the order.
+    history = [h for h in order.get("history", []) if h["status"] != "PACKED"]
+    before = next((h["status"] for h in reversed(history) if h["status"] in ("PAID", "CONFIRMED")), "CONFIRMED")
+    change = step(order, before, now, sets={"history": history})
+    save(resource, _hold(order, kept, change) if held else change)
 
 
 def bring(resource: Any, order: dict[str, Any], body: dict[str, Any], _now: datetime) -> None:
@@ -392,14 +416,14 @@ def in_their_place(who: staff.Member, order: dict[str, Any], body: dict[str, Any
     if not who.place:
         return
     parts = _parts(order)
-    if body["do"] in ("pack", "brought", "return") and body.get("place", parts[0]) != who.place:
+    if body["do"] in ("pack", "unpack", "brought", "return") and body.get("place", parts[0]) != who.place:
         raise staff.NotYours("You work in another place of the shop.", "place")
     # The parts of the others may not be ready.
     if (body["do"] == "send" and order["status"] in ("PAID", "CONFIRMED") and parts != [who.place]) or (body["do"] == "bring" and body.get("to") != who.place):
         raise staff.NotYours("Part of this order is in another place.", "place")
 
 
-ACTIONS = {"pack": pack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cash": cash_in, "cancel": cancel, "refund": refund, "return": turn}
+ACTIONS = {"pack": pack, "unpack": unpack, "bring": bring, "brought": brought, "send": send, "deliver": deliver, "cash": cash_in, "cancel": cancel, "refund": refund, "return": turn}
 
 
 def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
