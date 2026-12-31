@@ -342,6 +342,16 @@ export function ToolButton({ icon, label, doneLabel, onClick }: { icon: Paramete
   );
 }
 
+/** What was typed is lost with the page: while there is some, the browser asks before leaving. */
+export function useUnsaved(some: boolean) {
+  useEffect(() => {
+    if (!some) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', ask);
+    return () => removeEventListener('beforeunload', ask);
+  }, [some]);
+}
+
 /** Something that cannot be undone: a quiet button that first asks, with what else is needed to do it. */
 export function AskFirst({ label, question, keep, yes, busy, disabled, onYes, children }: { label: string; question: string; keep: string; yes: string; busy?: boolean; disabled?: boolean; onYes: () => void; children?: ComponentChildren }) {
   const [asking, setAsking] = useState(false);
