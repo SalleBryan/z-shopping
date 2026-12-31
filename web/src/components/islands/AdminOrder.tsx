@@ -89,7 +89,14 @@ function Work({ scene, photos, order, i18n, fresh, children }: { scene: Scene; p
 /** Who carries it: the shop's courier, who gets a link, or a carrier with a number of its own. */
 /** Who carries it, when that was typed. */
 const named = (name: string) => (name.trim() ? { name: name.trim() } : {});
-const CourierName = ({ value, onInput, i18n: { t } }: { value: string; onInput: (value: string) => void; i18n: I18n }) => <Field label={t('admin.courierName')} hint={t('admin.courierName.hint')} value={value} onInput={onInput} maxLength={40} autoComplete="off" />;
+/** Whether the shop's API takes this name (CARRIER in infra/functions/admin.py). */
+const nameTaken = (name: string) => !name.trim() || /^[\p{L}\p{N}_ .,'&()/-]{2,40}$/u.test(name.trim());
+/** `shake`: how many times it was sent as it is. */
+function CourierName({ value, onInput, shake, i18n: { t } }: { value: string; onInput: (value: string) => void; shake: number; i18n: I18n }) {
+  const [left, setLeft] = useState(false);
+  const wrong = !nameTaken(value);
+  return <Field label={t('admin.courierName')} hint={t('admin.courierName.hint')} value={value} onInput={(v) => onInput(v.replace(/’/g, "'"))} onBlur={() => setLeft(true)} error={wrong && (left || shake) ? t('admin.courierName.wrong') : ''} shake={wrong ? shake : 0} maxLength={40} autoComplete="off" />;
+}
 
 function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places: Place[]; i18n: I18n; busy: boolean; act: Act }) {
   const { t } = i18n;
@@ -97,10 +104,10 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
   const [by, setBy] = useState<'courier' | 'carrier'>(fixing ? 'carrier' : 'courier');
   /** One parcel from each place it was packed in. */
   const from = places.length > 1 ? partsOf(order).map((p) => p.place) : [MAIN];
-  const [parcels, setParcels] = useState(() => {
-    const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
-    return from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '' }));
-  });
+  const known = order.tracking ? [order.tracking, ...(order.tracking.more ?? [])] : [];
+  /** What was typed for each. How many there are is only known once the shop's places are. */
+  const [typed, setTyped] = useState<Record<number, Partial<Record<'carrier' | 'number' | 'url', string>>>>({});
+  const parcels = from.map((_, i) => ({ carrier: known[i]?.carrier ?? '', number: known[i]?.number ?? '', url: known[i]?.url ?? '', ...typed[i] }));
   const [courier, setCourier] = useState('');
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [shake, setShake] = useState(0);
@@ -112,15 +119,15 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
   type Part = 'carrier' | 'number' | 'url';
   const field = (i: number, id: Part) => ({
     value: parcels[i]![id],
-    onInput: (value: string) => setParcels((all) => all.map((p, j) => (j === i ? { ...p, [id]: value } : p))),
+    onInput: (value: string) => setTyped((all) => ({ ...all, [i]: { ...all[i], [id]: value } })),
     onBlur: () => setLeft((now) => ({ ...now, [`${id}${i}`]: true })),
     error: left[`${id}${i}`] ? wrong[i]![id] : '',
     shake: wrong[i]![id] ? shake : 0,
   });
   const submit = (e: Event) => {
     e.preventDefault();
-    if (by === 'courier') return void act({ do: 'send', by, ...named(courier) });
-    if (wrong.some((w) => Object.values(w).some(Boolean))) {
+    if (by === 'courier' && nameTaken(courier)) return void act({ do: 'send', by, ...named(courier) });
+    if (by === 'courier' || wrong.some((w) => Object.values(w).some(Boolean))) {
       setLeft(Object.fromEntries(parcels.flatMap((_, i) => ['carrier', 'number', 'url'].map((id) => [`${id}${i}`, true]))));
       setShake((n) => n + 1);
       return haptic([30, 40, 30]);
@@ -139,7 +146,7 @@ function SendForm({ order, places, i18n, busy, act }: { order: ShopOrder; places
       {summaryOn && !fixing && (
         <Reveal open={by === 'courier'} class={by === 'courier' ? '' : '-mb-3'}>
           <div class="pt-2">
-            <CourierName value={courier} onInput={setCourier} i18n={i18n} />
+            <CourierName value={courier} onInput={setCourier} shake={shake} i18n={i18n} />
           </div>
         </Reveal>
       )}
@@ -201,6 +208,7 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
   /** The name of another courier it is given to. */
   const [another, setAnother] = useState('');
   const [early, setEarly] = useState(false);
+  const [refused, refuse] = useState(0);
   const parts = places.length > 1 ? partsOf(order) : [];
   /** Packed place by place, or still partly somewhere else for this person. */
   const split = parts.length > 1;
@@ -281,8 +289,8 @@ function NextStep({ order, places, mine, i18n, facts, fresh, courier, busy, act,
           <div class="flex flex-col gap-1">
             <AskFirst label={t('admin.arrived')} question={t(order.handover ? 'admin.arrivedCode' : due.state === 'due' ? 'admin.arrivedCash' : 'admin.arrivedSure')} keep={t('admin.notYet')} yes={t('admin.arrivedYes')} busy={busy} onYes={() => void act({ do: 'deliver' })} />
             {order.handover ? (
-              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => void act({ do: 'send', by: 'courier', ...named(another) })}>
-                {summaryOn && <CourierName value={another} onInput={setAnother} i18n={i18n} />}
+              <AskFirst label={t('admin.newCourier')} question={t('admin.newCourierSure')} keep={t('common.cancel')} yes={t('admin.newCourierYes')} busy={busy} onYes={() => (nameTaken(another) ? void act({ do: 'send', by: 'courier', ...named(another) }) : (refuse((n) => n + 1), haptic([30, 40, 30])))}>
+                {summaryOn && <CourierName value={another} onInput={setAnother} shake={refused} i18n={i18n} />}
               </AskFirst>
             ) : (
               <>

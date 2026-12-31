@@ -2646,3 +2646,7 @@
   "summary.low.sold.other": "{count} vendus récemment",
   "summary.low.soldTip": "Articles vendus ces {days} derniers jours. Ce qui se vend passe en premier."
 }
+  "admin.courierName.wrong": "Au moins 2 lettres, sans signes spéciaux.",
+  "admin.problem": "La livraison n'a pas pu se faire : {why} ({date}).",
+  "admin.problem.locked": "Trop de codes erronés ont été saisis ({date}). Il faut un nouveau lien pour livrer.",
+  "admin.problemTag": "Non livré",

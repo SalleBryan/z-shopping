@@ -2646,3 +2646,7 @@
   "summary.low.sold.other": "{count} sold lately",
   "summary.low.soldTip": "Pieces sold in the last {days} days. What sells comes first."
 }
+  "admin.courierName.wrong": "At least 2 letters, without special signs.",
+  "admin.problem": "The courier could not deliver it: {why} ({date}).",
+  "admin.problem.locked": "Too many wrong codes were typed ({date}). The courier needs a new link.",
+  "admin.problemTag": "Not delivered",
